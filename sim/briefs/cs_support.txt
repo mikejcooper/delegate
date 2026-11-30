@@ -1,0 +1,6 @@
+A customer support specialist at a mid-sized B2B software company. Most of the day is
+spent moving between Microsoft Outlook, Salesforce (in Chrome) and Intercom (in Chrome),
+working on different customer cases: bugs, billing problems, refunds, account changes,
+how-to questions, the odd angry customer. They also use Slack to ask engineering and
+finance for help, Jira to escalate bugs, a Confluence knowledge base, and Excel now and
+then. There is a short team standup in the morning and a weekly queue review.

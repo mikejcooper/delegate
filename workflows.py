@@ -1,0 +1,150 @@
+"""Find the workflows in a day, as structured data the Surface page reads.
+
+  1. memory_build.refresh: step notes (Haiku) and episodes are written into memory/ (shared by every feature)
+  2. The day's episodes + step log from memory → one call to a stronger model → JSON: workflows with their
+     steps, apps, runs (times and capture numbers), idea, effort, confidence, time saved
+  3. Stored in the `workflows` table (one row per workflow per day); the captures that show
+     each one are kept as evidence (they survive the 21-day screenshot clean-up)
+
+    sh dev.sh workflows [YYYY-MM-DD]      (default: today)
+"""
+
+import datetime as dt
+import json
+import sqlite3
+import subprocess
+import sys
+import time
+
+from bundle import compress_bundle
+from cleanup import mark_evidence
+from describe import CLAUDE_BIN, DATA_DIR, DB_PATH, ensure_columns
+from steps import SYSTEM_PROMPT as STEP_PROMPT
+
+BUNDLE_SIZE = 80
+STEP_FORMAT = "#steps v3"   # first line of a step log: time | where | action_description | content_description | objects
+                            # (v2: time | where | what | objects; older: time | app | what | why | area | activity)
+STEP_MODEL = "haiku"
+DAY_MODEL = "sonnet"
+
+DAY_PROMPT = """Below is one person's working day on their computer, from their memory of automatic screen \
+captures: first the day's episodes (stretches of work toward one goal, with measured active time), then the \
+step log (time | where | what they did | what was on screen | objects | capture numbers).
+
+Find their WORKFLOWS: sequences of steps across apps that serve one goal. Include workflows \
+they repeated (most valuable) and one-off workflows that took real time or look like something \
+they do regularly. Ignore time spent building or testing the screen recorder itself ("Day \
+Recorder" in iTerm2 / Claude Code) unless it is clearly their real work.
+
+Workflow names already used on other days (reuse one exactly when it is the same workflow):
+{known}
+
+Reply with ONLY a JSON object, no prose:
+{{"summary": "2-3 sentences on what the day was mostly about",
+  "workflows": [
+    {{"name": "short name, e.g. Invoice → bill in Xero",
+      "apps": ["Gmail", "Xero", "Gmail"],
+      "steps": [{{"app": "Gmail", "action": "1-2 word verb, e.g. Download", "label": "max 5 words"}}],
+      "runs": [{{"start": "HH:MM", "end": "HH:MM", "first": <first capture number>, "last": <last capture number>}}],
+      "idea": "one or two sentences: what could be automated or assisted, and with what",
+      "effort": "Small|Medium|Large",
+      "confidence": "High|Medium|Low",
+      "saves_minutes_per_run": <minutes an automation would save on one run>,
+      "evidence": [<2-4 capture numbers that best show it>]}}
+  ]}}
+Steps: 2-7, in order. Be specific (apps, records, fields) but describe people and companies by \
+role. Don't invent steps or runs that aren't in the log."""
+
+
+def claude(model, system, text):
+    res = subprocess.run(
+        [CLAUDE_BIN, "-p", "--model", model, "--output-format", "json", "--tools", "", "--strict-mcp-config",
+         "--no-session-persistence", "--system-prompt", system],
+        input=text, capture_output=True, text=True, timeout=900, cwd=DATA_DIR)
+    if res.returncode != 0:
+        raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
+    out = json.loads(res.stdout)
+    u = out.get("usage") or {}
+    tokens_in = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
+    return out.get("result", ""), tokens_in, u.get("output_tokens", 0), out.get("total_cost_usd", 0) or 0
+
+
+def ensure_tables(con):
+    con.execute("""create table if not exists steps (id integer primary key, ts real, first_id int,
+                   last_id int, bundle text, log text, input_tokens int, output_tokens int, cost_usd real)""")
+    con.execute("""create table if not exists workflows (id integer primary key, day text, name text,
+                   data text, created real)""")
+    con.execute("""create table if not exists day_summary (day text primary key, summary text,
+                   cost_usd real, created real)""")
+    con.commit()
+
+
+def step_log(con, chunk, log):
+    """Haiku's step log for these captures: reused if this exact bundle was sent before."""
+    row = con.execute("select log from steps where first_id=? and last_id=? order by id desc limit 1",
+                      (chunk[0]["id"], chunk[-1]["id"])).fetchone()
+    if row:
+        return row[0], 0.0, True
+    bundle, _ = compress_bundle(chunk)
+    text, a, b, c = claude(STEP_MODEL, STEP_PROMPT, bundle)
+    text = STEP_FORMAT + "\n" + text
+    con.execute("insert into steps (ts, first_id, last_id, bundle, log, input_tokens, output_tokens, cost_usd)"
+                " values (?,?,?,?,?,?,?,?)", (time.time(), chunk[0]["id"], chunk[-1]["id"], bundle, text, a, b, c))
+    con.commit()
+    log(f"  bundle #{chunk[0]['id']}–#{chunk[-1]['id']}: {len(chunk)} captures → ${c:.4f}")
+    return text, c, False
+
+
+def parse_json(text):
+    start, end = text.find("{"), text.rfind("}")
+    return json.loads(text[start:end + 1])
+
+
+def analyse_day(day, log=print):
+    start = dt.datetime.combine(day, dt.time()).timestamp()
+    con = sqlite3.connect(DB_PATH, timeout=60)
+    con.row_factory = sqlite3.Row
+    ensure_columns(con)
+    ensure_tables(con)
+    rows = con.execute("select * from events where kind='capture' and layout is not null and ts >= ? and ts < ?"
+                       " order by id", (start, start + 86400)).fetchall()
+    if not rows:
+        log(f"{day}: no captures")
+        return None
+
+    import memory_build
+    memory_build.refresh([day], log)                 # step notes + episodes live in memory/
+    ddir = memory_build.day_dir(day)
+    if not (ddir / "steps.tsv").exists():
+        log(f"{day}: nothing in memory")
+        return None
+    day_text = ("BLOCKS:\n" + memory_build.day_blocks_text(ddir)
+                + "\n\nSTEP LOG (time ⇥ where ⇥ action_description ⇥ content_description ⇥ objects ⇥ capture numbers):\n" + (ddir / "steps.tsv").read_text())
+    cost = 0.0
+
+    known = [r[0] for r in con.execute("select distinct name from workflows where day != ?", (day.isoformat(),))]
+    log(f"  day's episodes + step log from memory → {DAY_MODEL}…")
+    text, _, _, c = claude(DAY_MODEL, DAY_PROMPT.format(known=", ".join(known) or "(none yet)"), day_text)
+    cost += c
+    result = parse_json(text)
+
+    con.execute("delete from workflows where day=?", (day.isoformat(),))
+    for w in result.get("workflows", []):
+        con.execute("insert into workflows (day, name, data, created) values (?,?,?,?)",
+                    (day.isoformat(), w.get("name", "Unnamed"), json.dumps(w), time.time()))
+    con.execute("insert or replace into day_summary values (?,?,?,?)",
+                (day.isoformat(), result.get("summary", ""), cost, time.time()))
+    con.commit()
+    for w in result.get("workflows", []):
+        ids = [int(i) for i in w.get("evidence", []) if str(i).isdigit()]
+        if ids:
+            mark_evidence(ids, w.get("name", ""))
+    log(f"  {len(result.get('workflows', []))} workflows · ${cost:.3f}")
+    return result
+
+
+if __name__ == "__main__":
+    day = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else dt.date.today()
+    r = analyse_day(day)
+    if r:
+        print(json.dumps(r, indent=2, ensure_ascii=False))

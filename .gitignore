@@ -1,0 +1,13 @@
+# Recordings and personal data
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# macOS / build
+.DS_Store
+build/
+*.app
