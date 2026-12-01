@@ -32,7 +32,7 @@ import re
 import time
 
 from describe import DATA_DIR
-import audio_kind
+import heard
 from titles import norm_title, same_title, strip_status
 
 AUDIO_DIR = DATA_DIR / "audio"
@@ -273,8 +273,6 @@ class AudioEvents:
         self.done = None      # sessions with audio_end logged, loaded on first use
         self.started = None   # sessions with audio_start logged
         self.seen = {}        # session id -> {(seconds from its start, text)} of lines logged
-        self.kinds = {}       # session id -> kind it was logged with
-        self.kind_cache = {}  # session id -> ((lines, finished), kind, reason)
 
     def _seen(self, sid, start):
         if sid not in self.seen:
@@ -306,65 +304,40 @@ class AudioEvents:
             lines = session_lines(m, folder)
             if not lines and not finished:
                 continue   # nothing to log yet
-            lines = [dict(l, who="you" if l["who"] == "you" else "other") for l in lines]
-            # what kind of audio it was, from what happened (provisional until it has finished)
-            if self.kind_cache.get(sid, (None,))[0] != (len(lines), finished):   # again only when new lines came in
-                self.kind_cache[sid] = ((len(lines), finished), *audio_kind.classify(
-                    self.db, sid, app, [{"ts": start + l["start"], "who": l["who"], "text": l["text"]} for l in lines]))
-            _, kind, why = self.kind_cache[sid]
+            # RAW facts only: the line, its time, its session, mic or app. Who / which tab / what kind / echo
+            # are concluded separately (heard.py) and can be worked out again whenever the rules change.
             folder_rel = f"audio/{sid}"
             if sid not in self.started:
                 self.log(self.db, "audio_start", app, "", "", ts=start, trigger=sid,
-                         detail=json.dumps({"folder": folder_rel, "kind": kind, "kind_reason": why, "bundle": m.get("bundle", ""),
-                                            "devices": m.get("kind", "")}))
+                         detail=json.dumps({"folder": folder_rel, "devices": m.get("kind", ""), "bundle": m.get("bundle", "")}))
                 self.started.add(sid)
-                self.kinds[sid] = kind
-            elif self.kinds.get(sid) not in (None, kind):
-                audio_kind.apply(self.db, sid, kind, why)   # settled differently: fix it and who said what
-            self.kinds[sid] = kind
-            seen, samples = self._seen(sid, start), None
+            seen = self._seen(sid, start)
             for l in lines:
                 key = (round(l["start"], 1), l["text"])
                 if key in seen:
                     continue
                 a, b = start + l["start"], start + l.get("end", l["start"])
-                if l["who"] == "you":
-                    # echo check: wait until every app playing then has its text past this line
-                    around = [(f, o) for f, o in sessions
-                              if o["started_ts"] < b + ECHO_WINDOW_S and o.get("ended_ts", now) > a - ECHO_WINDOW_S]
-                    if any(played_until(o, f) < b + ECHO_WINDOW_S for f, o in around):
-                        continue   # not yet: try again on the next sync
-                    if is_echo(a, b, l["text"], [p for f, o in around for p in played_lines(o, f)]):
-                        seen.add(key)
-                        continue
-                if samples is None:
-                    samples = context_samples(self.db, sid)
-                    starts = sound_starts(self.db, app, samples, start)
-                title, url, who, how = attribute(a, l["who"] == "you", kind, samples, end=b, starts=starts)
-                title = capture_title(self.db, app, title, a)
-                self.log(self.db, "speech", app, title, url, ts=a, target=who, how=how, trigger=sid, detail=l["text"])
+                self.log(self.db, "speech", app, "", "", ts=a, ts_end=f"{b:.3f}", trigger=sid, detail=l["text"],
+                         track="mic" if l["who"] == "you" else "app")
                 seen.add(key)
+            heard.interpret(self.db, [sid], finished={sid} if finished else set())
             if not finished:
                 continue
-            # The session is over and all its text is in: log its end (once every "you" line is decided).
-            mine = {(round(l["start"], 1), l["text"]) for l in lines}
-            if not mine <= seen:
+            # The session is over: log its end once every line has its conclusions (a mic line waits for the
+            # app lines around it, for the echo check).
+            waiting = self.db.execute("select count(*) from events e where e.kind='speech' and e.trigger=? and not exists "
+                                      "(select 1 from speech_inferred i where i.event_id = e.id)", (sid,)).fetchone()[0]
+            if waiting:
                 continue
-            hows = dict(self.db.execute("select how, count(*) from events where kind='speech' and trigger=? "
-                                        "group by how", (sid,)).fetchall())
-            stored = self.db.execute("select detail from events where kind='audio_start' and trigger=?", (sid,)).fetchone()
-            if stored and json.loads(stored[0] or "{}").get("kind") != kind:
-                audio_kind.apply(self.db, sid, kind, why)
+            kind = heard.session_kind(self.db, sid)[0]
+            n = self.db.execute("select count(*) from events where kind='speech' and trigger=?", (sid,)).fetchone()[0]
             self.log(self.db, "audio_end", app, "", "", ts=m["ended_ts"], trigger=sid, detail=json.dumps({
-                "folder": folder_rel, "kind": kind, "kind_reason": why, "devices": m.get("kind", ""), "seconds": round(m.get("seconds", 0)), "lines": sum(hows.values()),
-                "how": hows, "echo_lines_dropped": len(mine) - sum(hows.values()), "context_samples": len(samples or []),
+                "folder": folder_rel, "devices": m.get("kind", ""), "seconds": round(m.get("seconds", 0)), "lines": n,
                 "transcript": m["transcript"], "mic": m.get("mic", []), "out": m.get("out", []),
                 "errors": m.get("errors", []) + ([m["transcribe_error"]] if m.get("transcribe_error") else []),
             }))
             self.done.add(sid)
             self.seen.pop(sid, None)
-            self.kinds.pop(sid, None)
-            self.kind_cache.pop(sid, None)
             logged.append((kind, app, folder_rel))
         return logged
 

@@ -13,8 +13,7 @@ the screen:
 
 -> (kind, reason). While a session is still going the kind is provisional (audio.py settles it at the end).
 
-    python audio_kind.py                 show the kind of every logged session, old vs new (reads only)
-    python audio_kind.py --reclassify    store the new kinds and fix who said what (them / audio)
+Called by heard.py, which stores the kind in session_inferred (never on the raw records).
 """
 import json
 import re
@@ -84,7 +83,7 @@ def typed_share(con, you_lines, sample=20):
 
 def call_titles(con, sid):
     """Window / tab titles seen for a session: its spoken lines' sources and its audio_context samples."""
-    out = {t for (t,) in con.execute("select distinct title from events where trigger=? and kind in ('speech', 'audio_context')", (sid,)) if t}
+    out = {t for (t,) in con.execute("select distinct title from events where trigger=? and kind='audio_context'", (sid,)) if t}
     for (d,) in con.execute("select detail from events where kind='audio_context' and trigger=?", (sid,)):
         try:
             c = json.loads(d or "{}")
@@ -131,66 +130,5 @@ def other_who(kind):
     return "them" if kind == "call" else "audio"
 
 
-OF_SESSION = "(trigger=? or (coalesce(trigger, '')='' and url=?))"   # older lines kept the session in url
-
-
-def session_lines_db(con, sid):
-    return [{"ts": ts, "who": "you" if who == "you" else "other", "text": text}
-            for ts, who, text in con.execute("select ts, target, detail from events where kind='speech' and " + OF_SESSION
-                                             + " order by ts", (sid, f"audio/{sid}"))]
-
-
-def reclassify(con, write=False, log=print):
-    """Every logged session: its kind from what happened. With write, store it (audio_start / audio_end
-    detail: kind, kind_reason; audio_steps.kind) and fix the app's lines' who (them in a call, else audio)."""
-    con.row_factory = __import__("sqlite3").Row
-    changed = 0
-    for trig, url, app, detail in con.execute("select trigger, url, app, detail from events where kind='audio_start' order by ts").fetchall():
-        sid = trig or (url or "").removeprefix("audio/")   # older rows kept the session id in url
-        app = app or ""
-        if not sid:
-            continue
-        old = (json.loads(detail or "{}") or {}).get("kind", "")
-        kind, why = classify(con, sid, app, session_lines_db(con, sid))
-        flag = "" if kind == old else "  ← changed"
-        log(f"{sid[:19]} {app[:18]:18} {old:9} -> {kind:9} {why}{flag}")
-        changed += flag != ""
-        if write:
-            apply(con, sid, kind, why)
-    if write:
-        con.commit()
-    return changed
-
-
-def apply(con, sid, kind, why):
-    """Store a session's kind (audio_start / audio_end detail: kind, kind_reason; audio_steps.kind) and fix
-    who said what for the app's lines: them on a call, else audio."""
-    if True:
-        for ev in ("audio_start", "audio_end"):
-            for rid, d in con.execute("select id, detail from events where kind=? and (trigger=? or url=?)",
-                                      (ev, sid, f"audio/{sid}")).fetchall():
-                dd = json.loads(d or "{}")
-                dd.update(kind=kind, kind_reason=why)
-                con.execute("update events set detail=? where id=?", (json.dumps(dd), rid))
-        # the app's lines: "them" only on a call. (Browser lines keep tab-based answers: audio for a tab
-        # that isn't the call, unknown when unsure.)
-        if kind == "call":
-            con.execute("update events set target='them' where kind='speech' and " + OF_SESSION + " and target='audio' "
-                        "and coalesce(how, '') in ('app-window', 'app-only', '', 'sim')", (sid, f"audio/{sid}"))
-        else:
-            con.execute("update events set target='audio' where kind='speech' and " + OF_SESSION
-                        + " and target in ('them', 'unknown')", (sid, f"audio/{sid}"))
-        try:
-            con.execute("update audio_steps set kind=? where session=?", (kind, sid))
-        except Exception:
-            pass
-    con.commit()
-
-
 if __name__ == "__main__":
-    import sqlite3
-    from describe import DB_PATH
-    con = sqlite3.connect(DB_PATH, timeout=30)
-    con.row_factory = sqlite3.Row
-    n = reclassify(con, write="--reclassify" in sys.argv)
-    print(f"{n} session(s) {'changed' if '--reclassify' in sys.argv else 'would change'}")
+    sys.exit("Kinds are worked out with the rest of what's concluded from audio: python heard.py --rebuild <date>")

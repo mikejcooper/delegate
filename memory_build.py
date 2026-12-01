@@ -201,7 +201,7 @@ def audio_as_steps(con, first_id, last_id):
             anchor = before[0] if before else (after[0] if after else first_id)
         if not first_id <= anchor <= last_id:
             continue
-        you = con.execute("select count(*) from events where kind='speech' and target='you' and trigger=? and ts >= ? and ts <= ?",
+        you = con.execute("select count(*) from heard where target='you' and trigger=? and ts >= ? and ts <= ?",
                           (r["session"], r["first_ts"], r["last_ts"])).fetchone()[0]
         kind = r["kind"] or ""
         if r["pair"] == "alongside":

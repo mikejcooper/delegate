@@ -102,7 +102,7 @@ def batch_speech(con, chunk):
                        (chunk[0]["id"],)).fetchone()[0]
     start = max(prev or 0, chunk[0]["ts"] - 3600)
     import audio_pairing
-    rows = con.execute("select id, ts, trigger, target, app, title, detail from events where kind='speech' "
+    rows = con.execute("select id, ts, trigger, target, app, title, detail from heard where 1 "
                        "and ts > ? and ts <= ? order by ts", (start, chunk[-1]["ts"])).fetchall()
     rows = [dict(zip(("id", "ts", "trigger", "target", "app", "title", "detail"), r)) for r in rows]
     pairs = audio_pairing.pair_lines(con, rows)

@@ -73,10 +73,10 @@ def _hm(ts, secs=True):
 def _sessions(con, t0, t1):
     """Sessions with speech in [t0, t1): (session, app, kind, ended)."""
     out = []
-    for sid, app in con.execute("select trigger, max(app) from events where kind='speech' and ts >= ? and ts < ? "
+    for sid, app in con.execute("select trigger, max(app) from heard where ts >= ? and ts < ? "
                                 "group by trigger order by min(ts)", (t0, t1)):
-        st = con.execute("select detail from events where kind='audio_start' and trigger=?", (sid,)).fetchone()
-        kind = (json.loads(st[0] or "{}").get("kind", "") if st else "") or ""
+        import heard
+        kind = heard.session_kind(con, sid)[0]
         ended = con.execute("select 1 from events where kind='audio_end' and trigger=?", (sid,)).fetchone() is not None
         out.append((sid, app, kind, ended))
     return out
@@ -125,7 +125,25 @@ def _parse(text, ids):
 
 
 def update(con, day=None, log=print, now=None):
-    """Write audio steps for speech not yet covered. -> number of steps written."""
+    """Write audio steps for speech not yet covered. -> number of steps written. One process at a time
+    (the live update and a manual rebuild would both write the same topics): if another holds the lock,
+    returns 0 and leaves it to that one."""
+    import fcntl
+    from describe import DATA_DIR
+    lock = open(DATA_DIR / "audio_steps.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.close()
+        return 0
+    try:
+        return _update(con, day, log, now)
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
+
+
+def _update(con, day=None, log=print, now=None):
     ensure_table(con)
     now = now or time.time()
     day = day or dt.date.today()
@@ -134,7 +152,7 @@ def update(con, day=None, log=print, now=None):
     for sid, app, kind, ended in _sessions(con, t0, t0 + 86400):
         done_to = con.execute("select max(last_ts) from audio_steps where session=?", (sid,)).fetchone()[0] or 0
         lines = [dict(zip(("id", "ts", "trigger", "target", "app", "title", "detail"), r)) for r in con.execute(
-            "select id, ts, trigger, target, app, title, detail from events where kind='speech' and trigger=? and ts > ? "
+            "select id, ts, trigger, target, app, title, detail from heard where trigger=? and ts > ? "
             "order by ts, id", (sid, done_to))]
         if not lines:
             continue
@@ -149,7 +167,7 @@ def update(con, day=None, log=print, now=None):
             upto = lines[-1]["ts"]
             con.execute("delete from audio_steps where id=?", (last[0],))
             lines = [dict(zip(("id", "ts", "trigger", "target", "app", "title", "detail"), r)) for r in con.execute(
-                "select id, ts, trigger, target, app, title, detail from events where kind='speech' and trigger=? "
+                "select id, ts, trigger, target, app, title, detail from heard where trigger=? "
                 "and ts >= ? and ts <= ? order by ts, id", (sid, last[1], upto))]
         pairs = audio_pairing.pair_lines(con, lines)
         for l, (pr, why) in zip(lines, pairs):
@@ -213,9 +231,9 @@ def covered_until(con, since):
     batches wait for it, so blocks are made with the audio of their time."""
     ensure_table(con)
     first = None
-    for sid, in con.execute("select distinct trigger from events where kind='speech' and ts >= ?", (since,)):
+    for sid, in con.execute("select distinct trigger from heard where ts >= ?", (since,)):
         done_to = con.execute("select max(last_ts) from audio_steps where session=?", (sid,)).fetchone()[0] or 0
-        t = con.execute("select min(ts) from events where kind='speech' and trigger=? and ts > ?", (sid, max(done_to, since))).fetchone()[0]
+        t = con.execute("select min(ts) from heard where trigger=? and ts > ?", (sid, max(done_to, since))).fetchone()[0]
         if t is not None:
             first = t if first is None else min(first, t)
     return first if first is not None else float("inf")

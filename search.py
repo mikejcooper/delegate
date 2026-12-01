@@ -165,7 +165,7 @@ def audio_search(q, days=None, limit=20):
     like = " and ".join(["lower(detail) like ?"] * len(words))
     out = [{"kind": "said", "day": dt.date.fromtimestamp(r["ts"]).isoformat(), "time": _hm(r["ts"]), "who": r["target"] or "",
             "where": f"{r['app']} · {r['title'] or ''}", "text": r["detail"], "id": r["id"]}
-           for r in raw.execute(f"select * from events where kind='speech' and ts >= ? and {like} order by ts desc limit ?",
+           for r in raw.execute(f"select * from heard where ts >= ? and {like} order by ts desc limit ?",
                                 (since, *[f"%{w}%" for w in words], limit))]
     return out
 
@@ -174,7 +174,7 @@ def speech(first, last):
     """Spoken lines first..last (ids), in time order."""
     raw = sqlite3.connect(DB_PATH, timeout=60)
     raw.row_factory = sqlite3.Row
-    rows = raw.execute("select * from events where kind='speech' and id >= ? and id <= ? order by ts", (first, last)).fetchall()
+    rows = raw.execute("select * from heard where id >= ? and id <= ? order by ts", (first, last)).fetchall()
     return "\n".join(f"#{r['id']} {dt.datetime.fromtimestamp(r['ts']):%Y-%m-%d %H:%M:%S} {r['target'] or '':6} "
                      f"[{r['app']} · {r['title'] or ''}] {r['detail']}" for r in rows) or f"no spoken lines {first}-{last}"
 
@@ -190,13 +190,13 @@ def transcript(day, at, contents_only=False, frm=None, to=None):
     raw.row_factory = sqlite3.Row
     d = dt.date.fromisoformat(day)
     t = dt.datetime.combine(d, dt.time.fromisoformat(at.zfill(5))).timestamp()
-    sess = raw.execute("select trigger, min(ts) a, max(ts) b from events where kind='speech' and ts >= ? and ts < ? "
+    sess = raw.execute("select trigger, min(ts) a, max(ts) b from heard where ts >= ? and ts < ? "
                        "group by trigger order by (case when min(ts) <= ? + 60 and max(ts) >= ? - 60 then 0 else 1 end), "
                        "abs(min(ts) - ?) limit 1", (t - 6 * 3600, t + 6 * 3600, t, t, t)).fetchone()
     if not sess:
         return f"nothing was heard around {day} {at}"
     sid = sess["trigger"]
-    lines = raw.execute("select * from events where kind='speech' and trigger=? order by ts, id", (sid,)).fetchall()
+    lines = raw.execute("select * from heard where trigger=? order by ts, id", (sid,)).fetchall()
     num = {r["id"]: n for n, r in enumerate(lines, 1)}
     AS.ensure_table(raw)
     steps = raw.execute("select * from audio_steps where session=? order by first_ts", (sid,)).fetchall()

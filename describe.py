@@ -30,7 +30,7 @@ TIMEOUT_S = 600
 
 # Columns added after the first version; created on demand so old databases keep working.
 EXTRA_COLUMNS = ("img", "description", "trigger", "target", "near_text", "visible", "screen", "layout", "screen_items",
-                 "title_norm", "how")
+                 "title_norm", "how", "track", "ts_end")
 
 SYSTEM_PROMPT = """You describe what a person is doing on their computer, from a \
 time-ordered series of desktop screenshots, to help find work worth automating. \

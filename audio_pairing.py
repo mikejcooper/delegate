@@ -37,14 +37,11 @@ class Pairing:
         self.cap_ts = [r["ts"] for r in self.caps]
         self.idle = con.execute("select ts, kind from events where kind in ('idle_start', 'idle_end') and ts >= ? and ts <= ? "
                                 "order by ts", (t0 - 86400, t1)).fetchall()
-        self.kind = {}
-        for trig, detail in con.execute("select trigger, detail from events where kind='audio_start' and ts <= ?", (t1,)):
-            try:
-                self.kind[trig] = json.loads(detail or "{}").get("kind", "")
-            except json.JSONDecodeError:
-                pass
+        import heard
+        heard.ensure(con)
+        self.kind = {s: k for s, k in con.execute("select session, kind from session_inferred")}   # concluded (heard.py)
         self.you = {}    # session -> sorted times you spoke
-        for trig, ts in con.execute("select trigger, ts from events where kind='speech' and target='you' and ts >= ? and ts <= ? "
+        for trig, ts in con.execute("select trigger, ts from heard where target='you' and ts >= ? and ts <= ? "
                                     "order by ts", (t0 - TAKING_PART_S, t1 + TAKING_PART_S)):
             self.you.setdefault(trig, []).append(ts)
 
@@ -127,7 +124,7 @@ if __name__ == "__main__":
         b = dt.datetime.combine(day, dt.time.fromisoformat(sys.argv[3])).timestamp()
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
-    lines = con.execute("select * from events where kind='speech' and ts >= ? and ts < ? order by ts", (a, b)).fetchall()
+    lines = con.execute("select * from heard where ts >= ? and ts < ? order by ts", (a, b)).fetchall()
     for l, (pr, why) in zip(lines, pair_lines(con, lines)):
         t = dt.datetime.fromtimestamp(l["ts"]).strftime("%H:%M:%S")
         print(f"{t} {pr:6} {l['target']:6} {(l['title'] or l['app'])[:40]:40} {why[:60]:60} {l['detail'][:50]}")

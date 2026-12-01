@@ -112,9 +112,13 @@ def _with_audio(con, out, t0):
     after it's transcribed, so its id is later than the captures around it: each gets `at`, the id of
     the last event at or before the time it was spoken, and is listed there (blocks and steps are id ranges)."""
     import bisect
-    rows = con.execute("select id, ts, kind, trigger, app, title, url, target, detail, how from events "
-                       "where ts >= ? and ts < ? and kind in ('speech', 'audio_start', 'audio_end') order by ts, id",
-                       (t0, t0 + 86400)).fetchall()
+    import heard
+    heard.ensure(con)
+    # spoken lines with what's concluded about them (heard view: echoes left out), and the sessions' start / end
+    rows = con.execute("select id, ts, kind, trigger, app, title, url, target, detail, how from heard where ts >= ? and ts < ? "
+                       "union all select id, ts, kind, trigger, app, title, url, target, detail, how from events "
+                       "where ts >= ? and ts < ? and kind in ('audio_start', 'audio_end') order by ts, id",
+                       (t0, t0 + 86400, t0, t0 + 86400)).fetchall()
     if not rows:
         return out
     times = [dt.datetime.strptime(e["t"], "%H:%M:%S").time() for e in out]
