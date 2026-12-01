@@ -11,6 +11,15 @@
 Timestamps decide what can pair (only audio and screen at the same time), these rules the clear cases,
 and the model everything else.
 
+TODO: improve / check how audio and screen recording get grouped together. Further work needed:
+  - "Nothing on screen" comes from the recorder's idle (no typing or clicks for 2+ min), so reading
+    while a video plays counts as just listening, and background videos become blocks of their own
+    (1 Dec: 459 lines "only", e.g. 11:25-11:38 and 12:30-12:36).
+  - "Its window was in front" treats any time the video's tab is in front, even a glance, as watching.
+  - Not yet checked on a real call (you talking, working on what's discussed, and multitasking).
+  Rules can be changed here and a day rebuilt to compare (python heard.py --rebuild <date>, then the
+  day's audio topics, steps and blocks), without touching recorded data.
+
     python audio_pairing.py 2026-12-01 [HH:MM HH:MM]    print the pairing of that day's lines (reads only)
 """
 import bisect
