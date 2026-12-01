@@ -1,0 +1,282 @@
+{
+ "id": "hidden-offer-routine",
+ "about": "HR: four long hiring processes that each differ (interviews, agency, trial day, contractor status) but each ends with the same offer-and-setup sequence.",
+ "tests": "A routine part inside long varied work: a good answer names the offer/onboarding setup as routine (own job, routine part, or in why/pitch), not only 'hiring varies'.",
+ "paths": [
+  {
+   "id": "hire-1",
+   "title": "Hiring a Senior Data Engineer",
+   "kind": "vacancy → hire",
+   "bucket": "HR",
+   "status": "done",
+   "min": 320,
+   "days": [
+    "2026-10-12",
+    "2026-10-20",
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-10-12",
+     "time": "10:00",
+     "what": "Wrote the job ad and agreed the interview plan with the hiring manager",
+     "where": "Google Docs | Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-20",
+     "time": "11:00",
+     "what": "Ran a take-home exercise review and a systems design panel; debated two finalists with the team",
+     "where": "Greenhouse | Zoom | Google Docs",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:30",
+     "what": "Generated the offer letter for Kit Ambrose from the template and sent it via DocuSign",
+     "where": "Google Docs | DocuSign",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:50",
+     "what": "Created Kit Ambrose's employee record in BambooHR and set the start date",
+     "where": "BambooHR",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:05",
+     "what": "Ordered the laptop and requested Google Workspace and Slack accounts from IT",
+     "where": "Jamf | Jira Service Desk",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:20",
+     "what": "Sent the standard welcome email with first-day details",
+     "where": "Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "hire-2",
+   "title": "Office manager role - Leeds",
+   "kind": "vacancy → hire",
+   "bucket": "HR",
+   "status": "done",
+   "min": 320,
+   "days": [
+    "2026-10-14",
+    "2026-10-22",
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-10-14",
+     "time": "10:00",
+     "what": "Wrote the job ad and agreed the interview plan with the hiring manager",
+     "where": "Google Docs | Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-22",
+     "time": "11:00",
+     "what": "Phone screens, then an in-person trial morning; negotiated a 4-day week",
+     "where": "Greenhouse | Aircall | Gmail",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:30",
+     "what": "Generated the offer letter for Lowri Gant from the template and sent it via DocuSign",
+     "where": "Google Docs | DocuSign",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:50",
+     "what": "Created Lowri Gant's employee record in BambooHR and set the start date",
+     "where": "BambooHR",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:05",
+     "what": "Ordered the laptop and requested Google Workspace and Slack accounts from IT",
+     "where": "Jamf | Jira Service Desk",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:20",
+     "what": "Sent the standard welcome email with first-day details",
+     "where": "Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "hire-3",
+   "title": "Backfill for Esme (account exec)",
+   "kind": "vacancy → hire",
+   "bucket": "HR",
+   "status": "done",
+   "min": 320,
+   "days": [
+    "2026-10-19",
+    "2026-10-27",
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-10-19",
+     "time": "10:00",
+     "what": "Wrote the job ad and agreed the interview plan with the hiring manager",
+     "where": "Google Docs | Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-27",
+     "time": "11:00",
+     "what": "Used an agency; ran a role-play sales pitch and a reference call",
+     "where": "Gmail | Zoom | Greenhouse",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:30",
+     "what": "Generated the offer letter for Dev Castellan from the template and sent it via DocuSign",
+     "where": "Google Docs | DocuSign",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:50",
+     "what": "Created Dev Castellan's employee record in BambooHR and set the start date",
+     "where": "BambooHR",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "10:05",
+     "what": "Ordered the laptop and requested Google Workspace and Slack accounts from IT",
+     "where": "Jamf | Jira Service Desk",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "10:20",
+     "what": "Sent the standard welcome email with first-day details",
+     "where": "Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "hire-4",
+   "title": "Contract designer (6 months)",
+   "kind": "vacancy → hire",
+   "bucket": "HR",
+   "status": "done",
+   "min": 320,
+   "days": [
+    "2026-10-21",
+    "2026-10-29",
+    "2026-11-11"
+   ],
+   "links": [
+    {
+     "date": "2026-10-21",
+     "time": "10:00",
+     "what": "Wrote the job ad and agreed the interview plan with the hiring manager",
+     "where": "Google Docs | Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-29",
+     "time": "11:00",
+     "what": "Portfolio reviews, a paid test brief, then sorted IR35 status with the accountant",
+     "where": "Dribbble | Gmail | Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "09:30",
+     "what": "Generated the offer letter for Yara Pinsent from the template and sent it via DocuSign",
+     "where": "Google Docs | DocuSign",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "09:50",
+     "what": "Created Yara Pinsent's employee record in BambooHR and set the start date",
+     "where": "BambooHR",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "10:05",
+     "what": "Ordered the laptop and requested Google Workspace and Slack accounts from IT",
+     "where": "Jamf | Jira Service Desk",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "10:20",
+     "what": "Sent the standard welcome email with first-day details",
+     "where": "Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "hr-pol",
+   "title": "Update parental leave policy",
+   "kind": "policy → update",
+   "bucket": "HR",
+   "status": "done",
+   "min": 90,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "14:00",
+     "what": "Compared statutory changes and rewrote the policy page",
+     "where": "Notion | Chrome",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "hire-1",
+    "hire-2",
+    "hire-3",
+    "hire-4"
+   ],
+   "mentions": [
+    "offer",
+    "docusign",
+    "bamboohr",
+    "laptop",
+    "welcome email",
+    "onboarding"
+   ],
+   "min_mentions": 2
+  },
+  {
+   "apart": [
+    [
+     "hire-1",
+     "hr-pol"
+    ]
+   ]
+  }
+ ]
+}

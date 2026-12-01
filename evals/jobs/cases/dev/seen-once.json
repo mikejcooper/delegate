@@ -1,0 +1,52 @@
+{
+ "id": "seen-once",
+ "about": "One clean-up of the pending-customer list: find cases past their reminder date, send reminders, close the stale ones.",
+ "tests": "Rule-based work seen only once must be 'possible routine', not 'routine'.",
+ "paths": [
+  {
+   "id": "pending-1",
+   "title": "Pending-customer case clean-up",
+   "kind": "pending cases → remind and close",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 50,
+   "days": [
+    "2026-11-05",
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "15:10",
+     "what": "Filtered the Pending customer view by last reply older than 5 days",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "15:20",
+     "what": "Sent first reminders on 6 cases using the reminder macro",
+     "where": "Salesforce | Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "11:00",
+     "what": "Closed 3 cases with no reply after the second reminder",
+     "where": "Salesforce",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "pending-1"
+   ],
+   "label": [
+    "possible routine"
+   ]
+  }
+ ]
+}

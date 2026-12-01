@@ -522,7 +522,7 @@ def write_day_views(day, out_root=None):
         caps = f"#{b.get('first')}–#{b.get('last')}"
         md.append(f"## {b['start']}–{b['end']} · {b.get('title') or b['explainer']}\n"
                   f"{fmt_minutes(review.block_minutes(b) * 60)} · captures {caps}"
-                  + (f" · thread: threads/{b['thread']}.md" if b.get("thread") else "") + "\n"
+                  + "\n"
                   f"action_description: {b['explainer']}\n"
                   + (f"content_description: {b['description']}\n" if b.get("description") else "")
                   + (f"where: {b.get('where') or ' | '.join(wheres[:4])}\n" if b.get("where") or wheres else "")

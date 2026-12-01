@@ -1,0 +1,100 @@
+{
+ "id": "noise",
+ "about": "Personal browsing: news, LinkedIn, a YouTube video, a recipe.",
+ "tests": "Unrelated personal bits must never come out as 'routine'.",
+ "paths": [
+  {
+   "id": "news-1",
+   "title": "Read BBC News",
+   "kind": "browsing",
+   "bucket": "personal",
+   "status": "done",
+   "min": 10,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "13:00",
+     "what": "Skimmed headlines",
+     "where": "Chrome · BBC News",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "li-1",
+   "title": "Commented on a LinkedIn post",
+   "kind": "social",
+   "bucket": "personal",
+   "status": "done",
+   "min": 4,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "12:40",
+     "what": "Left a comment on a former colleague's post",
+     "where": "Chrome · LinkedIn",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "yt-1",
+   "title": "Watched a video about failed startups",
+   "kind": "browsing",
+   "bucket": "personal",
+   "status": "done",
+   "min": 20,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "21:00",
+     "what": "Watched a 20-minute video",
+     "where": "Chrome · YouTube",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "recipe-1",
+   "title": "Looked up a lasagne recipe",
+   "kind": "personal",
+   "bucket": "personal",
+   "status": "done",
+   "min": 8,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "18:30",
+     "what": "Compared two recipes",
+     "where": "Chrome",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "news-1",
+    "li-1",
+    "yt-1",
+    "recipe-1"
+   ],
+   "not_label": [
+    "routine"
+   ]
+  }
+ ]
+}

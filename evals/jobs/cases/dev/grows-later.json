@@ -1,0 +1,297 @@
+{
+ "id": "grows-later",
+ "about": "The same end-of-day handover seen on 10 days.",
+ "tests": "With enough sightings it must be 'routine'.",
+ "paths": [
+  {
+   "id": "handover-0",
+   "title": "End-of-day notes and handover (2026-11-02)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-1",
+   "title": "End-of-day notes and handover (2026-11-03)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-2",
+   "title": "End-of-day notes and handover (2026-11-04)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-3",
+   "title": "End-of-day notes and handover (2026-11-05)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-4",
+   "title": "End-of-day notes and handover (2026-11-06)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-5",
+   "title": "End-of-day notes and handover (2026-11-09)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-6",
+   "title": "End-of-day notes and handover (2026-11-10)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-7",
+   "title": "End-of-day notes and handover (2026-11-11)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-11"
+   ],
+   "links": [
+    {
+     "date": "2026-11-11",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-8",
+   "title": "End-of-day notes and handover (2026-11-12)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-12"
+   ],
+   "links": [
+    {
+     "date": "2026-11-12",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "handover-9",
+   "title": "End-of-day notes and handover (2026-11-13)",
+   "kind": "end of day → notes and handover",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-13"
+   ],
+   "links": [
+    {
+     "date": "2026-11-13",
+     "time": "17:00",
+     "what": "Wrote a case note on each open case",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-13",
+     "time": "17:20",
+     "what": "Wrote tomorrow's to-do list and posted the handover in #support-team",
+     "where": "Notes | Slack",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "handover-0",
+    "handover-1",
+    "handover-2",
+    "handover-3",
+    "handover-4",
+    "handover-5",
+    "handover-6",
+    "handover-7",
+    "handover-8",
+    "handover-9"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  }
+ ]
+}

@@ -263,6 +263,12 @@ class Handler(BaseHTTPRequestHandler):
             import memory_build
             f = memory_build.STATUS
             return self.send_file(f, "application/json") if f.exists() else self.send_error(404)
+        if path.startswith("/today/jobs/"):                 # parked Jobs UI mock (jobs_ui/step1-4.html)
+            name = path.rsplit("/", 1)[-1]
+            f = Path(__file__).resolve().parent / "jobs_ui" / name
+            if not name.endswith(".html") or "/" in path[len("/today/jobs/"):] or not f.is_file():
+                return self.send_error(404)
+            return self.send_file(f, "text/html; charset=utf-8")
         if path in ("/today", "/today.html") or path.startswith(("/today/area/", "/today/thread/")):   # full pages have their own URLs
             import today
             return self.send_file(today.PAGE, "text/html; charset=utf-8")
@@ -282,6 +288,12 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(urlparse(self.path).query)
             if path == "/raw":
                 return self.send_file(raw_view.PAGE, "text/html; charset=utf-8")
+            if path.startswith("/raw/vendor/") or path in ("/raw/steps_view.js", "/raw/map_view.js"):     # Delegate's steps UI (copied) + our adapter
+                name = path.rsplit("/", 1)[-1]
+                f = raw_view.PAGE.parent / ("vendor/delegate/" + name if "/vendor/" in path else name)
+                if "/" in name or not f.is_file():
+                    return self.send_error(404)
+                return self.send_file(f, "text/css; charset=utf-8" if name.endswith(".css") else "text/javascript; charset=utf-8")
             if path == "/raw/sources":
                 return self.send_bytes(json.dumps(raw_view.sources()).encode(), "application/json")
             try:
@@ -298,8 +310,6 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_bytes(json.dumps(raw_view.jobs(), ensure_ascii=False).encode(), "application/json")
                 if path == "/raw/paths" and "day" in q:
                     return self.send_bytes(json.dumps(raw_view.paths(q["day"][0]), ensure_ascii=False).encode(), "application/json")
-                if path == "/raw/threads" and "day" in q:
-                    return self.send_bytes(json.dumps(raw_view.threads(q["day"][0]), ensure_ascii=False).encode(), "application/json")
                 if path == "/raw/blocks" and "day" in q:
                     return self.send_bytes(json.dumps(raw_view.blocks(q["day"][0]), ensure_ascii=False).encode(), "application/json")
                 if path == "/raw/hsteps" and "day" in q:
@@ -319,8 +329,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(json.dumps(devtools.status()).encode(), "application/json")
         if path == "/today-data":
             import today
-            demo = "demo=1" in (self.path.split("?") + [""])[1]
-            return self.send_bytes(json.dumps(today.data_with_demo() if demo else today.data(), ensure_ascii=False).encode(), "application/json")
+            from urllib.parse import parse_qs, urlparse
+            q = parse_qs(urlparse(self.path).query)
+            src = (q.get("src") or [""])[0]
+            try:
+                d = today.view(src)
+            except FileNotFoundError:
+                return self.send_error(404)
+            return self.send_bytes(json.dumps(d, ensure_ascii=False).encode(), "application/json")
         m = re.fullmatch(r"/features/ai-tasks/thumbs/(\d+)\.webp", path) or re.fullmatch(r"/(\.surface-view|evidence)/([\w.-]+\.(?:webp|avif|png|jpg))", path)
         f = (THUMBS / f"{m.group(1)}.webp") if m and path.startswith("/features") else (DATA_DIR / m.group(1) / m.group(2) if m else None)
         if f and f.exists():
@@ -368,7 +384,7 @@ class Handler(BaseHTTPRequestHandler):
             import today
             try:
                 d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                assert re.fullmatch(r"[\w-]+", d["id"])
+                assert re.fullmatch(r"(job:)?[\w-]+", d["id"])
                 today.set_decision(d["id"], d["choice"])
             except Exception:
                 self.send_error(400)

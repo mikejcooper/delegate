@@ -25,7 +25,7 @@ import time
 import memory_build as M
 import review
 import search
-from workflows import claude
+from workflows import claude, reply_json
 
 MODEL = "sonnet"
 MAX_TOOL_CALLS = 16
@@ -60,7 +60,7 @@ own on each day it happens, even when parts of it also start other paths.
 
 EARLIER PATHS are from previous runs. If new work continues one, extend it rather than starting a new path.
 
-Leave out personal browsing and work on this recorder. Every block under MUST ACCOUNT FOR goes in a path or in \
+Leave out personal browsing. Every block under MUST ACCOUNT FOR goes in a path or in \
 skipped, with a reason.
 
 Tools (one per turn): {"tool": "read_block", "first": N} · {"tool": "read_day", "date": "YYYY-MM-DD"} · \
@@ -122,7 +122,7 @@ TOOLS = {"read_day": read_day, "read_block": read_block, "search_steps": search_
 
 def parse(text):
     try:
-        return json.loads(text[text.find("{"): text.rfind("}") + 1])
+        return reply_json(text)
     except ValueError:
         m = re.search(r'<invoke name="(\w+)">(.*?)</invoke>', text, re.S)      # the model's own tool-call style
         if m and m.group(1) in TOOLS:
@@ -191,9 +191,6 @@ FINISHED = re.compile(r"\b(sent|posted|commented|paid|submitted|saved|filed|sign
                       r"ordered|transferred|approved|published|entered|edited|closed|resolved|escalated|raised)\b", re.I)
 TRIGGER = re.compile(r"\b(asked|asks|asking|requested|requests|request|received|arrived|new ticket|opened a ticket|"
                      r"invoice from|complain\w*|reported|chased|reminder)\b", re.I)
-SELF = re.compile(r"day recorder|raw viewer|/raw\b|raw captures|context finder|look-?back agent", re.I)
-
-
 def _words(t):
     return set(re.findall(r"[a-z]{4,}", (t or "").lower()))
 
@@ -204,8 +201,6 @@ def must_account(days):
     out, allb = [], _blocks(M.all_days())
     for d, b in _blocks(days):
         text = f"{b.get('title', '')} {b['explainer']}"
-        if SELF.search(text):
-            continue
         why = ("ending" if FINISHED.search(text) and _is_doing(b) else "trigger" if TRIGGER.search(text) else "")
         if b["first"] in routine_firsts(days, allb):
             why = (why + ", " if why else "") + "routine"
@@ -223,10 +218,9 @@ def routine_firsts(days, allb=None):
         names = {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z]+", b.get("objects") or "")}
         return _words(b.get("title")) - names - {"with", "from", "about", "into", "and", "for", "this", "that"}
     for d, b in _blocks(days):          # [looking] too: a morning triage is mostly reading
-        if not SELF.search(b.get("title", "")):
-            w = common(b)
-            if any(d2 != d and abs(hh(b2) - hh(b)) <= 60 and len(w & common(b2)) >= 2 for d2, b2 in allb):
-                out.add(b["first"])
+        w = common(b)
+        if any(d2 != d and abs(hh(b2) - hh(b)) <= 60 and len(w & common(b2)) >= 2 for d2, b2 in allb):
+            out.add(b["first"])
     return out
 
 

@@ -15,3 +15,6 @@ build/
 # audio experiments: builds and recordings (your voice) stay local
 spikes/audio/build/
 spikes/audio/out/
+
+# test bench answers (every raw model reply): kept locally
+evals/jobs/results/

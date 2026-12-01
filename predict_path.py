@@ -14,7 +14,7 @@ import time
 
 import lookback
 import memory_build as M
-from workflows import claude
+from workflows import claude, reply_json
 
 MODEL = "sonnet"
 PATHS_JSON = M.DATA_DIR / "inferred_paths.json"
@@ -87,7 +87,7 @@ def what_happened(p, asof):
 
 
 def _json(text):
-    return json.loads(text[text.find("{"): text.rfind("}") + 1])
+    return reply_json(text)
 
 
 def run(pid, map_key, asof, score=False, model=MODEL, log=lambda *a: print(*a, flush=True)):

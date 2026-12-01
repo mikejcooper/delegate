@@ -18,7 +18,7 @@ import json
 import re
 
 import memory_build as M
-from workflows import claude
+from workflows import claude, reply_json
 
 TH = M.MEMORY_DIR / "threads"
 INDEX = TH / "INDEX.tsv"
@@ -178,7 +178,7 @@ def thread_slice(sl_steps, threads, d, scope, areas, day):
             + "\n\nOPEN THREADS:\n" + ("\n".join(line_of(t) for t in cands) or "(none yet)")
             + "\n\nNEW STEPS:\n" + "\n".join(f"{n}. {s[0]} | {s[1]} | {s[2]} | {s[4] or '-'}" for n, s in enumerate(sl_steps, 1)))
     text, _, _, cost = claude(MODEL, PROMPT, body)
-    r = json.loads(text[text.find("{"): text.rfind("}") + 1])
+    r = reply_json(text)
     refs, new_areas, touched = {}, [], set()
     for nt in r.get("new", []):
         if not nt.get("title"):

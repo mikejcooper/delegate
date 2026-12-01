@@ -1,0 +1,347 @@
+{
+ "id": "report-keyword-and-ai",
+ "about": "Sales: a weekly pipeline report, a ChatGPT-based call-notes routine, and two one-off analysis 'reports' that also used AI.",
+ "tests": "Shared word 'report' should not merge one-off analyses with the weekly report; AI use should not stop the call-notes work being routine.",
+ "paths": [
+  {
+   "id": "pipe-1",
+   "title": "Weekly pipeline report 11-02",
+   "kind": "weekly → report",
+   "bucket": "sales",
+   "status": "done",
+   "min": 35,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "08:30",
+     "what": "Exported open opportunities by stage",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "08:40",
+     "what": "Pasted into the pipeline template and refreshed the charts",
+     "where": "Google Sheets",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Posted the summary and link in #sales-leadership",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "pipe-2",
+   "title": "Weekly pipeline report 11-09",
+   "kind": "weekly → report",
+   "bucket": "sales",
+   "status": "done",
+   "min": 35,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "08:30",
+     "what": "Exported open opportunities by stage",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "08:40",
+     "what": "Pasted into the pipeline template and refreshed the charts",
+     "where": "Google Sheets",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:00",
+     "what": "Posted the summary and link in #sales-leadership",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "pipe-3",
+   "title": "Weekly pipeline report 11-16",
+   "kind": "weekly → report",
+   "bucket": "sales",
+   "status": "done",
+   "min": 35,
+   "days": [
+    "2026-11-16"
+   ],
+   "links": [
+    {
+     "date": "2026-11-16",
+     "time": "08:30",
+     "what": "Exported open opportunities by stage",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-16",
+     "time": "08:40",
+     "what": "Pasted into the pipeline template and refreshed the charts",
+     "where": "Google Sheets",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-16",
+     "time": "09:00",
+     "what": "Posted the summary and link in #sales-leadership",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "call-1",
+   "title": "Notes from Ardmore Clinics discovery call",
+   "kind": "call → log",
+   "bucket": "sales",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "15:00",
+     "what": "Pasted the Ardmore Clinics call transcript into ChatGPT with my summary prompt",
+     "where": "Gong | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "15:06",
+     "what": "Copied the summary, pains and next steps into the opportunity",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "15:12",
+     "what": "Sent the follow-up email drafted from the summary",
+     "where": "ChatGPT | Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "call-2",
+   "title": "Notes from Tolland Freight discovery call",
+   "kind": "call → log",
+   "bucket": "sales",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "15:00",
+     "what": "Pasted the Tolland Freight call transcript into ChatGPT with my summary prompt",
+     "where": "Gong | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "15:06",
+     "what": "Copied the summary, pains and next steps into the opportunity",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "15:12",
+     "what": "Sent the follow-up email drafted from the summary",
+     "where": "ChatGPT | Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "call-3",
+   "title": "Notes from Verrin Labs discovery call",
+   "kind": "call → log",
+   "bucket": "sales",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "15:00",
+     "what": "Pasted the Verrin Labs call transcript into ChatGPT with my summary prompt",
+     "where": "Gong | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "15:06",
+     "what": "Copied the summary, pains and next steps into the opportunity",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "15:12",
+     "what": "Sent the follow-up email drafted from the summary",
+     "where": "ChatGPT | Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "call-4",
+   "title": "Notes from Oxhey Schools discovery call",
+   "kind": "call → log",
+   "bucket": "sales",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-12"
+   ],
+   "links": [
+    {
+     "date": "2026-11-12",
+     "time": "15:00",
+     "what": "Pasted the Oxhey Schools call transcript into ChatGPT with my summary prompt",
+     "where": "Gong | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "15:06",
+     "what": "Copied the summary, pains and next steps into the opportunity",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "15:12",
+     "what": "Sent the follow-up email drafted from the summary",
+     "where": "ChatGPT | Gmail",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "rep-churn",
+   "title": "Report: why did Q3 churn spike?",
+   "kind": "question → analyse",
+   "bucket": "sales",
+   "status": "done",
+   "min": 150,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Pulled churned accounts and cross-checked support tickets",
+     "where": "Salesforce | Zendesk",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "12:00",
+     "what": "Used Claude to cluster cancellation reasons, then wrote the findings",
+     "where": "Claude | Google Docs",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "rep-comp",
+   "title": "Report on Nimbra's new pricing",
+   "kind": "question → research",
+   "bucket": "sales",
+   "status": "done",
+   "min": 80,
+   "days": [
+    "2026-11-11"
+   ],
+   "links": [
+    {
+     "date": "2026-11-11",
+     "time": "14:00",
+     "what": "Researched a competitor's pricing page and reviews, wrote a one-pager",
+     "where": "Chrome | ChatGPT | Notion",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "pipe-1",
+    "pipe-2",
+    "pipe-3"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "paths": [
+    "call-1",
+    "call-2",
+    "call-3",
+    "call-4"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "pipe-1",
+     "rep-churn"
+    ],
+    [
+     "pipe-1",
+     "rep-comp"
+    ],
+    [
+     "call-1",
+     "rep-churn"
+    ],
+    [
+     "pipe-1",
+     "call-1"
+    ]
+   ]
+  },
+  {
+   "paths": [
+    "rep-churn",
+    "rep-comp"
+   ],
+   "not_label": [
+    "routine",
+    "routine but small"
+   ]
+  }
+ ]
+}

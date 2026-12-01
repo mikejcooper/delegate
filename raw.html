@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raw Captures · Day Recorder</title>
+<link rel="stylesheet" href="/raw/vendor/steps.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: a day's events down the left; the selected capture's screen (real / rebuilt / overlay) in the middle; its record and changes below */
@@ -241,15 +242,17 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
 </main>
 <div class="tip" id="tip" hidden></div>
 
+<script src="/raw/vendor/steps.js"></script>
+<script src="/raw/steps_view.js"></script>
+<script src="/raw/map_view.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LABEL = {ax:"stored · accessibility", ocr_only:"stored · OCR only", ax_hidden:"dropped · accessibility, not on screen", ocr_dup:"dropped · OCR repeat"};
 const KIND_COLOR = {click:"var(--accent)", capture:"var(--accent)", switch:"var(--ocr)", shortcut:"var(--dup)", copy:"var(--hid)", idle_start:"var(--muted)", idle_end:"var(--muted)"};
 const TERMS = new Set(["iTerm2","Terminal","Warp","Ghostty","kitty","Alacritty","WezTerm"]);
-let events = [], hsteps = [], blocks = [], threads = [], cur = null, view = "rebuilt";
-let pane = "day";       // left panel: "day" (blocks › steps › captures) or "threads"
-let curT = null;        // id of the thread shown on the right
+let events = [], hsteps = [], blocks = [], cur = null, view = "rebuilt";
+let pane = "day";       // left panel: "raw", "day" (blocks › steps › captures), "paths", "jobs" or "speech"
 let pathData = {paths: []}, curP = null, openedP = new Set();   // the look-back agent's paths
 let jobData = {jobs: []}, curJ = null, openedJ = new Set();      // the pattern agent's jobs
 const show = {ax:true, ocr_only:true, ax_hidden:false, ocr_dup:false};
@@ -282,8 +285,8 @@ async function loadDays(){
   await loadDay();
 }
 async function loadDay(){
-  [events, hsteps, blocks, threads] = await Promise.all([getJSON("/raw/list?day=" + $("#day").value), getJSON("/raw/hsteps?day=" + $("#day").value),
-                                                 getJSON("/raw/blocks?day=" + $("#day").value), getJSON("/raw/threads?day=" + $("#day").value)]);
+  [events, hsteps, blocks] = await Promise.all([getJSON("/raw/list?day=" + $("#day").value), getJSON("/raw/hsteps?day=" + $("#day").value),
+                                         getJSON("/raw/blocks?day=" + $("#day").value)]);
   try { pathData = await getJSON("/raw/paths?day=" + $("#day").value); } catch { pathData = {paths: []}; }
   try { jobData = await getJSON("/raw/jobs"); } catch { jobData = {jobs: []}; }
   const apps = [...new Set(events.filter(e => e.kind === "capture").map(e => e.app))].sort();
@@ -292,8 +295,6 @@ async function loadDay(){
   renderList();
   const wantP = new URLSearchParams(location.search).get("path");
   if (wantP && pathData.paths.some(x => x.id === wantP)) { pane = "paths"; paneButtons(); return openP(wantP); }
-  const wantT = new URLSearchParams(location.search).get("thread");
-  if (wantT && threads.some(t => t.id === wantT)) { pane = "threads"; paneButtons(); return openT(wantT); }
   const wantB = +new URLSearchParams(location.search).get("block");
   if (wantB) {     // an old link: blocks are re-made, so open the block that now holds that capture
     const hit = blocks.find(b => b.first === wantB) || blocks.filter(b => b.first <= wantB && wantB <= b.last).sort((a, b) => (a.last - a.first) - (b.last - b.first))[0];
@@ -315,7 +316,7 @@ function visibleEvents(){
   return events.filter(e => (e.kind === "capture" || (e.kind === "speech" ? speech : minor)) && (!app || e.app === app) &&
     (!q || [e.trigger, e.title, e.url, e.target, e.app].join(" ").toLowerCase().includes(q)));
 }
-const opened = new Set(), openedH = new Set(), openedB = new Set(), openedL = new Set(), openedT = new Set();
+const opened = new Set(), openedH = new Set(), openedB = new Set(), openedL = new Set();
 let curStep = null;   // first id of the joined step shown on the right
 let curH = null;      // first id of the model step shown on the right
 let curB = null;      // first id of the block shown on the right
@@ -392,7 +393,6 @@ function rowHTML(n, sel){
     const b = n.ref, ns = hsteps.filter(h => h.first >= b.first && h.first <= b.last).length;
     title = `<span class="tag block">Block</span>${n.cont ? "<span style='color:var(--muted);font-weight:400'>continued · </span>" : ""}${esc(b.title || b.action_description)}`;
     meta = `${esc(b.start)}–${esc(b.end)} · ${ns} step${ns === 1 ? "" : "s"}${spokenNote(n)}`
-      + (b.thread_title ? `</div><div class="meta">↳ ${esc(b.thread_title)}` : "")
       + (b.where ? `</div><div class="meta">${esc(b.where.split(" | ").map(w => w.split(" · ").slice(0, 2).join(" · ")).join(" | "))}` : "");
   } else if (n.type === "step") {
     title = `<span class="tag step">Step</span>${esc(n.ref.action_description)}`;
@@ -475,11 +475,6 @@ function renderList(){
     const el = $("#list .row.sel"); (el || $("#list .row:last-child"))?.scrollIntoView({block: el ? "center" : "end"});
     return;
   }
-  if (pane === "threads") {
-    $("#list").innerHTML = threadsHTML();
-    const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
-    return;
-  }
   const tree = events.some(e => e.kind === "capture") ? buildTree(visibleEvents()) : blocksOnlyTree(), sel = selection();
   $("#list").innerHTML = tree.length ? `<div class="tree">${tree.map(n => nodeHTML(n, sel)).join("")}</div>` : `<div class="empty">Nothing matches.</div>`;
   const el = $("#list .row.sel") || $("#list .row.path:last-of-type"); if (el) el.scrollIntoView({block: "nearest"});
@@ -510,12 +505,6 @@ $("#list").addEventListener("click", e => {
     return;
   }
   if (type === "jpath") { pane = "paths"; paneButtons(); openedP.add(row.dataset.key); openP(row.dataset.key); return; }
-  if (type === "thread") {
-    const id = row.dataset.key;
-    if (e.target.closest(".tw")) { openedT.has(id) ? openedT.delete(id) : openedT.add(id); renderList(); }
-    else openT(id);
-    return;
-  }
   if (type === "tblock") { openB(key); return; }
   if (e.target.closest(".tw") || type === "loose") {
     const set = OPEN[type]; if (set) { set.has(key) ? set.delete(key) : set.add(key); renderList(); }
@@ -530,14 +519,13 @@ $("#list").addEventListener("click", e => {
 function openB(first){
   const bl = blocks.find(x => x.first === first);
   if (!bl) return;
-  curB = first; curH = null; curStep = null; curT = null; curP = null;
+  curB = first; curH = null; curStep = null; curP = null;
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&block=${first}`);
   renderList();
   const mine = hsteps.filter(h => h.first >= bl.first && h.first <= bl.last);
   const f = (k, v) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`;
   $("#detail").innerHTML = `
     <div class="rec"><h2>${esc(bl.title || "Block")}</h2><span class="f"><b>${esc(bl.start)}–${esc(bl.end)}</b></span><span class="f">captures <b>#${bl.first}–#${bl.last}</b></span></div>
-    ${(() => { const t = threads.find(x => x.id === bl.thread); return t ? `<section class="dwin"><h3>Thread · <span class="thread-link" data-t="${esc(t.id)}">${esc(t.title)}</span> <small>${t.blocks.length} block${t.blocks.length === 1 ? "" : "s"} so far</small></h3><p class="tctx">${esc(t.about || "(not written yet)")}</p><p class="tctx" style="color:var(--muted)"><b>Now:</b> ${esc(t.now || "—")}</p></section>` : ""; })()}
     <section class="dwin front"><h3>The block <small>one line in blocks.tsv · blocks.md has it with its steps</small></h3>
       <dl class="kv">${f("title", bl.title)}${f("action_description", bl.action_description)}${f("content_description", bl.content_description)}${f("where", (bl.where || "").split(" | ").join("\n"))}${f("objects", (bl.objects || "").split("; ").join("\n"))}</dl></section>
     ${bl.audio ? `<section class="dwin"><h3>Heard during this block <small>part of it = joined into this block; heard alongside = unrelated, kept apart</small></h3>
@@ -552,7 +540,6 @@ function openB(first){
         : `<p class="dnone">No steps written for this block yet.</p>`}
     </section>`;
   $("#detail").querySelectorAll(".kid[data-h]").forEach(k => k.addEventListener("click", () => openH(+k.dataset.h)));
-  $("#detail").querySelectorAll(".thread-link").forEach(k => k.addEventListener("click", () => { pane = "threads"; paneButtons(); openT(k.dataset.t); }));
 }
 // ---- paths (the look-back agent's judgements)
 const BUCKET_PALETTE = ["#2D6FB3", "#D9480F", "#0F766E", "#7C3AED", "#65A30D", "#DB2777", "#CA8A04", "#0891B2",
@@ -563,8 +550,8 @@ function bucketColour(b){       // each bucket gets its own colour, in alphabeti
   return BUCKET_PALETTE[all.indexOf(b) % BUCKET_PALETTE.length];
 }
 // ---- jobs (the pattern agent's judgements, from the paths)
-const SUGGESTION_COLOUR = {"suggested": "#0F766E", "too early": "#9AA1AD", "too small": "#C2C7D0"};
-const LABEL_TEXT = {"suggested": "Suggested", "too early": "Too early", "too small": "Too small"};
+const SUGGESTION_COLOUR = {"suggested": "#0F766E", "too early": "#9AA1AD", "too small": "#C2C7D0", "routine": "#0F766E", "possible routine": "#9AA1AD", "routine but small": "#C2C7D0", "no routine": "#6B7280"};
+const LABEL_TEXT = {"suggested": "Routine", "too early": "Possible routine", "too small": "Routine, but small", "routine": "Routine", "possible routine": "Possible routine", "routine but small": "Routine, but small", "no routine": "No routine"};
 const jobBucketColour = b => bucketColour(b);
 function badge(s){ return `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;color:#fff;background:${SUGGESTION_COLOUR[s] || "#9AA1AD"}">${esc(LABEL_TEXT[s] || s || "?")}</span>`; }
 function jobsHTML(){
@@ -641,10 +628,12 @@ function wireMap(m, n){
       <div class="meta" style="margin-top:3px">Route: ${esc(r.label)} (${esc(r.kind)})${(r.seen_in || []).length ? " · cases: " + esc(r.seen_in.join(", ")) : ""}</div></div>`;
   }));
 }
+let jobView = "tree";         // job page: the big-map view (map_view.js), Delegate's steps UI, or the old drawn map
+function viewToggle(){ return `<span class="vtog">${[["tree", "Map"], ["steps", "Steps"], ["map", "Old map"]].map(([k, t]) => `<button type="button" data-jv="${k}" class="${jobView === k ? "on" : ""}">${t}</button>`).join("")}</span>`; }
 function openJ(id){
   const j = (jobData.jobs || [])[+id];
   if (!j) return;
-  curJ = id; curP = curB = curH = curStep = curT = null;
+  curJ = id; curP = curB = curH = curStep =
   renderList();
   const byId = Object.fromEntries((pathData.paths || []).map(p => [p.id, p]));
   $("#detail").innerHTML = `
@@ -653,15 +642,19 @@ function openJ(id){
       <span class="f">seen <b>${j.count}× on ${j.n_days} day(s)</b></span><span class="f">time <b>~${j.minutes_each} min each · ${j.minutes_total} min in all</b></span></div>
     ${j.pitch ? `<p style="margin:10px 0 0;font-size:15px">${esc(j.pitch)}</p>` : ""}
     <p class="meta" style="margin:8px 0 0"><b>Why:</b> ${esc(j.why.replace(/^why[^:]*:\s*/i, ""))}</p>
-    ${j.map ? mapHTML(j.map, j.map.n_cases || j.count) : ""}
+    ${j.map ? `<h3 style="margin:18px 0 0">How it goes ${viewToggle()}</h3>` + (jobView === "tree" && j.map.routes ? pmHTML(j.map, j.map.n_cases || j.count) : jobView === "steps" && j.map.routes ? svHTML(svFromMap(j.map, j.map.n_cases || j.count), "map:" + id)
+        + `<p class="meta">◆ = where routes split · ! = asks you first · dot = assumed or possible route (hover) · click a step for its logic</p>` : mapHTML(j.map, j.map.n_cases || j.count)) : ""}
     ${(() => { const ex = j.paths.map(pid => byId[pid]).find(p => p && p.prediction); return ex ? `<h3 style="margin:18px 0 0">Example: how Claude would take on one case</h3>
-      <p class="meta" style="margin:2px 0 0"><span class="thread-link" data-path="${esc(ex.id)}">${esc(ex.title)}</span> · ${esc(ex.now || "")}</p>` + predHTML(ex.prediction, ex) : ""; })()}
+      <p class="meta" style="margin:2px 0 0"><span class="thread-link" data-path="${esc(ex.id)}">${esc(ex.title)}</span> · ${esc(ex.now || "")}</p>`
+      + (jobView !== "map" ? svHTML(svFromPrediction(ex.prediction), "pred:" + ex.id) : "") + predHTML(ex.prediction, ex, jobView !== "map") : ""; })()}
     <section class="dwin front"><h3>Variations <small>how its paths differed</small></h3>
       ${j.variations.length ? `<ul>${j.variations.map(v => `<li>${esc(v)}</li>`).join("")}</ul>` : `<p class="meta">None yet.</p>`}</section>
     <section class="dwin front"><h3>Kinds <small>the paths' kinds grouped into this job</small></h3><ul>${j.kinds.map(k => `<li>${esc(k)}</li>`).join("")}</ul></section>
     <section class="dwin front"><h3>Paths <small>${esc(j.rhythm)} · found by the pattern agent on ${esc(jobData.found || "")} · a judgement, not a fact</small></h3>
       <ul>${j.paths.map(pid => { const p = byId[pid] || {title: pid}; return `<li><span class="thread-link" data-path="${esc(pid)}">${esc(p.title)}</span> <span class="meta">${esc(p.status || "")} · ${esc((p.days || []).join(", "))}</span></li>`; }).join("")}</ul></section>`;
   $("#detail").querySelectorAll("[data-path]").forEach(k => k.addEventListener("click", () => { pane = "paths"; paneButtons(); openP(k.dataset.path); }));
+  PM.redraw = () => { const sc = $("#detail").scrollTop; openJ(id); $("#detail").scrollTop = sc; };
+  $("#detail").querySelectorAll("[data-jv]").forEach(b => b.addEventListener("click", () => { jobView = b.dataset.jv; openJ(id); }));
   if (j.map) wireMap(j.map, j.map.n_cases || j.count);
   const ex = j.paths.map(pid => byId[pid]).find(p => p && p.prediction);
   if (ex) wirePred(ex.prediction, ex);
@@ -744,7 +737,7 @@ function predLayout(p, path){
   [...alts].sort((a, b) => b.r - a.r || a.q - b.q).forEach((a, c) => { a.c = c; });
   return {so, main, alts, ncols: alts.length};
 }
-function predHTML(p, path){
+function predHTML(p, path, noDiagram){
   const sc = p.score || {}, got = Object.fromEntries((sc.predicted || []).map(x => [x.label, x]));
   const {so, main, alts, ncols} = predLayout(p, path);
   const happenedAlt = o => (sc.actual || []).some(a => a.where_predicted === "in other ways" && String(a.matched || "").toLowerCase().includes(String(o.label).toLowerCase()));
@@ -801,9 +794,9 @@ function predHTML(p, path){
   const asks = (p.likely || []).filter(s => s.check_in).length;
   return `<section class="dwin front"><h3>What happens next <small>predicted as of the end of ${esc(fmtDay(p.asof))} · confidence ${esc(p.confidence)} · a prediction, not a fact</small></h3>
       <p style="margin:0 0 8px"><b>${(p.likely || []).length} steps, Claude asks you ${asks === 1 ? "once" : asks + " times"}.</b> <span class="meta">${esc(p.confidence_why || "")}</span></p>
-      <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      ${noDiagram ? "" : `<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
         <svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;max-width:${W}px;height:auto;border:1px solid var(--line, #ddd);border-radius:8px">${svg}</svg>
-        <div id="predDetail" style="flex:1;min-width:220px"></div></div>
+        <div id="predDetail" style="flex:1;min-width:220px"></div></div>`}
       <div class="meta" style="margin-top:6px">Grey = waiting on someone else · <span style="color:#B45309">⏸ asks you</span> = Claude stops for your OK · <span style="color:#7C3AED">purple dashed</span> = another way it could go · ✓ ◐ = what actually happened · click a box</div>
       <details style="margin-top:10px;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 12px">
         <summary style="cursor:pointer;font-size:13px;font-weight:600">What this tries to capture, and why</summary>
@@ -858,7 +851,7 @@ function wirePred(p, path){
 function openP(id){
   const x = (pathData.paths || []).find(p => p.id === id);
   if (!x) return;
-  curP = id; curB = curH = curStep = curT = null;
+  curP = id; curB = curH = curStep =
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&path=${encodeURIComponent(id)}`);
   renderList();
   $("#detail").innerHTML = `
@@ -873,73 +866,12 @@ function openP(id){
     </section>`;
   $("#detail").querySelectorAll("[data-ev]").forEach(k => k.addEventListener("click", () => openEvidence(k.dataset.ev)));
 }
-function openT(id){
-  const t = threads.find(x => x.id === id);
-  if (!t) return;
-  curT = id; curB = curH = curStep = null;
-  history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&thread=${encodeURIComponent(id)}`);
-  renderList();
-  const day = $("#day").value, byDay = {};
-  t.blocks.forEach(b => (byDay[b.day] = byDay[b.day] || []).push(b));
-  const f = (k, v) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`;
-  $("#detail").innerHTML = `
-    <div class="rec"><h2>${esc(t.title)}</h2>
-      <span class="f"><span class="area-chip"><i style="background:${esc(t.colour)}"></i>${esc(t.area || "")}</span></span>
-      <span class="f">first seen <b>${esc(t.first_seen || "")}</b> · last seen <b>${esc(t.last_seen || "")}</b></span></div>
-    <section class="dwin front"><h3>About <small>written by the context finder · threads/${esc(t.id)}.md</small></h3><p class="tctx">${linkCaps(t.about || "(not written yet)")}</p>
-      <h3 style="border:none;padding:0 0 4px">Now</h3><p class="tctx">${linkCaps(t.now || "—")}</p>
-      <dl class="kv">${f("objects", (t.objects || []).join("\n"))}</dl></section>
-    ${understandingHTML(t)}
-    <section class="dwin"><h3>Blocks <small>across days · click one from this day to open it</small></h3>
-      ${Object.keys(byDay).sort().reverse().map(d => `<div class="ln" style="font-family:var(--sans);font-weight:600;padding-top:6px"><span></span><span>${esc(d)}</span></div>`
-        + byDay[d].map(b => `<div class="kid${d === day ? "" : " minor"}" ${d === day ? `data-b="${b.first}"` : ""}><span class="t">${esc(b.start)}</span><span>${esc(b.title)}</span></div>`).join("")).join("")}
-    </section>`;
-  $("#detail").querySelectorAll(".kid[data-b]").forEach(k => k.addEventListener("click", () => openB(+k.dataset.b)));
-  $("#detail").querySelectorAll("[data-cap]").forEach(k => k.addEventListener("click", () => open(+k.dataset.cap)));
-}
-// the context finder's saved understanding: what it read the screens to work out, with clickable sources
-const linkCaps = text => esc(text).replace(/#(\d{4,})/g, (m, n) => `<span class="thread-link" data-cap="${n}">#${n}</span>`);
-function understandingHTML(t){
-  const u = t.understanding;
-  if (!u) return `<section class="dwin"><h3>Context finder <small>not run on this thread yet</small></h3></section>`;
-  const conf = {high: "var(--accent)", medium: "var(--ocr)", low: "var(--hid)"}[u.confidence] || "var(--muted)";
-  const row = (k, v) => `<dt>${k}</dt><dd>${linkCaps(v || "—")}</dd>`;
-  return `<section class="dwin"><h3>Context finder <small>how it got there · updated ${esc(u.updated || "")} ·
-      <span style="color:${conf};font-weight:600">${esc(u.confidence || "")} confidence</span></small></h3>
-    <dl class="kv"><dt>sources</dt><dd>${(u.sources || []).map(x => `<div>${linkCaps(x)}</div>`).join("") || "—"}</dd>
-      <dt>read</dt><dd style="color:var(--muted)">${linkCaps((u.read || []).join(" · ") || "—")}</dd></dl>${runsHTML(t)}</section>`;
-}
-// each run of the context finder: what it was missing, what it read, when it stopped
-function runsHTML(t){
-  const runs = (t.finder_runs || []).slice().reverse();
-  if (!runs.length) return "";
-  const turn = (x, i) => x.kind === "read"
-    ? `<div class="ln"><span>${i + 1}</span><span><b>${esc(x.tool)}</b>(${esc(Object.values(x.args || {}).join(", "))}) → ${x.lines} lines
-         <div style="color:var(--muted)">missing: ${esc(x.missing || "")}</div><div style="color:var(--muted)">got: ${linkCaps(x.result || "")}</div></span></div>`
-    : `<div class="ln"><span>${i + 1}</span><span><b>${x.kind === "understood" ? "understood ✓" : esc(x.kind)}</b> ${esc(x.note || "")}</span></div>`;
-  return `<details class="more" style="margin-top:8px"><summary>Runs (${runs.length})</summary>${runs.map(r =>
-    `<div style="margin:8px 0 4px;font-weight:600;font-size:13px">${esc(r.at)} · ${esc(r.outcome)} · ${r.reads} read${r.reads === 1 ? "" : "s"} · $${(r.cost || 0).toFixed(3)}</div>
-     <div class="body" style="max-height:none">${(r.turns || []).map(turn).join("")}</div>`).join("")}</details>`;
-}
-function threadsHTML(){
-  if (!threads.length) return `<div class="empty">No threads for this day yet.</div>`;
-  return `<div class="tree">${threads.map(t => {
-    const open_ = openedT.has(t.id), isSel = curT === t.id;
-    const row = `<div class="row${isSel ? " sel" : ""}" data-type="thread" data-key="${esc(t.id)}" style="--area:${esc(t.colour)}">
-      <span class="tw" title="Show or hide its blocks">${open_ ? "▼" : "▶"}</span>
-      <div><div class="title"><span class="tag thread">Thread</span>${esc(t.title)}</div>
-      <div class="meta"><span class="area-dot"></span>${t.today.length} block${t.today.length === 1 ? "" : "s"} today · ${t.blocks.length} in all</div>
-      <div class="meta">${esc((t.now || "").slice(0, 120))}${(t.now || "").length > 120 ? "…" : ""}</div></div></div>`;
-    const kids = open_ ? `<div class="kids">${t.today.map(b => `<div class="node"><div class="row${curB === b.first ? " sel" : ""}" data-type="tblock" data-key="${b.first}"><span class="tw leaf"></span>
-      <div><div class="title"><span class="tag block">Block</span>${esc(b.title)}</div><div class="meta">${esc(b.start)}–${esc(b.end)}</div></div></div></div>`).join("")}</div>` : "";
-    return `<div class="node block">${row}${kids}</div>`; }).join("")}</div>`;
-}
 function paneButtons(){ document.querySelectorAll(".panes button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pane === pane))); }
 document.querySelectorAll(".panes button").forEach(b => b.addEventListener("click", () => { pane = b.dataset.pane; paneButtons(); renderList(); }));
 function openH(first){
   const h = hsteps.find(x => x.first === first);
   if (!h) return;
-  curH = first; curStep = null; curB = null; curT = null; curP = null;
+  curH = first; curStep = null; curB = null; curP = null;
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&hstep=${first}`);
   renderList();
   const inside = events.filter(e => (e.at ?? e.id) >= h.first && (e.at ?? e.id) <= h.last);
@@ -970,7 +902,7 @@ function openH(first){
 
 async function open(id){
   cur = await getJSON("/raw/capture?id=" + id);
-  curStep = null; curH = null; curB = null; curT = null; curP = null;
+  curStep = null; curH = null; curB = null; curP = null;
   const ev = events.find(e => e.id === id);
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&id=${id}`);
   renderList(); renderDetail();
@@ -982,7 +914,7 @@ function blockHTML(text){
 }
 async function openStep(first, last){
   const head = await getJSON("/raw/capture?id=" + first);
-  curStep = first; curH = null; curB = null; curT = null; curP = null;
+  curStep = first; curH = null; curB = null; curP = null;
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&step=${first}`);
   renderList();
   const kids = events.filter(e => (e.at ?? e.id) >= first && (e.at ?? e.id) <= last);

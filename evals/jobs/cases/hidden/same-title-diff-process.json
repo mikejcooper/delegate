@@ -1,0 +1,279 @@
+{
+ "id": "same-title-diff-process",
+ "about": "Seven tickets all titled 'Refund request - <name>': four are the same quick refund, three are a chargeback, a policy exception and a double charge.",
+ "tests": "Identical titles and kinds hide two different kinds of work; only the standard refunds form the routine.",
+ "paths": [
+  {
+   "id": "ref-1",
+   "title": "Refund request - Ines Marlow",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:00",
+     "what": "Looked up Ines Marlow's order, confirmed it was inside the 30-day window",
+     "where": "Shopify Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:03",
+     "what": "Issued the full refund on the original card",
+     "where": "Stripe",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:06",
+     "what": "Sent the 'refund issued' macro and tagged the ticket",
+     "where": "Gorgias",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ref-2",
+   "title": "Refund request - Tobias Rennick",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "10:00",
+     "what": "Looked up Tobias Rennick's order, confirmed it was inside the 30-day window",
+     "where": "Shopify Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:03",
+     "what": "Issued the full refund on the original card",
+     "where": "Stripe",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:06",
+     "what": "Sent the 'refund issued' macro and tagged the ticket",
+     "where": "Gorgias",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ref-3",
+   "title": "Refund request - Hal Ostrowe",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "10:00",
+     "what": "Looked up Hal Ostrowe's order, confirmed it was inside the 30-day window",
+     "where": "Shopify Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:03",
+     "what": "Issued the full refund on the original card",
+     "where": "Stripe",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:06",
+     "what": "Sent the 'refund issued' macro and tagged the ticket",
+     "where": "Gorgias",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ref-4",
+   "title": "Refund request - Wenna Pryce",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "10:00",
+     "what": "Looked up Wenna Pryce's order, confirmed it was inside the 30-day window",
+     "where": "Shopify Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "10:03",
+     "what": "Issued the full refund on the original card",
+     "where": "Stripe",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "10:06",
+     "what": "Sent the 'refund issued' macro and tagged the ticket",
+     "where": "Gorgias",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ref-5",
+   "title": "Refund request - Corin Abbot",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "waiting",
+   "min": 95,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "11:00",
+     "what": "Corin filed a chargeback instead; read the bank's dispute notice",
+     "where": "Stripe",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "11:30",
+     "what": "Pulled delivery proof from the courier and photos from the warehouse",
+     "where": "ShipStation | Gmail",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "12:20",
+     "what": "Wrote the dispute response and uploaded evidence",
+     "where": "Stripe | Google Docs",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ref-6",
+   "title": "Refund request - Della Fenwick",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 60,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "14:00",
+     "what": "Della wanted a refund 4 months after purchase for a damaged item; checked warranty terms",
+     "where": "Shopify Admin | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "14:25",
+     "what": "Asked my manager on Slack whether to make an exception; agreed a partial refund",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "14:45",
+     "what": "Calculated the partial amount, issued it and wrote a personal explanation",
+     "where": "Stripe | Gorgias",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ref-7",
+   "title": "Refund request - Mabli Stroud",
+   "kind": "refund request → refund",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 40,
+   "days": [
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "09:30",
+     "what": "Mabli was charged twice by a checkout bug; traced the duplicate payment",
+     "where": "Stripe | Shopify Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "09:55",
+     "what": "Voided the second charge and reported the bug to the dev team",
+     "where": "Stripe | Linear",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "ref-1",
+    "ref-2",
+    "ref-3",
+    "ref-4"
+   ],
+   "together": true,
+   "label": [
+    "routine",
+    "routine but small"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "ref-1",
+     "ref-5"
+    ],
+    [
+     "ref-1",
+     "ref-6"
+    ],
+    [
+     "ref-1",
+     "ref-7"
+    ]
+   ]
+  },
+  {
+   "paths": [
+    "ref-5",
+    "ref-6",
+    "ref-7"
+   ],
+   "not_label": [
+    "routine"
+   ]
+  }
+ ]
+}

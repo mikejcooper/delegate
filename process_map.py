@@ -13,7 +13,7 @@ import time
 
 import lookback
 import memory_build as M
-from workflows import claude
+from workflows import claude, reply_json
 
 MODEL = "sonnet"
 JOBS_JSON = M.DATA_DIR / "inferred_jobs.json"
@@ -93,7 +93,7 @@ def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush
     t0 = time.time()
     ids = [i for i in job["paths"] if i in byid and i not in exclude]
     text, _, _, cost = claude(model, PROMPT, body)
-    m = json.loads(text[text.find("{"): text.rfind("}") + 1])
+    m = reply_json(text)
     missing = uncovered(m, ids)
     if missing:                                               # one send-back: every case must be on a seen route
         log(f"  {len(missing)} case(s) on no seen route, sent back once: {', '.join(missing)}")
@@ -101,7 +101,7 @@ def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush
                                 + "\n\nThese cases are on no seen route. Add or change routes so each is on one, and "
                                   "reply with the whole map again: " + ", ".join(missing))
         cost += c2
-        m = json.loads(text[text.find("{"): text.rfind("}") + 1])
+        m = reply_json(text)
     for r in m.get("routes", []):                             # a "seen" route needs a case; otherwise it's only possible
         r["seen_in"] = [i for i in r.get("seen_in") or [] if i in ids]
         if r.get("kind") == "seen" and not r["seen_in"]:

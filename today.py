@@ -5,6 +5,7 @@ memory files on every request: time blocks, day digests, work types and the agen
 No AI calls here."""
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 import memory_build as M
@@ -17,6 +18,10 @@ PAUSED = DATA_DIR / "paused"                   # the recorder checks this file e
 DECISIONS = review.REG / "decisions.json"     # agent id -> "setup" | "watch" | "dismiss"
 CHOICES = ("setup", "watch", "dismiss")
 
+
+
+# the pattern agent's labels before 1 Dec, mapped to the current ones
+OLD_LABELS = {"suggested": "routine", "too early": "possible routine", "too small": "routine but small"}
 
 def _hm(s):
     h, m = s.split(":")[:2]
@@ -93,7 +98,7 @@ def load_decisions():
 
 
 def set_decision(agent_id, choice):
-    assert choice in CHOICES and (review.ITEMS / f"{agent_id}.json").exists()
+    assert choice in CHOICES and (agent_id.startswith("job:") or (review.ITEMS / f"{agent_id}.json").exists())
     d = load_decisions()
     d[agent_id] = {"choice": choice, "at": dt.datetime.now().isoformat(timespec="seconds")}
     DECISIONS.write_text(json.dumps(d, indent=1))
@@ -117,60 +122,336 @@ def agents():
             "does": card.get("does", []), "asks_you": card.get("asks_you", []),
             "why_now": card.get("why_now", ""), "to_mature": card.get("to_mature", ""),
             "minutes_per_week": card.get("minutes_per_week") or it.get("minutes_per_week"),
-            "updates": it.get("card_updates", []),            # [{date, added: [...]}] from review.go_deeper
+            "updates": it.get("card_updates", []),            # [{date, added: [...]}] (old registry, no longer written)
             "decision": (decisions.get(it["id"]) or {}).get("choice"),
         })
     return out
 
 
-def data():
-    types = M.load_types()
-    names = [t["name"] for t in types.get("areas", [])]
+SIM_ROOT = Path.home() / ".day-recorder-sim"
+
+
+def _roots(src=""):
+    """(data dir, memory dir) for your own data, or for a simulation (?src=cs-week, like the /raw page)."""
+    if not src:
+        return M.DATA_DIR, M.MEMORY_DIR
+    if "/" in src or src.startswith(".") or not (SIM_ROOT / src / "memory").is_dir():
+        raise FileNotFoundError(src)
+    return SIM_ROOT / src / "data", SIM_ROOT / src / "memory"
+
+
+def _read_day_md(f):
+    """One memory day file (memory/days/<date>.md): its header, headline and the "Blocks at a glance" lines.
+    Each block line: "HH:MM–HH:MM  Title — what was done · #first–#last"."""
+    lines = f.read_text().splitlines()
+    out = {"active": "", "headline": "", "blocks": []}
+    if lines and lines[0].startswith("# "):
+        for part in lines[0].split(" · "):
+            if part.startswith("active "):
+                out["active"] = part[7:]
+    i = 1
+    while i < len(lines) and not lines[i].startswith("Blocks at a glance"):
+        t = lines[i].strip()
+        if t and not t.startswith("Week:") and not out["headline"]:
+            out["headline"] = t
+        i += 1
+    for l in lines[i + 1:]:
+        if not l.strip():
+            break
+        m = re.match(r"(\d\d:\d\d)[–-](\d\d:\d\d)\s+(.*)$", l)
+        if not m:
+            continue
+        rest, first, last = m.group(3), None, None
+        c = re.search(r"\s·\s#(\w+)[–-]#(\w+)\s*$", rest)
+        if c:
+            rest = rest[:c.start()]
+            first = int(c.group(1)) if c.group(1).isdigit() else None
+            last = int(c.group(2)) if c.group(2).isdigit() else None
+        title, _, what = rest.partition(" — ")
+        out["blocks"].append({"start": _hm(m.group(1)), "end": _hm(m.group(2)), "title": title.strip(),
+                              "what": what.strip(), "first": first, "last": last})
+    return out
+
+
+def _steps(data_dir, day):
+    """The day's steps (data/days/<date>/steps.tsv): [start_min, end_min, app, what]."""
+    f = data_dir / "days" / day / "steps.tsv"
+    out = []
+    for l in (f.read_text().splitlines() if f.exists() else []):
+        x = l.split("\t")
+        if len(x) < 3 or not x[0][:2].isdigit():
+            continue
+        a, _, b = x[0].replace("-", "–").partition("–")
+        try:
+            st = _hm(a.strip())
+            en = _hm(b.strip()) if b.strip()[:2].isdigit() else st + 1
+        except ValueError:
+            continue
+        out.append([st, max(st + 1, en), x[1], x[2]])
+    return out
+
+
+def _json(f, default):
+    try:
+        return json.loads(f.read_text())
+    except Exception:
+        return default
+
+
+NOT_IN_A_PATH = "other work, not in a path"
+
+
+def data(src=""):
+    """The Memory tab, read from the memory folder as it is now laid out:
+         memory/days/<date>.md        header (active time), headline, "Blocks at a glance"
+         data/days/<date>/steps.tsv   the steps behind them
+         data/inferred_paths.json     the look-back agent's paths (memory/inferred/paths/*.md, structured)
+         data/inferred_jobs.json      the pattern agent's jobs (memory/inferred/jobs.md, structured)
+       The page's older shape is kept so the UI stays the same: a block's "area" is now the bucket of the path
+       that cites it (or the path's kind when it has no bucket, or "Not in a path"); "threads" are paths; the
+       suggestions are jobs. Day files have no per-area summaries or scores any more."""
+    data_dir, mem = _roots(src)
+    paths = _json(data_dir / "inferred_paths.json", {}).get("paths", [])
+    jobs = _json(data_dir / "inferred_jobs.json", {}).get("jobs", [])
+    for j in jobs:                               # results written before the labels were renamed (1 Dec)
+        j["label"] = OLD_LABELS.get(j.get("label", ""), j.get("label", ""))
+    maps = _json(data_dir / "inferred_maps.json", {})
+    names = []
 
     def area_index(name):
         if name not in names:
             names.append(name)
         return names.index(name)
 
-    import workthreads
-    threads = workthreads.load_all()
+    handable = {i: j.get("name", "") for j in jobs if j.get("label") == "routine" and not j.get("stage") for i in j.get("paths", [])}
+    cites = {}                                   # (date, capture id) -> path, from each link's block ids
+    for p in paths:
+        p["group"] = p.get("bucket") or p.get("kind") or "Other paths"
+        for ln in p.get("links", []):
+            for i in ln.get("ids", []):
+                cites.setdefault((ln.get("date"), i), p)
+
+    def path_of(day, b):
+        if b["first"] is None:
+            return None
+        for (d, i), p in cites.items():
+            if d == day and b["first"] <= i <= (b["last"] or b["first"]):
+                return p
+        return None
+
     days = {}
-    for d in memory_days():
-        try:
-            dg = json.loads(review.digest_path(d).read_text())
-        except Exception:
-            dg = {}
-        segs = day_segments(d, area_index)
-        blocks = []
-        for b in review.read_blocks(d):
-            try:
-                th = threads.get(b.get("thread") or "")
-                blocks.append([_hm(b["start"]), _hm(b["end"]), area_index(b["area"]), b["explainer"]] + ([th["title"]] if th else []))
-            except ValueError:
-                pass
-        days[d.isoformat()] = {
-            "segs": segs,
-            "blocks": blocks,
-            "steps": day_steps(d, threads),             # [start_min, end_min, app, what, thread title]                           # [start_min, end_min, area_index, what was done]
-            "headline": dg.get("headline", ""),
-            "sim": _sim_name(d),                         # made-up test day (sim/to_memory.py), or None
-            "areas": {a.get("area"): {"summary": a.get("summary", ""), "score": a.get("delegable"), "why": a.get("delegable_why", "")}
-                      for a in dg.get("areas", []) if a.get("area")},
-        }
-    for a in agents():
-        area_index(a["area"])
-    try:
-        status = json.loads(M.STATUS.read_text())
-    except Exception:
-        status = {}
-    home = str(Path.home())
-    folder = str(M.MEMORY_DIR)
-    return {"today": dt.date.today().isoformat(), "areas": names,
-            "threads": {t["title"]: {"id": t["id"], "status": t.get("status", ""), "kind": t.get("kind", ""), "keys": t.get("keys", [])}
-                    for t in threads.values() if t.get("title")},
-            "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder, "days": days, "agents": agents(),
+    for f in sorted((mem / "days").glob("????-??-??.md")):
+        day = f.stem
+        md = _read_day_md(f)
+        blocks, owner, groups, mins = [], {}, {}, {}
+        for b in sorted(md["blocks"], key=lambda b: b["start"]):
+            p = path_of(day, b)
+            gi = area_index(p["group"] if p else NOT_IN_A_PATH)
+            blocks.append([b["start"], b["end"], gi, (b["title"] + " — " if b["title"] else "") + b["what"]] + ([p["title"]] if p else []))
+            for m in range(b["start"], max(b["start"] + 1, b["end"])):
+                owner[m] = gi                                   # where blocks overlap, the later one wins
+            mm = mins.setdefault(names[gi], [0, 0, set()])         # minutes, minutes in a suggested job's paths, jobs
+            mm[0] += max(1, b["end"] - b["start"])
+            if p and p["id"] in handable:
+                mm[1] += max(1, b["end"] - b["start"])
+                mm[2].add(handable[p["id"]])
+            g = groups.setdefault(names[gi], [])
+            t = p["title"] if p else b["title"]
+            if t and t not in g:
+                g.append(t)
+        segs = []
+        for m in sorted(owner):
+            if segs and segs[-1][1] == m and segs[-1][2] == owner[m]:
+                segs[-1][1] = m + 1
+            else:
+                segs.append([m, m + 1, owner[m]])
+        steps = []
+        for st in _steps(data_dir, day):                        # a step belongs to the path of the block it falls in
+            th = next((b[4] for b in blocks if len(b) > 4 and b[0] <= st[0] < max(b[1], b[0] + 1)), "")
+            steps.append(st + [th])
+        days[day] = {"segs": segs, "blocks": blocks, "steps": steps, "headline": md["headline"], "active": md["active"],
+                     "sim": src or _sim_name(dt.date.fromisoformat(day)),
+                     "areas": {k: {"summary": " · ".join(v[:4]) + (f" +{len(v) - 4} more" if len(v) > 4 else ""),
+                                   # share of this group's block time that sits in paths of a job labelled "suggested"
+                                   "score": round(100 * mins[k][1] / mins[k][0]) if jobs and mins[k][0] else None,
+                                   "why": ("In jobs Claude could take on: " + ", ".join(sorted(mins[k][2]))) if mins[k][2] else ""}
+                               for k, v in groups.items()}}
+
+    decisions = load_decisions()
+    agents = []
+    for j in jobs:
+        jid = "job:" + re.sub(r"[^a-z0-9]+", "-", j.get("name", "").lower()).strip("-")
+        m = maps.get(j.get("name")) or {}
+        rs = m.get("routes") or []
+        steps_all = [s for r in rs for s in r.get("steps", [])]
+        ps = [p for p in paths if p["id"] in set(j.get("paths", []))]
+        area = j.get("bucket") or (ps[0]["group"] if ps else "") or NOT_IN_A_PATH
+        area_index(area)
+        nd = max(1, j.get("n_days") or len(j.get("days", [])) or 1)
+        agents.append({
+            "id": jid, "name": j.get("name", ""), "area": area,
+            "maturity": {"routine": "likely", "possible routine": "emerging", "routine but small": "emerging"}.get(j.get("label", ""), "emerging"),
+            "created": (j.get("days") or [None])[0], "dates": sorted(j.get("days", [])),
+            "summary": j.get("pitch") or j.get("why", ""), "why_now": j.get("why", "") if j.get("pitch") else "",
+            "signals": [{"signal": "Varies", "evidence": v} for v in j.get("variations", [])],
+            "watches": [(m.get("trigger") or {}).get("label") or "New cases of this job"] if m else [p["title"] for p in ps[:4]],
+            "keeps": [f"{j.get('count', len(ps))} case(s) so far"],
+            "does": [s.get("label", "") for s in (rs[0].get("steps", []) if rs else [])],
+            "asks_you": sorted({s.get("label", "") for s in steps_all if s.get("check_in")}),
+            "why_label": j.get("label", ""), "to_mature": "Label: " + j.get("label", ""),
+            "minutes_per_week": round((j.get("minutes_total") or 0) * 5 / nd) or None,
+            "updates": [], "decision": (decisions.get(jid) or {}).get("choice"),
+        })
+
+    status = _json(M.STATUS, {}) if not src else {}
+    home, folder = str(Path.home()), str(mem)
+    last = max(days) if days else dt.date.today().isoformat()
+    return {"today": dt.date.today().isoformat() if not src else last, "areas": names,
+            "threads": {p["title"]: {"id": p["id"], "status": p.get("status", ""), "kind": p.get("kind", ""), "keys": []}
+                        for p in paths if p.get("title")},
+            "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder, "days": days, "agents": agents,
             "memory_updated": status.get("updated"), "waiting": status.get("waiting"),
-            "paused": PAUSED.exists()}
+            "paused": PAUSED.exists(), "src": src}
+
+
+CALL_RE = re.compile(r"\b(Zoom|Microsoft Teams|Teams|Google Meet|Meet –|FaceTime|Webex|[Hh]uddle)\b")
+
+
+def _block_extras(data_dir, day):
+    """start time -> (where, audio) from data/days/<date>/blocks.tsv, to spot calls and meetings."""
+    f = data_dir / "days" / day / "blocks.tsv"
+    out = {}
+    for l in (f.read_text().splitlines() if f.exists() else []):
+        x = l.split("\t")
+        if len(x) > 9 and x[0][:2].isdigit():
+            out.setdefault(x[0].strip(), (x[9].strip(), x[11].strip() if len(x) > 11 else ""))
+    return out
+
+
+def _active_min(s):
+    m = re.match(r"(?:(\d+)h)?\s*(?:(\d+)m)?", (s or "").strip())
+    return (int(m.group(1) or 0) * 60 + int(m.group(2) or 0)) if m else 0
+
+
+def view(src=""):
+    """The Memory tab (today.html): one week at a time, built from the memory files as they are laid out now.
+         memory/days/<date>.md        active time, headline, "Blocks at a glance"
+         data/days/<date>/blocks.tsv  where each block happened (to spot calls and meetings)
+         data/inferred_paths.json     pieces of work (the look-back agent's paths), with status, waiting on, now
+         data/inferred_jobs.json      kinds of work (the pattern agent's jobs), each listing its pieces of work
+         data/inferred_maps.json      which jobs have a process map
+         data/inferred_predictions.json  a likely next step per piece of work, used only if made after its last day
+       Time: each minute of a day goes to the block that started last (blocks overlap), then the day is scaled so
+       it adds up to the day's active time. A block belongs to the piece of work whose links cite its captures."""
+    data_dir, mem = _roots(src)
+    pj = _json(data_dir / "inferred_paths.json", {})
+    paths, skipped = pj.get("paths", []), pj.get("skipped", [])
+    jj = _json(data_dir / "inferred_jobs.json", {})
+    jobs = jj.get("jobs", [])
+    maps = _json(data_dir / "inferred_maps.json", {})
+    preds = _json(data_dir / "inferred_predictions.json", {})
+    job_of = {i: j.get("name", "") for j in jobs if not j.get("stage") for i in j.get("paths", [])}   # stage ideas share paths
+    tj = _json(data_dir / "topics.json", {})           # topics.py: every block of an ended day -> one topic -> one area
+    tdays = tj.get("days", {})
+    cites = {}
+    for p in paths:
+        for ln in p.get("links", []):
+            for i in ln.get("ids", []):
+                cites.setdefault(ln.get("date"), []).append((i, p["id"]))
+
+    def piece_of(day, b):
+        if b["first"] is None:
+            return ""
+        for i, pid in cites.get(day, []):
+            if b["first"] <= i <= (b["last"] or b["first"]):
+                return pid
+        return ""
+
+    days, mins = {}, {}
+    ptopic = {}                                          # piece of work -> {topic: blocks}, from its linked blocks
+    for f in sorted((mem / "days").glob("????-??-??.md")):
+        day = f.stem
+        md = _read_day_md(f)
+        extras = _block_extras(data_dir, day)
+        blocks, owner, towner, calls = [], {}, {}, []
+        assigned = (tdays.get(day) or {}).get("assigned", {})
+        for b in sorted(md["blocks"], key=lambda b: b["start"]):
+            pid = piece_of(day, b)
+            tid = assigned.get(str(b["first"]), "") if b["first"] is not None else ""
+            if pid and tid:
+                ptopic.setdefault(pid, {})[tid] = ptopic.setdefault(pid, {}).get(tid, 0) + 1
+            blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid])
+            for m in range(b["start"], max(b["start"] + 1, b["end"])):
+                owner[m] = pid
+                towner[m] = tid
+            where, audio = extras.get(f"{b['start'] // 60:02d}:{b['start'] % 60:02d}", ("", ""))
+            if CALL_RE.search(where) or "on the call" in audio:
+                calls.append([b["start"], b["end"], b["title"], where.split(" | ")[0]])
+        active = _active_min(md["active"]) or len(owner)
+        k = active / max(1, len(owner))
+        per = {}
+        for m, pid in owner.items():
+            per[pid] = per.get(pid, 0) + k
+        per = {pid: round(v) for pid, v in per.items()}
+        tper = {}
+        for m, tid in towner.items():
+            tper[tid] = tper.get(tid, 0) + k
+        tper = {tid: round(v) for tid, v in tper.items()}
+        for pid, v in per.items():
+            mins[pid] = mins.get(pid, 0) + v
+        first = min((b["start"] for b in md["blocks"]), default=0)
+        last = max((b["end"] for b in md["blocks"]), default=0)
+        days[day] = {"active": active, "span": [first, last], "headline": md["headline"], "blocks": blocks,
+                     "calls": calls, "per": per, "tper": tper, "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
+
+    pieces = []
+    for p in paths:
+        st = (p.get("status") or "").strip()
+        state = "done" if st == "done" else "wait" if st.startswith("waiting") else "you"
+        pr = preds.get(p["id"]) or {}
+        likely = (pr.get("likely") or [{}])[0]
+        fresh = str(pr.get("asof") or "")[:10] >= max(p.get("days") or [""])
+        pieces.append({"id": p["id"], "title": p.get("title", ""), "state": state,
+                       "waiting_on": p.get("waiting_on") or (st[len("waiting on "):] if st.startswith("waiting on ") else ""),
+                       "now": p.get("now", ""), "bucket": p.get("bucket") or "", "kind": p.get("kind", ""),
+                       "job": job_of.get(p["id"], ""), "days": sorted(p.get("days", [])), "min": mins.get(p["id"], 0),
+                       "topic": max(ptopic[p["id"]], key=ptopic[p["id"]].get) if p["id"] in ptopic else "",
+                       "next": likely.get("label", "") if likely and fresh else ""})
+    by_id = {x["id"]: x for x in pieces}
+    out_jobs = []
+    for j in jobs:
+        ps = [by_id[i] for i in j.get("paths", []) if i in by_id]
+        label = j.get("label", "")
+        mapped = j.get("name") in maps
+        out_jobs.append({"name": j.get("name", ""), "label": label, "bucket": j.get("bucket") or (ps[0]["bucket"] if ps else ""),
+                         "pieces": [x["id"] for x in ps], "min": sum(x["min"] for x in ps), "mapped": mapped,
+                         "stage": 1 if mapped else 0,
+                         "next": "Investigate" if mapped else "Map it" if label == "routine" else "Wait for more cases" if label == "possible routine" else "",
+                         "pitch": j.get("pitch", ""), "why": j.get("why", ""), "variations": j.get("variations", []),
+                         "same": j.get("same_each_time", ""), "varies": j.get("varies", ""),
+                         "stage": bool(j.get("stage")), "part_of": j.get("part_of") or [],
+                         "tracks_over_days": bool(j.get("tracks_over_days")), "map": maps.get(j.get("name")) or None})
+    status = _json(M.STATUS, {}) if not src else {}
+    home, folder = str(Path.home()), str(mem)
+    last = max(days) if days else dt.date.today().isoformat()
+    return {"today": dt.date.today().isoformat() if not src else last, "src": src, "days": days, "pieces": pieces,
+            "jobs": out_jobs, "other_min": mins.get("", 0),
+            "topics": {k: {"name": v.get("name", ""), "area": v.get("area", ""), "about": v.get("about", "")}
+                       for k, v in tj.get("topics", {}).items()},
+            "areas": [a.get("name", "") for a in tj.get("areas", [])],
+            "skipped": [{"date": x.get("date", ""), "time": x.get("time", ""), "title": x.get("title", ""), "why": x.get("why", "")} for x in skipped],
+            "runs": {"lookback": pj.get("found"), "jobs": jj.get("found"), "maps": sum(1 for j in out_jobs if j["mapped"]),
+                     "suggested": sum(1 for j in out_jobs if j["label"] == "routine")},
+            "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
+            # how to run an agent by hand on this data (the job page's "Copy the command")
+            "run_prefix": "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir)
+                          + " " + _tilde(Path.home() / ".day-recorder" / ".venv" / "bin" / "python"),
+            "memory_updated": status.get("updated"), "paused": PAUSED.exists()}
+
+
+def _tilde(p):
+    p, home = str(p), str(Path.home())
+    return "~" + p[len(home):] if p.startswith(home) else p
 
 
 # ---------------------------------------------------------------------------------------------- actions

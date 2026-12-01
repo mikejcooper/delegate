@@ -212,13 +212,10 @@ def blocks(day):
     import memory_build
     import review
     d = dt.date.fromisoformat(day)
-    import threads as T
     colours = {t["name"]: t.get("colour") for t in memory_build.load_types()["areas"]}
-    titles = {t["id"]: t.get("title", "") for t in T.load_all().values()}
     return [{"first": b["first"], "last": b["last"], "start": b["start"], "end": b["end"], "what": b["explainer"],
              "title": b.get("title", ""), "action_description": b["explainer"], "content_description": b.get("description", ""),
              "where": b.get("where", ""), "objects": b.get("objects", ""), "audio": b.get("audio", ""),
-             "thread": b.get("thread", ""), "thread_title": titles.get(b.get("thread", ""), ""),
              "area": b["area"], "activity": b["activity"], "colour": colours.get(b["area"]) or "#9AA1AD"}
             for b in review.read_blocks(d) if b.get("first") and b.get("last")]
 
@@ -251,16 +248,6 @@ def jobs():
         if j.get("name") in maps:
             j["map"] = maps[j["name"]]
     return out
-
-
-def threads(day):
-    """Threads with work on this day (memory threads/), most recently active first, each with all its blocks."""
-    import memory_build
-    import threads as T
-    colours = {t["name"]: t.get("colour") for t in memory_build.load_types()["areas"]}
-    out = [dict(t, colour=colours.get(t.get("area", "")) or "#9AA1AD", today=[b for b in t.get("blocks", []) if b["day"] == day])
-           for t in T.load_all().values() if any(b["day"] == day for b in t.get("blocks", []))]
-    return sorted(out, key=lambda t: t["today"][0]["first"])
 
 
 def hsteps(day):

@@ -1,0 +1,175 @@
+{
+ "id": "weekly-seen-once",
+ "about": "Personal admin: a weekly grocery routine seen only once, a 2-minute monthly cleaner payment seen twice, and assorted household one-offs.",
+ "tests": "Weekly work seen once is 'possible routine', not 'routine'; tiny monthly payments are small; unrelated one-offs should not be lumped with them as 'household admin'.",
+ "paths": [
+  {
+   "id": "groc",
+   "title": "Weekly meal plan and grocery order",
+   "kind": "weekly → plan and order",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 40,
+   "days": [
+    "2026-11-08"
+   ],
+   "links": [
+    {
+     "date": "2026-11-08",
+     "time": "19:00",
+     "what": "Planned the week's dinners from the recipe list",
+     "where": "Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-08",
+     "time": "19:20",
+     "what": "Built the shopping basket from the plan and booked a Tuesday delivery slot",
+     "where": "Ocado",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "cleaner-1",
+   "title": "Pay the cleaner (October)",
+   "kind": "bill → pay",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 2,
+   "days": [
+    "2026-10-30"
+   ],
+   "links": [
+    {
+     "date": "2026-10-30",
+     "time": "18:00",
+     "what": "Sent the monthly transfer to the cleaner with the usual reference",
+     "where": "Monzo",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "cleaner-2",
+   "title": "Cleaner payment Nov",
+   "kind": "bill → pay",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 2,
+   "days": [
+    "2026-11-27"
+   ],
+   "links": [
+    {
+     "date": "2026-11-27",
+     "time": "18:05",
+     "what": "Sent the monthly transfer to the cleaner with the usual reference",
+     "where": "Monzo",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "boiler",
+   "title": "Sort out the boiler repair",
+   "kind": "problem → fix",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 70,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "12:30",
+     "what": "Got three quotes, checked the home insurance cover, booked an engineer",
+     "where": "Gmail | Checkatrade | Aviva",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "parking",
+   "title": "Appeal parking fine",
+   "kind": "dispute → appeal",
+   "bucket": "personal admin",
+   "status": "waiting",
+   "min": 45,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "20:00",
+     "what": "Gathered photos of the unclear sign and wrote the appeal",
+     "where": "Photos | Council website",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mot",
+   "title": "Book the car MOT",
+   "kind": "reminder → book",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 10,
+   "days": [
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "08:15",
+     "what": "Found a garage slot and booked the MOT",
+     "where": "Chrome",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "groc"
+   ],
+   "label": [
+    "possible routine"
+   ]
+  },
+  {
+   "paths": [
+    "cleaner-1",
+    "cleaner-2"
+   ],
+   "together": true,
+   "label": [
+    "routine but small",
+    "possible routine"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "groc",
+     "boiler"
+    ],
+    [
+     "groc",
+     "parking"
+    ],
+    [
+     "cleaner-1",
+     "boiler"
+    ],
+    [
+     "cleaner-1",
+     "groc"
+    ]
+   ]
+  }
+ ]
+}

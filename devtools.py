@@ -9,8 +9,6 @@ One job at a time, in a background thread; the page polls /dev/status for the lo
   blocks   (old, not in the footer) live review over the day's steps (Sonnet)
   digest   headline, area summaries and scores (Sonnet)
   views    memory/days/<date>.md and the week and front pages (no AI)
-  evening  workflows, habits, tasks and agents (Opus); items found on simulated days
-           are recorded in SIMULATED.json so they can be removed with the day
 """
 import datetime as dt
 import json
@@ -29,7 +27,6 @@ STEPS = {                                  # in pipeline order; the footer numbe
     "threads": {"label": "Threads",        "cost": "key match + Haiku every 15 min of steps · ~$0.10–0.20/day · rewrites the day's blocks"},
     "digest":  {"label": "Digest",         "cost": "Sonnet · ~$0.02/day"},
     "views":   {"label": "Day views",      "cost": "free"},
-    "evening": {"label": "Evening review", "cost": "Opus · ~$0.30–0.80/day · adds to the registry"},
 }
 JOB = {"running": False, "step": None, "days": [], "log": [], "cost": 0.0, "started": None, "finished": None, "error": None}
 _LOCK = threading.Lock()
@@ -123,21 +120,7 @@ def run_views(day):
     return 0.0
 
 
-def run_evening(day):
-    before = set(review.load_items())
-    cost = review.find_items(day, lambda m: _log(f"{day} · {m}"))
-    if is_sim(day):
-        new = sorted(set(review.load_items()) - before)
-        mp = M.day_dir(day) / MARK
-        mk = json.loads(mp.read_text())
-        mk["registry_items"] = sorted(set(mk.get("registry_items", [])) | set(new))
-        mp.write_text(json.dumps(mk, indent=1))
-        if new:
-            _log(f"{day} · {len(new)} new registry item(s) recorded as simulated")
-    return cost
-
-
-RUN = {"steps": run_steps, "threads": run_threads, "blocks": run_blocks, "digest": run_digest, "views": run_views, "evening": run_evening}
+RUN = {"steps": run_steps, "threads": run_threads, "blocks": run_blocks, "digest": run_digest, "views": run_views}
 
 
 def start(step, days):

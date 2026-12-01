@@ -56,6 +56,24 @@ Steps: 2-7, in order. Be specific (apps, records, fields) but describe people an
 role. Don't invent steps or runs that aren't in the log."""
 
 
+def reply_json(text):
+    """The answer in a model's reply. Models sometimes write a draft object, a note or a second object around their
+    answer, so this reads every JSON object in the reply and returns the biggest (the complete answer). Raises
+    ValueError when there is none, like json.loads."""
+    dec, objs, i = json.JSONDecoder(), [], text.find("{")
+    while i != -1:
+        try:
+            o, end = dec.raw_decode(text, i)
+            objs.append(o)
+            i = text.find("{", end)
+        except ValueError:
+            i = text.find("{", i + 1)
+    objs = [o for o in objs if isinstance(o, dict)]
+    if not objs:
+        raise ValueError("no JSON object in the reply")
+    return max(objs, key=lambda o: len(json.dumps(o)))
+
+
 def claude(model, system, text):
     res = subprocess.run(
         [CLAUDE_BIN, "-p", "--model", model, "--output-format", "json", "--tools", "", "--strict-mcp-config",

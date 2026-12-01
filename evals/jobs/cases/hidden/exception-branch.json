@@ -1,0 +1,253 @@
+{
+ "id": "exception-branch",
+ "about": "Finance AP: five supplier invoices processed the same way; one hit a quantity mismatch and needed a credit note first.",
+ "tests": "An occasional exception branch should not break the routine or make it 'no routine'; the exception should show up as a variation.",
+ "paths": [
+  {
+   "id": "inv-1",
+   "title": "Supplier invoice - Ferrow Packaging",
+   "kind": "invoice → enter bill",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:00",
+     "what": "Opened Ferrow Packaging's invoice from the AP inbox and found the matching PO",
+     "where": "Outlook | NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:06",
+     "what": "Three-way matched invoice, PO and goods receipt",
+     "where": "NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:12",
+     "what": "Entered the bill and routed it for approval",
+     "where": "NetSuite",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "inv-2",
+   "title": "Supplier invoice - Lyle & Dace Freight",
+   "kind": "invoice → enter bill",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Opened Lyle & Dace Freight's invoice from the AP inbox and found the matching PO",
+     "where": "Outlook | NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:06",
+     "what": "Three-way matched invoice, PO and goods receipt",
+     "where": "NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:12",
+     "what": "Entered the bill and routed it for approval",
+     "where": "NetSuite",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "inv-3",
+   "title": "Supplier invoice - Brannock Paper",
+   "kind": "invoice → enter bill",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 35,
+   "days": [
+    "2026-11-06",
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "10:00",
+     "what": "Opened Brannock Paper's invoice from the AP inbox and found the matching PO",
+     "where": "Outlook | NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "10:06",
+     "what": "Three-way matched invoice, PO and goods receipt",
+     "where": "NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "10:08",
+     "what": "Quantities didn't match the goods receipt; emailed Brannock asking for a credit note",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:30",
+     "what": "Received the credit note and re-ran the match",
+     "where": "Outlook | NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "10:12",
+     "what": "Entered the bill and routed it for approval",
+     "where": "NetSuite",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "inv-4",
+   "title": "Supplier invoice - Ferrow Packaging",
+   "kind": "invoice → enter bill",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "10:00",
+     "what": "Opened Ferrow Packaging's invoice from the AP inbox and found the matching PO",
+     "where": "Outlook | NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "10:06",
+     "what": "Three-way matched invoice, PO and goods receipt",
+     "where": "NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "10:12",
+     "what": "Entered the bill and routed it for approval",
+     "where": "NetSuite",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "inv-5",
+   "title": "Supplier invoice - Selby Industrial",
+   "kind": "invoice → enter bill",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-12"
+   ],
+   "links": [
+    {
+     "date": "2026-11-12",
+     "time": "10:00",
+     "what": "Opened Selby Industrial's invoice from the AP inbox and found the matching PO",
+     "where": "Outlook | NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "10:06",
+     "what": "Three-way matched invoice, PO and goods receipt",
+     "where": "NetSuite",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "10:12",
+     "what": "Entered the bill and routed it for approval",
+     "where": "NetSuite",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "ap-policy",
+   "title": "Rewrite the AP approval thresholds",
+   "kind": "policy → draft",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 90,
+   "days": [
+    "2026-11-11"
+   ],
+   "links": [
+    {
+     "date": "2026-11-11",
+     "time": "13:00",
+     "what": "Drafted new approval limits by spend category with the controller",
+     "where": "Google Docs | Slack",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "inv-1",
+    "inv-2",
+    "inv-3",
+    "inv-4",
+    "inv-5"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "paths": [
+    "inv-1",
+    "inv-2",
+    "inv-3",
+    "inv-4",
+    "inv-5"
+   ],
+   "mentions": [
+    "mismatch",
+    "credit note",
+    "exception",
+    "discrepan",
+    "doesn't match",
+    "don't match"
+   ],
+   "min_mentions": 1
+  },
+  {
+   "apart": [
+    [
+     "inv-1",
+     "ap-policy"
+    ]
+   ]
+  }
+ ]
+}

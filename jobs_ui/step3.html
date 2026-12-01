@@ -1,0 +1,312 @@
+<!doctype html>
+<!-- Jobs UI mock, Step 3 · Ask you. Static copy of the Claude Design artboard; parked here until it is
+     rebuilt into the app. See today.html (Jobs view) for the assumptions behind the whole flow.
+
+Step 3 · Ask you
+- The only place the map changes. Claude turns what it learned (step 2 findings + the user's earlier answers)
+  into statements; the user marks each ✓ Correct or ✗ Incorrect, and an incorrect one opens a box for the
+  correction. Statements are grouped by category (Routes, Approvals and limits, Closing a case, When Claude
+  should ask you).
+- Several rounds: each round's checks come from the last round's corrections ("Follow-up from round 1") and from
+  free-text context the user adds ("Anything else Claude should know?" → checks in the next round).
+- Map stays below as a permanent object, with an As it is / With changes switch. Pending changes are dashed
+  green; nothing is written to the map until the user presses "Apply N changes to the map". Step 4 comes after.
+- All findings shown (31 cases, Import error route, £500 limit, closing rule, Lucy) are EXAMPLE data.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process map: ask you step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:24px}
+.rail{position:relative}
+.rail .ln{position:absolute;left:99px;top:0;bottom:0;width:2px;background:#55554f}
+.rail.first .ln{top:20px}
+.rail.last .ln{bottom:auto;height:20px}
+.rail .hook{position:absolute;left:100px;top:18px;width:124px;height:2px;background:#9db8f5}
+.rail .hook.lk{background:none;border-top:2px dashed #8a887f}
+.rail .hook.ask{background:none;border-top:2px dashed #fac775}
+.sc{position:relative;z-index:1;box-sizing:border-box;width:200px;min-height:40px;padding:8px 12px;display:flex;align-items:center;gap:10px;background:#262624;border:1px solid #3d3d3a;border-radius:10px;font-size:14px;line-height:18px;font-weight:600;color:#f1efe8}
+.sc.wait{background:#1c1c1a;border-style:dashed;border-color:#6b6a63}
+.sc.end{border-radius:20px;justify-content:center;font-weight:500;font-size:13px;color:#b4b2a9;background:#1c1c1a;border-color:#55554f}
+.num{display:inline-flex;flex:0 0 22px;width:22px;height:22px;align-items:center;justify-content:center;box-sizing:border-box;border:1.5px solid #55554f;border-radius:50%;font-size:11px;font-weight:600;color:#b4b2a9}
+.sc.wait .num{border-style:dashed}
+.sc.trig .num{border:0;border-radius:6px;background:#5a3405;color:#fac775;font-size:9px}
+.gap{height:14px}
+.grp{margin:0 0 14px;padding:4px 0 4px 22px;border-left:2px solid #9db8f5;position:relative}
+.grp.lk{border-left:2px dashed #8a887f}
+.grp.ask{border-left:2px dashed #fac775}
+.seen{display:flex;flex-wrap:wrap;gap:6px}
+.pl{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;box-sizing:border-box;border-radius:14px;background:#22304f;border:1px solid #3d5488;font-size:12px;color:#d8e3fb}
+.pl b{font-weight:600}
+.pl small{font-size:11px;color:#a9bbe0}
+.pl .bk{color:#8a887f}
+.edge{display:block;padding:6px 0}
+.edge + .edge{border-top:1px dashed #3d3d3a}
+.eh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.q{display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;border:1.5px dashed #8a887f;font-size:11px;font-weight:700;color:#b4b2a9}
+.grp.ask .q{border-color:#fac775;color:#fac775}
+.en{font-size:13px;font-weight:600;color:#e4e2da}
+.to{font-size:12px;color:#b4b2a9}
+.tag{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:9px;border:1px dashed #6b6a63;color:#b4b2a9}
+.grp.ask .tag{border-color:#fac775;color:#fac775}
+.why{display:block;margin:4px 0 0 28px;font-size:12px;line-height:17px;color:#b4b2a9}
+.ev{display:block;margin:3px 0 0 28px;font-size:11px;line-height:16px;color:#8a887f}
+.ev b{color:#b4b2a9;font-weight:500}
+.stat{flex:1 1 180px;padding:12px 14px;border-radius:10px;background:#262624;border:1px solid #3d3d3a}
+.stat b{display:block;font-size:20px;line-height:26px;font-weight:700}
+.stat span{font-size:12px;line-height:16px;color:#b4b2a9}
+.stat.warn{border-color:#5a3405;background:#2a2116}
+.stat.warn b{color:#fac775}
+.key{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;font-size:12px;color:#b4b2a9}
+.key i{display:inline-block;width:22px;height:0;margin-right:6px;vertical-align:middle}
+.look{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:6px}
+.lki{margin-left:auto;font-size:13px;color:#8fd1a8}
+.lk2{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 9px;box-sizing:border-box;border-radius:13px;border:1px solid #4f8a66;background:#1f3329;font-size:12px;color:#8fd1a8}
+.lk2 b{font-weight:600}
+.lt{font-size:11px;font-weight:600;color:#8fd1a8;letter-spacing:.03em}
+.sc .lkd{display:block;font-size:11px;font-weight:500;color:#8fd1a8;margin-top:2px}
+.sc.inv{border-color:#4f8a66}
+.inv-list{margin-top:26px}
+.inv-list .row{margin-bottom:8px}
+.inv-list .sc{width:auto;max-width:620px;font-weight:500;font-size:13px;line-height:18px;align-items:flex-start}
+.inv-list .sc .num{border-color:#4f8a66;color:#8fd1a8}
+.inv-list .sc small{display:inline;margin-left:6px;font-size:12px;color:#b4b2a9;font-weight:400;margin-top:2px}
+.stg{display:flex;align-items:stretch;gap:0;margin:0 0 22px;padding:4px;border-radius:12px;background:#262624;border:1px solid #3d3d3a}
+.sg{flex:1 1 0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;min-width:0}
+.sg .num{flex:0 0 24px;width:24px;height:24px}
+.sg b{display:block;font-size:13px;line-height:17px;font-weight:600;color:#b4b2a9}
+.sg small{display:block;font-size:11px;line-height:15px;color:#8a887f}
+.sg.on{background:#22304f}
+.sg.on .num{border-color:#9db8f5;background:#9db8f5;color:#1c1c1a}
+.sg.on b{color:#f1efe8}
+.sg.on small{color:#a9bbe0}
+.sg.nx .num{border-color:#4f8a66;color:#8fd1a8}
+.sg.nx b{color:#8fd1a8}
+.sc2{flex:0 0 14px;align-self:center;height:2px;background:#3d3d3a}
+.nxt{display:flex;align-items:center;gap:14px;margin-top:26px;padding:16px 18px;border-radius:12px;background:#1f3329;border:1px solid #4f8a66}
+.nxt-n .num{width:28px;height:28px;flex:0 0 28px;border-color:#8fd1a8;color:#8fd1a8;font-size:13px}
+.nxt-k{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#8fd1a8}
+.nxt-t{font-size:13px;line-height:19px;color:#e4e2da;margin-top:3px}
+.nxt-t b{font-weight:600;color:#f1efe8}
+.btn{flex:0 0 auto;display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:9px;background:#8fd1a8;color:#12261a;font-size:13px;font-weight:700;white-space:nowrap}
+.stw{margin:0 0 22px;border-radius:12px;background:#262624;border:1px solid #3d3d3a;overflow:hidden}
+.stw .stg{padding:4px}
+.sg.done .num{border-color:#4f8a66;color:#8fd1a8}
+.sg.on{position:relative}
+.sg.on:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;width:12px;height:12px;background:#1f2638;border-left:1px solid #3d5488;border-top:1px solid #3d5488;transform:rotate(45deg)}
+.stx{margin:4px;padding:14px 16px 14px;border-radius:9px;background:#1f2638;border:1px solid #3d5488}
+.stx-h{font-size:12px;color:#a9bbe0;margin-bottom:8px}
+.ir{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2c3650}
+.ir .num{flex:0 0 22px;border-color:#4f8a66;color:#8fd1a8}
+.ir .lk2{flex:0 0 auto}
+.iw{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:18px;color:#c9d3ea}
+.iw b{color:#f1efe8;font-weight:600}
+.is{flex:0 0 auto;font-size:11px;color:#8a887f;white-space:nowrap}
+.sf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid #2c3650}
+.sfm{margin-right:auto;font-size:12px;color:#a9bbe0}
+.btn{display:inline-flex;align-items:center;min-height:34px;padding:0 16px;border-radius:9px;background:#8fd1a8;color:#12261a;font-size:13px;font-weight:700;white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:9px;border:1px solid #4f8a66;color:#8fd1a8;font-size:13px;font-weight:600;white-space:nowrap}
+.sum{font-size:13px;line-height:19px;color:#d8e3fb}
+.sg.cur{position:relative}
+.det-h{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#8a887f;margin:0 0 10px}
+.qb{margin-left:auto;flex:0 0 auto;font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;background:#3a2a12;color:#fac775;border:1px solid #5a3405}
+.ak{margin-left:auto;flex:0 0 auto;font-size:10px;font-weight:600;color:#fac775}
+.pl.fd{background:#1f3329;border-color:#4f8a66;color:#c8ecd5}
+.pl.fd small{color:#8fd1a8}
+.fnd{font-size:11px;font-weight:600;padding:2px 8px;border-radius:9px;background:#1f3329;color:#8fd1a8;border:1px solid #4f8a66}
+.here{display:flex;align-items:center;gap:8px;font-size:12px;color:#b4b2a9;padding-top:10px}
+.cc{font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;background:#22304f;color:#d8e3fb;border:1px solid #3d5488}
+.chips3{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ch3{padding:10px 12px;border-radius:10px;background:#262624;border:1px solid #3d3d3a;font-size:12px;color:#b4b2a9;flex:1 1 180px}
+.ch3 b{display:block;font-size:15px;color:#f1efe8;margin-bottom:2px}
+.ch3.g{border-color:#4f8a66;background:#1f3329}
+.ch3.g b{color:#c8ecd5}
+.qc{padding:14px 16px;border-radius:12px;background:#262624;border:1px solid #3d3d3a;margin-bottom:8px}
+.qc.ok{border-color:#4f8a66}
+.qh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qn{flex:0 0 auto;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:#3a2a12;color:#fac775;border:1px solid #5a3405}
+.qc.ok .qn{background:#1f3329;color:#8fd1a8;border-color:#4f8a66}
+.qt{font-size:14px;font-weight:600;line-height:19px;flex:1 1 300px}
+.qs{font-size:11px;color:#8a887f}
+.qf{margin:8px 0 0 44px;font-size:12.5px;line-height:18px;color:#b4b2a9}
+.qf b{color:#d6d3c9;font-weight:600}
+.qa{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0 44px}
+.op{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:8px;border:1px solid #3d3d3a;font-size:12.5px;color:#d6d3c9}
+.op.on{border-color:#4f8a66;background:#1f3329;color:#c8ecd5;font-weight:600}
+.inp{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:8px;background:#161614;border:1px solid #55554f;font-size:12.5px;color:#f1efe8;min-width:70px}
+.done-t{font-size:12px;color:#8fd1a8;font-weight:600}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.md{padding:14px 16px;border-radius:12px;background:#262624;border:1px solid #3d3d3a}
+.md.on{border:1.5px solid #8fd1a8;background:#1f3329}
+.md b{display:flex;align-items:center;gap:8px;font-size:14px}
+.md b i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1.5px solid #6b6a63;box-sizing:border-box}
+.md.on b i{border:4px solid #8fd1a8}
+.md span{display:block;margin-top:6px;font-size:12.5px;line-height:18px;color:#b4b2a9}
+.rl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:0;border-radius:12px;background:#262624;border:1px solid #3d3d3a;overflow:hidden}
+.rl dt,.rl dd{margin:0;padding:11px 14px;border-top:1px solid #33332f;font-size:12.5px;line-height:18px}
+.rl dt:first-of-type,.rl dd:first-of-type{border-top:0}
+.rl dt{color:#8a887f;font-weight:600}
+.rl dd{color:#d6d3c9}
+.rl .a{color:#fac775}
+.rnd{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.rt{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border-radius:8px;border:1px solid #3d3d3a;font-size:12.5px;color:#b4b2a9}
+.rt.on{background:#22304f;border-color:#3d5488;color:#f1efe8;font-weight:600}
+.rt.dn{color:#8fd1a8;border-color:#4f8a66}
+.rt.nx{border-style:dashed;color:#8a887f}
+.cat{margin-bottom:14px;border-radius:12px;background:#262624;border:1px solid #3d3d3a;overflow:hidden}
+.cat-h{display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;font-weight:700;border-bottom:1px solid #33332f}
+.cat-h small{margin-left:auto;font-size:11.5px;font-weight:500;color:#8a887f}
+.it{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-top:1px solid #2e2e2b}
+.it:first-of-type{border-top:0}
+.st3{flex:0 0 18px;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid #55554f;box-sizing:border-box;font-size:10px;line-height:15px;text-align:center;font-weight:700}
+.it.ok .st3{border-color:#8fd1a8;background:#8fd1a8;color:#12261a}
+.it.fx .st3{border-color:#fac775;background:#fac775;color:#2a1c05}
+.ib{flex:1 1 auto;min-width:0}
+.cl{font-size:13.5px;line-height:19px;color:#f1efe8}
+.cl em{font-style:normal;font-size:11px;font-weight:600;color:#9db8f5;margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
+.it.fx .cl{color:#8a887f;text-decoration:line-through}
+.src{margin-top:3px;font-size:11.5px;color:#8a887f}
+.fixd{margin-top:8px;padding:8px 10px;border-radius:8px;background:#2a2116;border:1px solid #5a3405;font-size:13px;line-height:18px;color:#fde7bf}
+.fixd b{color:#fac775;font-weight:600;margin-right:4px}
+.ed{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ta{flex:1 1 300px;min-height:34px;padding:7px 10px;box-sizing:border-box;border-radius:8px;background:#161614;border:1.5px solid #fac775;font-size:13px;color:#f1efe8}
+.ta.ph{color:#6b6a63;border-color:#55554f;border-width:1px}
+.vt{flex:0 0 auto;display:flex;gap:6px}
+.vb{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:7px;border:1px solid #3d3d3a;font-size:12px;font-weight:600;color:#d6d3c9;white-space:nowrap}
+.vb.y{border-color:#4f8a66;color:#8fd1a8}
+.vb.n{border-color:#5a3405;color:#fac775}
+.vb.on{background:#8fd1a8;color:#12261a;border-color:#8fd1a8}
+.vb.non{background:#fac775;color:#2a1c05;border-color:#fac775}
+.fu{font-size:11px;font-weight:600;color:#fac775;margin-bottom:2px}
+.ctx{margin-top:4px;padding:14px 16px;border-radius:12px;border:1px dashed #55554f}
+.ctx b{font-size:13px}
+.ctx p{margin:4px 0 10px;font-size:12px;color:#8a887f}
+.pend{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:8px;border:1px dashed #8fd1a8;color:#8fd1a8;white-space:nowrap}
+.pl.pnd{background:transparent;border:1.5px dashed #8fd1a8;color:#c8ecd5}
+.mh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:26px 0 12px}
+.mh .det-h{margin:0}
+.mseg{display:inline-flex;padding:3px;border-radius:9px;background:#262624;border:1px solid #3d3d3a;margin-left:auto}
+.mseg span{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;color:#b4b2a9}
+.mseg span.on{background:#1f3329;color:#8fd1a8}
+.note{margin-top:18px;padding:14px 16px;border-radius:10px;background:#262624;border:1px solid #3d3d3a;font-size:12px;line-height:18px;color:#b4b2a9}
+.note b{color:#e4e2da}
+</style>
+<style>html,body{background:#1c1c1a} body>div{margin:0 auto}</style>
+</head>
+<body>
+<div style="width: 880px; min-height: 2900px; box-sizing: border-box; padding: 32px; background: #1c1c1a; color: #f1efe8; font-family: Inter, system-ui, sans-serif">
+<div class="stw">
+<div class="stg" role="list" aria-label="Where this job is" style="margin: 0; border: 0; border-radius: 0; background: transparent">
+<div class="sg done" role="listitem"><span class="num">✓</span><span><b>Observe and outline</b><small>7 cases · the map</small></span></div>
+<span class="sc2"></span>
+<div class="sg done" role="listitem"><span class="num">✓</span><span><b>Investigate</b><small>31 more cases read</small></span></div>
+<span class="sc2"></span>
+<div class="sg on" role="listitem" aria-current="step"><span class="num">3</span><span><b>Ask you</b><small>round 2 · 5 of 9 checked</small></span></div>
+<span class="sc2"></span>
+<div class="sg" role="listitem"><span class="num">4</span><span><b>Run it</b><small>Claude takes it on</small></span></div>
+</div>
+<div class="stx">
+<div class="sum">Claude checks what it learned with you, a few rounds at a time. Mark each point correct, or correct it, and add anything it missed. <b style="color: #f1efe8">Nothing changes on the map until you apply it.</b></div>
+<div class="sf"><span class="sfm">Round 2 · 5 of 9 checked · 7 changes ready</span><span class="btn2">Add more context</span><span class="btn">Apply 7 changes to the map</span></div>
+</div>
+</div>
+<div class="rnd"><span class="rt dn">✓ Round 1 · 12 checked, 3 corrected</span><span class="rt on">Round 2 · 9 checks</span><span class="rt nx">Round 3 · from what you add</span></div>
+<div class="cat"><div class="cat-h">Routes: what happens to a case<small>2 of 3 checked</small></div>
+<div class="it ok"><span class="st3">✓</span><div class="ib"><div class="cl"><em>new route</em>“Import error” cases belong to this job. They're fixed by sending the customer a corrected file.</div><div class="src">Salesforce · 4 closed cases</div></div><div class="vt"><span class="vb y on">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+<div class="it fx"><span class="st3">!</span><div class="ib"><div class="cl"><em>route</em>When a fix doesn't hold, the case goes back to Investigate.</div><div class="src">Jira · 2 of 18 bugs reopened</div><div class="fixd"><b>You:</b>A new case is opened and linked to the old one. The old case stays closed.</div></div><div class="vt"><span class="vb y">✓ Correct</span><span class="vb n non">✗ Incorrect</span></div></div>
+<div class="it "><span class="st3"></span><div class="ib"><div class="fu">Follow-up from round 1</div><div class="cl"><em>route</em>Customers who say they're leaving go to Lucy. Claude keeps chasing the fix alongside.</div><div class="src">Your answer in round 1, plus what Claude assumed</div></div><div class="vt"><span class="vb y">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+</div>
+<div class="cat"><div class="cat-h">Approvals and limits<small>1 of 3 checked</small></div>
+<div class="it "><span class="st3"></span><div class="ib"><div class="fu">Follow-up from round 1</div><div class="cl"><em>rule</em>Gareth approves goodwill credits up to £500. Above that, Lucy approves them.</div><div class="src">Your correction in round 1 (it was “finance”)</div></div><div class="vt"><span class="vb y">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+<div class="it fx"><span class="st3">!</span><div class="ib"><div class="cl"><em>rule</em>A refund for a duplicate charge needs no approval. Finance just does it.</div><div class="src">#finance-requests · 6 requests</div><div class="ed"><span class="ta">Over £1,000 Imogen checks with Gareth first|</span><span class="vb y">Save</span></div></div><div class="vt"><span class="vb y">✓ Correct</span><span class="vb n non">✗ Incorrect</span></div></div>
+<div class="it ok"><span class="st3">✓</span><div class="ib"><div class="cl"><em>rule</em>Credits are logged in Refund_Credit_Log_2026.xlsx on the day they're agreed.</div><div class="src">Credit log · 11 rows</div></div><div class="vt"><span class="vb y on">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+</div>
+<div class="cat"><div class="cat-h">Closing a case<small>1 of 1 checked</small></div>
+<div class="it ok"><span class="st3">✓</span><div class="ib"><div class="cl"><em>rule</em>A case closes when the customer confirms it's fixed, or 5 working days after the fix with no reply.</div><div class="src">Salesforce · 27 closed cases</div></div><div class="vt"><span class="vb y on">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+</div>
+<div class="cat"><div class="cat-h">When Claude should ask you<small>1 of 2 checked</small></div>
+<div class="it ok"><span class="st3">✓</span><div class="ib"><div class="cl"><em>check-in</em>Claude asks you before promising the customer any date.</div><div class="src">Your answer in round 1</div></div><div class="vt"><span class="vb y on">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+<div class="it "><span class="st3"></span><div class="ib"><div class="cl"><em>check-in</em>Claude asks you before closing a case.</div><div class="src">Claude's default for anything it can't undo</div></div><div class="vt"><span class="vb y">✓ Correct</span><span class="vb n">✗ Incorrect</span></div></div>
+</div>
+<div class="ctx"><b>Anything else Claude should know?</b><p>Claude turns what you add into checks for the next round.</p><div class="ed" style="margin-top: 0"><span class="ta ph">e.g. “Anything from our top 10 accounts goes to Gareth first”</span><span class="btn2">Add context</span></div></div>
+<div class="mh"><div class="det-h">The map</div><span class="pend">7 changes waiting</span><div class="mseg"><span>As it is</span><span class="on">With changes</span></div></div>
+<div style="font-size: 20px; line-height: 28px; font-weight: 700; margin: 4px 0 16px">Escalated customer case</div>
+
+<div style="font-size: 13px; line-height: 20px; color: #b4b2a9; margin-bottom: 22px">Preview with your checked answers · <span style="color: #8fd1a8">7 changes waiting</span> · apply them from the panel above</div>
+<div class="row"><div class="rail first"><span class="ln"></span><div class="sc trig"><span class="num">▶</span>Escalated request</div></div><div></div></div>
+<div class="row"><div class="rail"><div class="gap"></div><span class="ln"></span></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc"><span class="num">1</span>Read request</div></div><div></div></div>
+<div class="row"><div class="rail"><div class="gap"></div><span class="ln"></span></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc"><span class="num">2</span>Acknowledge</div></div><div></div></div>
+<div class="row"><div class="rail"><div class="gap"></div><span class="ln"></span></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc"><span class="num">3</span><span>Investigate</span></div></div><div></div></div>
+
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook"></span></div>
+<div class="grp" style="margin-top: 10px">
+<div style="font-size: 12px; color: #a9bbe0; margin-bottom: 8px">Seen: 6 ways, depending on the cause</div>
+<div class="seen">
+<span class="pl"><b>Contract change</b><small>2/7</small><span class="bk">↩ 6</span></span>
+<span class="pl"><b>Refund</b><small>1/7</small><span class="bk">↩ 6</span></span>
+<span class="pl"><b>Bug</b><small>1/7</small><span class="bk">↩ 6</span></span>
+<span class="pl"><b>Settings fix</b><small>1/7</small><span class="bk">↩ 6</span></span>
+<span class="pl"><b>Change window</b><small>1/7</small><span class="bk">↩ 6</span></span>
+<span class="pl"><b>Server-side job</b><small>1/7</small><span class="bk">↩ 6</span></span>
+<span class="pl pnd"><b>+ Import error</b><small>4</small><span class="bk">↩ 6</span></span>
+</div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook ask"></span></div>
+<div class="grp ask">
+<div class="edge" title="Added by code wherever cases split most. Six of seven cases took a route no other case took, so a new cause is the likeliest surprise."><div class="eh"><span class="q">?</span><span class="en">A cause not on this list</span><span class="to">→ Claude stops and asks you</span></div></div>
+</div></div>
+
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc"><span class="num">4</span>Hand to team</div></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook"></span></div>
+<div class="grp" style="margin-top: 10px"><div class="seen"><span class="pl"><b>Customer chases</b><small>1/7</small><span class="bk">↩ 6</span></span></div></div></div>
+
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc wait"><span class="num">5</span><span>Wait for team</span></div></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook lk"></span></div>
+<div class="grp lk" style="margin-top: 10px">
+<div class="edge" title="Goodwill credits were asked for, and none was decided before the recording ended. 25 Nov 13:28 · Slack · &quot;proposed a £1,650 goodwill credit&quot; · 26 Nov 13:26 · asked again"><div class="eh"><span class="q">?</span><span class="en">Credit over £500</span><span class="to">→ Lucy approves</span><span class="pend">+ pending</span></div></div>
+</div></div>
+
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc"><span class="num">6</span><span>Log and chase</span></div></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook lk"></span></div>
+<div class="grp lk" style="margin-top: 10px">
+<div class="edge" title="One customer is on their third escalation for the same fault. 23 Nov 09:00 · Outlook · &quot;TECHS TURNED UP A DAY LATE - THIRD TIME&quot;"><div class="eh"><span class="q">?</span><span class="en">Fix doesn't hold</span><span class="to">→ new linked case</span><span class="pend">changed · pending</span></div>
+</div>
+<div class="edge" title="Renewal risk was flagged to the account side during the same case. 23 Nov 15:00 · Slack · &quot;tagged Lucy about renewal risk&quot;"><div class="eh"><span class="q">?</span><span class="en">Customer leaves</span><span class="to">■ ends</span></div>
+</div>
+</div></div>
+
+<div class="row"><div class="rail"><span class="ln"></span><div class="sc"><span class="num">7</span><span>Update customer</span></div></div><div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook"></span></div>
+<div class="grp" style="margin-top: 10px"><div class="seen"><span class="pl"><b>Refund paid, close case</b><small>1/7</small><span class="bk">■ ends</span></span></div></div></div>
+<div class="row"><div class="rail"><span class="ln"></span><span class="hook lk"></span></div>
+<div class="grp lk">
+<div class="edge" title="Fixes were given dates that fall after the recording ends. 27 Nov 10:00 · Jira HRG-4471 · &quot;fix in 4.18.2 on Tue 1 Dec&quot;"><div class="eh"><span class="q">?</span><span class="en">Customer confirms, or 5 days quiet</span><span class="to">■ close</span><span class="pend">+ pending</span></div></div>
+</div></div>
+
+<div class="row"><div class="rail last"><span class="ln"></span><div class="sc end">■ Stays open until fixed</div></div><div></div></div>
+
+<div class="key">
+<span><i style="border-top: 2px solid #9db8f5"></i>seen in a case</span>
+<span><i style="border-top: 2px dashed #8a887f"></i>likely, no data</span>
+<span><i style="border-top: 2px dashed #fac775"></i>Claude asks you</span>
+<span style="color: #8fd1a8">dashed green = waiting to be applied</span>
+</div>
+
+<div class="note"><b>Rules for likely edges.</b> At most 5 per map. Each must quote a line from a case, or code drops it. An edge is an arrow, not a route: it has no steps, so Claude never acts on one. If a live case goes that way, Claude stops and asks you. When a case confirms an edge, it turns solid and gets its steps.</div>
+
+</div>
+<script>
+/* Mock navigation only: the stepper and the step buttons move between the four step screens. */
+document.querySelectorAll('.sg').forEach((el, i) => { el.style.cursor = 'pointer'; el.onclick = () => location.href = 'step' + (i + 1) + '.html'; });
+document.querySelectorAll('.btn').forEach(b => { const m = b.textContent.match(/step (\d)/i); if (m) { b.style.cursor = 'pointer'; b.onclick = () => location.href = 'step' + m[1] + '.html'; } });
+document.querySelectorAll('.btn').forEach(b => { if (/^Apply/.test(b.textContent)) { b.style.cursor = 'pointer'; b.onclick = () => location.href = 'step4.html'; } });
+</script>
+</body>
+</html>

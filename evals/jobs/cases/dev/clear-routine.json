@@ -1,0 +1,521 @@
+{
+ "id": "clear-routine",
+ "about": "Twelve MFA resets over a week, the same four steps each time.",
+ "tests": "The basic positive case: many near-identical cases with real time in total.",
+ "paths": [
+  {
+   "id": "mfa-0",
+   "title": "MFA reset for Pennine",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Chat from Pennine: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-1",
+   "title": "MFA reset for Basalt",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "10:07",
+     "what": "Chat from Basalt: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:07",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:07",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:07",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-2",
+   "title": "MFA reset for Fenwick",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "11:14",
+     "what": "Chat from Fenwick: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "11:14",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "11:14",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "11:14",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-3",
+   "title": "MFA reset for Corvane",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "12:21",
+     "what": "Chat from Corvane: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "12:21",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "12:21",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "12:21",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-4",
+   "title": "MFA reset for Calder",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "13:28",
+     "what": "Chat from Calder: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "13:28",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "13:28",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "13:28",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-5",
+   "title": "MFA reset for Kestrel",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "14:35",
+     "what": "Chat from Kestrel: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "14:35",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "14:35",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "14:35",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-6",
+   "title": "MFA reset for Aldermoor",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "15:42",
+     "what": "Chat from Aldermoor: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "15:42",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "15:42",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "15:42",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-7",
+   "title": "MFA reset for Harrow",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "09:49",
+     "what": "Chat from Harrow: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:49",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:49",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:49",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-8",
+   "title": "MFA reset for Linden",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "10:56",
+     "what": "Chat from Linden: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:56",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:56",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:56",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-9",
+   "title": "MFA reset for Marlow",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "11:03",
+     "what": "Chat from Marlow: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "11:03",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "11:03",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "11:03",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-10",
+   "title": "MFA reset for Norland",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "12:10",
+     "what": "Chat from Norland: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "12:10",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "12:10",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "12:10",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-11",
+   "title": "MFA reset for Oakfield",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "13:17",
+     "what": "Chat from Oakfield: locked out of MFA after a new phone",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "13:17",
+     "what": "Checked identity: email on file matches",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "13:17",
+     "what": "Reset MFA in the admin console and sent the 'MFA reset - verified' macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "13:17",
+     "what": "Confirmed they could log in and closed the chat",
+     "where": "Intercom",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "paths": [
+    "mfa-0",
+    "mfa-1",
+    "mfa-2",
+    "mfa-3",
+    "mfa-4",
+    "mfa-5",
+    "mfa-6",
+    "mfa-7",
+    "mfa-8",
+    "mfa-9",
+    "mfa-10",
+    "mfa-11"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  }
+ ]
+}

@@ -4,287 +4,452 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day Recorder · Memory</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Memory tab (rebuilt 2026-12-01 from the "Memory: this week" design boards). Data: /today-data → today.view().
+
+  Pages (one week at a time; ?w=<monday>, ?src=<simulation>):
+    overview        /today?d=D1,D2        headline; day by day (click a bar to focus on a day, shift-click or tick
+                                          chips to add days); What was done: one row per bucket with a line on it,
+                                          a bucket with half the time or more opens into its biggest parts; small
+                                          cards for Still open, Kinds of work, Claude could take on
+    What you did    /today?p=did&d=…      day-by-day chart with big areas split into topic shades; every area opened into
+                                          all its topics (shade, Mon–Fri day bars, time); same day picking as the overview
+    Still open      /today?p=open         a board with one column per who has it; cards carry day bars · finished as squares
+    Agent ideas     /today?p=jobs         every kind of work Claude could take on: a chart of when they came up (week or
+                                          month, the picked idea highlighted), ranked cards (time it takes you / how
+                                          often) with their area, then the ones still being watched
+    A day           /today?p=day&day=D    lanes per kind of work with calls on top, time bars, worked-on chips
+    A topic         /today?p=topic&t=ID   one topic across days: time per day, every stretch about it (newest first),
+                                          its pieces of work and the patterns they belong to
+    A kind of work  /today?p=job&job=J    stepper, its pieces of work with day bars, variation chips, process map
+
+  Words: a "path" is shown as a "piece of work", a "job" as a "kind of work". Blocks and steps are never listed:
+  the day page shows them only as the timeline strip.
+-->
 <style>
-:root{--bg:#f6f6f3;--card:#fff;--soft:#fafaf8;--ink:#1a1a18;--ink2:#3d3d39;--mute:#5c5c56;--faint:#8c8c85;--line:#e3e3de;--line2:#ecece8;--line3:#f0f0ec;
-  --purple:#6b4fbf;--purple-ink:#4b3a99;--purple-bg:#ece6fb;--purple-line:#e4dcfa;--purple-soft:#f8f6fe;--blue:#2b55c6;--green:#1e6b3e;--amber:#8a4100}
+:root{--bg:#1c1c1a;--card:#262624;--deep:#161614;--line:#3d3d3a;--line2:#33332f;--ink:#f1efe8;--ink2:#d6d3c9;--mute:#b4b2a9;--mute2:#8a887f;--dim:#6b6a63;
+  --blue:#9db8f5;--bluebg:#22304f;--bluebd:#3d5488;--green:#8fd1a8;--greenbg:#1f3329;--greenbd:#4f8a66;--amber:#fac775;--amberbg:#3a2a12;--amberbd:#5a3405;--none:#55554f}
 *{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-
-/* top bar */
-header{height:56px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px;position:relative;z-index:10}
-.brand{font-weight:700;font-size:16px}
-.nav{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--line2)}
-.nav button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:7px;border:0;background:none;font-weight:600;font-size:13px;color:var(--mute)}
-.nav button[aria-current=page]{background:var(--card);color:var(--ink)}
-.nav button:disabled{color:#b5b5ae;cursor:not-allowed}
-.badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--purple);color:#fff;font-size:10.5px;font-weight:700}
+a{color:var(--blue)}
+header{height:56px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:12px;padding:0 20px;position:sticky;top:0;background:var(--bg);z-index:10}
+.brand{font-weight:700;font-size:15px;white-space:nowrap}
+.nav{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--card);border:1px solid var(--line)}
+.nav button{height:28px;padding:0 12px;border:0;border-radius:7px;background:none;font-weight:600;font-size:13px;color:var(--mute)}
+.nav button[aria-current=page]{background:var(--bluebg);color:#d8e3fb}
+.nav button:disabled{color:var(--dim);cursor:not-allowed}
 .tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+select#srcpick{height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;padding:0 8px}
+.pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:10px;background:#2c2540;color:#c9b8f5;white-space:nowrap}
+.tbtn{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.tbtn i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.tbtn.off i{background:var(--amber)}
 .pop{position:relative}
-.memchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:15px;border:0;background:transparent;font-weight:600;font-size:12.5px;color:var(--green)}
-.memchip.off{color:var(--mute)}
-.rdot{width:7px;height:7px;border-radius:50%;background:#2f8f45}.off .rdot{background:#b5b5ae}
-.askbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:15px;border:1px solid #d2d2cb;background:#fff;font-weight:600;font-size:12.5px}
-.panel{position:absolute;right:0;top:38px;z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.12)}
-.mempanel{width:300px;padding:14px;display:flex;flex-direction:column;gap:12px}
-.mempanel .note{font-size:13px;color:var(--ink2);line-height:1.5}
-.mempanel .fine{font-size:12px;color:var(--mute);border-top:1px solid var(--line2);padding-top:10px}
-.switch{position:relative;flex:none;width:44px;height:26px;border-radius:13px;border:0;padding:0;background:#2f8f45}
-.switch i{position:absolute;top:3px;left:21px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
-.switch[aria-checked=false]{background:#c4c4bd}.switch[aria-checked=false] i{left:3px}
-.path{align-self:flex-start;border:0;background:none;padding:0;font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--green);text-decoration:underline;text-underline-offset:3px}
-.askmenu{width:330px;padding:6px}
-.askmenu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;text-align:left}
-.askmenu button:hover,.askmenu button:focus-visible{background:var(--soft)}
-.askmenu b{font-size:13.5px}.askmenu small{font-size:12px;color:var(--mute)}
-.askmenu .foot{margin-top:4px;padding:8px 10px 6px;border-top:1px solid var(--line2);font-size:11.5px;color:var(--mute)}
+.panel{position:absolute;right:0;top:38px;width:300px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4);z-index:20;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:10px}
+.panel button.it{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:none}
+.panel button.it:hover{background:var(--bluebg)}
+.panel button.it small{display:block;color:var(--mute2);font-size:12px}
+.panel .fine{font-size:12px;color:var(--mute2)}
+.panel code{font-size:11.5px;color:var(--mute);word-break:break-all}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 90px;display:flex;flex-direction:column;gap:18px}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.bar button.ar{border:0;background:none;color:var(--mute);font-size:16px;padding:0 4px}
+.bar button.ar:disabled{color:var(--dim);cursor:default}
+.bar .back{border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--blue)}
+.kick{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute2)}
+h1{margin:2px 0 0;font-size:26px;line-height:34px;font-weight:700}
+h1 span{color:var(--mute);font-weight:600}
+.cov{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px;line-height:19px}
+.covbar{flex:0 0 220px;height:8px;border-radius:4px;background:var(--line2);overflow:hidden;display:flex}
+.covbar i{display:block;height:100%}
+.mute{color:var(--mute2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.sh{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sh h2{margin:0;font-size:16px}
+.sh .c{font-size:12.5px;color:var(--mute2)}
+.sh .more{margin-left:auto;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.chart{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:10px;align-items:end;height:170px}
+.yax{display:flex;flex-direction:column;justify-content:space-between;height:100%;font-size:11px;color:var(--mute2);text-align:right}
+.colb{display:flex;flex-direction:column-reverse;justify-content:flex-start;height:100%;border-radius:6px;overflow:hidden;border:0;padding:0;background:none}
+.colb i{display:block;width:100%}
+.colb.no{background:repeating-linear-gradient(135deg,#232321 0 3px,#2a2a27 3px 6px);cursor:default}
+.colb:not(.no):hover{outline:2px solid var(--blue);outline-offset:2px}
+.xl{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:10px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}
+.xl b{display:block;font-size:11px;font-weight:500;color:var(--mute2)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line2);font-size:12px;color:var(--mute)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.chip{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.chip.wait{background:var(--amberbg);color:var(--amber);border:1px solid var(--amberbd)}
+.chip.you{background:var(--bluebg);color:#d8e3fb;border:1px solid var(--bluebd)}
+.chip.done{background:var(--greenbg);color:var(--green);border:1px solid var(--greenbd)}
+.cl{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:9px;background:var(--bluebg);color:#d8e3fb;white-space:nowrap}
+.cl.e{background:var(--amberbg);color:var(--amber)}
+.cl.m{background:#2e2e2b;color:var(--mute2)}
+.jr{display:grid;grid-template-columns:10px minmax(0,1fr) 150px 64px;gap:12px;align-items:center;padding:12px 2px;border-top:1px solid var(--line2);width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0;background:none}
+.jr:first-of-type{border-top:0}
+.jr .n{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jr .o{font-size:12.5px;color:var(--mute);margin-top:3px;line-height:17px}
+.jr .h{text-align:right;font-size:13px;color:var(--ink2);font-weight:600}
+.tb{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
+.tb i{display:block;height:100%}
+.sub{margin:2px 0 8px 22px;padding:2px 0 2px 14px;border-left:2px solid var(--line)}
+.pw{display:grid;grid-template-columns:minmax(0,1fr) auto 60px;gap:10px;align-items:center;padding:6px 0;font-size:13px;color:var(--ink2)}
+.pw .m{text-align:right;color:var(--mute2);font-size:12px}
+.ol{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line2);font-size:13px;min-width:0}
+.ol:first-of-type{border-top:0}
+.ol b{font-weight:600;min-width:0;line-height:18px}
+.ol .j{margin-left:auto;font-size:11.5px;color:var(--mute2);white-space:nowrap}
+.ol .chip{margin-left:auto}
+.pr{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 2px;border-top:1px solid var(--line2)}
+.pr:first-of-type{border-top:0}
+.pr .dot{margin-top:6px}
+.pr .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pr .t b{font-size:14px}
+.pr .now{margin-top:3px;font-size:12.5px;line-height:18px;color:var(--mute)}
+.pr .nx{margin-top:4px;font-size:12px;color:var(--blue)}
+.pr .r{text-align:right;font-size:12px;color:var(--mute2);line-height:17px;max-width:220px}
+.pr .r b{display:block;font-size:12.5px;color:var(--ink2);font-weight:600}
+.grp{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute2);margin:14px 0 2px}
+.fin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 2px;border-top:1px solid var(--line2);font-size:13px}
+.fin:first-of-type{border-top:0}
+.fin span:last-child{color:var(--mute2)}
+.jb{padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;text-align:left;width:100%}
+.jb b{font-size:13.5px;line-height:18px}
+.jb .m{font-size:12px;color:var(--mute2)}
+.stg{display:flex;gap:3px}
+.stg i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.stg i.on{background:var(--blue)}
+.stg i.nx{background:var(--greenbd)}
+.jb .s{font-size:11.5px;font-weight:600;color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute2);padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid #2e2e2b;color:var(--ink2);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.go{cursor:pointer}
+tr.go:hover td{background:#2a2a27}
+.stp{display:flex;gap:4px;align-items:center}
+.stp i{display:inline-flex;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--none);font-style:normal;font-size:10px;font-weight:700;align-items:center;justify-content:center;color:var(--mute2)}
+.stp i.on{border-color:var(--blue);background:var(--blue);color:var(--bg)}
+.stp i.nx{border-color:var(--greenbd);color:var(--green)}
+.stp em{width:8px;height:2px;background:var(--line)}
+.tl{position:relative;height:28px;border-radius:6px;background:var(--deep);border:1px solid var(--line2)}
+.tl i{position:absolute;top:4px;bottom:4px;border-radius:3px;min-width:2px}
+.tk{position:relative;height:16px;font-size:11px;color:var(--mute2);margin-top:4px}
+.tk span{position:absolute;transform:translateX(-50%)}
+.empty{padding:28px;text-align:center;color:var(--mute2)}
+.note{font-size:12.5px;color:var(--mute);line-height:19px}
+footer.pipe{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--line2);font-size:12.5px;background:var(--bg);z-index:5}
+.pipe .lab{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mute2);margin-right:4px}
+.pp{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--line);color:var(--ink2)}
+.pp i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.pp.stale i{background:var(--amber)}
+.pp.none i{background:var(--none)}
+.pp small{color:var(--mute2)}
+.sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+/* process map (map_view.js, same as /raw), dark tokens */
+.pm{--c:#262624;--c2:#1f1f1d;--f:#f1efe8;--mu:#b4b2a9;--bd:#3d3d3a;--ln:#55554f;--b:#9db8f5;--bb:#22304f;--bbd:#3d5488;--a:#fac775;--ab:#2e2416;--abd:#fac775;color:var(--f)}
+.pm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;font-size:13px}
+.pm-head b{font-size:15px}.pm-head span{color:var(--mu)}
+.pm-seg{display:inline-flex;padding:3px;border-radius:9px;border:1px solid var(--bd);background:var(--c)}
+.pm-seg button{min-height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
+.pm-seg button.on{background:var(--bb);color:var(--b)}
+.pm-row{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:16px}
+.pm-rail{position:relative;padding-bottom:14px}
+.pm-ln{position:absolute;left:114px;top:0;bottom:0;width:2px;background:var(--ln)}
+.pm-rail.first .pm-ln{top:22px}.pm-rail.last .pm-ln{bottom:auto;height:16px}
+.pm-s{position:relative;z-index:1;box-sizing:border-box;width:230px;padding:9px 12px;background:var(--c);border:1px solid var(--bd);border-radius:11px}
+.pm-s.trig{background:var(--ab);border-color:var(--abd)}
+.pm-s.other{border-style:dashed}
+.pm-s.ask{border:1.5px solid var(--abd)}
+.pm-s.join{box-shadow:0 0 0 2px var(--bbd)}
+.pm-s.end{padding:7px 12px;border-radius:18px;text-align:center;font-size:12.5px;color:var(--mu)}
+.pm-sh{display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:18px}
+.pm-n{display:inline-flex;flex:0 0 22px;height:22px;align-items:center;justify-content:center;box-sizing:border-box;border:1.5px solid var(--ln);border-radius:50%;font-size:11px;font-weight:700;color:var(--mu)}
+.pm-s.trig .pm-n{border:0;color:var(--a);font-size:10px}
+.pm-s.other .pm-n{border-style:dashed}
+.pm-ask{display:block;margin-top:3px;font-style:normal;font-size:11.5px;font-weight:600;color:var(--a)}
+.pm-m{display:block;margin-top:4px;font-size:11.5px;color:var(--mu)}
+.pm-w{display:block;margin-top:3px;font-size:12px;line-height:16px}
+.pm-j{display:block;margin-top:5px;font-size:11.5px;color:var(--b)}
+.pm-dia{position:absolute;z-index:1;left:105px;top:4px;width:20px;height:20px;background:var(--b);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pm-hook{position:absolute;left:125px;top:13px;right:-16px;height:2px;background:var(--b)}
+.pm-grp{margin:0 0 14px;padding:2px 0 0 14px;border-left:2px solid var(--b)}
+.pm-gh{font-size:12px;color:var(--mu);margin:2px 0 8px}
+.pm-rr{padding:8px 0 10px;border-top:1px dashed var(--bd)}
+.pm-rn{margin-bottom:6px}
+.pm-rn b{font-size:12.5px;line-height:16px;color:var(--b);margin-right:6px}
+.pm-rr.assumed .pm-rn b{color:var(--mu)}
+.pm-tag{display:inline-block;padding:0 6px;border-radius:8px;background:var(--bb);font-size:11px;color:var(--b)}
+.pm-rr.possible .pm-tag{background:transparent;border:1px dashed var(--b)}
+.pm-rr.assumed .pm-tag{background:transparent;border:1px dotted var(--mu);color:var(--mu)}
+.pm-when{display:block;margin-top:4px;font-size:11.5px;line-height:15px;color:var(--mu)}
+.pm-basis{display:block;margin-top:3px;font-size:11px;line-height:15px;font-style:italic;color:var(--mu)}
+.pm-steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0}
+.pm-c{box-sizing:border-box;min-width:96px;max-width:180px;padding:6px 9px;border-radius:9px;background:var(--bb);border:1px solid var(--bbd);font-size:12px;line-height:15px}
+.pm-rr.possible .pm-c{background:transparent;border:1.5px dashed var(--b)}
+.pm-rr.assumed .pm-c{background:transparent;border:1.5px dotted var(--mu)}
+.pm-c.other{border-style:dashed}
+.pm-c.ask{background:var(--ab);border:1.5px solid var(--abd)}
+.pm-ar{padding:0 5px;color:var(--mu);font-size:12px}
+.pm-back{padding:3px 9px;border:1px solid var(--bd);border-radius:12px;font-size:11.5px;color:var(--mu);white-space:nowrap}
+.pm-q{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--c);border:1px solid var(--bd);font-size:12.5px}
+.pm-q ul{margin:6px 0 0;padding-left:18px}
+.pm-key{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--mu)}
+.pm-key i{display:inline-block;width:16px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:3px}
+.pm-key .k-ask{background:var(--ab);border:1.5px solid var(--abd)}.pm-key .k-other{border:1px dashed var(--mu)}
+.pm-key .k-seen{background:var(--bb);border:1px solid var(--bbd)}.pm-key .k-pos{border:1.5px dashed var(--b)}.pm-key .k-ass{border:1.5px dotted var(--mu)}
+.pm-wrap{overflow-x:auto}
+/* job page stepper (from the Jobs tab design) */
+.stw{border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.stg4{display:flex;align-items:stretch;padding:4px;gap:0}
+.sg{flex:1 1 0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;min-width:0}
+.sg .num{flex:0 0 24px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--none);border-radius:50%;font-size:11px;font-weight:700;color:var(--mute2)}
+.sg b{display:block;font-size:13px;line-height:17px;font-weight:600;color:var(--mute)}
+.sg small{display:block;font-size:11px;line-height:15px;color:var(--mute2)}
+.sg.on{background:var(--bluebg);position:relative}
+.sg.on .num{border-color:var(--blue);background:var(--blue);color:var(--bg)}
+.sg.on b{color:var(--ink)}.sg.on small{color:#a9bbe0}
+.sg.on:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;width:12px;height:12px;background:#1f2638;border-left:1px solid var(--bluebd);border-top:1px solid var(--bluebd);transform:rotate(45deg)}
+.sg.nx .num{border-color:var(--greenbd);color:var(--green)}.sg.nx b{color:var(--green)}
+.sc2{flex:0 0 14px;align-self:center;height:2px;background:var(--line)}
+.stx{margin:4px;padding:14px 16px;border-radius:9px;background:#1f2638;border:1px solid var(--bluebd)}
+.stx .sum{font-size:13px;line-height:19px;color:#d8e3fb}
+.stx .sf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid #2c3650}
+.stx .sfm{margin-right:auto;font-size:12px;color:#a9bbe0}
+.btn{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:9px;border:0;background:var(--green);color:#12261a;font-size:13px;font-weight:700;white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--greenbd);background:none;color:var(--green);font-size:12.5px;font-weight:600;white-space:nowrap}
+.vars{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:19px;color:var(--mute)}
+/* repeated patterns */
+.pcat{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute2)}.pcat i{width:8px;height:8px;border-radius:2px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pv,.ov{text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column}
+.pv{border-radius:14px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--blue);padding:18px 20px;gap:10px}
+.pv:hover,.ov:hover{border-color:var(--bluebd)}
+.pv .hd,.ov .hd{display:flex;align-items:baseline;gap:10px}.pv h3{margin:0;font-size:16.5px;line-height:22px;flex:1}
+.pv .more,.ov .more{font-size:13px;font-weight:600;color:var(--blue);white-space:nowrap}
+.pv p{margin:0;font-size:13.5px;line-height:20px;color:var(--mute);min-height:40px}
+.pv .vis{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:12px;margin-top:auto;border-top:1px solid var(--line2)}
+.ws{display:flex;align-items:flex-end;gap:6px}.ws.sm{gap:4px}.dcol{display:flex;flex-direction:column;align-items:center;gap:5px}
+.stk{display:flex;flex-direction:column-reverse;gap:2px;width:26px;border-radius:5px;background:var(--bg);padding:2px;box-sizing:content-box}.ws.sm .stk{width:14px}
+.stk i{display:block;border-radius:3px;width:100%}.dcol em{font-style:normal;font-size:10.5px;color:var(--dim)}
+.nums{display:flex;gap:22px;text-align:right;white-space:nowrap;flex:0 0 auto}.nums b{display:block;font-size:24px;font-weight:700;line-height:1}.nums span{font-size:11.5px;color:var(--mute2)}
+.ogrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ov{border-radius:12px;background:var(--bg);border:1px solid var(--line2);padding:12px 14px;gap:8px}
+.ov b{font-size:13.5px;flex:1}.ov .more{font-size:12px}
+.ov p{margin:0;font-size:12px;line-height:17px;color:var(--mute2);min-height:34px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ov .vis{display:flex;align-items:flex-end;justify-content:space-between;margin-top:auto}.ov .n{font-size:12.5px;color:var(--ink2);text-align:right}.ov .n span{display:block;font-size:11px;color:var(--mute2)}
+/* topic page */
+button.s8.go{width:100%;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:6px}
+button.s8.go:hover .x{color:var(--blue)}
+.tcols{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;padding-bottom:4px}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;min-width:64px;font-size:12px;color:var(--mute)}
+.tcol .tb2{display:flex;align-items:flex-end;width:40px;height:110px;border-radius:6px;background:var(--deep);overflow:hidden}.tcol .tb2 i{display:block;width:100%;border-radius:4px 4px 0 0}
+.tcol b{font-size:12.5px;color:var(--ink2)}.tcol small{font-size:11px;color:var(--mute2)}
+.tcol:hover .tb2{outline:2px solid var(--blue)}
+.sdh{display:flex;justify-content:space-between;margin:14px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink)}.sdh span{font-weight:500;color:var(--mute2)}
+.card .sdh:first-of-type{margin-top:0}
+.str{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line2)}
+.str .tm{font-size:12px;color:var(--mute2);font-variant-numeric:tabular-nums;padding-top:1px}
+.str b{font-size:13.5px;font-weight:600}.str p{margin:2px 0 0;font-size:12.5px;line-height:18px;color:var(--mute)}
+/* What you did: topic shades */
+.r8 .bw{display:block;min-width:0}
+.r8 .bw .br{display:flex;width:100%}
+.r8 .br.seg{display:flex;gap:1px;background:none}.r8 .br.seg i{display:block;height:100%;border-radius:0}
+.r8 .br.seg i:first-child{border-radius:6px 0 0 6px}.r8 .br.seg i:last-child{border-radius:0 6px 6px 0}
+.s8.d{grid-template-columns:minmax(0,300px) auto minmax(0,1fr) 64px}
+.s8.hd{padding:0;color:var(--dim)}
+.s8 .tsw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:0}
+.s8 .db{height:18px}
+/* overview: day picking and what was done */
+.colb.dim{opacity:.28}
+.colb.sel{outline:2px solid var(--ink);outline-offset:3px}
+.xl span.sel{color:var(--ink);font-weight:700}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
+.pick .pl{font-size:12px;font-weight:600;color:var(--mute2);margin-right:4px}
+.pick button{height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.pick button.on{background:var(--bluebg);border-color:var(--bluebd);color:#d8e3fb}
+.pick button.on:not(.wk):before{content:"✓";font-size:11px}
+.pick .clr,.pick .hint{margin-left:auto}
+.pick .clr{border:0;background:none;color:var(--blue)}
+.pick .hint{font-size:12px;color:var(--mute2)}
+.r8{display:grid;grid-template-columns:12px 170px minmax(0,1fr) 72px;gap:6px 14px;align-items:center;padding:14px 0;border-top:1px solid var(--line2)}
+.card>.r8:first-of-type,.sh+.r8{border-top:0}
+.r8 .sw{width:12px;height:12px;border-radius:3px}
+.r8 .nm{font-size:15px;font-weight:600}
+.r8 .br,.s8 .br{height:12px;border-radius:6px;background:#2e2e2b;overflow:hidden}.r8 .br i,.s8 .br i{display:block;height:100%;border-radius:6px}
+.r8 .tm8{text-align:right;font-size:15px;font-weight:700}
+.r8 .sm8{grid-column:2 / 5;font-size:13.5px;line-height:20px;color:var(--mute);margin-top:0}
+.sub8{grid-column:2 / 5;display:flex;flex-direction:column;gap:2px;margin-top:8px;margin-left:4px;padding:8px 0 2px 14px;border-left:2px solid var(--line)}
+.s8{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 64px;gap:12px;align-items:center;font-size:13px;color:var(--ink2);padding:4px 0}
+.s8 .br{height:7px}.s8 .t{text-align:right;color:var(--mute);font-weight:600}
+.s8 .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dstrip{position:relative;height:34px;border-radius:7px;background:var(--deep);border:1px solid #2e2e2b;margin-top:4px}
+.dstrip i{position:absolute;top:8px;bottom:8px;border-radius:3px;min-width:2px}
+.dstrip .mt{position:absolute;top:2px;bottom:2px;border-radius:4px;border:1px solid #c9b8f5;background:rgba(201,184,245,.12)}
+.pat{display:grid;grid-template-columns:minmax(0,1fr) auto 150px;gap:14px;align-items:center;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line2);background:none;text-align:left;font-size:14px}
+.sh+.pat{border-top:0}
+button.pat:hover .n{color:var(--blue)}
+.pat .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pat .x{font-size:12.5px;color:var(--mute2);white-space:nowrap}.pat .cl{justify-self:end}
+.otp{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--mute2)}
+.otp:first-of-type{margin-top:0}
+.lowc .ol{padding:6px 2px 6px 16px}
+.lowt{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute2);margin:6px 0 -8px}
+.low{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lowc{border-radius:12px;background:var(--card);border:1px solid var(--line);padding:12px 14px;min-width:0}
+.lowc .sh{margin-bottom:8px}.lowc .sh h2{font-size:14px}
+.lr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12.5px;color:var(--ink2);min-width:0;width:100%;border:0;background:none;text-align:left}
+button.lr:hover .n{color:var(--blue)}
+.lr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .stp4{width:70px;flex:0 0 70px;gap:3px}.lr .stp4 i{height:6px}
+.lr .av{width:20px;height:20px;font-size:10px;flex:0 0 20px}
+.lr b{font-size:13px}
+.lr .sq{max-width:120px;justify-content:flex-end}
+/* iteration 4: status squares, Mon–Fri day bars */
+.sq{display:inline-flex;flex-wrap:wrap;gap:3px;max-width:240px;vertical-align:middle}
+.sq i{display:block;width:10px;height:10px;border-radius:2px}
+.sq.big i{width:13px;height:13px;border-radius:3px}
+.db{display:inline-flex;align-items:flex-end;gap:3px;height:24px}
+.db i{display:block;width:12px;border-radius:2px 2px 1px 1px;background:var(--line2);min-height:3px}
+.dax{display:inline-flex;gap:3px;font-size:9px;color:var(--dim)}.dax span{width:12px;text-align:center}
+.hb{height:10px;border-radius:5px;background:var(--line2);overflow:hidden}
+.hb i{display:block;height:100%;border-radius:5px;background:var(--blue)}
+.kr4{display:grid;grid-template-columns:minmax(0,1fr) 150px 180px 120px 100px;gap:14px;align-items:center;padding:12px 4px;border-top:1px solid var(--line2);width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0;background:none}
+.card>.kr4:first-of-type{border-top:0}
+button.kr4:hover{background:#2a2a27}
+.kr4.h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute2);border-top:0;padding-bottom:0}
+.kr4 .nm{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+.kr4 .nm .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr4 .r{text-align:right;color:var(--mute2)}
+.kr4 .op{font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap}
+.dr{display:grid;grid-template-columns:14px minmax(0,1fr) auto 170px 60px;gap:12px;align-items:center;padding:8px 4px 8px 26px;font-size:13px;border-top:1px solid #2a2a27}
+.dr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr .r{text-align:right;color:var(--mute2)}
+.stp4{display:flex;gap:4px}.stp4 i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.stp4 i.on{background:var(--blue)}.stp4 i.nx{background:var(--greenbd)}
+.nxt{font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap}
+.whoboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start}
+.wcol{border-radius:12px;background:var(--card);border:1px solid var(--line);padding:12px}
+.wcol h3{margin:0 0 4px;font-size:13px;display:flex;align-items:center;gap:8px;min-width:0}
+.wcol h3 .nmw{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--bg);flex:0 0 26px}
+.wcol h3 small{margin-left:auto;font-size:20px;font-weight:700;color:var(--ink)}
+.wc{padding:10px 11px;border-radius:9px;background:var(--bg);border:1px solid var(--line2);margin-top:8px;display:block;width:100%;text-align:left}
+.wc b{display:block;font-size:13px;line-height:17px}
+.wc .k{font-size:11.5px;color:var(--mute2);margin-top:4px}
+.wc .bt{display:flex;align-items:flex-end;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--mute2)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+.fg{display:flex;align-items:center;gap:12px;font-size:13px;min-width:0}
+.fg b{flex:0 0 190px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gantt{display:grid;grid-template-columns:190px minmax(0,1fr);row-gap:8px;column-gap:10px;align-items:center}
+.gl{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+.gl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt{position:relative;height:26px;border-radius:6px;background:var(--deep);border:1px solid #2e2e2b}
+.gt i{position:absolute;top:4px;bottom:4px;border-radius:3px;min-width:3px}
+.gt .mt{position:absolute;top:-1px;bottom:-1px;border-radius:4px;background:rgba(201,184,245,.22);border:1px solid #c9b8f5}
+.gt .ml{position:absolute;top:4px;font-size:11px;color:#e4dafc;white-space:nowrap;padding-left:6px;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.gx{position:absolute;top:0;bottom:0;width:1px;background:#2a2a27}
+.gax{position:relative;height:16px;font-size:11px;color:var(--mute2)}
+.gax span{position:absolute;transform:translateX(-50%)}
+.hbar{display:grid;grid-template-columns:170px minmax(0,1fr) 56px;gap:10px;align-items:center;padding:7px 0;font-size:13px}
+.hbar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chipw{display:flex;flex-wrap:wrap;gap:6px}
+.cp{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:12.5px}
+.cp i{width:8px;height:8px;border-radius:50%}
+.lanes4{display:grid;grid-template-columns:minmax(0,1fr) auto 70px 190px;gap:10px 14px;align-items:center}
+.lanes4 .lh{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute2)}
+.lanes4 .ln{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+.lanes4 .ln>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.vchips span{font-size:12px;padding:4px 10px;border-radius:12px;background:var(--bluebg);color:#d8e3fb}
+@media (max-width:760px){
+  .pgrid,.ogrid{grid-template-columns:1fr}
+  .pv .vis{flex-wrap:wrap}
+  .low{grid-template-columns:1fr}
+  .r8{grid-template-columns:12px minmax(0,1fr) 64px}.r8 .br{grid-column:2 / 4;grid-row:2}.r8 .sm8,.sub8{grid-column:1 / 4}
+  .s8{grid-template-columns:minmax(0,1fr) 80px 56px}
+  .kr4{grid-template-columns:minmax(0,1fr) auto 56px}.kr4 .cl{display:none}.kr4 .sq{max-width:96px}.sq.big i{width:10px;height:10px}.kr4>:nth-child(3),.kr4>:nth-child(4){display:none}
+  .dr{grid-template-columns:14px minmax(0,1fr) 84px;padding-left:4px}.dr>:nth-child(4),.dr>:nth-child(5){display:none}
+  .gantt{grid-template-columns:110px minmax(0,1fr)}.fgrid{grid-template-columns:1fr}.fg b{flex-basis:130px}
+  .lanes4{grid-template-columns:minmax(0,1fr) 84px}.lanes4>:nth-child(4n+3),.lanes4>:nth-child(4n){display:none}
+  .hbar{grid-template-columns:110px minmax(0,1fr) 56px}
 
-main{max-width:1180px;margin:0 auto;padding:22px 32px 64px;display:flex;flex-direction:column;gap:18px}
-.narrow main{padding:16px 20px 48px;gap:16px}
-
-/* toolbar */
-.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:44px;padding:4px 6px;background:#fff;border:1px solid var(--line);border-radius:12px}
-.arrow{width:30px;height:30px;border:0;border-radius:7px;background:transparent;font-size:17px;font-weight:600}
-.arrow:disabled{color:#c4c4bd;cursor:default}
-.dlabel{min-width:128px;text-align:center;font-size:13.5px;font-weight:600}
-.todaylink{border:0;background:none;padding:4px;font-weight:600;font-size:12.5px;color:var(--blue)}
-.vr{width:1px;height:20px;margin:0 4px;background:var(--line)}
-.vr.push{margin-left:auto}
-.toolbar .show{margin-left:auto}
-.narrow .vr.push{display:none}
-.seg{display:inline-flex;gap:2px}
-.seg button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;font-weight:600;font-size:13px;color:var(--faint)}
-.seg button[aria-selected=true],.seg button[aria-checked=true]{background:var(--line2);color:var(--ink)}
-.seg button[data-v=agent]{color:var(--purple)}
-.seg button[data-v=agent][aria-checked=true]{background:var(--purple-bg);color:var(--purple-ink)}
-.seg .n{font-size:11.5px;font-weight:700;border-radius:99px;padding:0 6px;background:var(--purple-bg);color:var(--purple-ink)}
-.seg button[aria-checked=true] .n{background:#fff}
-.copied{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:-8px;font-size:12.5px;color:var(--mute)}
-.copied code{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--ink);word-break:break-all}
-
-h1{margin:2px 0 0;font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
-h1 span{font-weight:500;color:var(--mute)}
-.narrow h1{font-size:22px}
-
-/* chart */
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
-.chart{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
-.chart h2{margin:0;font-size:15px;font-weight:600}
-.chead{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
-.link{border:0;background:none;padding:0;font-weight:600;font-size:13px;color:var(--blue)}
-.plot{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px}
-.yax{position:relative;height:170px;font-size:11.5px;color:var(--mute)}
-.yax span{position:absolute;right:0;transform:translateY(-50%)}
-.area{position:relative;height:170px}
-.area .gl{position:absolute;left:0;right:0;height:1px;background:var(--line3)}
-.area .gl.z{background:#d2d2cb}
-.bars,.xl{display:grid;align-items:end}
-.bars{position:absolute;inset:0}
-.bar{display:flex;flex-direction:column-reverse;height:170px;padding:0;border:0;background:none;border-radius:8px 8px 3px 3px;overflow:hidden;cursor:default}
-.bar.click{cursor:pointer}.bar.click:hover{filter:brightness(1.05)}
-.bar.none{background:repeating-linear-gradient(135deg,var(--bg) 0 4px,var(--line2) 4px 6px)}
-.bar i{display:block;flex:none}
-.xl span{text-align:center;font-size:12px;color:var(--mute);white-space:nowrap;overflow:visible}
-.narrow .xl span{font-size:10.5px}
-.xl span.today{color:#1d3e99;font-weight:700}
-.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line2);padding-top:10px}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.sw{width:12px;height:12px;border-radius:4px;display:inline-block}
-.legend .note{margin-left:auto;color:var(--mute)}
-.chead .hint{margin-left:auto;font-size:12.5px;color:var(--faint)}
-.bar.dim{opacity:.35}
-.bar.sel{box-shadow:0 0 0 2px var(--ink);opacity:1}
-.xl span.on{color:var(--ink);font-weight:700}
-.selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--ink2)}
-.selbar .link{margin-left:auto}
-.back{align-self:flex-start;font-size:13.5px}
-.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
-.facts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.facts3 .f{padding:14px 16px;display:flex;flex-direction:column;gap:2px;border-radius:14px}
-.facts3 .f b{font-size:22px}.facts3 .f span:last-child{font-size:12.5px;color:var(--faint)}
-.facts3 .f.amber{background:#fffaf2;border-color:#f3e1c4}.facts3 .f.amber b,.facts3 .f.amber span:last-child{color:var(--amber)}
-.narrow .facts3{grid-template-columns:1fr 1fr}.narrow .facts3 .f:last-child{grid-column:1/-1}
-.logcard{display:flex;flex-direction:column}
-.logday{display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-top:1px solid var(--line3)}.logday:first-child{border-top:0}
-.logday .it{display:flex;gap:14px;font-size:13.5px}.logday .t{min-width:48px;color:var(--faint)}.logday .w{flex:1;color:var(--ink2)}.logday .l{color:var(--faint)}
-.askmore{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;border:1px dashed #d2d2cb;border-radius:14px;font-size:13px;color:var(--mute)}
-.askmore .btn{margin-left:auto}
-.ag .agtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;padding:14px 16px;border-bottom:1px solid var(--line2)}
-.ag .agtop>div,.ag .agsec,.ag .rprow{display:flex;flex-direction:column;gap:4px}
-.ag .big{font-size:20px}.ag .mute,.ag .rph span{font-size:12.5px;color:var(--faint)}
-.ag .chips{display:flex;flex-wrap:wrap;gap:6px}.ag .chip{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line2);color:var(--ink2)}
-.ag .agsec{padding:14px 16px;border-bottom:1px solid var(--line2)}
-.ag .recipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.ag .step{font-size:13px;font-weight:600;padding:5px 10px;border-radius:8px;background:var(--purple-soft);border:1px solid var(--purple-line);color:var(--purple-ink)}.ag .arr{color:var(--faint)}
-.ag .how3{margin:14px 16px 0;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.ag .how3>div{padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line)}.ag .how3>div:last-child{border-right:0}
-.ag .how3>div:nth-child(2){background:#fcf6ec}
-.ag .how3 h4{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute)}.ag .how3 ul{margin:0;padding-left:16px;font-size:12.5px;display:flex;flex-direction:column;gap:4px}
-.ag .replay{margin:14px 16px 0;padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
-.ag .rphead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ag .rphead .btn{margin-left:auto}
-.ag .rp{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px}
-.ag .rph{display:flex;align-items:baseline;gap:8px}
-.ag .rprow ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:2px}
-.ag .draft{padding:10px 12px;border-radius:8px;background:var(--purple-soft);border:1px solid var(--purple-line);color:var(--ink);line-height:1.5}
-.narrow .ag .agtop,.narrow .ag .how3{grid-template-columns:1fr}.narrow .ag .how3>div{border-right:0;border-bottom:1px solid var(--line)}.narrow .ag .how3>div:last-child{border-bottom:0}
-.threads{margin:0 12px 12px 30px;display:flex;flex-direction:column;border-left:2px solid var(--line2)}
-.narrow .threads{margin-left:16px}
-.thr .thmain{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;background:none;text-align:left;border-radius:8px}
-.thr .thmain:hover{background:var(--soft)}
-.thr.on .thmain{background:var(--soft)}
-.thr .thmain b{font-size:13.5px;font-weight:600}
-.tdot{width:6px;height:6px;border-radius:50%;flex:none;opacity:.8}
-.tmeta{margin-left:auto;font-size:12px;color:var(--faint)}
-.thr .time{min-width:60px;display:inline-flex;justify-content:flex-end}
-.thopen{display:flex;flex-direction:column;gap:6px;padding:6px 10px 12px 24px;font-size:13px}
-.thopen .it,.logday .it{display:flex;gap:12px}.thopen .t{min-width:44px;color:var(--faint)}.thopen .w{flex:1;color:var(--ink2)}.thopen .l{color:var(--faint)}
-.app{min-width:72px;font-size:11.5px;font-weight:600;color:var(--mute)}
-.morecases{align-self:flex-start;margin:4px 10px 0;font-size:12.5px}
-:root{--go-bg:#dff1e6}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--go-bg:#1d3326}}
-:root[data-theme="dark"]{--go-bg:#1d3326}
-.sub2{margin:-4px 0 0;font-size:13.5px;color:var(--mute);max-width:70ch}
-.decs{display:flex;flex-direction:column}
-.dec{display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-top:1px solid var(--line3)}
-.decs .dec:first-child{border-top:0}
-.dec .dtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dec .dtop b{font-size:14px}
-.dec .dwhy{font-size:13.5px;color:var(--ink2)}
-.dec .dnext{font-size:12.5px;font-weight:600}.dec .dnext span{font-weight:400;color:var(--faint)}
-.dec .dnext.yes{color:var(--go)}.dec .dnext.partly{color:var(--amber)}.dec .dnext.no{color:var(--purple-ink)}
-.dec .q{margin-top:4px;padding:10px 12px;border-radius:10px;background:var(--purple-soft);border:1px solid var(--purple-line);display:flex;flex-direction:column;gap:8px;font-size:13.5px}
-.dec .opts{display:flex;flex-wrap:wrap;gap:6px}
-.opt{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--purple-line);background:var(--card);font-weight:600;font-size:12.5px;color:var(--purple-ink)}
-.opt:hover{background:var(--purple-bg)}
-.dec .rule{font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.dec .rule span{font-weight:700;color:var(--go)}
-.dec.compact{padding:10px 0 0;border-top:1px dashed var(--line)}
-.decline{font-size:12.5px;color:var(--mute)}.decline b{color:var(--purple-ink);font-weight:600}
-.ag .decide{gap:10px}
-.ag .dcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.ag .dcols h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
-.ag .dline{font-size:13px;color:var(--ink2)}.ag .dline.ok{color:var(--go)}
-.ag .unk{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;border:1px solid var(--purple-line);background:var(--purple-soft)}
-.ag .unk>b{font-size:13.5px;color:var(--purple-ink)}
-.narrow .ag .dcols{grid-template-columns:1fr}
-.thr .thmain{flex-direction:column;align-items:stretch;gap:4px}
-.tline{display:flex;align-items:center;gap:8px;width:100%}
-.intent{display:flex;align-items:center;gap:10px;padding-left:14px;font-size:12.5px;color:var(--mute)}
-.intent .goal{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:46%}
-.intent .path{display:inline-flex;align-items:center}
-.intent .node{width:9px;height:9px;border-radius:50%;border:2px solid var(--purple);background:var(--card);flex:none;position:relative}
-.intent .node.done{background:var(--purple)}
-.intent .node.now{background:linear-gradient(90deg,var(--purple) 50%,var(--card) 50%)}
-.intent .node.next{border-color:#c4c4bd}
-.intent .iln{display:inline-block;width:22px;height:2px;background:var(--purple)}
-.intent .iln.todo{background:#d6d6cf}
-.intent .ipct{font-weight:600;color:var(--purple-ink)}
-.ibox{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--soft);margin-bottom:6px}
-.ibox.big{padding:16px 18px;background:var(--card)}
-.ibox b{font-size:14px}.ibox.big b{font-size:16px}
-.ifull{display:grid;gap:0;max-width:720px}
-.ist{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
-.iline{display:flex;align-items:center;width:100%}
-.iline .iln{flex:1;height:2px;background:var(--purple)}
-.iline .iln.todo{background:#d6d6cf}.iline .iln.none{background:transparent}
-.ifull .node{width:14px;height:14px;border-radius:50%;border:2px solid var(--purple);background:var(--card);flex:none}
-.ifull .node.done{background:var(--purple)}
-.ifull .node.now{background:linear-gradient(90deg,var(--purple) 50%,var(--card) 50%)}
-.ifull .node.next{border-color:#c4c4bd}
-.ilab{font:500 12.5px var(--body, Inter, system-ui, sans-serif);color:var(--ink2);text-align:center;padding:0 4px;text-wrap:balance}
-.ist.now .ilab{font-weight:700;color:var(--purple-ink)}.ist.next .ilab{color:var(--faint)}
-.narrow .intent .goal{max-width:40%}
-.hours{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line2)}
-
-/* list */
-.list{display:flex;flex-direction:column;gap:10px}
-.list h2{margin:0;font-size:18px;font-weight:700}
-.callout{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--purple-line);background:var(--purple-soft);text-align:left}
-.spk{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:8px;background:var(--purple);color:#fff}
-.callout .spk{width:28px;height:28px}
-.callout b{font-size:14px}
-.callout .go{margin-left:auto;font-size:13px;font-weight:600;color:var(--purple-ink);white-space:nowrap}
-.row{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px}
-.row .main{display:flex;flex-direction:column;gap:4px;width:100%;padding:12px 16px;border:0;background:none;text-align:left}
-.row .top{display:flex;align-items:center;gap:8px;width:100%}
-.row .top b{font-size:14.5px;font-weight:600}
-.dot{width:10px;height:10px;border-radius:4px;flex:none}
-.mark{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:var(--purple-bg);color:var(--purple)}
-.word{margin-left:auto;font-size:12.5px;color:var(--faint);white-space:nowrap}
-.word.amber{color:var(--amber)}
-.row .time{min-width:96px;display:inline-flex;justify-content:flex-end;align-items:baseline;gap:6px;font-weight:600}
-.row .hrs{font-weight:500;font-size:12.5px;color:var(--faint)}
-.chev{width:12px;font-size:10px;color:var(--faint)}
-.row .phrase{padding-left:18px;font-size:13px;color:var(--mute)}
-.open{margin:0 16px 16px 34px;padding-top:14px;border-top:1px solid var(--line3);display:flex;flex-direction:column;gap:16px;font-size:13px}
-.narrow .open{margin-left:16px}
-.facts{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px}
-.lab{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--faint)}
-.fact{display:flex;flex-direction:column;gap:2px}.fact b{font-size:16px}.fact span:last-child{color:var(--faint)}
-.when{display:flex;flex-direction:column;gap:6px;flex:1 1 200px}
-.spark{display:flex;align-items:flex-end;gap:2px;height:34px}
-.spark i{display:block;flex:1;min-width:2px;border-radius:1px}
-.ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
-.did{display:flex;flex-direction:column;gap:6px}
-.did .it{display:flex;gap:12px}.did .t{min-width:86px;color:var(--faint)}.did .w{flex:1;color:var(--ink2)}.did .l{color:var(--faint)}
-.recbox{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--purple-line);background:var(--purple-soft);text-align:left}
-.recbox b{font-size:13px}.recbox .go{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--purple-ink)}
-.smallrow{padding:12px 16px;text-align:left;border-style:dashed}
-.smallrow .word{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:55%}
-.more{align-self:flex-start;height:36px;padding:0 16px;border-radius:18px;border:1px solid #d2d2cb;background:#fff;font-weight:600;font-size:13px}
-.empty{padding:40px;text-align:center;color:var(--mute)}
-/* pipeline footer: run parts of the memory pipeline on the chosen days */
-body.hasdev{padding-bottom:64px}
-.devbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.05)}
-.devbar .dvrow{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px}
-.devbar .dvlbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
-.devbar .dvwho{font-size:13px;color:var(--ink2);margin-right:6px}
-.devbar .dvwho .dvsim{color:var(--purple-ink);font-weight:600}
-.devbar .dvrun{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line);background:var(--card);font:600 12.5px inherit;font-family:inherit;color:var(--ink)}
-.devbar .dvrun:hover:not(:disabled){border-color:var(--ink2)}
-.devbar .dvrun:disabled{color:var(--faint);cursor:default}
-.devbar .dvrun.on{border-color:var(--purple);color:var(--purple-ink);background:var(--purple-soft)}
-.devbar .dvst{margin-left:auto;font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:8px;min-width:0}
-.devbar .dvst .dvlast{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:380px}
-.devbar .dvst button{border:0;background:none;padding:0;font:600 12.5px inherit;font-family:inherit;color:var(--blue)}
-.devbar .dvst .dverr{color:#b42318}
-.devbar pre{max-width:1100px;margin:0 auto;max-height:200px;overflow:auto;padding:8px 16px 12px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);border-top:1px solid var(--line2);white-space:pre-wrap}
-.devbar .dvspin{width:10px;height:10px;border-radius:50%;border:2px solid var(--purple-line);border-top-color:var(--purple);animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-
-/* suggestion card (Suggestions view) */
-.strip2{border:1px solid var(--purple-line);background:var(--purple-soft);border-radius:10px}
-.strip2 .detail{margin:0 10px 10px}
-.strip2 .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px}
-.strip2 .spk{width:22px;height:22px;border-radius:6px}
-.strip2 .tog{margin-left:auto;border:0;background:none;padding:4px 0;font-weight:600;font-size:13px;color:var(--purple-ink)}
-.pill{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap}
-.detail{margin:0 16px 16px;background:#fff;border:1px solid var(--purple-line);border-radius:12px}
-.narrow .detail{margin:0 12px 14px}
-.detail .dh{padding:12px 16px;border-bottom:1px solid var(--line2);display:flex;flex-direction:column;gap:4px}
-.detail .dh p{margin:0;color:var(--ink2)}
-.why{font-size:12px;color:var(--mute)}
-.sec{padding:10px 16px 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
-.ev{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;padding:8px 16px;border-bottom:1px solid var(--line3)}
-.narrow .ev{grid-template-columns:140px minmax(0,1fr);gap:12px}
-.ev b{font-weight:600;font-size:13px}.ev span{font-size:13px;color:var(--ink2)}
-.how{margin:12px 16px 0;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.how>div{padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line)}
-.how>div:last-child{border-right:0;background:#fcf6ec;border-radius:0 10px 10px 0}
-.narrow .how{grid-template-columns:repeat(2,minmax(0,1fr))}
-.narrow .how>div:nth-child(1){border-bottom:1px solid var(--line)}
-.narrow .how>div:nth-child(2){border-right:0;border-bottom:1px solid var(--line)}
-.narrow .how>div:last-child{border-radius:0 0 10px 0}
-.how h4{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
-.how ul{margin:0;padding-left:16px;font-size:12.5px;display:flex;flex-direction:column;gap:4px}
-.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px 14px}
-.acts .r{flex:1 1 260px;font-size:13px;color:var(--mute)}
-.btn{height:30px;padding:0 14px;border-radius:15px;border:1px solid #d2d2cb;background:#fff;font-weight:600;font-size:12.5px}
-.btn.dark{border:0;background:var(--ink);color:#fff}
-.btn[aria-pressed=true]{outline:2px solid var(--purple);outline-offset:1px}
-.upd{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:9px 16px;border-bottom:1px solid var(--line3);font-size:13px}
-.upd b{font-weight:600;color:var(--mute);font-size:12.5px}
-@media (max-width:560px){main{padding:14px 16px 40px}.narrow .how,.narrow .ev{grid-template-columns:1fr}.askbtn .lbl{display:none}}
+  .stg4{flex-direction:column}.sc2{display:none}.sg.on:after{display:none}
+  header{gap:8px;padding:0 12px;overflow-x:auto}.brand{display:none}
+  .two{grid-template-columns:1fr}
+  .jr{grid-template-columns:10px minmax(0,1fr) 56px}.jr .tb{display:none}
+  .chart,.xl{gap:4px;grid-template-columns:26px repeat(7,minmax(0,1fr))}
+  h1{font-size:21px;line-height:28px}
+  .pr{grid-template-columns:10px minmax(0,1fr)}.pr .r{grid-column:2;text-align:left;max-width:none}
+  table .hide{display:none}
+  footer.pipe{position:static}
+}
+/* overview: Activity / Topics tabs, flat topic list */
+.tabs{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
+.tabs button{height:30px;padding:0 14px;border:0;border-radius:7px;background:none;font-size:15px;font-weight:700;color:var(--mute2)}
+.tabs button.on{background:var(--bluebg);color:#d8e3fb}
+.sh .clr{margin-left:auto;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--blue)}
+.tp8{display:grid;grid-template-columns:12px minmax(0,240px) 170px minmax(0,1fr) 72px;gap:14px;align-items:center;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line2);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.sh+.tp8{border-top:0}
+.tp8:hover .nm{color:var(--blue)}
+.tp8 .sw{width:12px;height:12px;border-radius:3px}.tp8 .nm{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tp8 .ar{font-size:12px;color:var(--mute2)}
+.tp8 .br{height:10px;border-radius:5px;background:#2e2e2b;overflow:hidden}.tp8 .br i{display:block;height:100%;border-radius:5px}
+.tp8 .tm8{text-align:right;font-weight:700}
+/* agent ideas (overview card and the see-all page) */
+.aih{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.aih h2{margin:0;font-size:16px}.aih .c{font-size:12.5px;color:var(--mute2)}.aih .more{margin-left:auto;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--blue)}
+.aicon{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#2e2a4a;border:1px solid #5b4a8f}
+.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.agc{padding:18px;border-radius:12px;background:#1f1d2a;border:1px solid #4a3f75;display:flex;flex-direction:column;gap:10px;min-width:0}
+.agc.on{border:2px solid #c9b8f5;padding:17px}
+.agc .tg{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#c9b8f5}
+.agc .tg b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#2e2a4a;color:#e6e0fb;font-size:12px;letter-spacing:0}
+.agc h3{margin:0;font-size:16px;line-height:21px}
+.agc p{margin:0;font-size:13px;line-height:19px;color:var(--mute)}
+.adots{display:flex;flex-wrap:wrap;gap:4px}.adots i{width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.aft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;flex-wrap:wrap}
+.aft .s{font-size:12.5px;color:var(--mute2)}.aft .s b{color:var(--ink);font-size:14px}
+.aft .acts{display:flex;gap:8px}
+.abtn{display:inline-flex;align-items:center;min-height:34px;padding:0 13px;border-radius:9px;background:#d8e3fb;color:#1c1c1a;border:0;font-size:13px;font-weight:700;white-space:nowrap}
+.apick{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid #4a3f75;background:none;color:#c9b8f5;font-size:12.5px;font-weight:600;white-space:nowrap}
+.apick.on{background:#2e2a4a;color:#e6e0fb}
+.awatch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mute2)}
+.awc{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;border:1px dashed #55554f;background:none;color:var(--mute);font-size:12.5px}
+.awc small{color:var(--mute2);font-size:12px}
+.awc:hover{border-color:#8a74d4}
+.asplit{display:flex;flex-direction:column;gap:8px}
+.asplit div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;font-size:13px;line-height:19px;color:var(--ink2)}
+.asplit b{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#c9b8f5;padding-top:2px}
+.asplit .k b{color:var(--mute2)}.asplit .k span{color:var(--mute)}
+@media (max-width:760px){.asplit div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.apart{font-size:12px;color:var(--mute2);margin-top:-4px}.apart b{color:var(--ink2);font-weight:600}
+.aarea{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);padding:3px 9px 3px 7px;border-radius:12px;background:var(--card);border:1px solid var(--line);letter-spacing:0;text-transform:none}
+.aarea i{width:10px;height:10px;border-radius:3px}
+.tg .aarea{margin-left:auto}
+.abar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin:4px 0 2px}
+.abar .l{font-size:12px;color:var(--mute2);margin-right:6px}
+.aseg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--card);border:1px solid var(--line)}
+.aseg button{height:30px;padding:0 13px;border:0;border-radius:7px;background:none;font-size:13px;font-weight:600;color:var(--mute)}
+.aseg button.on{background:#2e2a4a;color:#e6e0fb}
+.acols{display:flex;align-items:flex-end;gap:4px;height:130px}
+.acol{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px;overflow:hidden;background:#2a2838}
+.acol.off{background:repeating-linear-gradient(135deg,#232323 0 4px,#1c1c1a 4px 8px)}
+.acol i{display:block;width:100%}.acol .tot{background:#4a4566}.acol .me{background:#c9b8f5}
+.alabs{display:flex;gap:4px;margin-top:6px}.alabs span{flex:1;min-width:0;font-size:10.5px;color:var(--mute2);text-align:center;white-space:nowrap}
+.alk{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:11.5px;color:var(--mute2)}
+.alk i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.wcard{padding:14px;border-radius:12px;border:1px dashed #55554f;display:flex;flex-direction:column;gap:8px;min-width:0}
+.wcard.on{border:2px solid #c9b8f5;padding:13px}
+.wcard h3{margin:0;font-size:14px}.wcard .y{font-size:12px;color:var(--mute2)}
+.wcard .acts{display:flex;gap:8px;flex-wrap:wrap}.wcard .apick,.wcard .more{min-height:30px}
+.nor{margin-top:6px}.nor summary{cursor:pointer;font-size:16px;font-weight:700;padding:8px 0;list-style-position:inside}.nor summary span{font-size:13px;font-weight:400;color:var(--mute2)}.nor .wgrid{margin-top:10px}.nor .wcard{border-style:solid;border-color:var(--line2)}
+.wcard .more{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--blue)}
+@media (max-width:760px){.agrid,.wgrid{grid-template-columns:minmax(0,1fr)}.tp8{grid-template-columns:12px minmax(0,1fr) 72px}.tp8 .ar,.tp8 .br{display:none}}
 </style>
 </head>
 <body>
@@ -293,25 +458,19 @@ body.hasdev{padding-bottom:64px}
   <nav class="nav" aria-label="Pages">
     <button type="button" disabled title="Coming later">Inbox</button>
     <button type="button" disabled title="Coming later">Builder</button>
-    <button type="button" aria-current="page">Memory<span class="badge" id="navbadge" hidden></span></button>
+    <button type="button" aria-current="page" data-page="memory">Memory</button>
   </nav>
   <div class="tools" id="tools"></div>
 </header>
 <main id="app"><div class="empty">Loading your memory…</div></main>
-<div class="devbar" id="devbar" role="region" hidden aria-label="Run the pipeline"></div>
+<footer class="pipe" id="pipe" aria-label="Pipeline"></footer>
+<script src="/raw/map_view.js"></script>
 <script>
-const PAL = ['#5B5BD6','#2FA4E7','#14B8A6','#F59E42','#EC6A8C','#A26BF0','#84CC5C','#F2C94C','#38BDF8','#F07167','#6366F1','#22C55E','#FB923C','#E879F9'];
-const HATCH = 'repeating-linear-gradient(135deg,#dcdcd5 0 3px,#ebebe5 3px 6px)';
-const DELEG = 'linear-gradient(180deg,#B79CFF 0%,#6D3FE0 100%)';
-const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], DF = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DEL = 50, NARROW_AT = 860;
-const SPARKLE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg>';
-let D = null;
-// view: 'week' | 'month'. day: any day inside the period. sel: days picked inside the period (none = the whole period)
-const DEMO = new URLSearchParams(location.search).get('demo') === '1';   // made-up case-work Monday, never saved
-let S = {answers: {}, view: 'week', day: null, sel: [], area: null, thread: null, thOpen: null, allThreads: {}, replay: {}, tab: 'all', focus: -1, open: {}, more: false, askMenu: false, memOpen: false, askCmd: ''};
-try { const saved = JSON.parse(localStorage.getItem('todayView') || '{}'); if (saved.view === 'month') S.view = 'month'; if (saved.tab) S.tab = saved.tab; } catch (e) {}
+const SRC = new URLSearchParams(location.search).get('src') || '';
+const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const PAL = ['#9db8f5', '#fac775', '#8fd1a8', '#7cc4f0', '#f0a3b8', '#c9b8f5', '#e8a87c', '#a3d9d0', '#d9c58f', '#b8c4d6'];
+const NONE = '#55554f';
+let D = null, S = {p: '', sel: [], day: null, w: null, open: {}, toolsOpen: null, sources: []};
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -319,650 +478,552 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 const add = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
 const monday = (s) => add(s, -((pd(s).getDay() + 6) % 7));
 const dl = (s) => DN[pd(s).getDay()] + ' ' + pd(s).getDate();
-const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
-const fmt = (m) => m >= 60 ? Math.floor(m / 60) + 'h' + (Math.round(m % 60) ? ' ' + String(Math.round(m % 60)).padStart(2, '0') + 'm' : '') : Math.round(m) + 'm';
-const grad = (c) => c.startsWith('#') ? `linear-gradient(180deg,${c}b3 0%,${c} 70%)` : c;
-const col = (i) => PAL[i % PAL.length];
-const pct = (t, all) => { const p = t / Math.max(1, all) * 100; return p >= 1 ? Math.round(p) + '%' : '<1%'; };
-const pill = (fg, bg, t) => !t ? '' : `<span class="pill" style="color:${fg};background:${bg}">${esc(t)}</span>`;
-const MAT = {emerging: ['Emerging', '#8a4100', '#fcebd7'], likely: ['Likely', '#1e6b3e', '#dff1e6'], clear: ['Clear', '#0b5e4e', '#ddf3ec']};
-const isNarrow = () => window.innerWidth < NARROW_AT;
-const ago = () => { if (!D || !D.memory_updated) return ''; const m = Math.max(0, Math.round((Date.now() / 1000 - D.memory_updated) / 60)); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : Math.floor(m / 60) + 'h ago'; };
+const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const fm = (m) => { m = Math.round(m || 0); if (m < 1) return '<1m'; const h = Math.floor(m / 60), r = m % 60; return h ? h + 'h ' + String(r).padStart(2, '0') + 'm' : r + 'm'; };
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const PIECE = (n) => plural(n, 'piece of work', 'pieces of work');
 
-function perArea(segs, lo = 0, hi = 1440) {
-  const per = D.areas.map(() => 0);
-  for (const [s, e, i] of segs) per[i] += Math.max(0, Math.min(e, hi) - Math.max(s, lo));
-  return per;
+// ---------------------------------------------------------------- the week in view
+function week() { const days = Array.from({length: 7}, (_, i) => add(S.w, i)); return days; }
+function inWeek(d) { return d >= S.w && d <= add(S.w, 6); }
+const byId = () => Object.fromEntries(D.pieces.map((p) => [p.id, p]));
+function weekMin(pid) { return week().reduce((t, d) => t + ((D.days[d] && D.days[d].per[pid]) || 0), 0); }
+function groupOf(p) { return p ? (p.bucket || p.kind || 'other') : null; }
+let COLOURS = {};
+function colourOf(g) { if (g == null) return NONE; if (!(g in COLOURS)) COLOURS[g] = PAL[Object.keys(COLOURS).length % PAL.length]; return COLOURS[g]; }
+function stateChip(p) {
+  if (p.state === 'done') return '<span class="chip done">Done</span>';
+  if (p.state === 'you') return '<span class="chip you">Needs you</span>';
+  return `<span class="chip wait">${esc(p.waiting_on || 'waiting')}</span>`;
 }
-const dayPer = (s) => D.days[s] ? perArea(D.days[s].segs) : D.areas.map(() => 0);
-const has = (s) => !!D.days[s] && D.days[s].segs.length > 0;
+function weekData() {
+  const W = week(), P = byId(), total = W.reduce((t, d) => t + (D.days[d] ? D.days[d].active : 0), 0);
+  const other = W.reduce((t, d) => t + ((D.days[d] && D.days[d].per['']) || 0), 0);
+  const pieces = D.pieces.filter((p) => p.days.some(inWeek)).map((p) => ({...p, wmin: weekMin(p.id)}));
+  const jobs = D.jobs.filter((j) => !j.stage).map((j) => { const ps = j.pieces.map((i) => pieces.find((x) => x.id === i)).filter(Boolean);
+    return {...j, ps, wmin: ps.reduce((t, x) => t + x.wmin, 0)}; }).filter((j) => j.ps.length);
+  const loose = pieces.filter((p) => !p.job);           // pieces of work no job covers (e.g. the pattern agent hasn't run)
+  const open = pieces.filter((p) => p.state !== 'done');
+  const skipped = D.skipped.filter((x) => inWeek(x.date));
+  const days = W.filter((d) => D.days[d]).length;
+  return {W, P, total, other, pieces, jobs, loose, open, skipped, days};
+}
+// a kind of work, or a lone piece of work, as one "thing you did"
+function things(w) {
+  return w.jobs.map((j) => ({kind: 'job', name: j.name, label: j.label, group: groupOf(j.ps[0]), ps: j.ps, min: j.wmin, j}))
+    .concat(w.loose.map((p) => ({kind: 'piece', name: p.title, group: groupOf(p), ps: [p], min: p.wmin})))
+    .sort((a, b) => b.min - a.min);
+}
+function outcome(ps) {
+  const d = ps.filter((p) => p.state === 'done').length, wt = ps.filter((p) => p.state === 'wait').length, o = ps.filter((p) => p.state === 'you').length;
+  return PIECE(ps.length) + ' · ' + [d && d + ' done', wt && wt + ' waiting', o && o + ' open'].filter(Boolean).join(', ');
+}
+const LBL = {routine: ['Routine', ''], 'possible routine': ['Possible routine', 'e'], 'routine but small': ['Routine, but small', 'm'], 'no routine': ['No routine', 'm']};
+function thingRow(t, all, expandable) {
+  const k = t.kind === 'job' ? 'j:' + t.name : 'p:' + t.ps[0].id, open = expandable && S.open[k];
+  const lab = t.kind === 'job' && LBL[t.label] ? `<span class="cl ${LBL[t.label][1]}">${LBL[t.label][0]}</span>` : '';
+  const line = t.kind === 'job' ? outcome(t.ps) : (t.ps[0].now || '').slice(0, 140);
+  const jl = t.kind === 'job' ? `<span class="cl" style="background:none;color:var(--blue);padding:0" data-job="${esc(t.name)}" role="link">open →</span>` : '';
+  const sub = open ? `<div class="sub">${t.ps.slice().sort((a, b) => b.wmin - a.wmin).map((p) => `<div class="pw"><span>${esc(p.title)}</span>${stateChip(p)}<span class="m">${fm(p.wmin)}</span></div>`).join('')}</div>` : '';
+  return `<button type="button" class="jr" ${expandable && t.ps.length > 1 ? `data-tog="${esc(k)}" aria-expanded="${!!open}"` : ''}>
+    <span class="dot" style="background:${colourOf(t.group)}"></span>
+    <span><span class="n">${esc(t.name)}${lab}${expandable ? jl : ''}</span><span class="o" style="display:block">${esc(line)}</span></span>
+    <span class="tb"><i style="width:${Math.max(1, Math.round(100 * t.min / Math.max(1, all)))}%;background:${colourOf(t.group)}"></i></span>
+    <span class="h">${fm(t.min)}</span></button>${sub}`;
+}
+function openLine(p, P, bare) {
+  const job = !bare && p.job ? D.jobs.find((j) => j.name === p.job) : null;
+  return `<div class="ol"><span class="dot" style="background:${colourOf(groupOf(p))}"></span><b>${esc(p.title)}</b>${stateChip(p)}<span class="j">${esc(job ? job.name : '')}</span></div>`;
+}
+function openRow(p) {
+  return `<div class="pr"><span class="dot" style="background:${colourOf(groupOf(p))}"></span><div><div class="t"><b>${esc(p.title)}</b>${stateChip(p)}</div>
+    ${p.now ? `<div class="now">${esc(p.now)}</div>` : ''}${p.next ? `<div class="nx">Likely next: ${esc(p.next)}</div>` : ''}</div>
+    <div class="r">${p.job ? `<b>${esc(p.job)}</b>` : ''}since ${esc(dl(p.days[0]))} · ${fm(p.wmin)} this week</div></div>`;
+}
+function stageBar(j) {
+  const s = j.stage || 0;
+  return `<span class="stg">${[0, 1, 2, 3].map((i) => `<i class="${i < s ? 'on' : i === s && j.next ? 'nx' : ''}"></i>`).join('')}</span>`;
+}
+function jobCard(j) {
+  return `<button type="button" class="jb" data-job="${esc(j.name)}"><b>${esc(j.name)}</b><span class="m">${PIECE(j.ps.length)} · ${fm(j.wmin)} this week</span>${stageBar(j)}${j.next ? `<span class="s">${esc(j.next)} →</span>` : ''}</button>`;
+}
+function weekBar() { return `<div class="bar">${weekNav()}</div>`; }
+function weekNav() {               // ‹ This week, 23 – 29 Nov ›  (the overview's bar, and the Agent ideas page's)
+  const end = add(S.w, 6), thisW = monday(D.today) === S.w;
+  const label = (thisW ? 'This week, ' : 'Week of ') + pd(S.w).getDate() + (pd(S.w).getMonth() !== pd(end).getMonth() ? ' ' + MN[pd(S.w).getMonth()] : '') + ' – ' + pd(end).getDate() + ' ' + MN[pd(end).getMonth()];
+  const first = Object.keys(D.days)[0];
+  return `<button type="button" class="ar" data-w="-7" aria-label="Previous week" ${first && S.w <= first ? 'disabled' : ''}>‹</button><b>${label}</b>
+    <button type="button" class="ar" data-w="7" aria-label="Next week" ${thisW ? 'disabled' : ''}>›</button>`;
+}
+const backBar = (x) => `<div class="bar"><button type="button" class="back" data-go="">← Memory · ${monday(D.today) === S.w ? 'this week' : 'week of ' + esc(dl(S.w))}</button><span class="mute">/</span><b>${esc(x)}</b></div>`;
+const when = (s) => { if (!s) return 'not run yet'; const d = s.slice(0, 10); return (d === D.today ? 'today' : dl(d)) + ' ' + s.slice(11, 16); };
 
-function periodDays() {
-  if (S.view === 'week') { const m = monday(S.day); return [0, 1, 2, 3, 4, 5, 6].map((i) => add(m, i)); }
-  const d = pd(S.day), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  return Array.from({length: n}, (_, i) => iso(new Date(d.getFullYear(), d.getMonth(), i + 1)));
+// ---------------------------------------------------------------- pages
+// iteration 4 pieces: one square per piece of work in its status colour, and Mon–Fri day bars (height = time that day)
+const SC = {done: 'var(--green)', wait: 'var(--amber)', you: 'var(--blue)'}, SO = {you: 0, wait: 1, done: 2};
+function squares(ps, big) {
+  return `<span class="sq${big ? ' big' : ''}">` + ps.slice().sort((a, b) => SO[a.state] - SO[b.state]).map((p) => `<i style="background:${SC[p.state]}" title="${esc(p.title)}"></i>`).join('') + '</span>';
 }
-const effDays = (pdays) => S.sel.length ? [...S.sel].sort() : pdays;
-function dayWord(s) { return s === D.today ? 'today' : s === add(D.today, -1) ? 'yesterday' : 'on ' + dl(s); }
-function whenWord(pdays) {           // "this week" / "today" / "on Mon 23 and Thu 26" / "on 3 days"
-  if (!S.sel.length) return S.view === 'week' ? (pdays.includes(D.today) ? 'this week' : 'that week') : (pdays.includes(D.today) ? 'this month' : 'that month');
-  const ds = [...S.sel].sort();
-  if (ds.length === 1) return dayWord(ds[0]);
-  if (ds.length === 2) return 'on ' + dl(ds[0]) + ' and ' + dl(ds[1]);
-  return 'on ' + ds.length + ' days';
+const sq1 = (p) => `<span class="sq"><i style="background:${SC[p.state]}"></i></span>`;
+function barDays() { return week().filter((d, i) => i < 5 || D.days[d]); }
+function dayMax() {
+  let m = 1; barDays().forEach((d) => { const x = D.days[d]; if (x) Object.entries(x.per).forEach(([k, v]) => { if (k) m = Math.max(m, v); }); }); return m;
 }
-function periodLabel() {          // for Ask commands
-  const ds = [...S.sel].sort();
-  if (ds.length === 1) { const d = pd(ds[0]); return DF[d.getDay()] + ' ' + d.getDate() + ' ' + MN[d.getMonth()]; }
-  if (ds.length > 1) return ds.map((x) => dl(x)).join(', ') + ' ' + MN[pd(ds[0]).getMonth()];
-  const d = pd(S.day);
-  if (S.view === 'week') { const m = pd(monday(S.day)); return 'the week of ' + m.getDate() + ' ' + MN[m.getMonth()]; }
-  return MN[d.getMonth()] + ' ' + d.getFullYear();
+function dayBars(p, mx) {
+  return '<span class="db">' + barDays().map((d) => { const m = (D.days[d] && D.days[d].per[p.id]) || 0;
+    return `<i title="${esc(dl(d))} · ${m ? fm(m) : 'not worked on'}" style="height:${m ? Math.max(4, Math.round(24 * Math.sqrt(m / mx))) : 3}px;${m ? 'background:' + SC[p.state] : ''}"></i>`; }).join('') + '</span>';
 }
-const askUnit = () => S.sel.length === 1 ? 'day' : S.sel.length > 1 ? 'days' : S.view;
+const dayAxis = () => '<span class="dax">' + barDays().map((d) => `<span>${DN[pd(d).getDay()][0]}</span>`).join('') + '</span>';
+const holder = (p) => p.state === 'you' ? 'You' : p.state === 'done' ? 'Done' : (p.waiting_on || 'someone');
+const STATELEG = `<div class="leg"><span><i style="background:var(--green)"></i>done</span><span><i style="background:var(--amber)"></i>waiting on someone</span><span><i style="background:var(--blue)"></i>needs you</span><span>one square per piece of work · day bars = time each day</span></div>`;
+const stepBar = (j) => `<span class="stp4">${[0, 1, 2, 3].map((i) => `<i class="${i < j.stage ? 'on' : i === j.stage && j.next ? 'nx' : ''}"></i>`).join('')}</span>`;
 
-function hourBuckets(day) {
-  const segs = D.days[day] ? D.days[day].segs : [];
-  if (!segs.length) return [];
-  let h0 = Math.floor(Math.min(...segs.map((x) => x[0])) / 60), h1 = Math.ceil(Math.max(...segs.map((x) => x[1])) / 60) - 1;
-  if (day === D.today) h1 = Math.max(h1, new Date().getHours());
-  while (day !== D.today && h1 - h0 < 7) { if (h0 > 7) h0--; else h1++; }
-  const out = [];
-  for (let h = h0; h <= h1; h++) out.push({label: String(h).padStart(2, '0'), per: perArea(segs, h * 60, h * 60 + 60), d: null});
-  return out;
+// Overview: what was done over the days picked (all of the week by default), one row per bucket.
+// A bucket with half or more of the time opens into its biggest parts. Pick days on the chart: click one, shift-click to add.
+function capital(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
+function picked(w) { const ds = (S.sel || []).filter((d) => w.W.includes(d) && D.days[d]); return ds.length ? ds : w.W.filter((d) => D.days[d]); }
+// time by area and topic (topics.py gives every block of an ended day one topic; days without topics yet are "Not sorted yet")
+const areaOf = (tid) => tid ? ((D.topics[tid] || {}).area || 'Unsorted') : '';
+function doneIn(days) {
+  const g = {}, parts = {}, ts = {};
+  days.forEach((d) => Object.entries(D.days[d].tper || {'': D.days[d].active}).forEach(([tid, m]) => {
+    const k = areaOf(tid);
+    g[k] = (g[k] || 0) + m;
+    if (tid) { const n = (D.topics[tid] || {}).name || tid; (parts[k] = parts[k] || {}); parts[k][n] = (parts[k][n] || 0) + m;
+      (ts[k] = ts[k] || {}); ts[k][tid] = (ts[k][tid] || 0) + m; }
+  }));
+  return {g, parts, ts};
 }
-const dayBuckets = (pdays) => pdays.map((s) => ({label: S.view === 'week' ? dl(s) : String(pd(s).getDate()), per: dayPer(s), d: s}));
-
-function areaScore(i, days) {   // minute-weighted mean of the digests' delegation scores
-  const name = D.areas[i]; let w = 0, t = 0, why = '';
-  for (const s of days) { const a = D.days[s] && D.days[s].areas[name], m = dayPer(s)[i];
-    if (a && a.score != null && m > 0) { w += m; t += m * a.score; if (a.why) why = a.why; } }
-  return w ? {s: Math.round(t / w), why} : null;
+function bucketLine(k, x) {
+  if (!k) return 'Not sorted yet: each day gets its topics once it has ended.';
+  const top = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), n = top.length;
+  if (!n) return '';
+  const names = top.slice(0, 2).map(([tid, m]) => ((D.topics[tid] || {}).name || tid) + ' (' + fm(m) + ')');
+  return (n === 1 ? names[0] : 'Most time on ' + names.join(' and ')) + (n > 2 ? `, ${n - 2} more topic${n - 2 === 1 ? '' : 's'}.` : '.');
 }
-
-function agentsIn(days) {
-  const set = new Set(days);
-  return D.agents.map((a) => {
-    const seen = a.dates.filter((x) => set.has(x));
-    const updates = (a.updates || []).filter((u) => set.has(u.date));
-    const isNew = !!a.created && set.has(a.created);
-    if (!seen.length && !updates.length && !isNew) return null;
-    return {...a, seen, periodUpdates: updates, isNew};
-  }).filter(Boolean);
+// Agent ideas = the kinds of work the pattern agent (jobs.py) found, labelled by how routine they are. "Routine" ones are
+// shown as agents Claude could build; "possible routine" and "routine, but small" are still being watched; "no routine"
+// (varies a lot from case to case) is listed last, folded away. A time = one piece of work worked on that day.
+const SPARK = (s, f) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f || '#c9b8f5'}" aria-hidden="true"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5z"/><path d="M19 15.5c.2 1.8 1.1 2.7 2.9 2.9-1.8.2-2.7 1.1-2.9 2.9-.2-1.8-1.1-2.7-2.9-2.9 1.8-.2 2.7-1.1 2.9-2.9z" opacity=".7"/></svg>`;
+const LABEL = {routine: 'Routine', 'possible routine': 'Possible routine', 'routine but small': 'Routine, but small', 'no routine': 'No routine'};
+const LABEL_LINE = {routine: 'the same steps each time, often enough to matter', 'possible routine': 'seen once so far', 'routine but small': 'a few minutes now and then', 'no routine': 'changes a lot from case to case'};
+function jobArea(j) {
+  const P = byId(), c = {};
+  j.pieces.forEach((i) => { const a = P[i] && P[i].topic ? areaOf(P[i].topic) : ''; if (a) c[a] = (c[a] || 0) + 1; });
+  return Object.entries(c).sort((a, b) => b[1] - a[1]).map((x) => x[0])[0] || (j.bucket ? capital(j.bucket) : 'Unsorted');
 }
-const recLine = (r) => { const n = r.periodUpdates.reduce((x, u) => x + u.added.length, 0);
-  return r.isNew ? 'New agent: ' + r.name : r.name + (n ? ' has ' + n + (n === 1 ? ' thing' : ' things') + ' to add' : ' worked on again'); };
-
-// ---- Ask your memory: copies a command that opens Claude Code in the memory folder
-function askItems() {
-  const p = periodLabel(), v = askUnit();
-  return [
-    ['Ask anything', 'Open Claude in your memory folder', ''],
-    ['Summarise my ' + v, 'What you got done, in a few lines', 'Summarise my ' + v + ' (' + p + ') from my memory'],
-    ['Draft my standup', 'Done · Next · Waiting on, ready to paste', 'Draft my standup for ' + p + ' from my memory'],
-    ['Where did my time go?', 'Time by area, with what took longest', 'Where did my time go in ' + p + '?'],
-    ['What did I say I’d do?', 'Promises and next steps you mentioned', 'What did I say I’d do, in ' + p + '?'],
-  ].map(([label, sub, q]) => ({label, sub, cmd: 'cd ' + (D.memory_dir || '~/.day-recorder/memory') + ' && claude' + (q ? ' "' + q.replace(/"/g, '\\"') + '"' : '')}));
+function jobDay(j, d) {          // {n: pieces of work worked on that day, m: minutes}
+  const per = (D.days[d] || {}).per || {};
+  return j.pieces.reduce((s, i) => (per[i] ? {n: s.n + 1, m: s.m + per[i]} : s), {n: 0, m: 0});
 }
-
-function renderTools(recCount) {
-  const nb = document.getElementById('navbadge'); nb.hidden = !recCount; nb.textContent = recCount;
-  const items = askItems();
-  const sims = [...new Set(periodDays().map((d) => D.days[d] && D.days[d].sim).filter(Boolean))];
-  document.getElementById('tools').innerHTML = (DEMO ? '<span class="pill" style="color:#8a4100;background:#fcebd7">Demo data on Mon 23</span>' : '')
-    + (sims.length ? `<span class="pill" style="color:#5b3fb0;background:#efeafc" title="Made-up test data written by sim/to_memory.py, not your real work">Simulated · ${esc(sims.join(', '))}</span>` : '') + `
-    <span class="pop"><button type="button" class="memchip${D.paused ? ' off' : ''}" data-act="mem" aria-expanded="${S.memOpen}" aria-haspopup="dialog" title="Memory settings"><span class="rdot"></span>${D.paused ? 'Paused' : 'Private'}</button>
-      ${S.memOpen ? `<div class="panel mempanel" role="dialog" aria-label="Memory">
-        <div style="display:flex;align-items:center;gap:10px"><button type="button" class="switch" role="switch" aria-checked="${!D.paused}" aria-label="Memory on" data-act="pause"><i></i></button>
-          <span style="display:flex;flex-direction:column"><b style="font-size:14px">${D.paused ? 'Memory is paused' : 'Memory is on'}</b><span style="font-size:12.5px;color:var(--mute)">${D.paused ? 'Nothing is being recorded' : 'Updated ' + esc(ago())}</span></span></div>
-        <div class="note"><b>Private and local.</b> Stored only on this computer. No cloud, no sync.</div>
-        <button type="button" class="path" data-act="reveal" title="Show the folder in Finder">${esc(D.memory_dir || '~/.day-recorder/memory')}</button>
-        <div class="fine">Claude reads what’s recorded to write your notes, through your own sign-in.</div></div>` : ''}</span>
-    <span class="pop"><button type="button" class="askbtn" data-act="askmenu" aria-expanded="${S.askMenu}" aria-haspopup="menu"><span class="lbl">${isNarrow() ? 'Ask' : 'Ask your memory'}</span> <span aria-hidden="true" style="font-size:10px;color:var(--mute)">▾</span></button>
-      ${S.askMenu ? `<div class="panel askmenu" role="menu">${items.map((m, k) => `<button type="button" role="menuitem" data-act="ask" data-k="${k}"><b>${esc(m.label)}</b><small>${esc(m.sub)}</small></button>`).join('')}
-        <div class="foot">Copies a command for your terminal. Claude Code reads your memory there, through your own sign-in.</div></div>` : ''}</span>`;
+function jobIn(j, days) {        // over several days: n = distinct pieces of work, m = minutes
+  const ids = new Set(); let m = 0;
+  days.forEach((d) => { const per = (D.days[d] || {}).per || {}; j.pieces.forEach((i) => { if (per[i]) { ids.add(i); m += per[i]; } }); });
+  return {n: ids.size, m};
 }
+const firstSentence = (s) => s ? s.split(/(?<=\.)\s/)[0] : '';
+// what Claude could take on vs what stays with the person (falls back to the pitch for results from before 1 Dec)
+const splitLines = (j) => j.same || j.varies
+  ? `<div class="asplit">${j.same ? `<div><b>Claude could do</b><span>${esc(j.same)}</span></div>` : ''}${j.varies ? `<div class="k"><b>You'd keep</b><span>${esc(j.varies)}</span></div>` : ''}</div>`
+  : `<p>${esc(firstSentence(j.pitch) || firstSentence(j.why))}</p>`;
+// a stage idea: one stage taken out of other work (it shares that work's pieces, so its time is already counted there)
+const partOf = (j) => (j.part_of || []).join(', ');
+const stageTag = (j) => j.stage ? `<div class="apart">A stage of: <b>${esc(partOf(j) || 'other work')}</b></div>` : '';
+const timeOf = (j, s) => j.stage ? 'its time is counted in that work' : `<b>${fm(s.m)}</b> of your time`;
+const areaChip = (a) => `<span class="aarea"><i style="background:${colourOf(a)}"></i>${esc(a)}</span>`;
 
-// one stacked bar chart: period days (selectable) or the hours of one day
-function chartHTML(B, o) {
-  const {focus, agentTab, top6, scores, deleg, narrow, today, first, kind, height} = o;
-  const H = height;
-  const maxB = Math.max(1, ...B.map((b) => b.per.reduce((x, y) => x + y, 0)));
-  const axisMax = kind === 'hours' ? Math.max(30, Math.ceil(maxB / 30) * 30) : Math.max(120, Math.ceil(maxB / 120) * 120);
-  const h = (v) => Math.min(H, v / axisMax * H).toFixed(1);
-  const piece = (v, bg) => v > 0 ? `<i style="height:${h(v)}px;background:${grad(bg)}${v / axisMax * H > 3 ? ';border-top:2px solid #fff' : ''}"></i>` : '';
-  const sel = new Set(S.sel);
-  const bars = B.map((b) => {
-    const tot = b.per.reduce((x, y) => x + y, 0), dg = deleg(b.per);
-    let segs = '';
-    if (tot) {
-      if (focus >= 0) segs = piece(b.per[focus], col(focus)) + piece(tot - b.per[focus], '#efefea');
-      else if (agentTab) segs = piece(dg, DELEG) + piece(tot - dg, '#e9e9e3');
-      else { const other = b.per.reduce((x, m, i) => x + (top6.has(i) ? 0 : m), 0);
-        segs = piece(other, HATCH) + b.per.map((m, i) => ({m, i})).filter((x) => x.m > 0 && top6.has(x.i))
-          .sort((p, q) => ((scores[p.i] || {s: 0}).s) - ((scores[q.i] || {s: 0}).s)).map((x) => piece(x.m, col(x.i))).join(''); }
-    }
-    if (kind === 'hours') {
-      const t = b.label + ':00 · ' + (tot ? fmt(tot) : 'nothing recorded');
-      return `<span class="bar" title="${esc(t)}" style="height:${H}px">${segs}</span>`;
-    }
-    const future = b.d > today || b.d < first, on = sel.has(b.d), dim = sel.size && !on;
-    const nrec = agentsIn([b.d]).length;
-    const t = dl(b.d) + ' · ' + (tot ? fmt(tot) + (focus >= 0 ? ' · ' + fmt(b.per[focus]) + ' on ' + D.areas[focus] : '') + (nrec ? ' · ' + nrec + ' agent suggestion' + (nrec > 1 ? 's' : '') : '') + (on ? ' · selected' : ' · click to select') : future ? 'not recorded' : 'nothing recorded');
-    return `<button type="button" class="bar${tot ? ' click' : ''}${on ? ' sel' : ''}${dim ? ' dim' : ''}${!tot && future ? ' none' : ''}" style="height:${H}px" ${tot ? `data-act="pick" data-d="${b.d}" aria-pressed="${on}"` : 'tabindex="-1"'} title="${esc(t)}" aria-label="${esc(t)}">${segs}</button>`;
+function pageOverview() {
+  const w = weekData();
+  if (!w.days) return weekBar() + `<div class="card empty">Nothing recorded this week.</div>`;
+  const P = w.P, days = picked(w), all = days.length === w.W.filter((d) => D.days[d]).length && !(S.sel || []).length;
+  const gm = doneIn(w.W.filter((d) => D.days[d])).g; delete gm[''];
+  const top = Object.entries(gm).sort((a, b) => b[1] - a[1])[0];
+  const max = Math.max(60, ...w.W.map((d) => D.days[d] ? D.days[d].active : 0)), top3h = Math.ceil(max / 60);
+  const sel = new Set(all ? [] : days);
+  const cols = w.W.map((d) => {
+    const x = D.days[d]; if (!x) return `<span class="colb no"></span>`;
+    const parts = {}; Object.entries(x.tper || {'': x.active}).forEach(([tid, m]) => { const g = areaOf(tid) || null; parts[g] = (parts[g] || 0) + m; });
+    const segs = Object.entries(parts).sort((a, b) => (a[0] === 'null') - (b[0] === 'null') || b[1] - a[1]).map(([g, m]) => `<i style="height:${100 * m / Math.max(1, x.active)}%;background:${colourOf(g === 'null' ? null : g)}"></i>`).join('');
+    return `<button type="button" class="colb${sel.size ? (sel.has(d) ? ' sel' : ' dim') : ''}" data-pick="${d}" data-add="1" aria-pressed="${sel.has(d)}" title="${esc(dl(d))} · ${fm(x.active)} · click to focus, shift-click to add" style="height:${100 * x.active / (top3h * 60)}%">${segs}</button>`;
   }).join('');
-  const gap = kind === 'hours' ? (narrow ? 4 : 6) : narrow ? (S.view === 'month' ? 3 : 10) : (S.view === 'month' ? 4 : 14);
-  const cols = `grid-template-columns:repeat(${B.length},minmax(0,1fr));gap:${gap}px`;
-  const ys = [axisMax, axisMax / 2, 0];
-  const yfmt = (v) => kind === 'hours' ? v + 'm' : (v / 60) + 'h';
-  const xlabel = (b) => kind !== 'hours' && narrow && S.view === 'month' && pd(b.d).getDate() % 5 !== 0 && pd(b.d).getDate() !== 1 ? '' : b.label;
-  return `<div class="plot"><div class="yax" style="height:${H}px">${ys.map((v) => `<span style="top:${(H - v / axisMax * H).toFixed(0)}px">${yfmt(v)}</span>`).join('')}</div>
-    <div class="area" style="height:${H}px">${ys.map((v) => `<span class="gl${v ? '' : ' z'}" style="top:${(H - v / axisMax * H).toFixed(0)}px"></span>`).join('')}<div class="bars" style="${cols}">${bars}</div></div>
-    <span></span><div class="xl" style="${cols}">${B.map((b) => `<span class="${b.d && b.d === today ? 'today' : ''}${b.d && sel.has(b.d) ? ' on' : ''}">${esc(xlabel(b))}</span>`).join('')}</div></div>`;
-}
-
-function render() {
-  const app = document.getElementById('app');
-  document.body.classList.toggle('narrow', isNarrow());
-  if (!D) return;
-  if (!Object.keys(D.days).length) { renderTools(0); app.innerHTML = '<div class="empty">Nothing in memory yet. Leave memory on and this fills in as you work.</div>'; return; }
-  if (S.thread) return renderThread();
-  if (S.area != null) return renderArea();
-  const narrow = isNarrow(), first = Object.keys(D.days).sort()[0], today = D.today, agentTab = S.tab === 'agent';
-  const pdays = periodDays(), edays = effDays(pdays);
-  const totals = D.areas.map((_, i) => edays.reduce((x, s) => x + dayPer(s)[i], 0));
-  const all = totals.reduce((x, y) => x + y, 0);
-  const order = totals.map((t, i) => ({t, i})).filter((x) => x.t > 0).sort((p, q) => q.t - p.t);
-  const ptot = D.areas.map((_, i) => pdays.reduce((x, s) => x + dayPer(s)[i], 0));
-  const top6 = new Set(ptot.map((t, i) => ({t, i})).filter((x) => x.t > 0).sort((p, q) => q.t - p.t).slice(0, 6).map((x) => x.i));
-  const scores = D.areas.map((_, i) => areaScore(i, edays));
-  const deleg = (per) => per.reduce((x, m, i) => x + (scores[i] && scores[i].s >= DEL ? m * scores[i].s / 100 : 0), 0);
-  const delegMin = deleg(totals);
-  const recs = agentsIn(edays);
-  const recByArea = {}; recs.forEach((r) => { const i = D.areas.indexOf(r.area); if (i >= 0) (recByArea[i] = recByArea[i] || []).push(r); });
-  const focus = S.focus;
-  renderTools(recs.length);
-
-  const when = whenWord(pdays);
-  const topName = order.length ? D.areas[order[0].i] : '';
-  const worked = edays.filter(has).length;
-  const tMain = !all ? 'Nothing recorded' : agentTab ? '~' + fmt(delegMin) : fmt(all);
-  const tRest = !all ? when : agentTab ? 'of your work ' + when + ' could be delegated'
-    : (S.sel.length || worked <= 1 ? 'of work ' + when : 'of work ' + when + ', over ' + worked + ' days') + ', mostly ' + topName;
-
-  // ---- toolbar
-  const pdate = pd(S.day);
-  let prevOk, nextOk, label;
-  if (S.view === 'week') { prevOk = pdays[0] > first; nextOk = pdays[6] < today; label = (pdays.includes(today) ? 'This week, ' : '') + pd(pdays[0]).getDate() + ' – ' + pd(pdays[6]).getDate() + ' ' + MN[pd(pdays[6]).getMonth()].slice(0, 3); }
-  else { prevOk = pdays[0] > first; nextOk = pdays[pdays.length - 1] < today; label = MN[pdate.getMonth()] + ' ' + pdate.getFullYear(); }
-  const current = pdays.includes(today);
-  const toolbar = `<div class="toolbar" role="toolbar" aria-label="Period and view">
-    <button type="button" class="arrow" aria-label="Previous ${S.view}" data-act="step" data-n="-1" ${prevOk ? '' : 'disabled'}>‹</button>
-    <span class="dlabel">${esc(label)}</span>
-    <button type="button" class="arrow" aria-label="Next ${S.view}" data-act="step" data-n="1" ${nextOk ? '' : 'disabled'}>›</button>
-    ${current ? '' : `<button type="button" class="todaylink" data-act="today">${S.view === 'week' ? 'This week' : 'This month'}</button>`}
-    <span class="vr" aria-hidden="true"></span>
-    <div class="seg" role="tablist" aria-label="Period">${['week', 'month'].map((v) => `<button type="button" role="tab" data-act="view" data-v="${v}" aria-selected="${S.view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>
-    <span class="vr push" aria-hidden="true"></span>
-    <div class="seg show" role="radiogroup" aria-label="Show">
-      <button type="button" role="radio" data-act="tab" data-v="all" aria-checked="${!agentTab}">All</button>
-      <button type="button" role="radio" data-act="tab" data-v="agent" aria-checked="${agentTab}">${SPARKLE}Suggestions${recs.length ? `<span class="n">${recs.length}</span>` : ''}</button></div>
-  </div>${S.askCmd ? `<div class="copied">Copied. Paste in your terminal: <code>${esc(S.askCmd)}</code></div>` : ''}`;
-
-  // ---- chart: the period's days (click to pick), plus the hours when exactly one day is picked
-  const co = {focus, agentTab, top6, scores, deleg, narrow, today, first};
-  // no area legend: the list below carries each area's colour. Only the two-colour views need a key.
-  const legend = focus >= 0 ? [[D.areas[focus], col(focus)], ['Everything else', '#efefea']]
-    : agentTab ? [['Could be delegated', DELEG], ['Still yours', '#e9e9e3']]
-    : [...top6].sort((p, q) => ptot[q] - ptot[p]).map((i) => [D.areas[i], col(i)]).concat(ptot.filter((t) => t > 0).length > 6 ? [['Other', HATCH]] : []);
-  const selDays = [...S.sel].sort();
-  const selBar = S.sel.length ? `<div class="selbar"><span>Showing <b>${esc(selDays.map(dl).join(', '))}</b></span><button type="button" class="link" data-act="clearsel">Show the whole ${S.view}</button></div>` : '';
-  const one = S.sel.length === 1 ? hourBuckets(selDays[0]) : null;
-  const chart = `<section class="card chart" aria-label="Time chart">
-    <div class="chead"><h2>${esc(focus >= 0 ? D.areas[focus] + ': when it happened' : 'Day by day' + (agentTab ? ': what could be delegated' : ''))}</h2>
-      ${focus >= 0 ? '<button type="button" class="link" data-act="clearfocus">Show all work</button>' : ''}
-      <span class="hint">${S.sel.length ? '' : 'Click a day to look closer · pick several to compare'}</span></div>
-    ${chartHTML(dayBuckets(pdays), {...co, kind: 'days', height: 150})}
-    ${selBar}
-    <div class="legend"${focus < 0 && !agentTab ? ' hidden' : ''}>${legend.map(([n, c]) => `<span><i class="sw" style="background:${grad(c)}"></i>${esc(n)}</span>`).join('')}</div></section>`;
-
-  // ---- what you worked on (for the picked days, or the whole period)
-  const rowsAll = order.filter((x) => !agentTab || recByArea[x.i]);
-  // areas under 3% of the time (and without a suggestion) fold into one "smaller areas" row
-  const big = rowsAll.filter((x) => agentTab || recByArea[x.i] || x.t / Math.max(1, all) >= 0.03);
-  let small = rowsAll.filter((x) => !big.includes(x));
-  if (small.length === 1) { big.push(small[0]); small = []; }
-  const shown = S.more ? big.concat(small) : big;
-  const smallT = small.reduce((x, y) => x + y.t, 0);
-  const word = (sc) => !sc ? ['Not scored yet', ''] : sc.s >= 70 ? ['Hand it off', 'amber'] : sc.s >= 40 ? ['Partly hand off', 'amber'] : ['Yours', ''];
-  const sparkB = S.sel.length === 1 ? (one || []) : dayBuckets(S.sel.length ? selDays : pdays);
-  const multiDay = !(S.sel.length === 1);
-  const rows = shown.map(({t, i}) => {
-    const name = D.areas[i], sc = scores[i], rs = recByArea[i] || [], c = top6.has(i) ? col(i) : '#b5b5ae', isOpen = focus === i;
-    const [w, wc] = word(sc);
-    const latest = [...edays].reverse().find((s) => D.days[s] && D.days[s].areas[name] && D.days[s].areas[name].summary);
-    const nd = edays.filter((s) => dayPer(s)[i] > 0).length;
-    const tb = []; edays.forEach((d) => (D.days[d] ? D.days[d].blocks || [] : []).forEach((b) => { if (b[2] === i && b[4]) tb.push({d, s: b[0], e: b[1], w: b[3], th: b[4]}); }));
-    const ths = threadsOf(tb), grouped = ths.length > 1;
-    const phrase = grouped ? ths.length + ' threads · ' + (latest ? D.days[latest].areas[name].summary : '')
-      : (latest ? D.days[latest].areas[name].summary : '') + (multiDay && nd > 1 ? (latest ? ' · ' : '') + 'on ' + nd + ' days' : '');
-    let open = '';
-    if (isOpen) {
-      const maxS = Math.max(1, ...sparkB.map((b) => b.per[i]));
-      const spark = sparkB.map((b) => `<i style="height:${Math.max(b.per[i] ? 2 : 1, b.per[i] / maxS * 34).toFixed(1)}px;background:${b.per[i] ? grad(c) : '#efefea'}"></i>`).join('');
-      const blocks = []; edays.forEach((d) => (D.days[d] ? D.days[d].blocks || [] : []).forEach((b) => { if (b[2] === i) blocks.push({d, s: b[0], e: b[1], w: b[3], th: b[4] || ''}); }));
-      let sessions = 0, last = null; blocks.forEach((b) => { if (!last || last.d !== b.d || b.s - last.e > 10) sessions++; last = b; });
-      const recent = blocks.slice(-4).reverse();
-      const threads = threadsOf(blocks);
-      const ends = sparkB.length ? [sparkB[0].d ? sparkB[0].label : sparkB[0].label + ':00', sparkB[sparkB.length - 1].d ? sparkB[sparkB.length - 1].label : sparkB[sparkB.length - 1].label + ':00'] : ['', ''];
-      open = `<div class="open">
-        <div class="facts">
-          <span class="when"><span class="lab">WHEN</span><span class="spark">${spark}</span><span class="ends"><span>${esc(ends[0])}</span><span>${esc(ends[1])}</span></span></span>
-          ${threads.length ? `<span class="fact"><span class="lab">THREADS</span><b>${threads.length}</b><span>about ${fmt(threads.reduce((x, y) => x + y.t, 0) / threads.length)} each</span></span>`
-            : `<span class="fact"><span class="lab">SESSIONS</span><b>${sessions}</b><span>${sessions ? 'about ' + fmt(t / sessions) + ' each' : ''}</span></span>`}
-          <span class="fact"><span class="lab">SHARE</span><b>${Math.round(t / Math.max(1, all) * 100)}%</b><span>of your time</span></span>
-        </div>
-        ${threads.length ? '' : recent.length ? `<div class="did"><span class="lab">WHAT YOU DID</span>${recent.map((b) => `<span class="it"><span class="t">${S.sel.length === 1 ? '' : dl(b.d) + ' '}${hm(b.s)}</span><span class="w">${esc(b.w)}</span><span class="l">${b.e - b.s >= 2 ? fmt(b.e - b.s) : ''}</span></span>`).join('')}</div>` : ''}
-        <div class="did"><span class="lab">COULD YOU HAND IT OFF?</span><span style="color:var(--ink2)"><b>${esc(w)}.</b> ${esc(sc ? sc.why : 'Scored with the next day digest.')}</span></div>
-        ${rs.map((r) => recStrip(r)).join('')}
-        <a class="link" style="align-self:flex-start;text-decoration:none" href="${esc(urlFor({...S, area: i}))}" data-act="area" data-i="${i}">Open full page →</a>
-      </div>`;
+  const xl = '<span></span>' + w.W.map((d) => `<span class="${sel.has(d) ? 'sel' : ''}">${esc(dl(d))}<b>${D.days[d] ? fm(D.days[d].active) : '—'}</b></span>`).join('');
+  // what was done
+  const x = doneIn(days), total = days.reduce((t, d) => t + D.days[d].active, 0);
+  const order = Object.keys(x.g).sort((a, b) => (a === '') - (b === '') || x.g[b] - x.g[a]), mx = Math.max(1, ...Object.values(x.g));
+  const rows = order.map((k) => {
+    let sub = '';
+    if (k && x.g[k] >= 0.5 * total && x.parts[k] && Object.keys(x.parts[k]).length > 1) {
+      const ps = Object.entries(x.ts[k]).sort((a, b) => b[1] - a[1]), shown = ps.slice(0, 4), rest = ps.slice(4).reduce((t, p) => t + p[1], 0);
+      if (rest) shown.push(['', rest, ps.length - 4]);
+      const m2 = Math.max(...shown.map((s) => s[1]));
+      sub = `<div class="sub8">${shown.map(([tid, m, more]) => tid
+        ? `<button type="button" class="s8 go" data-topic="${esc(tid)}"><span class="x" title="${esc((D.topics[tid] || {}).about || '')}">${esc((D.topics[tid] || {}).name || tid)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${colourOf(k)};opacity:.75"></i></span><span class="t">${fm(m)}</span></button>`
+        : `<button type="button" class="s8 go" data-go="did"><span class="x">${plural(more, 'other topic', 'other topics')} →</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${colourOf(k)};opacity:.4"></i></span><span class="t">${fm(m)}</span></button>`).join('')}</div>`;
     }
-    return `<article class="row" style="${isOpen ? 'border:2px solid ' + col(i) : ''}">
-      <button type="button" class="main" data-act="focus" data-i="${i}" aria-expanded="${isOpen}" title="${esc(sc ? sc.why : '')}">
-        <span class="top"><span class="dot" style="background:${grad(c)}"></span><b>${esc(name)}</b>${rs.length ? '<span class="mark" title="Has an agent suggestion">✦</span>' : ''}
-          <span class="word ${wc}">${esc(w)}</span><span class="time">${pct(t, all)}<span class="hrs">${fmt(t)}</span></span><span class="chev" aria-hidden="true">${isOpen ? '▴' : '▾'}</span></span>
-        <span class="phrase">${esc(phrase)}</span></button>
-      ${open}${grouped ? threadRows(ths, tb, i, c) : ''}</article>`;
+    return `<div class="r8"><span class="sw" style="background:${colourOf(k || null)}"></span><span class="nm">${esc(k ? capital(k) : 'Not sorted yet')}</span>
+      <span class="br"><i style="width:${Math.max(1, Math.round(100 * x.g[k] / mx))}%;background:${colourOf(k || null)}"></i></span><span class="tm8">${fm(x.g[k])}</span>
+      <span class="sm8">${esc(bucketLine(k, x))}</span>${sub}</div>`;
   }).join('');
-  const callout = !agentTab && recs.length ? `<button type="button" class="callout" data-act="tab" data-v="agent"><span class="spk">${SPARKLE}</span><b>${recs.length} agent ${recs.length === 1 ? 'suggestion' : 'suggestions'} from this work</b><span class="go">Review →</span></button>` : '';
-
-  app.innerHTML = `${toolbar}<h1>${esc(tMain)} <span>${esc(tRest)}</span></h1>${chart}
-    <section class="list" aria-labelledby="wh"><h2 id="wh">${agentTab ? 'Agent suggestions, on the work they came from' : 'What you worked on'}</h2>
-      ${callout}
-      ${rows || `<div class="card empty">${agentTab ? 'No agent suggestions ' + when + '. They come from the evening review.' : 'Nothing recorded ' + when + '.'}</div>`}
-      ${small.length ? (S.more ? `<button type="button" class="more" data-act="more">Hide the ${small.length} smaller areas</button>`
-        : `<button type="button" class="row smallrow" data-act="more"><span class="top"><span class="dot" style="background:${HATCH}"></span><b>${small.length} smaller areas</b><span class="word">${esc(small.slice(0, 3).map((x) => D.areas[x.i]).join(', ') + (small.length > 3 ? '…' : ''))}</span><span class="time">${pct(smallT, all)}<span class="hrs">${fmt(smallT)}</span></span><span class="chev" aria-hidden="true">▾</span></span></button>`) : ''}
-    </section>`;
+  // Topics tab: every topic in these days, biggest first
+  const tm = {}; days.forEach((d) => Object.entries(D.days[d].tper || {}).forEach(([tid, m]) => { if (tid) tm[tid] = (tm[tid] || 0) + m; }));
+  const tl = Object.entries(tm).sort((a, b) => b[1] - a[1]), tmx = Math.max(1, ...tl.map((x) => x[1]));
+  const topicRows = tl.map(([tid, m]) => { const a = areaOf(tid), c = colourOf(a || null);
+    return `<button type="button" class="tp8" data-topic="${esc(tid)}" title="${esc((D.topics[tid] || {}).about || '')}"><span class="sw" style="background:${c}"></span><span class="nm">${esc((D.topics[tid] || {}).name || tid)}</span><span class="ar">${esc(a)}</span>
+      <span class="br"><i style="width:${Math.max(1, Math.round(100 * m / tmx))}%;background:${c}"></i></span><span class="tm8">${fm(m)}</span></button>`; }).join('')
+    + (x.g[''] ? `<div class="tp8" style="cursor:default"><span class="sw" style="background:${NONE}"></span><span class="nm">Not sorted yet</span><span class="ar">each day gets its topics once it has ended</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * x.g[''] / tmx))}%;background:${NONE}"></i></span><span class="tm8">${fm(x.g[''])}</span></div>` : '');
+  const byTopic = S.g === 'topic';
+  const one = days.length === 1 ? days[0] : null;
+  const label = all ? (monday(D.today) === S.w ? 'This week' : 'Week of ' + dl(S.w)) : one ? DN[pd(one).getDay()] + ' ' + pd(one).getDate() + ' ' + MN[pd(one).getMonth()]
+    : days.map((d) => dl(d)).join(', ');
+  let strip = '';
+  if (one) {
+    const y = D.days[one], t0 = Math.floor(y.span[0] / 60) * 60, span = Math.max(60, Math.ceil(y.span[1] / 60) * 60 - t0), pos = (m) => (100 * (m - t0) / span).toFixed(2);
+    strip = `<div class="dstrip">${y.calls.map((c) => `<span class="mt" style="left:${pos(c[0])}%;width:${pos(c[1]) - pos(c[0])}%" title="${esc(hm(c[0]) + ' ' + c[2])}"></span>`).join('')}${y.blocks.map((b) =>
+      `<i style="left:${pos(b[0])}%;width:${Math.max(0.3, pos(b[1]) - pos(b[0]))}%;background:${colourOf(areaOf(b[5]) || null)}" title="${esc(hm(b[0]) + '–' + hm(b[1]) + ' ' + b[2])}"></i>`).join('')}</div>
+      <div class="tk" style="margin-bottom:10px">${Array.from({length: span / 60 + 1}, (_, k) => `<span style="left:${100 * k * 60 / span}%">${String((t0 / 60 + k) % 24).padStart(2, '0')}</span>`).join('')}</div>`;
+  }
+  // agent ideas: ready ones seen on the days picked, ranked by the time they took then; the top 4 as cards
+  const seen = D.jobs.map((j) => ({j, s: jobIn(j, days)})).filter((x) => x.s.n);
+  const ready = seen.filter((x) => x.j.label === 'routine').sort((a, b) => !!a.j.stage - !!b.j.stage || (a.j.stage ? b.s.n - a.s.n : b.s.m - a.s.m)), shown = ready.slice(0, 4);
+  const watching = seen.filter((x) => x.j.label === 'possible routine' || x.j.label === 'routine but small').sort((a, b) => b.s.n - a.s.n);
+  const when2 = all ? 'this week' : one ? 'on ' + dl(one) : 'on these days';
+  const agentCard = ({j, s}) => `<div class="agc"><span class="tg">${SPARK(13)} ${j.stage ? 'Routine stage' : 'Routine'}${areaChip(jobArea(j))}</span><h3>${esc(j.name)}</h3>${stageTag(j)}${splitLines(j)}
+      <div class="adots" role="img" aria-label="${s.n} times ${esc(when2)}">${'<i></i>'.repeat(Math.min(s.n, 40))}</div>
+      <div class="aft"><span class="s"><b>${s.n}×</b> ${esc(when2)} · ${timeOf(j, s)}</span><button type="button" class="abtn" data-job="${esc(j.name)}">View agent →</button></div></div>`;
+  return `${weekBar()}
+  <div><div class="kick">Memory</div><h1>${fm(w.total)} <span>active, over ${plural(w.days, 'day', 'days')}${top && top[1] >= w.total * 0.25 ? ', mostly ' + esc(top[0]) : ''}</span></h1></div>
+  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">active time · click days to pick them</span>
+    ${sel.size ? `<button type="button" class="clr" data-pick="">${esc(days.map((d) => dl(d)).join(' + '))} picked · Clear ×</button>` : ''}</div>
+    <div class="chart"><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
+    <div class="xl">${xl}</div></div>
+  <div class="card"><div class="sh"><span class="tabs" role="tablist" aria-label="Group by"><button type="button" role="tab" aria-selected="${!byTopic}" class="${byTopic ? '' : 'on'}" data-g="">Activity</button><button type="button" role="tab" aria-selected="${byTopic}" class="${byTopic ? 'on' : ''}" data-g="topic">Topics</button></span>
+    <span class="c">${esc(label)} · ${fm(total)}</span><button type="button" class="more" data-go="did">View all →</button></div>
+    ${byTopic ? topicRows || '<div class="note">No topics yet on these days.</div>' : strip + (rows || '<div class="note">Nothing recorded on these days.</div>')}</div>
+  <div class="card"><div class="aih"><span class="aicon">${SPARK(20)}</span><div><h2>Agents Claude could build</h2>
+      <div class="c">${shown.length ? `Top ${shown.length} of ${ready.length} routines ${esc(when2)}, by time they take you` : 'Claude spots these in how you work'}</div></div>
+      <button type="button" class="more" data-go="jobs">See all ${D.jobs.length} →</button></div>
+    ${shown.length ? `<div class="agrid">${shown.map(agentCard).join('')}</div>` : `<div class="note">${D.jobs.length ? 'None of the ideas came up ' + esc(when2) + '.' : 'None yet: the pattern agent (jobs.py) hasn\'t found work done the same way twice.'}</div>`}
+    ${watching.length ? `<div class="awatch"><span>Still watching</span>${watching.map(({j}) => `<button type="button" class="awc" data-job="${esc(j.name)}">${esc(j.name)} <small>· ${esc((LABEL[j.label] || j.label || 'watching').toLowerCase())}</small></button>`).join('')}</div>` : ''}</div>
+`;
 }
 
-// ---- full page for one area of work, over the picked days (or the whole period)
-function renderArea() {
-  const app = document.getElementById('app'), i = S.area, name = D.areas[i], c = col(i);
-  const narrow = isNarrow(), today = D.today, first = Object.keys(D.days).sort()[0];
-  const pdays = periodDays(), edays = effDays(pdays), when = whenWord(pdays);
-  const t = edays.reduce((x, s) => x + dayPer(s)[i], 0);
-  const all = edays.reduce((x, s) => x + dayPer(s).reduce((a, b) => a + b, 0), 0);
-  const nd = edays.filter((s) => dayPer(s)[i] > 0).length;
-  const sc = areaScore(i, edays);
-  const [w, wc] = !sc ? ['Not scored yet', ''] : sc.s >= 70 ? ['Hand it off', 'amber'] : sc.s >= 40 ? ['Partly hand off', 'amber'] : ['Yours', ''];
-  const blocks = []; edays.forEach((d) => (D.days[d] ? D.days[d].blocks || [] : []).forEach((b) => { if (b[2] === i) blocks.push({d, s: b[0], e: b[1], w: b[3], th: b[4] || ''}); }));
-  let sessions = 0, last = null; blocks.forEach((b) => { if (!last || last.d !== b.d || b.s - last.e > 10) sessions++; last = b; });
-  const recs = agentsIn(edays).filter((r) => r.area === name);
-  renderTools(agentsIn(edays).length);
-  // one-area charts: day by day across the period, and time of day across the picked days
-  const only = (per) => per.map((m, j) => (j === i ? m : 0));
-  const co = {focus: i, agentTab: false, top6: new Set([i]), scores: D.areas.map(() => null), deleg: () => 0, narrow, today, first};
-  const daysB = pdays.map((s) => ({label: S.view === 'week' ? dl(s) : String(pd(s).getDate()), per: only(dayPer(s)), d: s}));
-  const hours = Array.from({length: 24}, (_, h) => ({label: String(h).padStart(2, '0'), per: D.areas.map(() => 0), d: null}));
-  edays.forEach((s) => (D.days[s] ? D.days[s].segs : []).forEach(([a, b, j]) => { if (j !== i) return;
-    for (let h = Math.floor(a / 60); h <= Math.floor((b - 1) / 60) && h < 24; h++) hours[h].per[i] += Math.max(0, Math.min(b, (h + 1) * 60) - Math.max(a, h * 60)); }));
-  const used = hours.map((x, h) => x.per[i] > 0 ? h : -1).filter((h) => h >= 0);
-  const hB = used.length ? hours.slice(Math.max(0, Math.min(...used) - 1), Math.min(24, Math.max(...used) + 2)) : [];
-  const byDay = {}; blocks.forEach((b) => (byDay[b.d] = byDay[b.d] || []).push(b));
-  const log = Object.keys(byDay).sort().reverse().map((d) => `<div class="logday"><b>${esc(d === today ? 'Today' : dl(d))}</b>${byDay[d].map((b) =>
-    `<span class="it"><span class="t">${hm(b.s)}</span><span class="w">${esc(b.w)}</span><span class="l">${b.e - b.s >= 2 ? fmt(b.e - b.s) : ''}</span></span>`).join('')}</div>`).join('');
-  const back = S.sel.length ? (S.sel.length === 1 ? dl(S.sel[0]) : S.sel.length + ' days') : (S.view === 'week' ? (pdays.includes(today) ? 'This week' : 'That week') : MN[pd(S.day).getMonth()]);
-  const q = 'What did I do on ' + name + ' in ' + periodLabel() + '?';
-  const cmd = 'cd ' + (D.memory_dir || '~/.day-recorder/memory') + ' && claude "' + q.replace(/"/g, '\\"') + '"';
-  app.innerHTML = `<button type="button" class="link back" data-act="back">← ${esc(back)}</button>
-    <div style="display:flex;flex-direction:column;gap:6px"><span class="kicker"><span class="dot" style="background:${grad(c)}"></span>Area of work · ${esc(when)}</span><h1 style="margin:0">${esc(name)}</h1></div>
-    <div class="facts3">
-      <div class="card f"><span class="lab">TIME</span><b>${fmt(t)}</b><span>${Math.round(t / Math.max(1, all) * 100)}% of your work${nd > 1 ? ' · on ' + nd + ' days' : ''}</span></div>
-      <div class="card f"><span class="lab">SESSIONS</span><b>${sessions}</b><span>${sessions ? 'about ' + fmt(t / sessions) + ' each' : 'none'}</span></div>
-      <div class="card f ${wc}"><span class="lab">COULD YOU HAND IT OFF?</span><b>${esc(w)}</b><span>${esc(sc ? sc.why : 'Scored with the next day digest')}</span></div>
-    </div>
-    <section class="card chart"><div class="chead"><h2>Day by day</h2></div>${chartHTML(daysB, {...co, kind: 'days', height: 110})}
-      ${hB.length ? `<div class="hours"><span class="lab">TIME OF DAY${edays.length > 1 && nd > 1 ? ' · ADDED UP OVER ' + nd + ' DAYS' : ''}</span>${chartHTML(hB, {...co, kind: 'hours', height: 90})}</div>` : ''}</section>
-    ${recs.map((r) => `<button type="button" class="callout" data-act="review" data-id="${esc(r.id)}"><span class="spk">${SPARKLE}</span><b>${esc(recLine(r))}</b><span class="go">Review →</span></button>`).join('')}
-    <section class="list"><h2>What you did</h2>${log ? `<div class="card logcard">${log}</div>` : `<div class="card empty">Nothing recorded ${esc(when)}.</div>`}</section>
-    <div class="askmore"><span>Want more on this? Ask your memory, e.g. “${esc(q)}”</span><button type="button" class="btn" data-act="askarea" data-cmd="${esc(cmd)}">Copy command</button></div>
-    ${S.askCmd ? `<div class="copied" style="margin-top:0">Copied. Paste in your terminal: <code>${esc(S.askCmd)}</code></div>` : ''}`;
+// What you did: the day-by-day chart with each big area split into its topics (shades of the area colour), then every
+// area opened into all its topics. Shades come from the whole week so they don't change as days are picked.
+function mixHex(a, b, f) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join('');
+}
+const SHADES = [['#000000', 0], ['#ffffff', 0.35], ['#ffffff', 0.62], ['#000000', 0.32]];
+function topicTints(days) {
+  const x = doneIn(days), total = Object.values(x.g).reduce((t, m) => t + m, 0) || 1, tint = {}, big = new Set();
+  Object.keys(x.g).forEach((k) => {
+    if (!k) return;
+    const ts = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), base = colourOf(k);
+    const split = x.g[k] >= 0.25 * total && ts.length > 1;
+    if (split) big.add(k);
+    ts.forEach(([tid], i) => { tint[tid] = !split ? base : i < SHADES.length ? mixHex(base, ...SHADES[i]) : mixHex(base, '#4a4a46', 0.82); });
+  });
+  return {tint, big, x};
+}
+function pageDid() {
+  const w = weekData(), days = picked(w), sel = new Set((S.sel || []).filter((d) => days.includes(d)));
+  const week = w.W.filter((d) => D.days[d]), T = topicTints(week), x = doneIn(days), total = days.reduce((t, d) => t + D.days[d].active, 0);
+  const tintOf = (tid) => tid ? (T.tint[tid] || colourOf(areaOf(tid))) : NONE;
+  const max = Math.max(60, ...w.W.map((d) => D.days[d] ? D.days[d].active : 0)), top3h = Math.ceil(max / 60);
+  const order = (a, b) => (a[0] === '') - (b[0] === '') || (T.x.g[areaOf(b[0])] || 0) - (T.x.g[areaOf(a[0])] || 0) || b[1] - a[1];
+  const cols = w.W.map((d) => {
+    const y = D.days[d]; if (!y) return `<span class="colb no"></span>`;
+    const tot = Object.values(y.tper || {}).reduce((t, m) => t + m, 0) || 1;
+    const segs = Object.entries(y.tper || {'': y.active}).sort(order).map(([tid, m]) =>
+      `<i style="height:${100 * m / tot}%;background:${tintOf(tid)}" title="${esc(tid ? (D.topics[tid] || {}).name || tid : 'Not sorted yet')} · ${fm(m)}"></i>`).join('');
+    return `<button type="button" class="colb${sel.size ? (sel.has(d) ? ' sel' : ' dim') : ''}" data-pick="${d}" data-add="1" title="${esc(dl(d))} · ${fm(y.active)}" style="height:${100 * y.active / (top3h * 60)}%">${segs}</button>`;
+  }).join('');
+  const xl = '<span></span>' + w.W.map((d) => `<span class="${sel.has(d) ? 'sel' : ''}">${esc(dl(d))}<b>${D.days[d] ? fm(D.days[d].active) : '—'}</b></span>`).join('');
+  const legend = [...T.big].map((k) => {
+    const ts = Object.entries(T.x.ts[k]).sort((a, b) => b[1] - a[1]);
+    return ts.slice(0, SHADES.length).map(([tid]) => `<span><i style="background:${T.tint[tid]}"></i>${esc((D.topics[tid] || {}).name || tid)}</span>`).join('')
+      + (ts.length > SHADES.length ? `<span><i style="background:${mixHex(colourOf(k), '#4a4a46', 0.82)}"></i>other ${esc(k)}</span>` : '');
+  }).join('') + Object.keys(T.x.g).filter((k) => !T.big.has(k)).sort((a, b) => (a === '') - (b === '') || T.x.g[b] - T.x.g[a])
+    .map((k) => `<span><i style="background:${colourOf(k || null)}"></i>${esc(k ? capital(k) : 'Not sorted yet')}</span>`).join('');
+  const chips = `<button type="button" class="wk${sel.size ? '' : ' on'}" data-pick="">Whole week</button>` + week.map((d) => `<button type="button" class="${sel.has(d) ? 'on' : ''}" data-pick="${d}" data-add="1">${esc(dl(d))}</button>`).join('');
+  // every area, opened into all its topics (for the days picked)
+  const bd = barDays(), mxd = Math.max(1, ...bd.flatMap((d) => Object.entries((D.days[d] || {}).tper || {}).filter(([t]) => t).map(([, m]) => m)));
+  const dayBars = (tid) => '<span class="db">' + bd.map((d) => { const m = ((D.days[d] || {}).tper || {})[tid] || 0;
+    return `<i title="${esc(dl(d))} · ${m ? fm(m) : 'none'}" style="height:${m ? Math.max(4, Math.round(18 * Math.sqrt(m / mxd))) : 3}px;${m ? 'background:' + tintOf(tid) : ''}"></i>`; }).join('') + '</span>';
+  const areas = Object.keys(x.g).sort((a, b) => (a === '') - (b === '') || x.g[b] - x.g[a]), mx = Math.max(1, ...Object.values(x.g));
+  const rows = areas.map((k) => {
+    const ts = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), m2 = Math.max(1, ...ts.map((t) => t[1]));
+    const bar = k && T.big.has(k) ? `<span class="br seg">${ts.map(([tid, m]) => `<i style="flex:${m} 1 0;background:${tintOf(tid)}"></i>`).join('')}</span>`
+      : `<span class="br"><i style="width:100%;background:${colourOf(k || null)}"></i></span>`;
+    const subs = ts.map(([tid, m]) => `<button type="button" class="s8 d go" data-topic="${esc(tid)}"><span class="x" title="${esc((D.topics[tid] || {}).about || '')}"><i class="tsw" style="background:${tintOf(tid)}"></i>${esc((D.topics[tid] || {}).name || tid)}</span>
+      ${dayBars(tid)}<span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${tintOf(tid)}"></i></span><span class="t">${fm(m)}</span></button>`).join('');
+    return `<div class="r8"><span class="sw" style="background:${colourOf(k || null)}"></span><span class="nm">${esc(k ? capital(k) : 'Not sorted yet')}</span>
+      <span class="bw" style="width:${Math.max(1, Math.round(100 * x.g[k] / mx))}%">${bar}</span><span class="tm8">${fm(x.g[k])}</span>
+      <span class="sm8">${esc(bucketLine(k, x))}</span>${subs ? `<div class="sub8"><div class="s8 d hd"><span></span>${dayAxis()}<span></span><span></span></div>${subs}</div>` : ''}</div>`;
+  }).join('');
+  const nTopics = new Set(days.flatMap((d) => Object.keys(D.days[d].tper || {}).filter(Boolean))).size;
+  const label = sel.size ? days.map((d) => dl(d)).join(', ') : (monday(D.today) === S.w ? 'This week' : 'Week of ' + dl(S.w));
+  return `${backBar('What you did')}
+  <div><div class="kick">What you did</div><h1>${fm(total)} <span>· ${plural(areas.filter(Boolean).length, 'area', 'areas')} · ${plural(nTopics, 'topic', 'topics')}</span></h1></div>
+  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">active time · big areas split into their topics, in shades of the area colour</span></div>
+    <div class="chart"><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
+    <div class="xl">${xl}</div><div class="leg">${legend}</div>
+    <div class="pick"><span class="pl">Showing</span>${chips}${sel.size ? '<button type="button" class="clr" data-pick="">Clear</button>' : '<span class="hint">click days to add them</span>'}</div></div>
+  <div class="card"><div class="sh"><h2>Activity</h2><span class="c">${esc(label)} · ${fm(total)}</span></div>${rows || '<div class="note">Nothing recorded on these days.</div>'}</div>`;
 }
 
-// ---- URLs: /today?view=week&day=…&days=… and /today/area/<area>?… (each full page has its own address)
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-function urlFor(st) {
-  const q = new URLSearchParams();
-  if (st.view !== 'week') q.set('view', st.view);
-  if (st.day && D && st.day !== D.today) q.set('day', st.day);
-  if (st.sel.length) q.set('days', [...st.sel].sort().join(','));
-  if (st.tab === 'agent' && st.area == null) q.set('show', 'suggestions');
-  if (DEMO) q.set('demo', '1');
-  const base = st.thread ? '/today/thread/' + slug(st.thread) : st.area != null ? '/today/area/' + slug(D.areas[st.area]) : '/today';
-  const qs = q.toString();
-  return base + (qs ? '?' + qs : '');
-}
-function readUrl() {
-  const u = new URL(location.href), q = u.searchParams, okDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
-  if (q.get('view') === 'month' || q.get('view') === 'week') S.view = q.get('view');
-  else if (u.search) S.view = 'week';
-  if (okDay(q.get('day') || '')) S.day = q.get('day'); else if (u.search || u.pathname !== location.pathname) S.day = D.today;
-  S.sel = (q.get('days') || '').split(',').filter(okDay);
-  if (q.get('show') === 'suggestions') S.tab = 'agent'; else if (u.search) S.tab = 'all';
-  const m = u.pathname.match(/^\/today\/area\/([^/?#]+)/);
-  const i = m ? D.areas.findIndex((x) => slug(x) === decodeURIComponent(m[1])) : -1;
-  S.area = i >= 0 ? i : null;
-  const mt = u.pathname.match(/^\/today\/thread\/([^/?#]+)/);
-  S.thread = null;
-  if (mt) Object.values(D.days).forEach((dd) => (dd.blocks || []).forEach((b) => { if (b[4] && slug(b[4]) === decodeURIComponent(mt[1])) S.thread = b[4]; }));
-  S.focus = -1; S.open = {}; S.askCmd = '';
-}
-window.addEventListener('popstate', () => { if (!D) return; readUrl(); render(); });
-
-// threads (case, deal, matter) from blocks that carry one: time, visits, last step
-function threadsOf(blocks) {
-  const m = {};
-  blocks.filter((b) => b.th).forEach((b) => { const x = m[b.th] = m[b.th] || {name: b.th, t: 0, visits: 0, lastEnd: -99, lastD: '', last: ''};
-    x.t += Math.max(1, b.e - b.s); if (x.lastD !== b.d || b.s - x.lastEnd > 10) x.visits++; x.lastEnd = b.e; x.lastD = b.d;
-    x.last = b.w.replace(/ (in|on) (Intercom|Salesforce|Outlook).*$/, '').replace(/\.$/, ''); });
-  return Object.values(m).sort((p, q) => q.t - p.t);
+// A topic: everything recorded about one thing, across days. Time per day, every stretch (block) about it, and the
+// pieces of work and repeated patterns it shows up in.
+function pageTopic() {
+  const tid = S.topic, t = D.topics[tid];
+  if (!t) return backBar('Topic') + '<div class="card empty">This topic isn\'t in memory any more.</div>';
+  const P = byId(), col = colourOf(t.area || null);
+  const days = Object.keys(D.days).sort().filter((d) => (D.days[d].tper || {})[tid]);
+  const total = days.reduce((s, d) => s + D.days[d].tper[tid], 0), mx = Math.max(1, ...days.map((d) => D.days[d].tper[tid]));
+  const stretches = days.slice().reverse().map((d) => ({d, bs: D.days[d].blocks.filter((b) => b[5] === tid)})).filter((x) => x.bs.length);
+  const pieces = D.pieces.filter((p) => p.topic === tid);
+  const jobs = [...new Set(pieces.map((p) => p.job).filter(Boolean))];
+  const bars = days.map((d) => `<button type="button" class="tcol" data-day="${d}" title="${esc(dl(d))} · ${fm(D.days[d].tper[tid])} · open the day">
+      <span class="tb2"><i style="height:${Math.max(4, Math.round(100 * D.days[d].tper[tid] / mx))}%;background:${col}"></i></span><b>${fm(D.days[d].tper[tid])}</b><small>${esc(dl(d))}</small></button>`).join('');
+  return `${backBar(t.name)}
+  <div><div class="kick">Topic</div><h1>${esc(t.name)}</h1>
+    <div class="cov"><span class="cl" style="background:none;border:1px solid ${col};color:var(--ink2)">${esc(t.area || 'Unsorted')}</span>
+      <span>${fm(total)} over ${plural(days.length, 'day', 'days')}${days.length ? ' · ' + esc(dl(days[0])) + (days.length > 1 ? ' – ' + esc(dl(days[days.length - 1])) : '') : ''}</span></div>
+    ${t.about ? `<div class="note" style="margin-top:6px">${esc(t.about)}</div>` : ''}</div>
+  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">time on this topic · click a day to open it</span></div><div class="tcols">${bars || '<div class="note">No time recorded.</div>'}</div></div>
+  <div class="card"><div class="sh"><h2>Stretches</h2><span class="c">${plural(stretches.reduce((s, x) => s + x.bs.length, 0), 'stretch', 'stretches')} of work, newest first</span></div>
+    ${stretches.map((x) => `<div class="sdh">${esc(DN[pd(x.d).getDay()] + ' ' + pd(x.d).getDate() + ' ' + MN[pd(x.d).getMonth()])}<span>${fm(D.days[x.d].tper[tid])}</span></div>`
+      + x.bs.map((b) => `<div class="str"><span class="tm">${hm(b[0])}–${hm(b[1])}</span><div><b>${esc(b[2])}</b><p>${esc(b[3])}</p></div></div>`).join('')).join('')}</div>
+  ${pieces.length || jobs.length ? `<div class="card"><div class="sh"><h2>Pieces of work and patterns</h2><span class="c">found by look-back and the pattern agent</span></div>
+    ${pieces.map((p) => `<div class="ol"><b>${esc(p.title)}</b>${stateChip(p)}</div>`).join('')}
+    ${jobs.length ? `<div class="chipw" style="margin-top:10px">${jobs.map((j) => `<button type="button" class="cp" data-job="${esc(j)}">${esc(j)} →</button>`).join('')}</div>` : ''}</div>` : ''}`;
 }
 
-// a thread's status, from its latest step (mock: in the real thing the live review would write it)
-function caseStatus(steps) {
-  const real = D.threads && D.threads[steps[0].th];
-  if (real) return real.status ? [real.status.charAt(0).toUpperCase() + real.status.slice(1), '#4d4d48', '#ecece8'] : ['', '', ''];
-  const w = steps[steps.length - 1].w;
-  if (steps.some((b) => /Approved the duplicate/.test(b.w))) return ['Refund approved', '#1e6b3e', '#dff1e6'];
-  if (steps.some((b) => /20% off/.test(b.w))) return ['Discount offered', '#8a4100', '#fcebd7'];
-  return /Escalated/.test(w) ? ['Escalated', '#9b2c2c', '#fde8e8'] : /account manager/.test(w) ? ['Waiting on account manager', '#8a4100', '#fcebd7']
-    : /Updated/.test(w) ? ['Updated', '#4d4d48', '#ecece8'] : /reply/.test(w) ? ['Replied', '#1e6b3e', '#dff1e6'] : ['Open', '#1d3e99', '#e2e9fb'];
-}
-const tslug = (x) => slug(x);
-function threadRows(ths, tb, i, c) {
-  const k = 'th' + i, all = !!S.allThreads[k], shown = all ? ths : ths.slice(0, 3);
-  return `<div class="threads">${shown.map((x) => {
-    const steps = tb.filter((b) => b.th === x.name), open = S.thOpen === x.name, [st, fg, bg] = caseStatus(steps);
-    return `<div class="thr${open ? ' on' : ''}"><button type="button" class="thmain" data-act="thopen" data-th="${esc(x.name)}" aria-expanded="${open}">
-        <span class="tline"><span class="tdot" style="background:${grad(c)}"></span><b>${esc(x.name)}</b>${pill(fg, bg, st)}
-        <span class="tmeta">${x.visits} ${x.visits === 1 ? 'visit' : 'visits'}</span><span class="time"><span class="hrs" style="color:var(--ink);font-weight:600;font-size:13px">${fmt(x.t)}</span></span><span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></span>
-        ${intentPath(intentFor(x.name))}</button>
-      ${open ? `<div class="thopen">${intentFor(x.name) ? `<div class="ibox"><span class="lab">TRYING TO</span><b>${esc(intentFor(x.name).goal)}</b>${intentPath(intentFor(x.name), true)}</div>` : ''}${stepsOf(x.name, [...new Set(steps.map((b) => b.d))], steps).map((b) => `<span class="it"><span class="t">${S.sel.length === 1 ? '' : dl(b.d) + ' '}${hm(b.s)}</span><span class="app">${esc(appOf(b))}</span><span class="w">${esc(b.w)}</span><span class="l">${b.e - b.s >= 2 ? fmt(b.e - b.s) : ''}</span></span>`).join('')}
-        ${(() => { const ds = decisionsFor(x.name); if (!ds.length) return ''; const unk = ds.filter((d) => d.status === 'unknown' && !answered(d));
-          return `<span class="decline">${ds.length} ${ds.length === 1 ? 'decision' : 'decisions'}${unk.length ? ` · <b>${unk.length} we don’t understand yet:</b> ${esc(unk[0].question)}` : ' · all understood'}</span>`; })()}
-        <a class="link" style="text-decoration:none;align-self:flex-start" href="${esc(urlFor({...S, area: null, thread: x.name}))}" data-act="thread" data-th="${esc(x.name)}">Open thread →</a></div>` : ''}</div>`; }).join('')}
-    ${ths.length > 3 ? `<button type="button" class="link morecases" data-act="allth" data-k="${k}">${all ? 'Show fewer' : 'Show ' + (ths.length - 3) + ' more threads'}</button>` : ''}</div>`;
-}
-const appOf = (b) => b.app ? ((b.app.match(/\(([^)]+)\)/) || [])[1] || b.app.replace(/^(Microsoft|Google) /, '')).split(/[,/]/)[0].trim()   // real: the step's app
-  : (b.w.match(/Intercom|Salesforce|Outlook|Slack/) || ['—'])[0];   // demo Monday: guessed from the text
-// a thread's steps (the facts: time, app, what) on the given days; demo days have none, so fall back to its blocks
-function stepsOf(name, days, fallback) {
-  const out = [];
-  days.forEach((d) => ((D.days[d] && D.days[d].steps) || []).forEach((st) => { if (st[4] === name) out.push({d, s: st[0], e: st[1], app: st[2], w: st[3], th: name}); }));
-  return out.length ? out : fallback;
+function pageOpen() {
+  const w = weekData(), mx = dayMax(), cols = {};
+  w.open.forEach((p) => (cols[holder(p)] = cols[holder(p)] || []).push(p));
+  const keys = Object.keys(cols).sort((a, b) => (b === 'You') - (a === 'You') || cols[b].length - cols[a].length);
+  const av = (k) => { if (k === 'You') return ['var(--blue)', 'You']; const m = /\(([^)]+)\)/.exec(k); return ['var(--amber)', ((m ? m[1] : k).trim()[0] || '?').toUpperCase()]; };
+  const done = w.pieces.filter((p) => p.state === 'done'), fin = {};
+  done.forEach((p) => (fin[p.job || p.title] = fin[p.job || p.title] || []).push(p));
+  const lastDay = [...w.W].reverse().find((d) => D.days[d]);
+  return `${backBar('Still open')}
+  <div><div class="kick">Still open</div><h1>${w.open.length} open <span>${lastDay ? 'at the end of ' + esc(dl(lastDay)) + ' ' : ''}· by who has it · bars = time each day</span></h1></div>
+  ${w.open.length ? `<div class="whoboard">${keys.map((k) => { const [c, l] = av(k); return `<div class="wcol"><h3><span class="av" style="background:${c}">${esc(l)}</span><span class="nmw" title="${esc(k)}">${esc(k)}</span><small>${cols[k].length}</small></h3>` +
+    cols[k].sort((a, b) => b.wmin - a.wmin).map((p) => `<button type="button" class="wc" ${p.job ? `data-job="${esc(p.job)}"` : ''} title="${esc(p.now || '')}"><b>${esc(p.title)}</b>${p.job ? `<div class="k">${esc(p.job)}</div>` : ''}<div class="bt">${dayBars(p, mx)}<span>${fm(p.wmin)}</span></div></button>`).join('') + '</div>'; }).join('')}</div>`
+    : '<div class="card empty">Nothing left open.</div>'}
+  <div class="card"><div class="sh"><h2>Finished this week</h2><span class="c">${PIECE(done.length)}</span></div>
+    ${done.length ? `<div class="fgrid">${Object.entries(fin).sort((a, b) => b[1].length - a[1].length).map(([k, ps]) => `<div class="fg"><b title="${esc(k)}">${esc(k)}</b>${squares(ps, true)}<span class="mute">${ps.length}</span></div>`).join('')}</div>` : '<div class="note">Nothing finished yet.</div>'}</div>`;
 }
 
-// ---- intent: what they're trying to achieve, as a few steps (done / now / next)
-function intentFor(name) { for (const d of Object.values(D.days)) if (d.intents && d.intents[name]) return d.intents[name]; return null; }
-function intentPath(it, full) {
-  if (!it) return '';
-  const n = it.steps.length, done = it.steps.filter((x) => x[1] === 'done').length;
-  const tip = (label, st) => esc(label) + (st === 'done' ? ' · done' : st === 'now' ? ' · in progress' : ' · still to do');
-  if (full) return `<span class="ifull" style="grid-template-columns:repeat(${n},minmax(0,1fr))" aria-label="${esc(it.goal)}: ${done} of ${n} steps done">${it.steps.map(([label, st], k) =>
-      `<span class="ist ${st}"><span class="iline"><i class="iln ${k ? (st === 'next' ? 'todo' : '') : 'none'}"></i><span class="node ${st}" title="${tip(label, st)}"></span><i class="iln ${k === n - 1 ? 'none' : (it.steps[k + 1][1] === 'next' ? 'todo' : '')}"></i></span><span class="ilab">${esc(label)}</span></span>`).join('')}</span>`;
-  const nodes = it.steps.map(([label, st], k) => `${k ? `<i class="iln ${st === 'next' ? 'todo' : ''}"></i>` : ''}<span class="node ${st}" title="${tip(label, st)}"></span>`).join('');
-  return `<span class="intent" aria-label="${esc(it.goal)}: ${done} of ${n} steps done"><span class="goal">${esc(it.goal)}</span><span class="path">${nodes}</span><span class="ipct">${done === n ? 'done' : done + '/' + n}</span></span>`;
+// Agent ideas: every kind of work the pattern agent found. A chart of when they came up (this week, or the 5 weeks to
+// the end of this week; the picked idea bright, the rest dim, days before recording hatched), then the ready ones as
+// ranked cards (time it takes you / how often, over the same range) and the rest as "still watching".
+function pageJobs() {
+  const isMonth = S.range === 'month', byOften = S.rank === 'often';
+  const span = Array.from({length: isMonth ? 35 : 7}, (_, i) => add(S.w, i - (isMonth ? 28 : 0)));
+  const first = Object.keys(D.days).sort()[0] || D.today;
+  const stat = (j) => jobIn(j, span);
+  const all = D.jobs.map((j) => ({j, s: stat(j), area: jobArea(j)}));
+  const key = (x) => byOften ? x.s.n : x.s.m;      // by time, stage ideas come after the rest (their time sits in other work)
+  const ready = all.filter((x) => x.j.label === 'routine').sort((a, b) => (byOften ? 0 : !!a.j.stage - !!b.j.stage) || key(b) - key(a) || b.s.n - a.s.n);
+  const watch = all.filter((x) => x.j.label === 'possible routine' || x.j.label === 'routine but small').sort((a, b) => b.s.n - a.s.n || b.s.m - a.s.m);
+  const none = all.filter((x) => !['routine', 'possible routine', 'routine but small'].includes(x.j.label)).sort((a, b) => b.s.m - a.s.m);
+  const sel = D.jobs.find((j) => j.name === S.ai) || (ready[0] || watch[0] || {}).j;
+  const tot = span.map((d) => D.jobs.filter((j) => !j.stage).reduce((t, j) => t + jobDay(j, d).n, 0)), top = Math.max(1, ...tot);
+  const cols = span.map((d, i) => {
+    const off = d < first, me = sel && !off ? jobDay(sel, d).n : 0;
+    return `<div class="acol${off ? ' off' : ''}" title="${esc(dl(d))}${off ? ' · not recorded' : ' · ' + me + ' of ' + tot[i]}"><i class="tot" style="height:${off ? 0 : Math.round(100 * (tot[i] - me) / top)}%"></i><i class="me" style="height:${Math.round(100 * me / top)}%"></i></div>`;
+  }).join('');
+  const labs = span.map((d, i) => `<span>${isMonth ? (i % 7 ? '' : pd(d).getDate() + ' ' + MN[pd(d).getMonth()]) : esc(dl(d))}</span>`).join('');
+  const range = isMonth ? 'the 5 weeks to ' + dl(add(S.w, 6)) : (monday(D.today) === S.w ? 'this week' : 'week of ' + dl(S.w));
+  const pick = (j) => `<button type="button" class="apick${sel === j ? ' on' : ''}" data-ai="${esc(j.name)}">${sel === j ? 'On the chart' : 'Show on chart'}</button>`;
+  const card = ({j, s, area}, i) => `<div class="agc${sel === j ? ' on' : ''}"><span class="tg"><b>${i + 1}</b>${j.stage ? 'Routine stage' : 'Routine'}${areaChip(area)}</span><h3>${esc(j.name)}</h3>
+      ${stageTag(j)}${splitLines(j)}
+      <div class="aft"><span class="s"><b>${s.n}×</b> · ${timeOf(j, s)}</span><span class="acts">${pick(j)}<button type="button" class="abtn" data-job="${esc(j.name)}">View agent →</button></span></div></div>`;
+  const wcard = ({j, s, area}) => `<div class="wcard${sel === j ? ' on' : ''}">${areaChip(area).replace('class="aarea"', 'class="aarea" style="align-self:flex-start"')}<h3>${esc(j.name)}</h3>${stageTag(j)}
+      <span class="y"><b style="color:var(--ink2)">${esc(LABEL[j.label] || j.label)}${j.stage ? ' stage' : ''}</b> · ${s.n ? s.n + '× · ' : ''}${esc(LABEL_LINE[j.label] || '')}</span><span class="acts">${pick(j)}<button type="button" class="more" data-job="${esc(j.name)}">See more →</button></span></div>`;
+  return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>Agent ideas</b>
+    <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>
+  <div class="aih" style="margin:0"><span class="aicon" style="width:44px;height:44px;border-radius:12px">${SPARK(24)}</span><div><div class="kick">Agent ideas</div><h1 style="margin:0">${plural(ready.length, 'routine', 'routines')} <span>· ${watch.length} still being watched${none.length ? ' · ' + none.length + ' with no routine' : ''}</span></h1></div></div>
+  <div class="cov">Everything Claude has seen you repeat, found by the pattern agent ${esc(when(D.runs.jobs))}. The overview shows the top few from the days you pick.</div>
+  <div class="abar"><span><span class="l">Rank by</span><span class="aseg" role="tablist" aria-label="Rank by"><button type="button" class="${byOften ? '' : 'on'}" data-rank="">Time it takes you</button><button type="button" class="${byOften ? 'on' : ''}" data-rank="often">How often</button></span></span>
+    <span><span class="l">Show</span><span class="aseg" role="tablist" aria-label="Range"><button type="button" class="${isMonth ? '' : 'on'}" data-range="">The week</button><button type="button" class="${isMonth ? 'on' : ''}" data-range="month">5 weeks to it</button></span></span></div>
+  <div class="card"><div class="sh"><h2>When these came up</h2><span class="c">times a day, all ideas · ${esc(range)}</span>${sel ? `<span class="c" style="color:#e6e0fb;font-weight:600">· highlighted: ${esc(sel.name)}</span>` : ''}</div>
+    <div class="acols">${cols}</div><div class="alabs">${labs}</div>
+    <div class="alk"><span><i style="background:#c9b8f5"></i>the idea you picked below</span><span><i style="background:#4a4566"></i>all other ideas</span>${span[0] < first ? '<span><i style="background:repeating-linear-gradient(135deg,#232323 0 4px,#1c1c1a 4px 8px);border:1px solid #33332f"></i>before recording started</span>' : ''}</div></div>
+  ${ready.length ? `<div class="agrid">${ready.map(card).join('')}</div>` : '<div class="card note">No routines yet: the pattern agent (jobs.py) hasn\'t found work done the same way often enough.</div>'}
+  ${watch.length ? `<div><h2 style="font-size:16px;margin:12px 0 4px">Still watching</h2><div class="cov" style="margin-bottom:12px">Seen, but not yet worth an agent. They move up if they keep happening.</div>
+    <div class="wgrid">${watch.map(wcard).join('')}</div></div>` : ''}
+  ${none.length ? `<details class="nor"><summary>No routine <span>(${none.length}) · work that changes a lot from case to case</span></summary>
+    <div class="wgrid">${none.map(({j, s, area}) => `<div class="wcard">${areaChip(area).replace('class="aarea"', 'class="aarea" style="align-self:flex-start"')}<h3>${esc(j.name)}</h3>
+      <span class="y">${s.m ? fm(s.m) + ' · ' : ''}${esc(firstSentence(j.why))}</span>${j.same ? splitLines(j) : ''}<span class="acts"><button type="button" class="more" data-job="${esc(j.name)}">See more →</button></span></div>`).join('')}</div></details>` : ''}`;
 }
 
-// ---- decisions: what they decided, why we think so, and whether we could make that call next time
-function decisionsFor(name) { for (const d of Object.values(D.days)) if (d.decisions && d.decisions[name]) return d.decisions[name]; return []; }
-const answered = (x) => S.answers[x.id] != null;
-const ruleOf = (x) => answered(x) ? x.options[S.answers[x.id]][1] : x.rule;
-function decStatus(x) {
-  if (answered(x)) return ['You told us', 'var(--go)', 'var(--go-bg)'];
-  return x.status === 'known' ? ['We know why', 'var(--go)', 'var(--go-bg)'] : x.status === 'guess' ? ['Our guess', '#8a4100', '#fcebd7'] : ['We don’t know why', 'var(--purple-ink)', 'var(--purple-bg)'];
-}
-function nextLine(x) {
-  if (answered(x) || x.status === 'known') return ['Next time: it can make this call', 'yes'];
-  return x.next === 'partly' ? ['Next time: it drafts, and flags it for you', 'partly'] : ['Next time: stays with you until you tell us', 'no'];
-}
-function decisionRow(x, compact) {
-  const [st, fg, bg] = decStatus(x), [nl, nk] = nextLine(x);
-  const q = x.status === 'unknown' && !answered(x) ? `<div class="q"><b>${esc(x.question)}</b><div class="opts">${x.options.map((o, k) =>
-      `<button type="button" class="opt" data-act="answer" data-q="${esc(x.id)}" data-k="${k}">${esc(o[0])}</button>`).join('')}</div></div>` : '';
-  const rule = ruleOf(x) ? `<div class="rule"><span>✓ Rule</span>${esc(ruleOf(x))}${answered(x) ? ` <button type="button" class="link" data-act="unanswer" data-q="${esc(x.id)}">Undo</button>` : ''}</div>` : '';
-  return `<div class="dec${compact ? ' compact' : ''}">
-    <div class="dtop"><b>${esc(x.what)}</b>${pill(fg, bg, st)}</div>
-    ${answered(x) ? '' : `<div class="dwhy">${esc(x.why)}</div>`}
-    <div class="dnext ${nk}">${esc(nl)}<span> · ${esc(x.data)}</span></div>${q}${rule}</div>`;
-}
-
-// ---- a thread's own page
-function renderThread() {
-  const app = document.getElementById('app'), name = S.thread, pdays = periodDays(), edays = effDays(pdays);
-  const steps = []; let area = -1;
-  Object.keys(D.days).sort().forEach((d) => (D.days[d].blocks || []).forEach((b) => { if (b[4] === name) { steps.push({d, s: b[0], e: b[1], w: b[3], th: b[4]}); area = b[2]; } }));
-  renderTools(agentsIn(edays).length);
-  if (!steps.length) { app.innerHTML = `<button type="button" class="link back" data-act="back">← Back</button><div class="card empty">This thread isn't in memory.</div>`; return; }
-  const t = steps.reduce((x, b) => x + Math.max(1, b.e - b.s), 0), x = threadsOf(steps)[0], [st, fg, bg] = caseStatus(steps);
-  const facts = stepsOf(name, Object.keys(D.days).sort(), steps);   // the log and apps come from the steps
-  const apps = {}; facts.forEach((b) => { const a = appOf(b); apps[a] = (apps[a] || 0) + Math.max(1, b.e - b.s); });
-  const ag = D.agents.find((a) => a.area === D.areas[area] && a.replay), ex = ag && ag.replay.find((r) => r.thread === name);
-  const byDay = {}; facts.forEach((b) => (byDay[b.d] = byDay[b.d] || []).push(b));
-  app.innerHTML = `<button type="button" class="link back" data-act="back">← ${esc(D.areas[area] || 'Back')}</button>
-    <div style="display:flex;flex-direction:column;gap:6px"><span class="kicker"><span class="dot" style="background:${grad(col(area))}"></span>${esc(D.areas[area])} · thread</span>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h1 style="margin:0">${esc(name)}</h1>${pill(fg, bg, st)}</div></div>
-    ${intentFor(name) ? `<div class="card ibox big"><span class="lab">TRYING TO</span><b>${esc(intentFor(name).goal)}</b>${intentPath(intentFor(name), true)}</div>` : ''}
-    <div class="facts3">
-      <div class="card f"><span class="lab">TIME ON IT</span><b>${fmt(t)}</b><span>${x.visits} ${x.visits === 1 ? 'visit' : 'visits'} · ${steps.length} steps</span></div>
-      <div class="card f"><span class="lab">FIRST · LAST</span><b>${hm(steps[0].s)} – ${hm(steps[steps.length - 1].e)}</b><span>${esc(steps[0].d === steps[steps.length - 1].d ? dl(steps[0].d) : dl(steps[0].d) + ' to ' + dl(steps[steps.length - 1].d))}</span></div>
-      <div class="card f"><span class="lab">WHERE</span><b>${Object.keys(apps).length} apps</b><span>${esc(Object.entries(apps).sort((p, q) => q[1] - p[1]).map(([a, m]) => a + ' ' + fmt(m)).join(' · '))}</span></div>
-    </div>
-    ${ag ? `<button type="button" class="callout" data-act="review" data-id="${esc(ag.id)}"><span class="spk">${SPARKLE}</span><b>${esc(ag.name)}${ex ? ' would have drafted this reply' : ' covers threads like this'}</b><span class="go">${ex ? 'See below' : 'Review →'}</span></button>` : ''}
-    ${(() => { const ds = decisionsFor(name); if (!ds.length) return ''; const unk = ds.filter((x) => x.status === 'unknown' && !answered(x)).length;
-      return `<section class="list"><h2>Decisions in this thread</h2><p class="sub2">For each call you made: why we think you made it, and whether an agent could make it next time.${unk ? ` <b>${unk} we don’t understand yet.</b>` : ''}</p><div class="card decs">${ds.map((x) => decisionRow(x)).join('')}</div></section>`; })()}
-    <section class="list"><h2>What happened</h2><div class="card logcard">${Object.keys(byDay).map((d) => `<div class="logday"><b>${esc(dl(d))}</b>${byDay[d].map((b) => `<span class="it"><span class="t">${hm(b.s)}</span><span class="app">${esc(appOf(b))}</span><span class="w">${esc(b.w)}</span><span class="l">${b.e - b.s >= 2 ? fmt(b.e - b.s) : ''}</span></span>`).join('')}</div>`).join('')}</div></section>
-    ${ex ? `<section class="list ag"><h2>What the agent would have done</h2>${replayEx(ex)}</section>` : ''}`;
-}
-
-// the agent case: where it was seen, your recipe, the size, what it would do, what it needs, and a replay on your own work
-function agentCard(r) {
-  const key = r.id, area = D.areas.indexOf(r.area), pdays = effDays(periodDays());
-  const blocks = []; pdays.forEach((d) => (D.days[d] ? D.days[d].blocks || [] : []).forEach((b) => { if (b[2] === area && b[4]) blocks.push({d, s: b[0], e: b[1], w: b[3], th: b[4]}); }));
-  const seen = threadsOf(blocks);
-  const list = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  const dec = r.decision, rp = !!S.replay[key], day = (r.dates || [])[0];
-  const ex = replayEx;
-  const _unused = (x) => `<div class="rp">
-      <div class="rph"><b>${esc(x.thread)}</b><span>${esc(x.at)}</span></div>
-      <div class="rprow"><span class="lab">CAME IN</span><span>${esc(x.came_in)}</span></div>
-      <div class="rprow"><span class="lab">IT WOULD HAVE PULLED</span>${list(x.pulled)}</div>
-      <div class="rprow"><span class="lab">DRAFT FOR YOU</span><div class="draft">${esc(x.draft)}</div></div>
-      <div class="rprow"><span class="lab">CASE UPDATE</span><span>${esc(x.case_update)}</span></div>
-      ${x.you_sent ? `<div class="rprow"><span class="lab">WHAT YOU DID</span><span class="mute">${esc(x.you_sent)}</span></div>` : ''}
-      ${x.note ? `<div class="rprow"><span class="lab">NOTE</span><span class="mute">${esc(x.note)}</span></div>` : ''}
-    </div>`;
-  return `<div class="detail ag">
-    <div class="dh"><p>${esc(r.summary)}</p>${r.why_now ? `<span class="why">${esc(r.why_now)}</span>` : ''}</div>
-    <div class="agtop">
-      <div><span class="lab">COULD TAKE</span><b class="big">~${fmt(r.sizing.per_week)} a week</b><span class="mute">${esc(r.sizing.line)}</span></div>
-      <div><span class="lab">SEEN IN</span><div class="chips">${seen.slice(0, 8).map((x) => `<span class="chip">${esc(x.name)}</span>`).join('')}</div><span class="mute">${seen.length} threads ${esc(day ? dayWord(day) : '')}</span></div>
-    </div>
-    <div class="agsec"><span class="lab">YOUR RECIPE, EVERY TIME</span><div class="recipe">${r.recipe.map((x, k) => `${k ? '<span class="arr" aria-hidden="true">→</span>' : ''}<span class="step">${esc(x)}</span>`).join('')}</div><span class="mute">${esc(r.sizing.each)}</span></div>
-    ${(() => { const ds = seen.flatMap((x) => decisionsFor(x.name).map((d) => ({...d, th: x.name})));
-      const can = ds.filter((d) => d.status === 'known' || answered(d)), unk = ds.filter((d) => d.status === 'unknown' && !answered(d)), watch = ds.filter((d) => d.status === 'guess');
-      if (!ds.length) return '';
-      return `<div class="agsec decide">
-        <span class="lab">DECISIONS IN THESE THREADS</span>
-        <div class="dcols">
-          <div><h4>It can decide</h4>${can.length ? can.map((d) => `<div class="dline ok">✓ ${esc(ruleOf(d))}</div>`).join('') : '<div class="dline mute">Nothing yet</div>'}</div>
-          <div><h4>Watching</h4>${watch.map((d) => `<div class="dline">~ ${esc(d.what)} <span class="mute">(${esc(d.th.split(' #')[0])})</span></div>`).join('') || '<div class="dline mute">Nothing</div>'}</div>
-        </div>
-        ${unk.length ? `<div class="unk"><b>${unk.length} ${unk.length === 1 ? 'thing' : 'things'} I don’t know yet</b><span class="mute"> · these stay with you until you answer</span>${unk.map((d) => decisionRow(d, true)).join('')}</div>` : '<div class="dline ok">✓ No open questions. It understands every call in these threads.</div>'}
-      </div>`; })()}
-    <div class="how3"><div><h4>IT WOULD</h4>${list(r.does)}</div><div><h4>STAYS WITH YOU</h4>${list(r.asks_you)}</div><div><h4>NEEDS</h4>${list(r.needs.map(([a, b]) => a + ': ' + b))}</div></div>
-    <div class="replay">
-      <div class="rphead"><span><b>What it would have done ${esc(day ? dayWord(day) : '')}</b><span class="mute"> · on ${r.replay.length} of your real threads</span></span>
-        <button type="button" class="btn" data-act="replay" data-id="${esc(key)}" aria-expanded="${rp}">${rp ? 'Hide' : 'Show ' + r.replay.length + ' examples'}</button></div>
-      ${rp ? r.replay.map(ex).join('') : ''}
-    </div>
-    <div class="acts"><span class="r">${esc(r.to_mature || '')}</span>
-      <button type="button" class="btn dark" data-act="decide" data-id="${esc(key)}" data-c="setup" aria-pressed="${dec === 'setup'}">${dec === 'setup' ? 'Set up ✓' : 'Set it up in Builder →'}</button>
-      <button type="button" class="btn" data-act="decide" data-id="${esc(key)}" data-c="watch" aria-pressed="${dec === 'watch'}">${dec === 'watch' ? 'Watching ✓' : 'Keep watching'}</button>
-      <button type="button" class="btn" data-act="decide" data-id="${esc(key)}" data-c="dismiss" aria-pressed="${dec === 'dismiss'}">${dec === 'dismiss' ? 'Not useful ✓' : 'Not useful'}</button></div>
+function pageDay() {
+  const d = S.day, x = D.days[d];
+  if (!x) return backBar(dl(d)) + '<div class="card empty">Nothing recorded on this day.</div>';
+  const P = byId(), days = Object.keys(D.days).sort(), i = days.indexOf(d);
+  const keyOf = (pid) => { const p = P[pid]; return !pid ? '' : p && p.job ? 'j:' + p.job : 'p:' + pid; };
+  const by = {};
+  const ent = (pid) => { const k = keyOf(pid), p = P[pid];
+    return by[k] = by[k] || {k, m: 0, blocks: [], name: !pid ? 'Not in a piece of work' : p && p.job ? p.job : p ? p.title : pid, g: pid ? groupOf(p) : null}; };
+  Object.entries(x.per).forEach(([pid, m]) => { ent(pid).m += m; });
+  x.blocks.forEach((b) => ent(b[4] || '').blocks.push(b));
+  const rows = Object.values(by).sort((a, b) => (a.k === '') - (b.k === '') || b.m - a.m);
+  const t0 = Math.floor(x.span[0] / 60) * 60, t1 = Math.ceil(x.span[1] / 60) * 60, span = Math.max(60, t1 - t0);
+  const pos = (m) => (100 * (m - t0) / span).toFixed(2);
+  const grid = Array.from({length: span / 60 - 1}, (_, k) => `<span class="gx" style="left:${pos(t0 + (k + 1) * 60)}%"></span>`).join('');
+  const cs = x.calls.slice().sort((a, b) => a[0] - b[0]);
+  let g = cs.length ? `<div class="gl"><span class="dot" style="background:#c9b8f5"></span><span>Calls and meetings</span></div><div class="gt">${grid}${cs.map((c, k) =>
+    `<span class="mt" style="left:${pos(c[0])}%;width:${Math.max(0.5, pos(c[1]) - pos(c[0]))}%" title="${esc(hm(c[0]) + '–' + hm(c[1]) + ' ' + c[2])}"></span><span class="ml" style="left:${pos(c[1])}%;max-width:${Math.max(0, (k + 1 < cs.length ? pos(cs[k + 1][0]) : 100) - pos(c[1]))}%">${esc(c[2])}</span>`).join('')}</div>` : '';
+  g += rows.filter((r) => r.blocks.length).map((r) => `<div class="gl"><span class="dot" style="background:${colourOf(r.g)}"></span><span title="${esc(r.name)}">${esc(r.name)}</span></div><div class="gt">${grid}${r.blocks.map((b) =>
+    `<i style="left:${pos(b[0])}%;width:${Math.max(0.5, pos(b[1]) - pos(b[0]))}%;background:${colourOf(r.g)}" title="${esc(hm(b[0]) + '–' + hm(b[1]) + ' ' + b[2])}"></i>`).join('')}</div>`).join('');
+  const ax = '<span></span><div class="gax">' + Array.from({length: span / 60 + 1}, (_, k) => `<span style="left:${pos(t0 + k * 60)}%">${String((t0 / 60 + k) % 24).padStart(2, '0')}</span>`).join('') + '</div>';
+  const mm = Math.max(1, ...rows.map((r) => r.m));
+  const worked = [...new Set(x.blocks.map((b) => b[4]).filter(Boolean))].map((pid) => P[pid]).filter(Boolean);
+  return `<div class="bar"><button type="button" class="back" data-go="">← Memory · week</button>
+      <button type="button" class="ar" data-day="${days[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="Previous day">‹</button><b>${esc(DN[pd(d).getDay()] + ' ' + pd(d).getDate() + ' ' + MN[pd(d).getMonth()])}</b>
+      <button type="button" class="ar" data-day="${days[i + 1] || ''}" ${i < days.length - 1 ? '' : 'disabled'} aria-label="Next day">›</button></div>
+  <div><div class="kick">A day</div><h1>${fm(x.active)} <span>active · ${hm(x.span[0])}–${hm(x.span[1])}</span></h1>
+    ${x.headline ? `<div class="cov">${esc(x.headline)}</div>` : ''}</div>
+  <div class="card"><div class="sh"><h2>The day, by kind of work</h2><span class="c">each bar is a stretch of work · hover for what it was</span></div><div class="gantt">${g}${ax}</div></div>
+  <div class="two">
+    <div class="card"><div class="sh"><h2>Time</h2></div>${rows.map((r) => `<div class="hbar"><span title="${esc(r.name)}">${esc(r.name)}</span><span class="hb"><i style="width:${Math.round(100 * r.m / mm)}%;background:${colourOf(r.g)}"></i></span><span class="mute" style="text-align:right">${fm(r.m)}</span></div>`).join('')}</div>
+    <div class="card"><div class="sh"><h2>Worked on</h2><span class="c">coloured by status</span></div>${worked.length ? `<div class="chipw">${worked.map((p) => `<span class="cp" title="${esc(holder(p))}"><i style="background:${SC[p.state]}"></i>${esc(p.title)}</span>`).join('')}</div>` : '<div class="note">No pieces of work on this day yet.</div>'}</div>
   </div>`;
 }
 
-function replayEx(x) {
-  const list = (xs) => `<ul>${xs.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`;
-  return `<div class="rp">
-      <div class="rph"><b>${esc(x.thread)}</b><span>${esc(x.at)}</span></div>
-      <div class="rprow"><span class="lab">CAME IN</span><span>${esc(x.came_in)}</span></div>
-      <div class="rprow"><span class="lab">IT WOULD HAVE PULLED</span>${list(x.pulled)}</div>
-      <div class="rprow"><span class="lab">DRAFT FOR YOU</span><div class="draft">${esc(x.draft)}</div></div>
-      <div class="rprow"><span class="lab">CASE UPDATE</span><span>${esc(x.case_update)}</span></div>
-      ${x.you_sent ? `<div class="rprow"><span class="lab">WHAT YOU DID</span><span class="mute">${esc(x.you_sent)}</span></div>` : ''}
-      ${x.note ? `<div class="rprow"><span class="lab">NOTE</span><span class="mute">${esc(x.note)}</span></div>` : ''}
-    </div>`;
+function pageJob() {
+  const j = D.jobs.find((x) => x.name === S.job);
+  if (!j) return backBar('Kinds of work') + '<div class="card empty">This kind of work isn\'t in memory any more.</div>';
+  const P = byId(), ps = j.pieces.map((i) => P[i]).filter(Boolean), mx = dayMax();
+  const wm = ps.reduce((t, p) => t + weekMin(p.id), 0), m = j.map, n = ps.length;
+  const lab = LBL[j.label] ? `<span class="cl ${LBL[j.label][1]}">${LBL[j.label][0]}</span>` : '';
+  const cmd = D.run_prefix + ' process_map.py "' + j.name.replace(/"/g, '\\"') + '"';
+  let sum, foot;
+  if (m) {
+    sum = `Mapped from ${PIECE(n)}: ${(m.routes || []).length - 1} other routes besides the usual one${(m.gaps || []).length ? ', and ' + plural(m.gaps.length, 'open question', 'open questions') : ''}. <b style="color:var(--ink)">Next:</b> Claude looks in the systems this work touched for what these cases didn't show.`;
+    foot = `<span class="sfm">Step 2 · read-only · not built yet</span>`;
+  } else if (j.label === 'routine') {
+    sum = `No map yet. Drawing it reads its ${PIECE(n)} and the steps behind them: one Sonnet call, about $0.15.`;
+    foot = `<span class="sfm">Paste it into a terminal</span><button type="button" class="btn" data-copy="${esc(cmd)}">Copy the command</button>`;
+  } else {
+    sum = `Claude won't map this yet: it's labelled <b style="color:var(--ink)">${esc(LABEL[j.label] || j.label)}</b>. ${esc(j.why)}`;
+    foot = `<span class="sfm">It's looked at again when the pattern agent next runs</span>`;
+  }
+  const steps = [['Observe and outline', m ? PIECE(n) + ' · the map' : PIECE(n) + ' · no map yet'], ['Investigate', 'not built yet'], ['Ask you', 'questions and input'], ['Run it', 'Claude takes it on']];
+  const stepper = `<div class="stw"><div class="stg4" role="list" aria-label="Where this kind of work is">${steps.map(([t, s], i) =>
+      (i ? '<span class="sc2"></span>' : '') + `<div class="sg ${i === 0 ? 'on' : i === 1 && m ? 'nx' : ''}" role="listitem" ${i === 0 ? 'aria-current="step"' : ''}><span class="num">${i + 1}</span><span><b>${t}</b><small>${esc(s)}</small></span></div>`).join('')}</div>
+    <div class="stx"><div class="sum">${sum}</div><div class="sf">${foot}</div></div></div>`;
+  const cases = ps.map((p) => ({...p, wmin: weekMin(p.id)})).sort((a, b) => b.wmin - a.wmin || SO[a.state] - SO[b.state]);
+  return `<div class="bar"><button type="button" class="back" data-go="jobs">← Agent ideas</button><span class="mute">/</span><b>${esc(j.name)}</b></div>
+  <div><div class="kick">Kind of work</div><h1>${esc(j.name)}</h1>
+    <div class="cov">${lab}${squares(ps, true)}<span>${wm ? fm(wm) + ' this week' : 'not this week'}${j.tracks_over_days ? ' · runs over days' : ''}</span></div></div>
+  ${stepper}
+  <div class="card"><div class="sh"><h2>Its pieces of work</h2><span class="c">bars = time each day this week</span></div>
+    <div class="lanes4"><span class="lh">Piece of work</span><span class="lh">${dayAxis()}</span><span class="lh">Time</span><span class="lh">Now</span>
+    ${cases.map((p) => `<span class="ln" title="${esc(p.now || '')}">${sq1(p)}<span>${esc(p.title)}</span></span>${dayBars(p, mx)}<span class="mute">${p.wmin ? fm(p.wmin) : '—'}</span><span>${stateChip(p)}</span>`).join('')}</div>
+    ${j.variations.length ? `<div class="vchips">${j.variations.map((v) => `<span title="${esc(v)}">${esc(v.split(' (')[0])}</span>`).join('')}</div>` : ''}</div>
+  <div class="card"><div class="sh"><h2>The process map</h2><span class="c">${m ? 'built from its pieces of work' : 'not drawn yet'}</span></div>
+    ${m ? `<div class="pm-wrap">${pmHTML(m, n)}</div>` : `<div class="note">Once it's drawn, the map shows the usual steps, where cases split, and where Claude would ask you. ${j.label === 'routine' ? 'Use the button above to draw it.' : ''}</div>`}</div>`;
 }
 
-function recStrip(r) {
-  const key = r.id, open = !!S.open[key];
-  const mat = MAT[r.maturity] || MAT.emerging;
-  const type = r.isNew ? pill('#1d3e99', '#e2e9fb', 'New agent') : pill('#4b3a99', '#ece6fb', 'Update');
-  const nUpd = r.periodUpdates.reduce((x, u) => x + u.added.length, 0);
-  const line = r.isNew ? (r.minutes_per_week ? '~' + fmt(r.minutes_per_week) + ' a week it could take' : '')
-    : nUpd ? nUpd + (nUpd === 1 ? ' new thing' : ' new things') + ' it should keep' : 'worked on again' + (r.seen.length > 1 ? ' on ' + r.seen.length + ' days' : '');
-  const list = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  const dec = r.decision;
-  let detail = '';
-  if (open && r.recipe) detail = agentCard(r);
-  else if (open) {
-    const upd = r.periodUpdates.length ? `<div class="sec">NEW FROM THIS WORK</div>` + r.periodUpdates.flatMap((u) => u.added.map((a) => `<div class="upd"><b>${esc(dl(u.date))}</b><span>${esc(a)}</span></div>`)).join('') : '';
-    const sig = r.signals.length ? `<div class="sec">WHY WE THINK SO</div>` + r.signals.map((s) => `<div class="ev"><b>${esc(s.signal)}</b><span>${esc(s.evidence)}</span></div>`).join('') : '';
-    detail = `<div class="detail"><div class="dh"><p>${esc(r.summary)}</p>${r.why_now ? `<span class="why">${esc(r.why_now)}</span>` : ''}</div>${upd}${sig}
-      <div class="how"><div><h4>WATCHES</h4>${list(r.watches)}</div><div><h4>KEEPS</h4>${list(r.keeps)}</div><div><h4>DOES</h4>${list(r.does)}</div><div><h4>ASKS YOU</h4>${list(r.asks_you)}</div></div>
-      <div class="acts"><span class="r">${esc(r.to_mature || '')}</span>
-        <button type="button" class="btn dark" data-act="decide" data-id="${esc(key)}" data-c="setup" aria-pressed="${dec === 'setup'}">${dec === 'setup' ? 'Set up ✓' : 'Set it up in Builder →'}</button>
-        <button type="button" class="btn" data-act="decide" data-id="${esc(key)}" data-c="watch" aria-pressed="${dec === 'watch'}">${dec === 'watch' ? 'Watching ✓' : 'Keep watching'}</button>
-        <button type="button" class="btn" data-act="decide" data-id="${esc(key)}" data-c="dismiss" aria-pressed="${dec === 'dismiss'}">${dec === 'dismiss' ? 'Not useful ✓' : 'Not useful'}</button></div></div>`;
-  }
-  return `<div class="strip2" id="rec-${esc(key)}"><div class="head"><span class="spk">${SPARKLE}</span>
-    ${type}<b>${esc(r.name)}</b>${pill(mat[1], mat[2], mat[0])}${line ? `<span style="color:var(--ink2)">${esc(line)}</span>` : ''}
-    <button type="button" class="tog" data-act="open" data-id="${esc(key)}" data-o="${open}" aria-expanded="${open}">${open ? 'Hide details ▴' : 'Show details ▾'}</button></div>${detail}</div>`;
+// ---------------------------------------------------------------- shell
+function renderTools() {
+  const sims = S.sources.filter((x) => x.id);
+  const cmd = (q) => 'cd ' + (D.memory_dir || '~/.day-recorder/memory') + ' && claude' + (q ? ' "' + q + '"' : '');
+  const asks = [['Ask anything', 'Open Claude in your memory folder', ''], ['Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
+    ['Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];
+  document.getElementById('tools').innerHTML = `
+    ${sims.length ? `<select id="srcpick" aria-label="Data source"><option value="">Your data</option>${sims.map((x) => `<option value="${esc(x.id)}" ${x.id === SRC ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>` : ''}
+    ${SRC ? `<span class="pill" title="Made-up test data, not your real work">Simulated · ${esc(SRC)}</span>` : ''}
+    <span class="pop"><button type="button" class="tbtn${D.paused ? ' off' : ''}" data-tool="mem" aria-expanded="${S.toolsOpen === 'mem'}"><i></i>${D.paused ? 'Paused' : 'Private'}</button>
+      ${S.toolsOpen === 'mem' ? `<div class="panel" role="dialog" aria-label="Memory"><b>${D.paused ? 'Memory is paused' : 'Memory is on'}</b>
+        <button type="button" class="tbtn" data-tool="pause">${D.paused ? 'Resume recording' : 'Pause recording'}</button>
+        <div class="fine">Private and local: stored only on this computer.</div><code>${esc(D.memory_dir)}</code></div>` : ''}</span>
+    <span class="pop"><button type="button" class="tbtn" data-tool="ask" aria-expanded="${S.toolsOpen === 'ask'}">Ask your memory ▾</button>
+      ${S.toolsOpen === 'ask' ? `<div class="panel" role="menu">${asks.map(([l, s, q]) => `<button type="button" class="it" role="menuitem" data-copy="${esc(cmd(q))}"><b>${esc(l)}</b><small>${esc(s)}</small></button>`).join('')}
+        <div class="fine">Copies a command for your terminal. Claude Code reads your memory there.</div></div>` : ''}</span>`;
 }
+function renderPipe() {
+  const r = D.runs, today = D.today, stale = (s) => !s ? 'none' : s.slice(0, 10) === today ? '' : 'stale';
+  document.getElementById('pipe').innerHTML = `<span class="lab">PIPELINE</span>
+    <span class="pp"><i></i>Steps <small>live</small></span><span class="pp"><i></i>Blocks <small>live</small></span><span class="pp"><i></i>Headline <small>hourly</small></span><span class="sep"></span>
+    <span class="pp ${stale(r.lookback)}"><i></i>Look-back <small>${esc(when(r.lookback))}</small></span>
+    <span class="pp ${stale(r.jobs)}"><i></i>Kinds of work <small>${esc(when(r.jobs))}</small></span>
+    <span class="pp ${r.maps ? (r.maps >= r.suggested ? '' : 'stale') : 'none'}"><i></i>Maps <small>${r.maps} of ${r.suggested}</small></span>
+    <span class="mute" style="margin-left:auto;font-size:12px">amber = run by hand, older than today</span>`;
+}
+function render() {
+  if (!D) return;
+  renderTools(); renderPipe();
+  const app = document.getElementById('app');
+  app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'open' ? pageOpen() : S.p === 'jobs' ? pageJobs() : S.p === 'day' && S.day ? pageDay() : S.p === 'job' && S.job ? pageJob() : S.p === 'topic' && S.topic ? pageTopic() : pageOverview();
+  document.title = 'Day Recorder · ' + ({did: 'What you did', open: 'Still open', jobs: 'Agent ideas', day: 'A day', job: S.job, topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic'}[S.p] || 'Memory');
+}
+function urlFor() {
+  const q = new URLSearchParams();
+  if (SRC) q.set('src', SRC);
+  if (S.p) q.set('p', S.p);
+  if (S.p === 'day' && S.day) q.set('day', S.day);
+  if (S.p === 'job' && S.job) q.set('job', S.job);
+  if (S.p === 'topic' && S.topic) q.set('t', S.topic);
+  if (S.w && S.w !== monday(D.today)) q.set('w', S.w);
+  if ((!S.p || S.p === 'did') && S.sel.length) q.set('d', S.sel.join(','));
+  if (!S.p && S.g) q.set('g', S.g);
+  if (S.p === 'jobs') { if (S.rank) q.set('rank', S.rank); if (S.range) q.set('range', S.range); }
+  return '/today' + (q.toString() ? '?' + q : '');
+}
+function readUrl() {
+  const q = new URLSearchParams(location.search);
+  S.p = q.get('p') || ''; S.sel = (q.get('d') || '').split(',').filter(Boolean); S.day = q.get('day'); S.job = q.get('job'); S.topic = q.get('t'); S.g = q.get('g') || ''; S.rank = q.get('rank') || ''; S.range = q.get('range') || ''; S.w = q.get('w') || (S.day ? monday(S.day) : monday(D.today));
+}
+function go(p, extra) { Object.assign(S, {p}, extra || {}); if (S.p === 'day' && S.day) S.w = monday(S.day); history.pushState(null, '', urlFor()); render(); window.scrollTo(0, 0); }
+if (typeof PM !== 'undefined') PM.redraw = () => render();   // the map's Simple / Detail switch
+window.addEventListener('popstate', () => { if (D) { readUrl(); render(); } });
 
 document.addEventListener('click', async (ev) => {
-  const el = ev.target.closest('[data-act]');
-  if (el && el.tagName === 'A' && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button === 1)) return;   // let the browser open a new tab
-  if (el && el.tagName === 'A') ev.preventDefault();
-  if (!el) { if (S.askMenu || S.memOpen) { S.askMenu = S.memOpen = false; render(); } return; }
-  if (el.disabled) return;
-  const a = el.dataset.act;
-  if (!['askmenu', 'ask', 'mem', 'pause', 'reveal'].includes(a)) { S.askMenu = false; S.memOpen = false; }
-  if (['view', 'pick', 'clearsel', 'step', 'today', 'tab'].includes(a)) S.askCmd = '';
-  if (a === 'thread') { S.thread = el.dataset.th; S.area = null; S.askCmd = ''; history.pushState({inPage: true}, '', urlFor(S)); render(); window.scrollTo(0, 0); return; }
-  if (a === 'answer') { S.answers[el.dataset.q] = +el.dataset.k; render(); return; }
-  if (a === 'unanswer') { delete S.answers[el.dataset.q]; render(); return; }
-  if (a === 'thopen') { S.thOpen = S.thOpen === el.dataset.th ? null : el.dataset.th; render(); return; }
-  if (a === 'allth') { S.allThreads[el.dataset.k] = !S.allThreads[el.dataset.k]; render(); return; }
-  if (a === 'area') { S.area = +el.dataset.i; S.askCmd = ''; history.pushState({inPage: true}, '', urlFor(S)); render(); window.scrollTo(0, 0); return; }
-  else if (a === 'back') { if (history.state && history.state.inPage) { history.back(); return; } S.area = null; S.thread = null; S.askCmd = ''; history.pushState(null, '', urlFor(S)); render(); return; }
-  else if (a === 'askarea') { S.askCmd = el.dataset.cmd; try { await navigator.clipboard.writeText(S.askCmd); } catch (e) {} }
-  else if (a === 'view') { S.view = el.dataset.v; S.sel = []; S.focus = -1; S.open = {}; S.more = false; }
-  else if (a === 'tab') { S.tab = el.dataset.v; S.open = {}; S.focus = -1; }
-  else if (a === 'review') { const id = el.dataset.id, ag = D.agents.find((x) => x.id === id); if (S.thread && el.querySelector('.go') && el.querySelector('.go').textContent === 'See below') { document.querySelector('.replay').scrollIntoView({block: 'center'}); return; } S.area = null; S.thread = null; S.tab = 'agent'; S.open = {[id]: true};
-    S.focus = ag ? D.areas.indexOf(ag.area) : -1; history.replaceState(history.state, '', urlFor(S)); render(); const n = document.getElementById('rec-' + id); if (n) n.scrollIntoView({block: 'center'}); return; }
-  else if (a === 'pick') { if (S.area != null) return; const d = el.dataset.d; S.sel = S.sel.includes(d) ? S.sel.filter((x) => x !== d) : [...S.sel, d]; S.focus = -1; S.open = {}; }
-  else if (a === 'clearsel') { S.sel = []; S.focus = -1; S.open = {}; }
-  else if (a === 'step') { const n = +el.dataset.n;
-    if (S.view === 'week') S.day = add(monday(S.day), 7 * n);
-    else { const d = pd(S.day); S.day = iso(new Date(d.getFullYear(), d.getMonth() + n, 1)); }
-    if (S.day > D.today) S.day = D.today;
-    S.sel = []; S.focus = -1; S.open = {}; }
-  else if (a === 'today') { S.day = D.today; S.sel = []; S.focus = -1; S.open = {}; }
-  else if (a === 'focus') { const i = +el.dataset.i; S.focus = S.focus === i ? -1 : i; }
-  else if (a === 'clearfocus') S.focus = -1;
-  else if (a === 'more') S.more = !S.more;
-  else if (a === 'open') S.open[el.dataset.id] = el.dataset.o !== 'true';
-  else if (a === 'replay') S.replay[el.dataset.id] = !S.replay[el.dataset.id];
-  else if (a === 'askmenu') { S.askMenu = !S.askMenu; S.memOpen = false; }
-  else if (a === 'mem') { S.memOpen = !S.memOpen; S.askMenu = false; }
-  else if (a === 'ask') { const it = askItems()[+el.dataset.k]; S.askMenu = false; S.askCmd = it.cmd;
-    try { await navigator.clipboard.writeText(it.cmd); } catch (e) {} }
-  else if (a === 'reveal') { fetch('/reveal-memory', {method: 'POST'}); }
-  else if (a === 'pause') {
-    const want = !D.paused;
-    const r = await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: want})});
-    if (r.ok) D.paused = want; }
-  else if (a === 'decide') {
-    const r = await fetch('/agents/decision', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: el.dataset.id, choice: el.dataset.c})});
-    if (r.ok) { const ag = D.agents.find((x) => x.id === el.dataset.id); if (ag) ag.decision = el.dataset.c; }
-  }
-  try { localStorage.setItem('todayView', JSON.stringify({view: S.view, tab: S.tab})); } catch (e) {}
-  history.replaceState(history.state, '', urlFor(S));
-  render();
+  const t = ev.target.closest('[data-topic],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-job],[data-g],[data-rank],[data-range],[data-ai]');
+  if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
+  if (t.dataset.tool === 'pause') {
+    const r = await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: !D.paused})});
+    if (r.ok) D.paused = !D.paused; renderTools(); return; }
+  if (t.dataset.tool) { S.toolsOpen = S.toolsOpen === t.dataset.tool ? null : t.dataset.tool; renderTools(); return; }
+  if (t.dataset.copy != null) { try { await navigator.clipboard.writeText(t.dataset.copy); } catch (e) {} S.toolsOpen = null; renderTools(); return; }
+  if (t.dataset.tog) { S.open[t.dataset.tog] = !S.open[t.dataset.tog]; render(); return; }
+  if (t.dataset.w) { S.sel = []; S.w = add(S.w, +t.dataset.w); history.pushState(null, '', urlFor()); render(); return; }
+  if (t.dataset.g != null) { S.g = t.dataset.g; history.replaceState(null, '', urlFor()); render(); return; }
+  if (t.dataset.rank != null) { S.rank = t.dataset.rank; history.replaceState(null, '', urlFor()); render(); return; }
+  if (t.dataset.range != null) { S.range = t.dataset.range; history.replaceState(null, '', urlFor()); render(); return; }
+  if (t.dataset.ai) { S.ai = t.dataset.ai; render(); return; }
+  if (t.dataset.topic) { go('topic', {topic: t.dataset.topic}); return; }
+  if (t.dataset.pick != null) {                 // overview: pick days. Click = just that day (again = whole week); shift-click or a chip = add/remove
+    const d = t.dataset.pick, more = ev.shiftKey || t.dataset.add;
+    if (!d) S.sel = [];
+    else if (more) S.sel = S.sel.includes(d) ? S.sel.filter((x) => x !== d) : S.sel.concat(d).sort();
+    else S.sel = S.sel.length === 1 && S.sel[0] === d ? [] : [d];
+    history.replaceState(null, '', urlFor()); render(); return; }
+  if (t.dataset.day) { if (t.dataset.day) go('day', {day: t.dataset.day}); return; }
+  if (t.dataset.job) { go('job', {job: t.dataset.job}); return; }
+  if (t.dataset.go != null) go(t.dataset.go);
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && (S.askMenu || S.memOpen)) { S.askMenu = S.memOpen = false; render(); } });
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 120); });
-
-// ---- pipeline footer -------------------------------------------------------
-const DEV = {job: null, log: false, poll: null};
-const renderPage = render;
-render = function () { renderPage(); renderDev(); };   // the footer follows the days in view
-function devDays() {                     // selected days, else the days in view that are in memory
-  if (DEMO || !D) return [];
-  return (S.sel.length ? [...S.sel].sort() : periodDays()).filter((d) => D.days[d]);
-}
-function renderDev() {
-  const el = document.getElementById('devbar');
-  if (!D || DEMO) { el.hidden = true; return; }
-  el.hidden = false; document.body.classList.add('hasdev');
-  const days = devDays(), j = DEV.job || {}, steps = j.steps || {};
-  const sims = days.filter((d) => D.days[d].sim).length;
-  const who = !days.length ? 'No days in memory here' : (days.length <= 4 ? days.map((d) => `<span class="${D.days[d].sim ? 'dvsim' : ''}">${esc(dl(d))}</span>`).join(', ') : `${days.length} days · ${esc(dl(days[0]))} – ${esc(dl(days[days.length - 1]))}`)
-    + (sims ? ` <span class="dvsim">(${sims === days.length ? 'simulated' : sims + ' simulated'})</span>` : '');
-  const last = (j.log || []).slice(-1)[0] || '';
-  el.innerHTML = `<div class="dvrow"><span class="dvlbl">Pipeline</span><span class="dvwho">${who}</span>
-    ${Object.entries(steps).map(([k, v], n) => `<button type="button" class="dvrun${j.running && j.step === k ? ' on' : ''}" data-dev="${k}" title="${esc(v.cost)}" ${j.running || !days.length ? 'disabled' : ''}>${n + 1}. ${esc(v.label)}</button>`).join('')}
-    <span class="dvst">${j.running ? '<span class="dvspin" aria-hidden="true"></span>' : ''}<span class="dvlast ${j.error ? 'dverr' : ''}">${esc(last.replace(/^\d\d:\d\d:\d\d /, ''))}</span>
-      ${(j.log || []).length ? `<button type="button" data-dev="log">${DEV.log ? 'Hide log' : 'Log'}</button>` : ''}</span></div>
-    ${DEV.log ? `<pre>${esc((j.log || []).join('\n'))}</pre>` : ''}`;
-  if (DEV.log) { const pre = el.querySelector('pre'); pre.scrollTop = pre.scrollHeight; }
-}
-async function devStatus() {
-  try {
-    const was = DEV.job && DEV.job.running;
-    DEV.job = await (await fetch('/dev/status', {cache: 'no-store'})).json();
-    if (DEV.job.running && !DEV.poll) DEV.poll = setInterval(devStatus, 1500);
-    if (!DEV.job.running && DEV.poll) { clearInterval(DEV.poll); DEV.poll = null; }
-    if (was && !DEV.job.running) await load();
-    renderDev();
-  } catch (e) {}
-}
-document.getElementById('devbar').addEventListener('click', async (ev) => {
-  const b = ev.target.closest('[data-dev]'); if (!b) return;
-  ev.stopPropagation();
-  const k = b.dataset.dev;
-  if (k === 'log') { DEV.log = !DEV.log; renderDev(); return; }
-  const days = devDays(), real = days.filter((d) => !D.days[d].sim).length, v = DEV.job.steps[k];
-  if ((k === 'evening' || (k === 'blocks' && real)) && !confirm(`${v.label} on ${days.length} day(s)${real ? `, ${real} of them real` : ''}?\n\n${v.cost}`)) return;
-  const r = await (await fetch('/dev/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({step: k, days})})).json();
-  if (r.error) { alert(r.error); return; }
-  DEV.job = r; renderDev(); devStatus();
+document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'srcpick') location.href = '/today' + (ev.target.value ? '?src=' + encodeURIComponent(ev.target.value) : '');
 });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.toolsOpen) { S.toolsOpen = null; renderTools(); } });
 
 async function load() {
   try {
-    const r = await fetch('/today-data' + (DEMO ? '?demo=1' : ''), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status);
-    D = await r.json();
-    if (!S.day) { S.day = D.today; readUrl(); history.replaceState(history.state, '', urlFor(S)); }
-    if (!S.askMenu && !S.memOpen) render();
-    if (!DEV.job) devStatus(); else renderDev();
-  } catch (e) { if (!D) document.getElementById('app').innerHTML = '<div class="empty">Couldn’t load memory (' + esc(e.message) + ').</div>'; }
+    const r = await fetch('/today-data' + (SRC ? '?src=' + encodeURIComponent(SRC) : ''), {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const first = !D; D = await r.json(); COLOURS = {};
+    if (first) readUrl();
+    if (!S.toolsOpen) render();
+  } catch (e) { if (!D) document.getElementById('app').innerHTML = '<div class="card empty">Couldn’t load memory (' + esc(e.message) + ').</div>'; }
 }
-load();
+(async () => { try { S.sources = await (await fetch('/raw/sources')).json(); } catch (e) {} load(); })();
 setInterval(load, 60000);
 </script>
 </body>
