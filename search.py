@@ -1,4 +1,4 @@
-"""Search over everything recorded: the text that was on screen, and the steps.
+"""Search over everything recorded: the text that was on screen, what was said and heard, and the steps.
 
 Replaces the seen/ and captures/ file copies: the raw text stays in events.db, and this keeps a full-text index of
 it (SQLite FTS5) in data/search.db, updated after every memory update.
@@ -11,6 +11,10 @@ it (SQLite FTS5) in data/search.db, updated after every memory update.
     python search.py "connection request" --steps  steps only
     python search.py "schedule b" --app Excel --days 30 --limit 40
     python search.py --capture 11975               the full text of one screen
+    python search.py "signups" --audio             what was heard only: 🎙 steps (topics of calls / videos) and spoken lines
+    python search.py --transcript 2026-12-01 10:00 the call / video playing then: contents, then every line
+                     [--contents] [--from 10:15 --to 10:25]   only its table of contents / one stretch
+    python search.py --speech 24433-24459          those spoken lines, in order
     python search.py --update                      bring the index up to date (runs automatically)
 """
 import datetime as dt
@@ -129,7 +133,10 @@ def search(q, kind="both", days=None, app=None, limit=20):
             "select l.*, bm25(lines_fts) s from lines_fts join lines l on l.id = lines_fts.rowid "
             "where lines_fts match ? and l.day >= ? and (? is null or l.app like ?) order by l.day desc, s limit ?",
             (fq, since, app, f"%{app}%" if app else None, limit)).fetchall()
-        out += [{"kind": "screen", "day": r["day"], "app": r["app"], "where": r["title"], "text": r["line"],
+        raw = sqlite3.connect(DB_PATH, timeout=60)
+        when = lambda i: (lambda r: dt.datetime.fromtimestamp(r[0]).strftime("%H:%M:%S") if r else "")(
+            raw.execute("select ts from events where id=?", (i,)).fetchone())
+        out += [{"kind": "screen", "day": r["day"], "time": when(r["first_id"]), "app": r["app"], "where": r["title"], "text": r["line"],
                  "captures": f"{r['first_id']}-{r['last_id']}" if r["first_id"] != r["last_id"] else str(r["first_id"]),
                  "seen": r["n"]} for r in rows]
     if kind in ("both", "steps"):
@@ -140,6 +147,99 @@ def search(q, kind="both", days=None, app=None, limit=20):
         out += [{"kind": "step", "day": r["day"], "time": r["time"], "where": r["place"], "text": r["action"],
                  "content": r["content"], "objects": r["objects"], "captures": r["captures"]} for r in rows]
     return out
+
+
+def _hm(ts, secs=True):
+    return dt.datetime.fromtimestamp(ts).strftime("%H:%M:%S" if secs else "%H:%M")
+
+
+def audio_search(q, days=None, limit=20):
+    """Spoken lines with every word in them (the raw layer: events.db, no copy). Topics of calls and
+    videos are steps (🎙), found with the other steps."""
+    words = [w for w in re.findall(r"[\w£$€.@/-]+", q.lower()) if w.strip(".-/")]
+    if not words:
+        return []
+    raw = sqlite3.connect(DB_PATH, timeout=60)
+    raw.row_factory = sqlite3.Row
+    since = time.time() - days * 86400 if days else 0
+    like = " and ".join(["lower(detail) like ?"] * len(words))
+    out = [{"kind": "said", "day": dt.date.fromtimestamp(r["ts"]).isoformat(), "time": _hm(r["ts"]), "who": r["target"] or "",
+            "where": f"{r['app']} · {r['title'] or ''}", "text": r["detail"], "id": r["id"]}
+           for r in raw.execute(f"select * from events where kind='speech' and ts >= ? and {like} order by ts desc limit ?",
+                                (since, *[f"%{w}%" for w in words], limit))]
+    return out
+
+
+def speech(first, last):
+    """Spoken lines first..last (ids), in time order."""
+    raw = sqlite3.connect(DB_PATH, timeout=60)
+    raw.row_factory = sqlite3.Row
+    rows = raw.execute("select * from events where kind='speech' and id >= ? and id <= ? order by ts", (first, last)).fetchall()
+    return "\n".join(f"#{r['id']} {dt.datetime.fromtimestamp(r['ts']):%Y-%m-%d %H:%M:%S} {r['target'] or '':6} "
+                     f"[{r['app']} · {r['title'] or ''}] {r['detail']}" for r in rows) or f"no spoken lines {first}-{last}"
+
+
+def transcript(day, at, contents_only=False, frm=None, to=None):
+    """A call / video / recording as one readable document, built from what's stored (nothing is kept
+    twice): header, the blocks it touched, a table of contents (its audio steps: time, topic, lines,
+    part of the work or alongside, block), then each topic's lines (L<n> time who text) with what was
+    on screen whenever it changed. `at`: a time it was playing (HH:MM)."""
+    import audio_steps as AS
+    import review
+    raw = sqlite3.connect(DB_PATH, timeout=60)
+    raw.row_factory = sqlite3.Row
+    d = dt.date.fromisoformat(day)
+    t = dt.datetime.combine(d, dt.time.fromisoformat(at.zfill(5))).timestamp()
+    sess = raw.execute("select trigger, min(ts) a, max(ts) b from events where kind='speech' and ts >= ? and ts < ? "
+                       "group by trigger order by (case when min(ts) <= ? + 60 and max(ts) >= ? - 60 then 0 else 1 end), "
+                       "abs(min(ts) - ?) limit 1", (t - 6 * 3600, t + 6 * 3600, t, t, t)).fetchone()
+    if not sess:
+        return f"nothing was heard around {day} {at}"
+    sid = sess["trigger"]
+    lines = raw.execute("select * from events where kind='speech' and trigger=? order by ts, id", (sid,)).fetchall()
+    num = {r["id"]: n for n, r in enumerate(lines, 1)}
+    AS.ensure_table(raw)
+    steps = raw.execute("select * from audio_steps where session=? order by first_ts", (sid,)).fetchall()
+    app, title = lines[0]["app"], AS.clean_title(next((r["title"] for r in lines if r["title"]), ""))
+    you = sum(1 for r in lines if r["target"] == "you")
+    blocks = [b for b in review.read_blocks(d) if b.get("audio") and f"speech #" in b["audio"]
+              and any(f"#{s['first_id']}-" in b["audio"] or f"-#{s['last_id']}" in b["audio"] for s in steps)]
+    blink = lambda s: next((f"{b['start']}–{b['end']} {b.get('title') or ''}" for b in review.read_blocks(d)
+                            if b.get("first") and f"#{s['first_id']}" in (b.get("audio") or "")), "")
+    out = [f"# {app} · {title} · {_hm(sess['a'], False)}–{_hm(sess['b'], False)} · {len(lines)} lines"
+           + (f" · you spoke ({you})" if you else ""),
+           "Blocks: " + (" · ".join(f"{b['start']}–{b['end']} {b.get('title') or ''} (#{b['first']}-#{b['last']})" for b in blocks) or "-")]
+    if steps:
+        out += ["", "## Contents", "| Time | Topic | Lines | Part of the work? | Block |", "|---|---|---|---|---|"]
+        for s in steps:
+            rel = {"with": "yes", "only": "yes (nothing else on screen)", "alongside": "no, heard alongside"}[s["pair"]]
+            out.append(f"| {_hm(s['first_ts'], False)}–{_hm(s['last_ts'], False)} | {s['topic']}: {s['note']} | "
+                       f"L{num.get(s['first_id'], '?')}–L{num.get(s['last_id'], '?')} | {rel} | {blink(s) or '-'} |")
+    if contents_only:
+        return "\n".join(out)
+    lo = dt.datetime.combine(d, dt.time.fromisoformat(frm.zfill(5))).timestamp() if frm else 0
+    hi = dt.datetime.combine(d, dt.time.fromisoformat(to.zfill(5))).timestamp() + 59 if to else float("inf")
+    sections = [(s["first_ts"], s["last_ts"], f"## {_hm(s['first_ts'], False)}–{_hm(s['last_ts'], False)} · {s['topic']}") for s in steps] \
+        or [(sess["a"], sess["b"], f"## {_hm(sess['a'], False)}–{_hm(sess['b'], False)}")]
+    caps = raw.execute("select ts, app, title from events where kind='capture' and ts >= ? and ts <= ? order by ts",
+                       (sess["a"] - 60, sess["b"])).fetchall()
+    ci, last_front = 0, None
+    for a, b, head in sections:
+        if b < lo or a > hi:
+            continue
+        out += ["", head]
+        for r in lines:
+            if not (a <= r["ts"] <= b) or not (lo <= r["ts"] <= hi):
+                continue
+            cur = None
+            while ci < len(caps) and caps[ci]["ts"] <= r["ts"]:   # what was in front when this was said
+                cur = caps[ci]
+                ci += 1
+            if cur is not None and (cur["app"], AS.clean_title(cur["title"])) != last_front:
+                last_front = (cur["app"], AS.clean_title(cur["title"]))
+                out.append(f"      [screen {_hm(cur['ts'])}: {last_front[0]} · {last_front[1][:80]}]")
+            out.append(f"L{num[r['id']]} {_hm(r['ts'])} {r['target'] or 'audio':5} {r['detail']}")
+    return "\n".join(out)
 
 
 def lines_between(first, last, app=None, title=None, limit=400):
@@ -185,14 +285,33 @@ if __name__ == "__main__":
     if "--capture" in args:
         print(screen(int(args[args.index("--capture") + 1])))
         sys.exit()
+    if "--speech" in args:
+        a, _, b = args[args.index("--speech") + 1].lstrip("#").partition("-")
+        print(speech(int(a), int((b or a).lstrip("#"))))
+        sys.exit()
+    if "--transcript" in args:
+        i = args.index("--transcript")
+        o = lambda name: args[args.index(name) + 1] if name in args else None
+        print(transcript(args[i + 1], args[i + 2], "--contents" in args, o("--from"), o("--to")))
+        sys.exit()
     opt = lambda name: args[args.index(name) + 1] if name in args else None
-    kind = "screen" if "--screen" in args else "steps" if "--steps" in args else "both"
+    kind = "screen" if "--screen" in args else "steps" if "--steps" in args else "audio" if "--audio" in args else "both"
     words = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] not in ("--app", "--days", "--limit"))]
     if not words:
         sys.exit(__doc__)
     update(log=lambda *_: None)
-    for h in search(" ".join(words), kind, int(opt("--days")) if opt("--days") else None, opt("--app"), int(opt("--limit") or 20)):
+    days, limit = int(opt("--days")) if opt("--days") else None, int(opt("--limit") or 20)
+    if kind == "audio":   # what was heard: 🎙 steps (topics of calls / videos) and spoken lines
+        hits = [h for h in search(" ".join(words), "steps", days, opt("--app"), limit * 3) if h["text"].startswith("🎙")][:limit]
+    else:
+        hits = search(" ".join(words), kind, days, opt("--app"), limit)
+    if kind in ("both", "audio"):
+        hits += audio_search(" ".join(words), days, limit)
+    for h in hits:
+        if h["kind"] == "said":
+            print(f"said    {h['day']} {h['time']}  {h['who']:5} [{h['where'][:50]}]  “{h['text'][:140]}”  speech #{h['id']}")
+            continue
         if h["kind"] == "screen":
-            print(f"screen  {h['day']}  {h['app']} · {h['where'][:50]}  “{h['text'][:140]}”  captures {h['captures']} (×{h['seen']})")
+            print(f"screen  {h['day']} {h['time']}  {h['app']} · {h['where'][:50]}  “{h['text'][:140]}”  captures {h['captures']} (×{h['seen']}, first seen then)")
         else:
             print(f"step    {h['day']} {h['time']}  {h['where'][:50]}  {h['text'][:140]}  captures {h['captures']}")

@@ -55,6 +55,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageStat
 from pynput import keyboard, mouse
 
 import screen_read
+from audio import AudioEvents
+from audio_context import AudioContext
+from titles import norm_title
 from cleanup import cleanup_screenshots
 from shots import ShotWriter
 from describe import DATA_DIR, DB_PATH, PENDING_DIR, describe_enabled, describe_pending, ensure_columns
@@ -74,6 +77,7 @@ SAME_SCREEN = 0.05       # mean pixel difference below this = identical screen (
 CHANGE_THRESHOLD = 4.0   # for fallback checks, how much must change to keep a capture
 NEAR_BOX = (600, 400)    # points around the click / cursor read as "near" text
 DESCRIBE_EVERY_S = 600   # send pending screenshots to Claude this often (when on)
+AUDIO_EVERY_S = 5        # look for audio sessions the app finished recording (see audio.py)
 IMAGE_WIDTH = 1600       # desktop image width sent to Claude
 SHOT_WIDTH = 1728        # kept screenshots: whole desktop at this width (1 pixel per point on a laptop)
 SHOT_SAME = 1.5          # a kept screenshot this similar to the last kept one is skipped
@@ -111,7 +115,7 @@ LONG_NUMBER_RE = re.compile(r"\b(?:\d[ -]?){8,}\b")  # card / account numbers
 # ---- storage --------------------------------------------------------------
 def open_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB_PATH)
+    db = sqlite3.connect(DB_PATH, timeout=30)   # other jobs and the audio thread write too: wait, don't fail
     db.execute(
         """create table if not exists events (
             id integer primary key, ts real, kind text, app text, title text,
@@ -122,6 +126,8 @@ def open_db():
 
 
 def log(db, kind, app="", title="", url="", detail="", ts=None, **extra):
+    if title and "title_norm" not in extra:
+        extra["title_norm"] = norm_title(title)   # stable key for grouping (titles.py)
     cols = ["ts", "kind", "app", "title", "url", "detail"] + list(extra)
     vals = [ts or time.time(), kind, app, title, url, detail] + list(extra.values())
     cur = db.execute(
@@ -370,7 +376,23 @@ def browser_url(app):
         out = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=2)
     except subprocess.TimeoutExpired:
         return ""
-    return re.sub(r"[?#].*$", "", out.stdout.strip())  # drop query strings
+    return clean_url(out.stdout.strip())
+
+
+# Query parameters kept for these sites (they name the page: which video); all others are dropped.
+KEEP_QUERY = {"youtube.com": {"v"}, "m.youtube.com": {"v"}}
+
+
+def clean_url(url):
+    """URL without its query string and fragment, except the parameters in KEEP_QUERY."""
+    base, _, rest = url.partition("?")
+    base = base.split("#")[0]
+    host = re.sub(r"^https?://(www\.)?", "", base).split("/")[0].lower()
+    keep = KEEP_QUERY.get(host)
+    if not keep or not rest:
+        return base
+    params = [p for p in rest.split("#")[0].split("&") if p.split("=")[0] in keep]
+    return base + ("?" + "&".join(params) if params else "")
 
 
 def idle_seconds():
@@ -1018,8 +1040,38 @@ class Recorder:
         self.describer = threading.Thread(target=describe_pending, kwargs={"log": self.say}, daemon=True)
         self.describer.start()
 
+    def maybe_audio(self, now):
+        """Audio (videos, Looms, calls) is recorded by the app; log finished sessions as events.
+        Runs while idle too: watching a video or on a call you often don't touch the keyboard."""
+        if now - self.last_audio < AUDIO_EVERY_S:
+            return
+        self.last_audio = now
+        try:
+            for kind, app, folder in self.audio_events.sync():
+                self.say(f"audio ({kind}): {app} ({folder})")
+        except Exception as ex:
+            self.say(f"audio: {ex}")
+
+    def audio_context_loop(self):
+        """While apps make sound, log which window / tab it comes from (audio_context.py). On its own
+        thread with its own database connection: a screen capture (OCR) takes seconds, and tab marks
+        change within seconds. Runs while idle too."""
+        db = open_db()
+        ctx = AudioContext(db, log, url_for=clean_url)
+        while True:
+            time.sleep(0.5)
+            try:
+                for sid, c in ctx.tick(time.time()):
+                    where = c["tabs_with_sound"] or c["windows"][:1]
+                    self.say(f"audio context: {sid} | sound: {', '.join(where)[:80]}"
+                             + (f" | mic: {c['tab_with_mic'][:40]}" if c["tab_with_mic"] else ""))
+            except Exception as ex:
+                self.say(f"audio context: {ex}")
+
     def run(self):
         self.inputs.start()
+        self.audio_events, self.last_audio = AudioEvents(self.db, log), 0.0
+        threading.Thread(target=self.audio_context_loop, daemon=True).start()
         log(self.db, "start")
         self.say(f"recording to {DB_PATH} (Ctrl-C to stop)")
         while True:
@@ -1027,6 +1079,7 @@ class Recorder:
             now = time.time()
             if os.environ.get("DAY_RECORDER_APP") and os.getppid() == 1:
                 break  # the app that started us has gone
+            self.maybe_audio(now)
 
             paused = (DATA_DIR / "paused").exists()
             if paused != self.paused:

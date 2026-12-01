@@ -51,6 +51,13 @@ as doing it again.
 Capture numbers: every step ends with [#first-#last], taken ONLY from the "#" numbers that start each entry of \
 this log (e.g. "#12432 09:02:12 click …"). Numbers inside on-screen text are not capture numbers. Every step \
 must have them.
+"🎙" lines are speech recorded at that time, with its source in [ ]: "you said" is the person's own \
+microphone, "they said (call)" the other people on a call, "played" a video or other audio (the tab or window it \
+came from), "heard" a source that isn't certain. Use them: what a call or video was about, decisions, names and \
+numbers mentioned go in content_description and objects (people, orgs, topics). Watching a video or being on a \
+call is a step of its own when that is all that happened (e.g. "watched the video", "discussed X on the call").
+"♪ also playing" lines are audio that was NOT part of what they were doing (a video or a call in the background, \
+recorded separately): don't describe it or let it shape any step; don't write steps for it.
 Skip steps with no real activity. Be specific and short. No preamble."""
 
 

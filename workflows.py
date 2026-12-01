@@ -85,7 +85,7 @@ def step_log(con, chunk, log):
                       (chunk[0]["id"], chunk[-1]["id"])).fetchone()
     if row:
         return row[0], 0.0, True
-    bundle, _ = compress_bundle(chunk)
+    bundle, _ = compress_bundle(chunk, batch_speech(con, chunk))
     text, a, b, c = claude(STEP_MODEL, STEP_PROMPT, bundle)
     text = STEP_FORMAT + "\n" + text
     con.execute("insert into steps (ts, first_id, last_id, bundle, log, input_tokens, output_tokens, cost_usd)"
@@ -93,6 +93,21 @@ def step_log(con, chunk, log):
     con.commit()
     log(f"  bundle #{chunk[0]['id']}–#{chunk[-1]['id']}: {len(chunk)} captures → ${c:.4f}")
     return text, c, False
+
+
+def batch_speech(con, chunk):
+    """Spoken lines (audio.py) from just after the capture before this batch up to its last capture:
+    consecutive batches share them out with no gaps."""
+    prev = con.execute("select max(ts) from events where kind='capture' and layout is not null and id < ?",
+                       (chunk[0]["id"],)).fetchone()[0]
+    start = max(prev or 0, chunk[0]["ts"] - 3600)
+    import audio_pairing
+    rows = con.execute("select id, ts, trigger, target, app, title, detail from events where kind='speech' "
+                       "and ts > ? and ts <= ? order by ts", (start, chunk[-1]["ts"])).fetchall()
+    rows = [dict(zip(("id", "ts", "trigger", "target", "app", "title", "detail"), r)) for r in rows]
+    pairs = audio_pairing.pair_lines(con, rows)
+    return [{"ts": r["ts"], "who": r["target"] or "", "app": r["app"] or "", "title": r["title"] or "", "text": r["detail"] or "",
+             "pair": pr, "why": why} for r, (pr, why) in zip(rows, pairs)]
 
 
 def parse_json(text):

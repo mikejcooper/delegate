@@ -77,6 +77,9 @@ main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;min-height:0}
 .tag.block{background:var(--accent);color:var(--panel)}
 .tag.step{background:var(--ax-bg);color:var(--ax)}
 .tag.joined{background:var(--ocr-bg);color:var(--ocr)}
+.tag.speech{background:var(--ax-bg);color:var(--ax)}
+.tag.speech.you{background:var(--accent);color:var(--panel)}
+.tag.speech.them{background:var(--ocr-bg);color:var(--ocr)}
 .tag.capture{border:1px solid var(--line);color:var(--muted);padding:2px 4px 1px}
 .row.dim .title{color:var(--muted)}
 .node.minor > .row{cursor:default;padding-block:1px}
@@ -145,6 +148,76 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
 .tip b{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:2px}
 .stats{font-family:var(--mono);font-size:12px;color:var(--muted)}
 @media (max-width:800px){main{grid-template-columns:1fr;grid-template-rows:240px 1fr}#list{border-right:0;border-bottom:1px solid var(--line)}}
+/* Delegate's steps UI (vendor/delegate/steps.css) reads its own tokens: set them only inside .sv, so they don't
+   touch this page's own --bg / --fg */
+.sv{--bg:#f6f6f3;--card:#fff;--soft:#fafaf8;--fg:#1a1a18;--mut:#5c5c56;--faint:#8a8a83;--bd:#e3e3de;--bd2:#d2d2cb;--acc:#2b55c6;--selb:#eef2fc;
+  --need:#8a4100;--needb:#fcebd7;--ok:#1e6b3e;--okb:#dff1e6;--skipb:#ecece8;--rc:#5c5c56;--green:#1e6b3e;
+  color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:14px 0}
+@media (prefers-color-scheme:dark){.sv{--bg:#1c1c1a;--card:#262624;--soft:#2c2c29;--fg:#f1efe8;--mut:#b4b2a9;--faint:#8a887f;--bd:#3d3d3a;--bd2:#55554f;
+  --acc:#9db8f5;--selb:#22304f;--need:#fac775;--needb:#5a3405;--ok:#a8d8b6;--okb:#1f4a2f;--skipb:#3a3a37;--rc:#b4b2a9;--green:#a8d8b6}}
+.sv .fl-card{background:var(--card);border:1px solid var(--bd);border-radius:16px}
+.sv .sv-t{color:var(--fg);font-size:15px;margin-right:6px}
+.sv .c-flatn>.c-st{margin:0 22px 4px 34px;color:var(--mut)}
+.sv .c-flatn>.c-st:has(>.c-ln[data-stepkey*=":d"]){margin-left:4px;color:var(--fg)}   /* ◆ where routes split: not numbered */
+.sv .c-flatn>.c-st:has(>.c-ln[data-stepkey*=":r"]){margin-left:30px}     /* a route, folded to one line */
+.sv .c-flatn>.c-st:has(>.c-ln[data-stepkey*=":rs"]){margin-left:60px}    /* a route's own steps, once opened */            /* "back to step 4" / "ends" lines sit under their route */
+/* process map, big-map style (map_view.js) */
+.pm{--c:#fff;--c2:#fafaf8;--f:#1a1a18;--mu:#5c5c56;--bd:#e3e3de;--ln:#c9c8c1;--b:#2b55c6;--bb:#eef2fc;--bbd:#bccbef;--a:#8a4100;--ab:#fcebd7;--abd:#e0a050;
+  color:var(--f);margin:10px 0 4px;padding:14px 16px;border:1px solid var(--bd);border-radius:14px;background:var(--c2);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){.pm{--c:#262624;--c2:#1f1f1d;--f:#f1efe8;--mu:#b4b2a9;--bd:#3d3d3a;--ln:#55554f;--b:#9db8f5;--bb:#22304f;--bbd:#3d5488;--a:#fac775;--ab:#2e2416;--abd:#fac775}}
+.pm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;font-size:13px}
+.pm-head b{font-size:15px}.pm-head span{color:var(--mu)}
+.pm-seg{display:inline-flex;padding:3px;border-radius:9px;border:1px solid var(--bd);background:var(--c)}
+.pm-seg button{min-height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
+.pm-seg button.on{background:var(--bb);color:var(--b)}
+.pm-row{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:16px}
+.pm-rail{position:relative;padding-bottom:14px}
+.pm-ln{position:absolute;left:114px;top:0;bottom:0;width:2px;background:var(--ln)}
+.pm-rail.first .pm-ln{top:22px}.pm-rail.last .pm-ln{bottom:auto;height:16px}
+.pm-s{position:relative;z-index:1;box-sizing:border-box;width:230px;padding:9px 12px;background:var(--c);border:1px solid var(--bd);border-radius:11px}
+.pm-s.trig{background:var(--ab);border-color:var(--abd)}
+.pm-s.other{border-style:dashed}
+.pm-s.ask{border:1.5px solid var(--abd)}
+.pm-s.join{box-shadow:0 0 0 2px var(--bbd)}
+.pm-s.end{padding:7px 12px;border-radius:18px;text-align:center;font-size:12.5px;color:var(--mu)}
+.pm-sh{display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:18px}
+.pm-n{display:inline-flex;flex:0 0 22px;height:22px;align-items:center;justify-content:center;box-sizing:border-box;border:1.5px solid var(--ln);border-radius:50%;font-size:11px;font-weight:700;color:var(--mu)}
+.pm-s.trig .pm-n{border:0;color:var(--a);font-size:10px}
+.pm-s.other .pm-n{border-style:dashed}
+.pm-ask{display:block;margin-top:3px;font-style:normal;font-size:11.5px;font-weight:600;color:var(--a)}
+.pm-m{display:block;margin-top:4px;font-size:11.5px;color:var(--mu)}
+.pm-w{display:block;margin-top:3px;font-size:12px;line-height:16px}
+.pm-j{display:block;margin-top:5px;font-size:11.5px;color:var(--b)}
+.pm-dia{position:absolute;z-index:1;left:105px;top:4px;width:20px;height:20px;background:var(--b);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pm-hook{position:absolute;left:125px;top:13px;right:-16px;height:2px;background:var(--b)}
+.pm-grp{margin:0 0 14px;padding:2px 0 0 14px;border-left:2px solid var(--b)}
+.pm-gh{font-size:12px;color:var(--mu);margin:2px 0 8px}
+.pm-rr{padding:8px 0 10px;border-top:1px dashed var(--bd)}
+.pm-rn{margin-bottom:6px}
+.pm-rn b{font-size:12.5px;line-height:16px;color:var(--b);margin-right:6px}
+.pm-rr.assumed .pm-rn b{color:var(--mu)}
+.pm-tag{display:inline-block;padding:0 6px;border-radius:8px;background:var(--bb);font-size:11px;color:var(--b)}
+.pm-rr.possible .pm-tag{background:transparent;border:1px dashed var(--b)}
+.pm-rr.assumed .pm-tag{background:transparent;border:1px dotted var(--mu);color:var(--mu)}
+.pm-when{display:block;margin-top:4px;font-size:11.5px;line-height:15px;color:var(--mu)}
+.pm-basis{display:block;margin-top:3px;font-size:11px;line-height:15px;font-style:italic;color:var(--mu)}
+.pm-steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0}
+.pm-c{box-sizing:border-box;min-width:96px;max-width:180px;padding:6px 9px;border-radius:9px;background:var(--bb);border:1px solid var(--bbd);font-size:12px;line-height:15px}
+.pm-rr.possible .pm-c{background:transparent;border:1.5px dashed var(--b)}
+.pm-rr.assumed .pm-c{background:transparent;border:1.5px dotted var(--mu)}
+.pm-c.other{border-style:dashed}
+.pm-c.ask{background:var(--ab);border:1.5px solid var(--abd)}
+.pm-ar{padding:0 5px;color:var(--mu);font-size:12px}
+.pm-back{padding:3px 9px;border:1px solid var(--bd);border-radius:12px;font-size:11.5px;color:var(--mu);white-space:nowrap}
+.pm-q{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--c);border:1px solid var(--bd);font-size:12.5px}
+.pm-q ul{margin:6px 0 0;padding-left:18px}
+.pm-key{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--mu)}
+.pm-key i{display:inline-block;width:16px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:3px}
+.pm-key .k-ask{background:var(--ab);border:1.5px solid var(--abd)}.pm-key .k-other{border:1px dashed var(--mu)}
+.pm-key .k-seen{background:var(--bb);border:1px solid var(--bbd)}.pm-key .k-pos{border:1.5px dashed var(--b)}.pm-key .k-ass{border:1.5px dotted var(--mu)}
+.vtog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px;vertical-align:middle;margin-left:8px}
+.vtog button{border:0;background:transparent;color:inherit;padding:3px 10px;cursor:pointer;font:inherit}
+.vtog button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
@@ -155,12 +228,13 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
   <select id="app" aria-label="App"><option value="">All apps</option></select>
   <input type="search" id="q" placeholder="Find in trigger, window, URL…" aria-label="Search">
   <label class="ck"><input type="checkbox" id="minor"> switches, clicks, shortcuts</label>
+  <label class="ck"><input type="checkbox" id="speech" checked> speech</label>
   <span class="sp"></span>
   <span class="kbd">← → previous / next capture</span>
 </header>
 <main>
   <div class="side">
-    <div class="panes" role="tablist"><button role="tab" data-pane="day" aria-selected="true">Day</button><button role="tab" data-pane="paths" aria-selected="false">Paths</button><button role="tab" data-pane="jobs" aria-selected="false">Jobs</button></div>
+    <div class="panes" role="tablist"><button role="tab" data-pane="raw" aria-selected="false">Raw</button><button role="tab" data-pane="day" aria-selected="true">Day</button><button role="tab" data-pane="paths" aria-selected="false">Paths</button><button role="tab" data-pane="jobs" aria-selected="false">Jobs</button><button role="tab" data-pane="speech" aria-selected="false">Speech</button></div>
     <div id="list" role="listbox" aria-label="Events"></div>
   </div>
   <div id="detail"><div class="empty">Pick a capture on the left.</div></div>
@@ -237,7 +311,8 @@ async function loadDay(){
 }
 function visibleEvents(){
   const app = $("#app").value, q = $("#q").value.toLowerCase(), minor = $("#minor").checked;
-  return events.filter(e => (minor || e.kind === "capture") && (!app || e.app === app) &&
+  const speech = $("#speech").checked;
+  return events.filter(e => (e.kind === "capture" || (e.kind === "speech" ? speech : minor)) && (!app || e.app === app) &&
     (!q || [e.trigger, e.title, e.url, e.target, e.app].join(" ").toLowerCase().includes(q)));
 }
 const opened = new Set(), openedH = new Set(), openedB = new Set(), openedL = new Set(), openedT = new Set();
@@ -248,6 +323,16 @@ function joinedSpans(){
   const span = {};
   events.forEach(e => { if (e.step != null && e.step_n > 1) { const k = e.step; span[k] = span[k] || {first: e.id, last: e.id, ev: e}; span[k].last = Math.max(span[k].last, e.id); } });
   return Object.values(span).sort((a, b) => a.first - b.first);
+}
+// one spoken line: who (you = your mic, them = the call, audio = a video / other sound), what, and where from
+const SPEAKER = {you: "You", them: "Them", audio: "Audio", unknown: "?"};
+function speechHTML(e, inline){
+  const where = [e.app, e.title].filter(Boolean).join(" · ");
+  const sure = !e.how || ["tab-flag", "app-window", "call-site", "front-🔊"].includes(e.how);
+  const meta = `${e.t} · ${esc(where)}${e.how ? ` · <span title="how the source was found">${esc(e.how)}${sure ? "" : " (guess)"}</span>` : ""}`;
+  const bg = e.pair === "alongside" ? `<span class="tag capture" title="Heard while doing something unrelated: not part of this work">background</span>` : "";
+  const line = `${bg}<span class="tag speech ${esc(e.who || "unknown")}">${SPEAKER[e.who] || esc(e.who || "?")}</span><span${e.pair === "alongside" ? ' style="opacity:.6"' : ""}>${esc(e.trigger)}</span>`;
+  return inline ? `${line} <span style="color:var(--muted)">· ${esc(where)}</span>` : `<div class="title">${line}</div><div class="meta">${meta}</div>`;
 }
 // the narrowest span holding an id (blocks and steps can overlap: a short detour inside a longer one)
 const narrowest = list => id => { let best = null; for (const h of list) { if (h.first > id) break;
@@ -260,11 +345,12 @@ function buildTree(vis){
   const lastBlock = blocks.reduce((m, b) => Math.max(m, b.last), 0);
   let top = null, sn = null, jn = null;
   for (const e of vis) {
-    const h = hOf(e.id), g = e.kind === "capture" ? gOf(e.id) : null;
-    let bl = bOf(e.id);
+    const pos = e.at ?? e.id;
+    const h = hOf(pos), g = e.kind === "capture" ? gOf(pos) : null;
+    let bl = bOf(pos);
     // a capture in the small gap between two blocks belongs to the block before it; only what comes after the
     // last block (not turned into steps yet) is shown on its own
-    if (!bl && top && top.type === "block" && e.id < lastBlock) bl = top.ref;
+    if (!bl && top && top.type === "block" && pos < lastBlock) bl = top.ref;
     const want = bl ? bl : "loose";
     if (!top || top.ref !== want) {
       top = bl ? {type: "block", ref: bl, key: bl.first, kids: [], cont: seenB.has(bl.first)} : {type: "loose", ref: "loose", key: e.id, kids: []};
@@ -280,7 +366,7 @@ function buildTree(vis){
       if (!jn || jn.ref !== g) { jn = {type: "joined", ref: g, key: g.first, kids: []}; parent.push(jn); }
       parent = jn.kids;
     } else if (e.kind === "capture") { jn = null; }
-    parent.push({type: e.kind === "capture" ? "capture" : "minor", ev: e, key: e.id, kids: []});
+    parent.push({type: e.kind === "capture" ? "capture" : e.kind === "speech" ? "speech" : "minor", ev: e, key: e.id, kids: []});
   }
   return root;
 }
@@ -305,12 +391,12 @@ function rowHTML(n, sel){
   if (n.type === "block") {
     const b = n.ref, ns = hsteps.filter(h => h.first >= b.first && h.first <= b.last).length;
     title = `<span class="tag block">Block</span>${n.cont ? "<span style='color:var(--muted);font-weight:400'>continued · </span>" : ""}${esc(b.title || b.action_description)}`;
-    meta = `${esc(b.start)}–${esc(b.end)} · ${ns} step${ns === 1 ? "" : "s"}`
+    meta = `${esc(b.start)}–${esc(b.end)} · ${ns} step${ns === 1 ? "" : "s"}${spokenNote(n)}`
       + (b.thread_title ? `</div><div class="meta">↳ ${esc(b.thread_title)}` : "")
       + (b.where ? `</div><div class="meta">${esc(b.where.split(" | ").map(w => w.split(" · ").slice(0, 2).join(" · ")).join(" | "))}` : "");
   } else if (n.type === "step") {
     title = `<span class="tag step">Step</span>${esc(n.ref.action_description)}`;
-    meta = `${esc(n.ref.time)} · ${esc(n.ref.where)}`;
+    meta = `${esc(n.ref.time)} · ${esc(n.ref.where)}${spokenNote(n)}`;
   } else if (n.type === "joined") {
     title = `<span class="tag joined">Joined</span>${esc(n.ref.ev.step_trigger)}`;
     meta = `${n.ref.ev.step_n} captures merged into one message to the model`;
@@ -319,17 +405,46 @@ function rowHTML(n, sel){
     title = `<span class="tag capture">Capture</span>${esc(e.trigger)}${e.target ? ` <span style="color:var(--muted)">· ${esc(e.target)}</span>` : ""}`;
     meta = `${e.t} · ${esc(e.app)}${e.shot ? " · 📷" : ""}${e.step == null ? " · no text read" : ""}`;
     return `<div class="${cls}${e.step == null ? " dim" : ""}" ${attrs}>${tw}<div><div class="title">${title}</div><div class="meta">${meta}</div></div></div>`;
+  } else if (n.type === "speech") {
+    return `<div class="row" ${attrs}><span class="tw leaf"></span><div>${speechHTML(n.ev)}</div></div>`;
   } else if (n.type === "minor") {
     const e = n.ev;
     return `<div class="row" ${attrs}><span class="tw leaf"></span><div class="title">${e.t} · ${esc(e.kind)}${e.trigger ? " " + esc(e.trigger) : ""}</div></div>`;
   } else {
     const caps = countCaps(n), ev = n.kids.length ? firstEv(n) : null;
     title = `${caps} capture${caps === 1 ? "" : "s"} not in a block yet`;
-    meta = ev ? `from ${ev.t} · waiting to be turned into steps` : "";
+    meta = ev ? `from ${ev.t} · waiting to be turned into steps${spokenNote(n)}` : "";
   }
   return `<div class="${cls}" ${attrs}>${tw}<div><div class="title">${title}</div><div class="meta">${meta}</div></div></div>`;
 }
 const firstEv = n => n.ev || (n.kids.length ? firstEv(n.kids[0]) : null);
+const countSpeech = (n, bg) => (n.type === "speech" && (n.ev.pair === "alongside") === bg ? 1 : 0) + n.kids.reduce((a, k) => a + countSpeech(k, bg), 0);
+const spokenNote = n => { const c = countSpeech(n, false), b = countSpeech(n, true);
+  return (c ? ` · <b style="color:var(--ax)">🎙 ${c} spoken line${c === 1 ? "" : "s"}</b>` : "")
+    + (b ? ` · <span style="color:var(--muted)">♪ ${b} in the background</span>` : ""); };
+
+// Speech pane: the day's spoken lines, grouped by where they came from (a video, a call), newest first.
+// Click a line to see the screen at that moment.
+function speechPaneHTML(){
+  const lines = visibleEvents().filter(e => e.kind === "speech");
+  if (!lines.length) return `<div class="empty">No speech${$("#q").value || $("#app").value ? " matches" : " this day"}.</div>`;
+  const groups = [];
+  for (const e of lines.slice().sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.id - b.id)) {
+    const where = (e.title || e.app || "").replace(/\s*🔊/g, "");
+    const g = groups[groups.length - 1];
+    if (g && g.where === where && g.app === e.app) g.lines.push(e); else groups.push({where, app: e.app, lines: [e]});
+  }
+  return groups.reverse().map(g => {
+    const a = g.lines[0], z = g.lines[g.lines.length - 1];
+    const url = g.lines.map(e => e.url).find(Boolean);
+    return `<div class="node block"><div class="row"><span class="tw leaf"></span><div>
+        <div class="title"><span class="tag speech">${g.lines.length} line${g.lines.length === 1 ? "" : "s"}</span>${esc(g.where || "(unknown source)")}</div>
+        <div class="meta">${a.t.slice(0, 5)}–${z.t.slice(0, 5)} · ${esc(g.app)}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//, "").slice(0, 60))}</a>` : ""}</div></div></div>
+      <div class="kids">${g.lines.map(e => `<div class="row" data-type="speechat" data-key="${e.at ?? e.id}" title="Show the screen at ${e.t}"><span class="tw leaf"></span><div>
+        <div class="title"><span class="tag speech ${esc(e.who || "unknown")}">${SPEAKER[e.who] || "?"}</span>${esc(e.trigger)}</div>
+        <div class="meta">${e.t}${e.how && !["tab-flag", "app-window", "call-site", "front-🔊"].includes(e.how) ? ` · ${esc(e.how)} (guess)` : ""}</div></div></div>`).join("")}</div></div>`;
+  }).join("");
+}
 function nodeHTML(n, sel){
   return `<div class="node ${n.type}">${rowHTML(n, sel)}${n.kids.length && isOpen(n) ? `<div class="kids">${n.kids.map(k => nodeHTML(k, sel)).join("")}</div>` : ""}</div>`;
 }
@@ -349,6 +464,17 @@ function renderList(){
     const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
     return;
   }
+  if (pane === "speech") {
+    $("#list").innerHTML = speechPaneHTML();
+    return;
+  }
+  if (pane === "raw") {   // everything in time order, no blocks: captures, speech (and switches etc. if ticked)
+    const sel = selection(), vis = visibleEvents();
+    $("#list").innerHTML = vis.length ? `<div class="tree">${vis.map(e => nodeHTML({type: e.kind === "capture" ? "capture" : e.kind === "speech" ? "speech" : "minor",
+      ev: e, key: e.id, kids: []}, sel)).join("")}</div>` : `<div class="empty">Nothing matches.</div>`;
+    const el = $("#list .row.sel"); (el || $("#list .row:last-child"))?.scrollIntoView({block: el ? "center" : "end"});
+    return;
+  }
   if (pane === "threads") {
     $("#list").innerHTML = threadsHTML();
     const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
@@ -365,6 +491,11 @@ $("#list").addEventListener("click", e => {
   if (!row) return;
   const type = row.dataset.type, key = +row.dataset.key;
   if (type === "minor") return;
+  if (type === "speechat") {   // the last capture at or before the line
+    const cap = events.filter(x => x.kind === "capture" && x.id <= key).pop() || events.find(x => x.kind === "capture");
+    if (cap) open(cap.id);
+    return;
+  }
   if (type === "path") {
     const id = row.dataset.key;
     if (e.target.closest(".tw")) { openedP.has(id) ? openedP.delete(id) : openedP.add(id); renderList(); }
@@ -409,6 +540,13 @@ function openB(first){
     ${(() => { const t = threads.find(x => x.id === bl.thread); return t ? `<section class="dwin"><h3>Thread · <span class="thread-link" data-t="${esc(t.id)}">${esc(t.title)}</span> <small>${t.blocks.length} block${t.blocks.length === 1 ? "" : "s"} so far</small></h3><p class="tctx">${esc(t.about || "(not written yet)")}</p><p class="tctx" style="color:var(--muted)"><b>Now:</b> ${esc(t.now || "—")}</p></section>` : ""; })()}
     <section class="dwin front"><h3>The block <small>one line in blocks.tsv · blocks.md has it with its steps</small></h3>
       <dl class="kv">${f("title", bl.title)}${f("action_description", bl.action_description)}${f("content_description", bl.content_description)}${f("where", (bl.where || "").split(" | ").join("\n"))}${f("objects", (bl.objects || "").split("; ").join("\n"))}</dl></section>
+    ${bl.audio ? `<section class="dwin"><h3>Heard during this block <small>part of it = joined into this block; heard alongside = unrelated, kept apart</small></h3>
+      ${bl.audio.split("; ").map(a => { const [rel, rest] = [a.split(": ")[0], a.split(": ").slice(1).join(": ")];
+        const ids = (a.match(/speech #(\d+)-#(\d+)/) || []);
+        const lines = ids.length ? events.filter(x => x.kind === "speech" && x.id >= +ids[1] && x.id <= +ids[2]) : [];
+        return `<div class="kid"><span class="t">${rel === "part of it" ? "🎙 part of it" : "♪ alongside"}</span><span><b>${esc(rest)}</b>
+          ${rel === "part of it" && lines.length ? `<div style="margin-top:4px">${lines.slice(0, 40).map(x => `<div class="meta">${esc(x.t)} · ${esc(SPEAKER[x.who] || x.who || "")}: ${esc(x.trigger)}</div>`).join("")}${lines.length > 40 ? `<div class="meta">… ${lines.length - 40} more</div>` : ""}</div>` : ""}</span></div>`; }).join("")}
+    </section>` : ""}
     <section class="dwin"><h3>Steps in it <small>click one to open it</small></h3>
       ${mine.length ? mine.map(h => `<div class="kid" data-h="${h.first}"><span class="t">${esc(h.time)}</span><span><b>${esc(h.where)}</b> · ${esc(h.action_description)}${h.content_description ? `<div style="color:var(--muted);font-size:12px">on screen: ${esc(h.content_description)}</div>` : ""}${h.objects ? `<div style="color:var(--muted);font-size:12px">${esc(h.objects)}</div>` : ""}</span></div>`).join("")
         : `<p class="dnone">No steps written for this block yet.</p>`}
@@ -804,7 +942,7 @@ function openH(first){
   curH = first; curStep = null; curB = null; curT = null; curP = null;
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&hstep=${first}`);
   renderList();
-  const inside = events.filter(e => e.id >= h.first && e.id <= h.last);
+  const inside = events.filter(e => (e.at ?? e.id) >= h.first && (e.at ?? e.id) <= h.last);
   const rows = [], seenG = new Set();
   for (const e of inside) {
     if (e.step != null && e.step_n > 1) {
@@ -815,7 +953,8 @@ function openH(first){
     } else if (e.kind === "capture") {
       rows.push(`<div class="kid${e.step == null ? " notext" : ""}" data-id="${e.id}"><span class="t">${e.t}</span><span>#${e.id} · ${esc(e.trigger)}${e.target ? " · " + esc(e.target) : ""}${e.step == null ? " · no text, nothing sent" : ""}</span></div>`);
     } else {
-      rows.push(`<div class="kid minor"><span class="t">${e.t}</span><span>${esc(e.kind)} ${esc(e.trigger)}</span></div>`);
+      rows.push(e.kind === "speech" ? `<div class="kid minor"><span class="t">${e.t}</span><span>${speechHTML(e, true)}</span></div>`
+        : `<div class="kid minor"><span class="t">${e.t}</span><span>${esc(e.kind)} ${esc(e.trigger)}</span></div>`);
     }
   }
   const f = (k, v) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`;
@@ -846,7 +985,7 @@ async function openStep(first, last){
   curStep = first; curH = null; curB = null; curT = null; curP = null;
   history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&step=${first}`);
   renderList();
-  const kids = events.filter(e => e.id >= first && e.id <= last);
+  const kids = events.filter(e => (e.at ?? e.id) >= first && (e.at ?? e.id) <= last);
   const h = events.find(e => e.id === first) || {};
   const f = head.fed || {};
   const sent = (f.text || "").split("\n").map(l => { const t = l.trimStart();
@@ -867,6 +1006,7 @@ async function openStep(first, last){
     <section class="dwin"><h3>Raw captures in this step <small>click one to see its screen and delta</small></h3>
       ${kids.map(e => e.kind === "capture"
         ? `<div class="kid${e.step == null ? " notext" : ""}" data-id="${e.id}"><span class="t">${e.t}</span><span>#${e.id} · ${esc(e.trigger)}${e.target ? " · " + esc(e.target) : ""}${e.step == null ? " · no text, nothing sent" : ""}${e.shot ? " · 📷" : ""}</span></div>`
+        : e.kind === "speech" ? `<div class="kid minor"><span class="t">${e.t}</span><span>${speechHTML(e, true)}</span></div>`
         : `<div class="kid minor"><span class="t">${e.t}</span><span>${esc(e.kind)} ${esc(e.trigger)}</span></div>`).join("")}
     </section>`;
   $("#detail").querySelectorAll(".kid[data-id]").forEach(k => k.addEventListener("click", () => open(+k.dataset.id)));
@@ -1019,7 +1159,7 @@ document.addEventListener("keydown", e => {
 });
 new ResizeObserver(() => cur && drawStage()).observe($("#detail"));
 $("#day").addEventListener("change", () => { history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}`); loadDay(); });
-["#app", "#q", "#minor"].forEach(s => $(s).addEventListener("input", renderList));
+["#app", "#q", "#minor", "#speech"].forEach(s => $(s).addEventListener("input", renderList));
 loadSources().then(() => loadDays()).catch(e => $("#detail").innerHTML = `<div class="empty">Couldn't load captures (${esc(e.message)}). Is the Day Recorder server running?</div>`);
 </script>
 </body>

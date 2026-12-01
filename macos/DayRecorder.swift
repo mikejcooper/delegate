@@ -1,11 +1,14 @@
 // Day Recorder: a menu-bar app that holds the macOS permissions (Screen
-// Recording, Accessibility, Input Monitoring) and runs the Python recorder
-// as its child process, so the recorder works under this app's permissions,
-// not Python's or a terminal's.
+// Recording, Accessibility, Input Monitoring, Microphone, System Audio Recording)
+// and runs the Python recorder as its child process, so the recorder works under
+// this app's permissions, not Python's or a terminal's. It also records audio
+// (videos, Looms, calls) itself: AudioRecorder.swift.
 //
-// Built by install.sh with: swiftc -O -swift-version 5 DayRecorder.swift
+// Built by install.sh with:
+//   swiftc -O -swift-version 5 -parse-as-library DayRecorder.swift AudioRecorder.swift Transcriber.swift
 // Started at login by a LaunchAgent; restarted by it if it crashes.
 
+import AVFoundation
 import ApplicationServices
 import Cocoa
 import IOKit.hid
@@ -24,12 +27,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     var paused: Bool { FileManager.default.fileExists(atPath: dataDir.appendingPathComponent("paused").path) }
     var describeOn: Bool { FileManager.default.fileExists(atPath: dataDir.appendingPathComponent("describe-on").path) }
+    var audioOn: Bool { !FileManager.default.fileExists(atPath: dataDir.appendingPathComponent("audio-off").path) }
+    var audioWatcher: AnyObject?   // AudioWatcher on macOS 14.2+
+    var termSource: DispatchSourceSignal?
 
     // MARK: permissions
 
     func screenOK() -> Bool { CGPreflightScreenCaptureAccess() }
     func accessibilityOK() -> Bool { AXIsProcessTrusted() }
     func inputOK() -> Bool { IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted }
+    // Only needed for audio, so not part of allOK: screens are recorded without it.
+    func micOK() -> Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var allOK: Bool { screenOK() && accessibilityOK() && inputOK() }
 
     // Each permission is requested once ever: repeated requests make macOS show its prompt again
@@ -58,6 +66,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
         requestPermissions()
         startRecorder()
+        startAudioWatcher()
+        // launchd stops us with SIGTERM (logout, `launchctl kickstart -k`, install.sh): finish the audio
+        // files properly first. Without this they're cut off and can't be read.
+        signal(SIGTERM, SIG_IGN)
+        let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        term.setEventHandler { [weak self] in
+            guard let self = self else { exit(0) }
+            self.quitting = true
+            self.stopAudioWatcher()
+            if let r = self.recorder, r.isRunning { r.terminate() }
+            exit(0)
+        }
+        term.resume()
+        termSource = term
         refreshIcon()
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.refreshIcon() }
         if !allOK {
@@ -180,7 +202,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         quitting = true
+        stopAudioWatcher()
         if let r = recorder, r.isRunning { r.terminate() }
+    }
+
+    // MARK: audio
+
+    func startAudioWatcher() {
+        guard #available(macOS 14.2, *) else { return }
+        let w = AudioWatcher(root: dataDir.appendingPathComponent("audio")) { [weak self] in
+            guard let self = self else { return false }
+            return self.audioOn && !self.paused   // manual Pause stops audio too; being idle doesn't
+        }
+        w.start()
+        audioWatcher = w
+    }
+
+    func stopAudioWatcher() {
+        if #available(macOS 14.2, *) { (audioWatcher as? AudioWatcher)?.stop() }
+    }
+
+    /// "Google Chrome 12 min, Loom 1 min" while audio is being recorded.
+    var currentAudio: String? {
+        guard #available(macOS 14.2, *), let w = audioWatcher as? AudioWatcher, !w.current.isEmpty else { return nil }
+        return w.current.map { "\($0.app) \(Int(Date().timeIntervalSince($0.started) / 60)) min" }.joined(separator: ", ")
     }
 
     // MARK: the Python recorder
@@ -244,6 +289,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !allOK { symbol = "exclamationmark.triangle"; tip = "Day Recorder needs permissions" }
         else if recorder == nil { symbol = "stop.circle"; tip = "Day Recorder: not running" }
         else if paused { symbol = "pause.circle"; tip = "Day Recorder: paused" }
+        else if let audio = currentAudio { symbol = "waveform.circle"; tip = "Day Recorder: recording, with audio (\(audio))" }
         else { symbol = "record.circle"; tip = "Day Recorder: recording" }
         statusItem.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
         statusItem.button?.toolTip = tip
@@ -253,14 +299,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         let state = !allOK ? "needs permissions" : recorder == nil ? "not running" : paused ? "paused" : "recording"
         menu.addItem(withTitle: "Day Recorder: \(state)", action: nil, keyEquivalent: "")
+        if let audio = currentAudio { menu.addItem(withTitle: "Recording audio: \(audio)", action: nil, keyEquivalent: "") }
         menu.addItem(.separator())
         add(menu, paused ? "Resume recording" : "Pause recording", #selector(togglePause))
         add(menu, "Describe screens with Claude", #selector(toggleDescribe)).state = describeOn ? .on : .off
+        add(menu, "Record audio (videos, Looms, calls)", #selector(toggleAudio)).state = audioOn ? .on : .off
         menu.addItem(.separator())
         let checks: [(String, Bool, String)] = [
             ("Screen Recording", screenOK(), "Privacy_ScreenCapture"),
             ("Accessibility", accessibilityOK(), "Privacy_Accessibility"),
             ("Input Monitoring", inputOK(), "Privacy_ListenEvent"),
+            ("Microphone (for audio)", micOK(), "Privacy_Microphone"),
         ]
         for (name, ok, pane) in checks {
             let item = add(menu, ok ? "✓ \(name)" : "✗ \(name): click to allow", ok ? nil : #selector(openPane(_:)))
@@ -293,6 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func togglePause() { toggleFlag("paused") }
     @objc func toggleDescribe() { toggleFlag("describe-on") }
+    @objc func toggleAudio() { toggleFlag("audio-off") }
 
     @objc func openPane(_ sender: NSMenuItem) {
         guard let pane = sender.representedObject as? String,
@@ -307,6 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Permissions granted while running only apply after a restart. launchd restarts the
         // login agent; if we weren't started by it, reopen the app instead.
         quitting = true
+        stopAudioWatcher()
         if let r = recorder, r.isRunning {
             r.terminate()
             r.waitUntilExit()
@@ -325,6 +376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func quit() {
         quitting = true
+        stopAudioWatcher()
         if let r = recorder, r.isRunning {
             r.terminate()
             r.waitUntilExit()
@@ -333,8 +385,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.setActivationPolicy(.accessory)
-app.run()
+@main
+enum DayRecorderMain {
+    static let delegate = AppDelegate()
+    static func main() {
+        let app = NSApplication.shared
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+}

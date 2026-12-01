@@ -134,7 +134,91 @@ def canonical_steps(con, cap_ids):
                 first.setdefault(f[2], f)
         found = [first[k] for k, n in count.items() if n >= max(1, 0.34 * len(rows))]
         s[4] = I.merge(s[4], found[:6])
+    out += audio_as_steps(con, cap_ids[0], cap_ids[-1])
+    out.sort(key=lambda s: (min([int(x) for x in re.findall(r"\d+", s[5])] or [0]), s[0]))
     return [tuple(s) for s in out]
+
+
+AUDIO_MARK = "🎙"   # an audio step's action starts with this: what was heard, not done on screen
+
+
+def audio_as_steps(con, first_id, last_id):
+    """What was heard, as steps among the screen steps: one per topic of a call / video / recording
+    (audio_steps.py), with its time, source, what was said and who. Dictation isn't a step of its own: what
+    was dictated shows up on screen, in the screen steps.
+      part of the work (pairing with / only):  "🎙 on the call: …", "🎙 watched: …", "🎙 listened to: …"
+      not part of it (alongside):              "🎙 heard alongside: …"  (listed in its block, never described)
+    Each is anchored (its "captures") to the capture in force when it started (or, with nothing on screen
+    before it, the one just after), so it sits in time order and lands in the block of that time. Its
+    spoken lines are given as [speech #first-#last] at the end of what was said."""
+    import audio_steps as AS
+    AS.ensure_table(con)
+    a = con.execute("select ts from events where id=?", (first_id,)).fetchone()
+    z = con.execute("select ts from events where id=?", (last_id,)).fetchone()
+    if not a or not z:
+        return []
+    nxt = con.execute("select min(ts) from events where kind='capture' and layout is not null and id > ?", (last_id,)).fetchone()[0]
+    first_ever = first_id == con.execute("select min(id) from events where kind='capture' and layout is not null").fetchone()[0]
+    out = []
+    rows = [dict(r) for r in con.execute("select * from audio_steps where kind != 'dictation' and first_ts >= ? and first_ts < ? "
+                                         "order by first_ts", (a[0] - 3600 if first_ever else a[0] - 300, nxt or z[0] + 86400))]
+    # a video is one step (its topics joined), not one per topic: calls keep a step per topic. The topic by
+    # topic detail stays in `search.py --transcript`.
+    from titles import same_title
+    merged = []
+    for r in rows:
+        r = dict(r, people=r["people"] or "", spans={r["pair"]: max(1.0, r["last_ts"] - r["first_ts"])})
+        # the same video's step, even with another video's pieces in between (two tabs playing)
+        m = next((x for x in reversed(merged) if r["kind"] == "playback" and x["kind"] == "playback"
+                  and x["session"] == r["session"] and same_title(x["title"], r["title"])
+                  and r["first_ts"] - x["last_ts"] < 180), None)
+        if m:
+            m["topic"] = m["topic"] if r["topic"] in m["topic"] else f"{m['topic']}; {r['topic']}"
+            m["note"] = f"{m['note']} {r['note']}"
+            m["people"] = "; ".join(dict.fromkeys(x for x in (m["people"] + ";" + r["people"]).split(";") if x.strip()))
+            m["last_ts"], m["last_id"] = r["last_ts"], r["last_id"]
+            for k, v in r["spans"].items():
+                m["spans"][k] = m["spans"].get(k, 0) + v
+        else:
+            merged.append(r)
+    for r in merged:   # watched or heard alongside: whichever took most of the time
+        if len(r["spans"]) > 1:
+            heard = r["spans"].get("alongside", 0)
+            r["pair"] = "alongside" if heard > sum(r["spans"].values()) / 2 else max(
+                (k for k in r["spans"] if k != "alongside"), key=lambda k: r["spans"][k])
+            r["mixed"] = True
+    for r in merged:
+        if len(r["note"]) > 400:
+            r["note"] = r["note"][:400].rsplit(" ", 1)[0] + " …"
+        before = con.execute("select id, ts from events where kind='capture' and layout is not null and ts <= ? "
+                             "order by ts desc limit 1", (r["first_ts"],)).fetchone()
+        after = con.execute("select id, ts from events where kind='capture' and layout is not null and ts > ? "
+                            "order by ts limit 1", (r["first_ts"],)).fetchone()
+        if before and r["first_ts"] - before[1] <= 300:
+            anchor = before[0]
+        elif after and after[1] - r["first_ts"] <= 120:
+            anchor = after[0]
+        else:
+            anchor = before[0] if before else (after[0] if after else first_id)
+        if not first_id <= anchor <= last_id:
+            continue
+        you = con.execute("select count(*) from events where kind='speech' and target='you' and trigger=? and ts >= ? and ts <= ?",
+                          (r["session"], r["first_ts"], r["last_ts"])).fetchone()[0]
+        kind = r["kind"] or ""
+        if r["pair"] == "alongside":
+            verb = "heard alongside"
+        elif kind == "call":
+            verb = "on the call" + (" (talking)" if you else " (listening)")
+        elif kind == "playback":
+            verb = ("listened to" if r["pair"] == "only" else "watched") + (" (partly in the background)" if r.get("mixed") else "")
+        else:
+            verb = "recorded"
+        what = {"call": "call", "playback": "video / audio", "recording": "recording"}.get(kind, kind)
+        place = f"{r['app']} · {r['title']} ({what}{', nothing else on screen' if r['pair'] == 'only' else ''})"
+        people = "; ".join(f"person: {x.strip()}" for x in (r["people"] or "").split(";") if x.strip())
+        out.append([f"{hhmm(r['first_ts'])}–{hhmm(r['last_ts'])}", place, f"{AUDIO_MARK} {verb}: {r['topic']}",
+                    f"{r['note']} [speech #{r['first_id']}-#{r['last_id']}]", people, str(anchor)])
+    return out
 
 
 def read_steps_tsv(path):
@@ -182,8 +266,14 @@ def build(day, out_root, use_llm=True, log=print, refresh=False):
         search.update(log)
     except Exception as ex:
         log(f"search index failed: {str(ex)[:120]}")
-    shutil.copy(HERE / "memory_template" / "AGENTS.md", out_root / "AGENTS.md")
-    shutil.copy(HERE / "memory_template" / "CLAUDE.md", out_root / "CLAUDE.md")   # so `claude` opened here reads AGENTS.md
+    guide = out_root / "AGENTS.md"     # a link to the app's guide, not a copy: one guide for every memory folder
+    if guide.is_symlink() or guide.exists():
+        guide.unlink()
+    guide.symlink_to(HERE / "memory_template" / "AGENTS.md")
+    note = out_root / "CLAUDE.md"     # so `claude` opened here reads AGENTS.md (a link, like AGENTS.md)
+    if note.is_symlink() or note.exists():
+        note.unlink()
+    note.symlink_to(HERE / "memory_template" / "CLAUDE.md")
     return ddir
 
 
@@ -260,6 +350,7 @@ def type_colour(kind, name):
 
 
 FLUSH_AFTER_S = 15 * 60          # send what has built up once the oldest unsent capture is this old
+SPEECH_LAG_S = 3 * 60            # captures this recent wait: what was said then isn't text yet (audio.py)
 LOCK = threading.Lock()          # the live tick and the evening refresh never write memory at the same time
 STATUS = DATA_DIR / "memory_status.json"
 
@@ -285,6 +376,16 @@ def flush(con, day, log=print, final=False):
         return 0, 0
     done_to = done_to_of(con, rows)
     todo = [r for r in rows if r["id"] > done_to]
+    if not final:   # leave the last few minutes: their speech is still being turned into text (~1-2 min late),
+        cutoff = time.time() - SPEECH_LAG_S   # and what was heard then isn't in audio steps yet (audio_steps.py)
+        if todo:
+            import audio_steps
+            cutoff = min(cutoff, max(audio_steps.covered_until(con, todo[0]["ts"] - 3600), time.time() - 30 * 60))
+        ready = [r for r in todo if r["ts"] <= cutoff]
+        waiting_extra = len(todo) - len(ready)
+        todo = ready
+    else:
+        waiting_extra = 0
     sent = 0
     while todo:
         if len(todo) < BUNDLE_SIZE and not final and time.time() - todo[0]["ts"] < FLUSH_AFTER_S:
@@ -292,7 +393,7 @@ def flush(con, day, log=print, final=False):
         step_log(con, todo[:BUNDLE_SIZE], log)
         todo = todo[BUNDLE_SIZE:]
         sent += 1
-    return sent, len(todo)
+    return sent, len(todo) + waiting_extra
 
 
 def write_status(waiting):
@@ -318,6 +419,11 @@ def live_tick(log=print):
         con = _open()
         rows = day_rows(con, day)
         before = done_to_of(con, rows) if rows else 0
+        try:
+            import audio_steps
+            audio_steps.update(con, day, log)          # topics of what was heard, before blocks read them
+        except Exception as e:
+            log(f"audio steps failed: {e}")
         sent, waiting = flush(con, day, log)
         if sent or not (day_dir(day) / "steps.tsv").exists():
             build(day, MEMORY_DIR, use_llm=False, log=log)      # files only; episodes stay as they were
@@ -348,6 +454,11 @@ def refresh(days, log=print):
             if not rows:
                 continue
             before = done_to_of(con, rows)
+            try:
+                import audio_steps
+                audio_steps.update(con, day, log)
+            except Exception as e:
+                log(f"audio steps failed: {e}")
             sent, _ = flush(con, day, log, final=True)
             if sent or not (day_dir(day) / "steps.tsv").exists():
                 build(day, MEMORY_DIR, use_llm=False, log=log)
@@ -415,6 +526,7 @@ def write_day_views(day, out_root=None):
                   + (f"content_description: {b['description']}\n" if b.get("description") else "")
                   + (f"where: {b.get('where') or ' | '.join(wheres[:4])}\n" if b.get("where") or wheres else "")
                   + (f"objects: {b.get('objects') or '; '.join(objs[:10])}\n" if b.get("objects") or objs else "")
+                  + (f"audio: {b['audio']}\n" if b.get("audio") else "")
                   + "".join(f"- {s['time']} · {s['where']} · {s['action_description']} [{s['captures']}]\n" for s in b["steps"]))
         lines.append(f"{b['start']}–{b['end']}  {b.get('title') or ''}{' — ' if b.get('title') else ''}{b['explainer']} · {caps}")
     if loose:
@@ -436,9 +548,19 @@ def write_day_views(day, out_root=None):
         f"python search.py --capture <id> (one screen)\n\n"
         + (f"{headline}\n\n" if headline else "")
         + "Blocks at a glance:\n" + "\n".join(lines) + "\n\n"
-        "Each block below: `## start–end · title`, then time · captures, action_description (what was done), "
-        "content_description (what was on screen), where, objects, and its steps (time · where · what [captures]).\n\n"
+        + _drop_audio_md(day, out_root)
+        + "Each block below: `## start–end · title`, then time · captures, action_description (what was done), "
+        "content_description (what was on screen), where, objects, audio (what was heard: part of it, or heard alongside), "
+        "and its steps (time · where · what [captures]; 🎙 steps are what was heard).\n\n"
         + "\n".join(md) + "\n")
+
+
+def _drop_audio_md(day, out_root):
+    """Audio is in the steps now (🎙 steps): remove the per-day audio file older versions wrote. -> ""."""
+    p = (out_root or MEMORY_DIR) / "days" / f"{day.isoformat()}.audio.md"
+    if p.exists():
+        p.unlink()
+    return ""
 
 
 def write_week_and_root(out_root):

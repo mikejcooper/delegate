@@ -68,17 +68,24 @@ What it records, while recording is on:
   where you clicked or typed, the control you clicked, and new text on screen).
   The screenshot is then deleted.
 - How many keys you type and shortcuts like copy and paste. Never which keys.
+- Audio: the sound each app plays (videos, Looms, calls, music) and your
+  microphone while an app is using it. When it stops, it's turned into text on
+  this Mac (who said what, when) and the audio is deleted. Kept per app in
+  ~/.day-recorder/data/audio. System sounds aren't recorded. Switch off with the
+  menu's "Record audio". Check people you call are fine with it.
 
 What it never records:
 - Password fields, password managers, Messages, WhatsApp and Signal
 - Anything while paused (menu-bar icon → Pause) or while you're away
+  (audio keeps recording while you're away from the keyboard, but not when paused)
+- Audio from Messages, WhatsApp and Signal, and Siri / dictation listening
 
 Nothing is sent anywhere unless you turn on "Describe screens with Claude" in
 its menu (screenshots then go to Claude via your own Claude Code login, and are
 deleted after), or you run its digest with --analyze.
 
 macOS will ask you to allow Screen Recording, Accessibility and Input
-Monitoring for Day Recorder.
+Monitoring for Day Recorder, and for audio Microphone and System Audio Recording.
 
 To install, run: sh "$SRC/install.sh" --yes
 EOF
@@ -90,7 +97,10 @@ echo "Installing Day Recorder…"
 
 # ---- 2. code ----------------------------------------------------------------
 mkdir -p "$BASE/app" "$BASE/data" "$BASE/logs" "$APP_DIR" "$HOME/Library/LaunchAgents"
-cp "$SRC/recorder.py" "$SRC/describe.py" "$SRC/digest.py" "$BASE/app/"
+for f in recorder.py describe.py digest.py audio.py; do
+  # After `sh dev.sh link` these are links to the source: nothing to copy.
+  [ -L "$BASE/app/$f" ] || cp "$SRC/$f" "$BASE/app/"
+done
 
 # ---- 3. Python environment --------------------------------------------------
 if [ -n "$UV" ]; then
@@ -111,8 +121,29 @@ echo "- Python environment ready"
 } > "$BASE/env"
 
 # ---- 5. the app: rebuilt only when its code changed ---------------------------
-APP_VERSION="0.1.1"   # bump when Info.plist below changes
-HASH=$( (cat "$SRC/macos/DayRecorder.swift" "$SRC/macos/make_icon.swift"; echo "$APP_VERSION") | shasum | cut -d' ' -f1)
+# Signed with a local certificate (made once, kept in the login keychain), so macOS keeps the
+# app's permissions across rebuilds. Without it (ad hoc), every rebuild means allowing them again.
+SIGN_NAME="Day Recorder Local Signing"
+if ! security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1; then
+  CERT_DIR=$(mktemp -d)
+  printf '%s\n' "[req]" "distinguished_name = dn" "x509_extensions = ext" "prompt = no" \
+    "[dn]" "CN = $SIGN_NAME" "[ext]" "basicConstraints = critical,CA:false" \
+    "keyUsage = critical,digitalSignature" "extendedKeyUsage = critical,codeSigning" > "$CERT_DIR/cert.cnf"
+  CERT_PASS=$(/usr/bin/openssl rand -hex 16)
+  if /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$CERT_DIR/cert.cnf" \
+       -keyout "$CERT_DIR/key.pem" -out "$CERT_DIR/cert.pem" 2>/dev/null &&
+     /usr/bin/openssl pkcs12 -export -inkey "$CERT_DIR/key.pem" -in "$CERT_DIR/cert.pem" -name "$SIGN_NAME" \
+       -out "$CERT_DIR/id.p12" -passout "pass:$CERT_PASS" 2>/dev/null &&
+     security import "$CERT_DIR/id.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P "$CERT_PASS" \
+       -T /usr/bin/codesign >/dev/null; then
+    echo "- Made a local signing certificate (\"$SIGN_NAME\" in your login keychain)"
+  fi
+  rm -rf "$CERT_DIR"
+fi
+SIGN_WITH=-
+security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1 && SIGN_WITH="$SIGN_NAME"
+APP_VERSION="0.1.6"
+HASH=$( (cat "$SRC/macos/DayRecorder.swift" "$SRC/macos/AudioRecorder.swift" "$SRC/macos/Transcriber.swift" "$SRC/macos/make_icon.swift"; echo "$APP_VERSION") | shasum | cut -d' ' -f1)
 OLD_HASH=$(cat "$BASE/app/.app-hash" 2>/dev/null || true)
 REBUILT=""
 if [ ! -x "$APP/Contents/MacOS/DayRecorder" ] || [ "$HASH" != "$OLD_HASH" ]; then
@@ -120,7 +151,8 @@ if [ ! -x "$APP/Contents/MacOS/DayRecorder" ] || [ "$HASH" != "$OLD_HASH" ]; the
   mkdir -p "$BUILD/Day Recorder.app/Contents/MacOS" "$BUILD/Day Recorder.app/Contents/Resources"
   swift "$SRC/macos/make_icon.swift" "$BUILD/AppIcon.iconset"
   iconutil -c icns -o "$BUILD/Day Recorder.app/Contents/Resources/AppIcon.icns" "$BUILD/AppIcon.iconset"
-  swiftc -O -swift-version 5 -o "$BUILD/Day Recorder.app/Contents/MacOS/DayRecorder" "$SRC/macos/DayRecorder.swift"
+  swiftc -O -swift-version 5 -parse-as-library -o "$BUILD/Day Recorder.app/Contents/MacOS/DayRecorder" \
+    "$SRC/macos/DayRecorder.swift" "$SRC/macos/AudioRecorder.swift" "$SRC/macos/Transcriber.swift"
   cat > "$BUILD/Day Recorder.app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -138,10 +170,17 @@ if [ ! -x "$APP/Contents/MacOS/DayRecorder" ] || [ "$HASH" != "$OLD_HASH" ]; the
   <key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key>
   <string>Day Recorder reads the address of your current browser tab, to know which website you're using.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Day Recorder records your microphone while an app is using it (calls, recording a Loom).</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Day Recorder records the sound each app plays (videos, Looms, calls), each app separately.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Day Recorder turns recorded audio into text on this Mac, then deletes the audio.</string>
 </dict>
 </plist>
 EOF
-  codesign --force --sign - --identifier "$LABEL" "$BUILD/Day Recorder.app" >/dev/null 2>&1
+  codesign --force --sign "$SIGN_WITH" --identifier "$LABEL" "$BUILD/Day Recorder.app" >/dev/null 2>&1 ||
+    codesign --force --sign - --identifier "$LABEL" "$BUILD/Day Recorder.app" >/dev/null 2>&1
   [ -n "$OLD_HASH" ] && REBUILT=1
   launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
   rm -rf "$APP"
@@ -150,6 +189,14 @@ EOF
   echo "$HASH" > "$BASE/app/.app-hash"
   echo "- Built $APP"
 fi
+
+# ---- 6b. command to ask the memory a question (a lean agent: search + read only)
+cat > "$BASE/ask" <<EOF
+#!/bin/sh
+# Ask a question about your recorded memory, e.g.  ~/.day-recorder/ask "what did Sarah and I agree?"
+cd "$BASE/app" && DAY_RECORDER_DATA="$BASE/data" exec "$BASE/.venv/bin/python" ask.py "\$@"
+EOF
+chmod +x "$BASE/ask"
 
 # ---- 6. command for the digest ------------------------------------------------
 cat > "$BASE/digest" <<EOF
@@ -203,5 +250,6 @@ At the end of a day:
 Pause any time from the menu. To remove it: sh $BASE/uninstall.sh
 EOF
 [ -n "$REBUILT" ] && echo "
-(The app was rebuilt, so macOS may ask for the three permissions again.)"
+(The app was rebuilt. Signed with the local certificate, it keeps its permissions; the first
+time it's signed that way, or without the certificate, macOS asks for them again.)"
 exit 0

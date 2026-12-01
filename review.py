@@ -347,6 +347,14 @@ The open-threads rule is for [doing] work.
 - A [doing] step with a different purpose is its own block, however short: editing a document, sending a message \
 or filling in a form for something else is real work on another thing.
 - Most blocks run 5 to 60 minutes. A 1-2 minute block is only right when it really stands alone.
+- Steps marked [heard] (their action starts with 🎙) are what was heard at that time, part of what they were \
+doing: a call they were in or worked on, a video they watched, or a call / video with nothing else on screen. \
+Use what was said in the action_description and content_description of the block they're in, e.g. "Agreed \
+the Q4 targets with Sarah on the Weekly sync and updated the goals doc". A call or video with nothing else \
+happening can be a block of its own.
+- Steps marked [alongside] ("🎙 heard alongside") were playing while they did something unrelated: NOT part of \
+the work. Put each in the block around it (they never start or split a block), and never describe what \
+they said in any block's action_description or content_description.
 - If the first new steps carry on the LAST BLOCK's purpose, the first block has "continues": true and its title, \
 action_description and content_description cover the whole block, old and new together.
 For each block:
@@ -374,9 +382,9 @@ Names: 1-4 words, distinct, stable.
 
 Reply with ONLY: {"areas": [{"name": "…", "description": "one line"}], "activities": [{"name": "…", "description": "one line"}]}"""
 
-BLOCK_COLS = "start ⇥ end ⇥ area ⇥ activity ⇥ action_description ⇥ captures ⇥ thread ⇥ title ⇥ content_description ⇥ where ⇥ objects"
+BLOCK_COLS = "start ⇥ end ⇥ area ⇥ activity ⇥ action_description ⇥ captures ⇥ thread ⇥ title ⇥ content_description ⇥ where ⇥ objects ⇥ audio"
 
-REQUIRED = ("LIVE_PROMPT", "SEED_PROMPT", "BLOCK_COLS", "HISTORY_PROMPT", "AGENT_PROMPT", "DIGEST_PROMPT", "WORKFLOW_PROMPT")
+REQUIRED = ("LIVE_PROMPT", "SEED_PROMPT", "BLOCK_COLS", "DIGEST_PROMPT")
 
 
 def blocks_path(day):
@@ -395,18 +403,59 @@ def read_blocks(day):
                             "first": int(a) if a.isdigit() else None, "last": int(b.lstrip("#")) if b.lstrip("#").isdigit() else None,
                             "thread": f[6].strip() if len(f) > 6 else "", "title": f[7].strip() if len(f) > 7 else "",
                             "description": f[8].strip() if len(f) > 8 else "", "where": f[9].strip() if len(f) > 9 else "",
-                            "objects": f[10].strip() if len(f) > 10 else ""})
+                            "objects": f[10].strip() if len(f) > 10 else "", "audio": f[11].strip() if len(f) > 11 else ""})
                 out[-1]["action_description"], out[-1]["content_description"] = out[-1]["explainer"], out[-1]["description"]
     return out
 
 
+def link_audio(day, blocks):
+    """Each block's "audio": what was heard during it, by time, from the audio steps: part of it (with /
+    only) or alongside, with the speech line ids, so an agent can go to the exact stretch
+    (search.py --speech <first>-<last>). Joined over a block's time: one entry per source and pairing."""
+    import audio_steps as AS
+    con = sqlite3.connect(M.DB_PATH, timeout=60)
+    AS.ensure_table(con)
+    d0 = dt.datetime.combine(day, dt.time()).timestamp()
+    steps = con.execute("select first_ts, last_ts, first_id, last_id, app, title, kind, pair from audio_steps "
+                        "where first_ts >= ? and first_ts < ? order by first_ts", (d0, d0 + 86400)).fetchall()
+    hm = lambda t: dt.datetime.fromtimestamp(t).strftime("%H:%M")
+    for b in blocks:
+        b["audio"] = ""
+        if not steps or b.get("first") is None:
+            continue
+        # the block's own time (its steps' times); its capture range only when those are missing (a
+        # listening step is anchored to the capture before it, which can be well before the block)
+        if all(re.fullmatch(r"\d{1,2}:\d{2}", x or "") for x in (b.get("start"), b.get("end"))):
+            lo = dt.datetime.combine(day, dt.time.fromisoformat(b["start"].zfill(5))).timestamp()
+            hi = dt.datetime.combine(day, dt.time.fromisoformat(b["end"].zfill(5))).timestamp() + 59
+        else:
+            span = con.execute("select min(ts), max(ts) from events where kind='capture' and id >= ? and id <= ?",
+                               (b["first"], b["last"])).fetchone()
+            if span[0] is None:
+                continue
+            lo, hi = span
+        groups = {}
+        for a, z, fi, la, app, title, kind, pr in steps:
+            # overlapping for real: at least half of the audio step, or 60s of it, inside the block
+            if min(z, hi) - max(a, lo) < min(60, (z - a) / 2):
+                continue
+            part = "part" if pr in ("with", "only") else "alongside"
+            g = groups.setdefault((app, AS.clean_title(title), kind, part), [a, z, fi, la])
+            g[0], g[1], g[2], g[3] = min(g[0], a), max(g[1], z), min(g[2], fi), max(g[3], la)
+        b["audio"] = "; ".join(
+            f"{'heard alongside' if part == 'alongside' else 'part of it'}: {app} · {title[:60]} ({kind}) "
+            f"{hm(a)}–{hm(z)} speech #{fi}-#{la}"
+            for (app, title, kind, part), (a, z, fi, la) in sorted(groups.items(), key=lambda kv: kv[1][0]))
+
+
 def write_blocks(day, blocks):
+    link_audio(day, blocks)
     p = blocks_path(day)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(f"# Time blocks · {BLOCK_COLS}\n" + "".join(
         f"{b['start']}\t{b['end']}\t{b['area']}\t{b['activity']}\t{b['explainer']}\t#{b.get('first')}-#{b.get('last')}"
         f"\t{b.get('thread', '')}\t{_flat(b.get('title', ''))}\t{_flat(b.get('description', ''))}"
-        f"\t{_flat(b.get('where', ''))}\t{_flat(b.get('objects', ''))}\n" for b in blocks))
+        f"\t{_flat(b.get('where', ''))}\t{_flat(b.get('objects', ''))}\t{_flat(b.get('audio', ''))}\n" for b in blocks))
 
 
 def _flat(text):
@@ -459,7 +508,7 @@ def make_blocks(steps, last_block=None, today=None):
             + "\n\nLAST BLOCK:\n" + (f"{last_block['start']}–{last_block['end']} | "
                                     f"{last_block.get('title', '')} | {last_block['explainer']}"
                                     if last_block else "(none)")
-            + "\n\nNEW STEPS:\n" + "\n".join(f"{n}. [{'doing' if _doing(s[5]) else 'looking'}] {s[0]} | {s[1]} | {s[2]} | {s[3] or '-'} | {s[4] or '-'}"
+            + "\n\nNEW STEPS:\n" + "\n".join(f"{n}. [{_kind_of_step(s)}] {s[0]} | {s[1]} | {s[2]} | {s[3] or '-'} | {s[4] or '-'}"
                                                 for n, s in enumerate(steps, 1)))
     text, _, _, cost = claude("sonnet", LIVE_PROMPT, body)
     r = json.loads(text[text.find("{"): text.rfind("}") + 1])
@@ -503,6 +552,15 @@ ACTION_TARGETS = ("button", "menu item", "check box", "checkbox", "radio button"
 NAV_BUTTONS = ("reload", "back", "forward", "new tab", "close tab", "close", "minimize", "zoom", "full screen")
 OPEN_THREADS_MAX = 12      # open threads shown to block-making (titles only)
 OPEN_THREADS_DAYS = 14
+
+
+def _kind_of_step(s):
+    """[doing] / [looking] for screen steps (from their captures); [heard] / [alongside] for audio steps."""
+    if s[2].startswith("🎙 heard alongside"):
+        return "alongside"
+    if s[2].startswith("🎙"):
+        return "heard"
+    return "doing" if _doing(s[5]) else "looking"
 
 
 def _doing(caps):

@@ -11,3 +11,7 @@ venv/
 .DS_Store
 build/
 *.app
+
+# audio experiments: builds and recordings (your voice) stay local
+spikes/audio/build/
+spikes/audio/out/

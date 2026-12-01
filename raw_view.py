@@ -2,7 +2,7 @@
 
   /raw                 the page (raw.html)
   /raw/days            days that have captures
-  /raw/list?day=D      that day's events (captures plus switches, shortcuts, copies), oldest first
+  /raw/list?day=D      that day's events (captures plus switches, shortcuts, copies, and speech), oldest first
   /raw/capture?id=N    one capture: its record, its screen (screen_items, or the older layout text),
                        and what changed since the previous capture of each window
   /raw/shot/N.jpg      its kept screenshot, if there is one
@@ -104,7 +104,55 @@ def day_list(day):
                     "trigger": (r["target"] or "") if r["kind"] == "click" else (r["trigger"] or r["detail"] or ""), "app": r["app"] or "", "title": r["title"] or "",
                     "url": r["url"] or "", "target": r["target"] or "", "chars": r["raw_chars"] or 0,
                     "items": bool(r["has_items"]), "shot": r["kind"] == "capture" and shots.exists(SHOTS, r["id"])})
-    return out
+    return _with_audio(con, out, t0)
+
+
+def _with_audio(con, out, t0):
+    """Add the day's audio (speech lines, start / end of each recording) to the list. Speech is logged
+    after it's transcribed, so its id is later than the captures around it: each gets `at`, the id of
+    the last event at or before the time it was spoken, and is listed there (blocks and steps are id ranges)."""
+    import bisect
+    rows = con.execute("select id, ts, kind, trigger, app, title, url, target, detail, how from events "
+                       "where ts >= ? and ts < ? and kind in ('speech', 'audio_start', 'audio_end') order by ts, id",
+                       (t0, t0 + 86400)).fetchall()
+    if not rows:
+        return out
+    times = [dt.datetime.strptime(e["t"], "%H:%M:%S").time() for e in out]
+    secs = [x.hour * 3600 + x.minute * 60 + x.second for x in times]
+    for e, s in zip(out, secs):
+        e["at"] = e["id"]
+    audio = []
+    for r in rows:
+        s = r["ts"] - t0
+        i = bisect.bisect_right(secs, s) - 1
+        rank = 2   # after the event it's anchored to
+        # nothing before it for a while, but activity starts just after (as in audio_pairing): with that
+        if (i < 0 or s - secs[i] > 300) and i + 1 < len(secs) and secs[i + 1] - s <= 120:
+            i, rank = i + 1, 0
+        speech = r["kind"] == "speech"
+        audio.append({"id": r["id"], "t": dt.datetime.fromtimestamp(r["ts"]).strftime("%H:%M:%S"), "kind": r["kind"],
+                      "at": out[i]["id"] if i >= 0 else 0, "s": s, "rank": rank,
+                      "trigger": (r["detail"] or "") if speech else (r["title"] or r["app"] or ""),
+                      "who": (r["target"] or "") if speech else "", "how": r["how"] or "",
+                      "app": r["app"] or "", "title": r["title"] or "", "url": r["url"] or "",
+                      "target": "", "chars": 0, "items": False, "shot": False})
+    for e, s in zip(out, secs):
+        e["s"] = s
+    import audio_steps as AS
+    AS.ensure_table(con)
+    steps = con.execute("select session, first_ts, last_ts, pair, topic from audio_steps where first_ts < ? and last_ts >= ?",
+                        (t0 + 86400, t0)).fetchall()
+    by_sess = {}
+    for st in steps:
+        by_sess.setdefault(st[0], []).append(st)
+    for e, r in zip(audio, rows):
+        hit = next((st for st in by_sess.get(r["trigger"], []) if st[1] <= r["ts"] <= st[2]), None)
+        e["pair"], e["topic"] = (hit[3], hit[4]) if hit else ("", "")
+    merged = sorted(out + audio, key=lambda e: (e["at"], e.get("rank", 1), e["s"], e["id"]))
+    for e in merged:
+        e.pop("s", None)
+        e.pop("rank", None)
+    return merged
 
 
 _JOINS = {}   # (first id, last id, count) -> {capture id: (step head id, step trigger, captures in step)}
@@ -165,7 +213,7 @@ def blocks(day):
     titles = {t["id"]: t.get("title", "") for t in T.load_all().values()}
     return [{"first": b["first"], "last": b["last"], "start": b["start"], "end": b["end"], "what": b["explainer"],
              "title": b.get("title", ""), "action_description": b["explainer"], "content_description": b.get("description", ""),
-             "where": b.get("where", ""), "objects": b.get("objects", ""),
+             "where": b.get("where", ""), "objects": b.get("objects", ""), "audio": b.get("audio", ""),
              "thread": b.get("thread", ""), "thread_title": titles.get(b.get("thread", ""), ""),
              "area": b["area"], "activity": b["activity"], "colour": colours.get(b["area"]) or "#9AA1AD"}
             for b in review.read_blocks(d) if b.get("first") and b.get("last")]

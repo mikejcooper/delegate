@@ -1,0 +1,927 @@
+// Audio recording for Day Recorder (macOS 14.2+): everything you hear and say on this Mac.
+//
+// Each app that plays or records sound gets its own session: a YouTube or Loom video, a Loom you
+// record, a Zoom/Meet/Teams call. Per session (a folder in data/audio/):
+//   out.caf    what that app played, and only that app (a Core Audio process tap)
+//   mic.caf    your microphone, while that app was using it
+//   meta.json  app, kind (call = mic + sound, recording = mic only, playback = sound only),
+//              start/end times, devices, when each file starts
+// A session ends HANGOVER_S after its app goes quiet. Sessions under MIN_S, and tracks that were
+// silent throughout, are thrown away. Never recorded: macOS's own sounds, Siri/dictation
+// listeners, and the private apps in EXCLUDED_APPS.
+//
+// Each track is cut into ~1 minute files (at a pause in the sound, so words aren't split). As each
+// file is finished it's turned into text on this Mac (Transcriber.swift), saved next to it as
+// <file>.lines.json (times from the session's start), and its audio deleted: recorder.py logs those
+// lines while the session is still going. When a session ends, the rest is turned into text and
+// everything is saved as transcript.json (each line: when, who = you / them / audio, text).
+// If that fails the audio is kept and retried (up to 3 times, also at the next start).
+// meta.json is written at the start, at the end (ended_ts) and once transcribed ("transcript":
+// done / failed / unavailable); recorder.py then logs the session and each spoken line as events
+// (audio.py). A session cut off by a crash is ended at its last write when the app starts again.
+// While recording, audio is AAC in CAF files (~20 MB per hour per track; CAF survives a crash).
+
+import AVFoundation
+import AppKit
+import AudioToolbox
+import CoreAudio
+import Darwin
+
+private let HANGOVER_S = 15.0   // a session ends this long after its app stops playing and recording
+private let MIN_S = 2.0         // shorter sessions (alert sounds, blips) are thrown away
+private let SILENT = Float(0.001)  // a track whose loudest sample is below this (-60 dBFS) is thrown away
+private let MIC_START_S = 8.0   // a mic that doesn't start within this is given up on (some devices hang)
+private let TICK_S = 0.25      // how often apps are checked: sound before the first check is lost
+private let BITRATE = 48_000    // AAC, mono, per track
+private let ROTATE_S = 60.0     // start a new file after a minute, at the next pause in the sound...
+private let ROTATE_MAX_S = 75.0 // ...or at this, if there's no pause. Each file is turned into text as
+                                // soon as it's finished, so text appears ~1 min after it was said
+private let PAUSE_LEVEL = Float(0.01)   // quieter than this (-40 dBFS), or than PAUSE_DIP of the recent level
+                                        // (a gap between words over background music)...
+private let PAUSE_S = 0.25              // ...for this long is a pause: a good place to cut
+private let PAUSE_DIP_FROM = Float(0.25), PAUSE_DIP_TO = Float(0.65)   // -12 dB at ROTATE_S, easing to -4 dB by ROTATE_MAX_S
+
+/// Processes whose audio is never recorded: macOS's own sounds, Siri and dictation listeners.
+private let IGNORED_FAMILIES: Set<String> = [
+    "com.apple.CoreSpeech", "com.apple.assistantd", "com.apple.SiriNCService",
+    "com.apple.accessibility.heard", "com.apple.universalaccessd", "com.apple.controlcenter",
+    "com.apple.loginwindow", "com.apple.PowerChime", "com.apple.systemsoundserverd",
+    "com.apple.audio.Core-Audio-Driver-Service", "com.apple.notificationcenterui",
+    "com.apple.UserNotificationCenter", "com.apple.coreaudiod",
+]
+/// The same, for processes that don't report a bundle id (matched by executable name).
+private let IGNORED_EXES: Set<String> = [
+    "systemsoundserverd", "coreaudiod", "corespeechd", "PowerChime", "loginwindow", "heard",
+    "universalaccessd", "assistantd", "SiriNCService", "audiomxd", "avconferenced_helper",
+]
+/// Private apps, as in recorder.py's EXCLUDE_APPS: never recorded (by app name).
+private let EXCLUDED_APPS: Set<String> = ["Messages", "WhatsApp", "Signal"]
+
+// MARK: Core Audio helpers
+
+private let systemObject = AudioObjectID(kAudioObjectSystemObject)
+
+private func address(_ sel: AudioObjectPropertySelector,
+                     _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+    AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+}
+
+private func prop<T>(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector, _ fallback: T) -> T {
+    var addr = address(sel)
+    var size = UInt32(MemoryLayout<T>.size)
+    var value = fallback
+    let err = withUnsafeMutablePointer(to: &value) { AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, $0) }
+    return err == noErr ? value : fallback
+}
+
+private func stringProp(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector) -> String {
+    var addr = address(sel)
+    var size = UInt32(MemoryLayout<CFString?>.size)
+    var value: CFString? = nil
+    let err = withUnsafeMutablePointer(to: &value) { AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, $0) }
+    return err == noErr ? ((value as String?) ?? "") : ""
+}
+
+private func objectList(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector,
+                        _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> [AudioObjectID] {
+    var addr = address(sel, scope)
+    var size: UInt32 = 0
+    guard AudioObjectGetPropertyDataSize(obj, &addr, 0, nil, &size) == noErr, size > 0 else { return [] }
+    var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+    guard AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &ids) == noErr else { return [] }
+    return ids
+}
+
+private func deviceName(_ d: AudioObjectID) -> String { stringProp(d, kAudioObjectPropertyName) }
+private func deviceUID(_ d: AudioObjectID) -> String { stringProp(d, kAudioDevicePropertyDeviceUID) }
+
+/// "MacBook Pro Microphone (built-in, uid BuiltInMicrophoneDevice)": for logs about a device.
+private func deviceDescription(_ d: AudioObjectID) -> String {
+    let t: UInt32 = prop(d, kAudioDevicePropertyTransportType, UInt32(0))
+    let kind: String
+    switch t {
+    case kAudioDeviceTransportTypeBuiltIn: kind = "built-in"
+    case kAudioDeviceTransportTypeUSB: kind = "USB"
+    case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: kind = "Bluetooth"
+    case kAudioDeviceTransportTypeVirtual: kind = "virtual"
+    case kAudioDeviceTransportTypeAggregate: kind = "aggregate"
+    case kAudioDeviceTransportTypeAutoAggregate: kind = "auto-aggregate"
+    default: kind = "transport \(t)"
+    }
+    return "\(deviceName(d)) (\(kind), uid \(deviceUID(d)), id \(d))"
+}
+
+/// Text another thread fills in, read under a lock (what we learned about a device before it hung).
+private final class Shared<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var v: T
+    init(_ v: T) { self.v = v }
+    var value: T { get { lock.lock(); defer { lock.unlock() }; return v } set { lock.lock(); v = newValue; lock.unlock() } }
+}
+private var defaultInput: AudioObjectID { prop(systemObject, kAudioHardwarePropertyDefaultInputDevice, AudioObjectID(0)) }
+private var defaultOutput: AudioObjectID { prop(systemObject, kAudioHardwarePropertyDefaultOutputDevice, AudioObjectID(0)) }
+
+private func inputChannels(_ d: AudioObjectID) -> Int {
+    var addr = address(kAudioDevicePropertyStreamConfiguration, kAudioObjectPropertyScopeInput)
+    var size: UInt32 = 0
+    guard AudioObjectGetPropertyDataSize(d, &addr, 0, nil, &size) == noErr, size > 0 else { return 0 }
+    let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: 16)
+    defer { raw.deallocate() }
+    guard AudioObjectGetPropertyData(d, &addr, 0, nil, &size, raw) == noErr else { return 0 }
+    return UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
+        .reduce(0) { $0 + Int($1.mNumberChannels) }
+}
+
+private func exeName(_ pid: pid_t) -> String {
+    var buf = [CChar](repeating: 0, count: 4096)
+    guard proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 else { return "pid\(pid)" }
+    return URL(fileURLWithPath: String(cString: buf)).lastPathComponent
+}
+
+private func hostSeconds(_ t: UInt64) -> Double {
+    var tb = mach_timebase_info_data_t()
+    mach_timebase_info(&tb)
+    return Double(t) * Double(tb.numer) / Double(tb.denom) / 1e9
+}
+
+/// The app a process makes sound for.
+private struct Owner {
+    let pid: pid_t       // the app's main process (its windows belong to this one)
+    let family: String   // bundle id (or executable name for command-line tools): one session per family
+    let name: String     // e.g. "Google Chrome"
+}
+
+private typealias ResponsibleFn = @convention(c) (pid_t) -> pid_t
+/// macOS knows which app each helper works for (Chrome's helpers -> Chrome, Safari's / Outlook's
+/// WebKit.GPU -> that app). Long-standing but undocumented, so looked up at run time.
+private let responsibleFor: ResponsibleFn? = {
+    guard let sym = dlsym(dlopen(nil, RTLD_NOW), "responsibility_get_pid_responsible_for_pid") else { return nil }
+    return unsafeBitCast(sym, to: ResponsibleFn.self)
+}()
+private var ownerCache: [pid_t: Owner] = [:]
+
+private func exePath(_ pid: pid_t) -> String {
+    var buf = [CChar](repeating: 0, count: 4096)
+    return proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 ? String(cString: buf) : ""
+}
+
+/// Itself if it's an app; else the app responsible for it, when it's a helper inside that app's
+/// bundle or a WebKit process; else itself (command-line tools such as afplay).
+private func owner(of pid: pid_t, bundle: String, exe: String) -> Owner {
+    if let o = ownerCache[pid] { return o }
+    var result = Owner(pid: pid, family: bundle.isEmpty ? exe : bundle, name: exe)
+    if let me = NSRunningApplication(processIdentifier: pid), me.activationPolicy == .regular,
+       let id = me.bundleIdentifier {
+        result = Owner(pid: pid, family: id, name: me.localizedName ?? exe)
+    } else if let resp = responsibleFor?(pid), resp > 0, resp != pid,
+              let app = NSRunningApplication(processIdentifier: resp), let id = app.bundleIdentifier,
+              let appPath = app.bundleURL?.path,
+              exePath(pid).hasPrefix(appPath + "/") || bundle.hasPrefix("com.apple.WebKit.") {
+        result = Owner(pid: resp, family: id, name: app.localizedName ?? id)
+    } else if !bundle.isEmpty, let r = bundle.range(of: ".helper", options: .caseInsensitive) {
+        result = Owner(pid: pid, family: String(bundle[..<r.lowerBound]), name: exe)   // older fallback
+    }
+    if ownerCache.count > 500 { ownerCache.removeAll() }
+    ownerCache[pid] = result
+    return result
+}
+
+private struct AudioProc {
+    let obj: AudioObjectID
+    let pid: pid_t
+    let bundle: String
+    let exe: String
+    let input: Bool
+    let output: Bool
+    let owner: Owner
+
+    var family: String { owner.family }
+}
+
+private func audioProcesses() -> [AudioProc] {
+    objectList(systemObject, kAudioHardwarePropertyProcessObjectList).map { o in
+        let pid: pid_t = prop(o, kAudioProcessPropertyPID, -1)
+        let bundle = stringProp(o, kAudioProcessPropertyBundleID), exe = exeName(pid)
+        return AudioProc(obj: o, pid: pid, bundle: bundle, exe: exe,
+                         input: prop(o, kAudioProcessPropertyIsRunningInput, UInt32(0)) != 0,
+                         output: prop(o, kAudioProcessPropertyIsRunningOutput, UInt32(0)) != 0,
+                         owner: owner(of: pid, bundle: bundle, exe: exe))
+    }
+}
+
+/// The mic the call app is actually using (it may not be the system default).
+private func inputDevice(of procs: [AudioProc]) -> AudioObjectID? {
+    for p in procs where p.input {
+        if let d = objectList(p.obj, kAudioProcessPropertyDevices, kAudioObjectPropertyScopeInput)
+            .first(where: { inputChannels($0) > 0 }) { return d }
+    }
+    return nil
+}
+
+private struct AudioError: Error, CustomStringConvertible {
+    let description: String
+    init(_ what: String, _ status: OSStatus = 0) { description = status == 0 ? what : "\(what) (OSStatus \(status))" }
+}
+
+// MARK: one track file
+
+/// Writes one continuous piece of a track (one device) as mono AAC, off the audio thread.
+private final class TrackFile {
+    let url: URL
+    let device: String
+    let input: AVAudioFormat
+    let created = Date()
+    private(set) var firstHost: UInt64 = 0
+    private(set) var peak: Float = 0      // loudest sample written: silent tracks are thrown away
+    private var recent: [(t: Date, rms: Float, level: Float)] = []   // the last second: loudness, and the recent level
+    private var level: Float = 0          // slow average of the loudness (~4 s)
+    private var frames: Int64 = 0         // written so far
+    private var file: AVAudioFile?
+    private let converter: AVAudioConverter?
+    private let queue = DispatchQueue(label: "dayrecorder.audio.write")
+
+    var name: String { url.lastPathComponent }
+
+    init(url: URL, device: String, input: AVAudioFormat) throws {
+        self.url = url
+        self.device = device
+        self.input = input
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: input.sampleRate,
+            AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: BITRATE,
+        ]
+        let f = try AVAudioFile(forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+        file = f
+        if input == f.processingFormat {
+            converter = nil
+        } else {
+            guard let c = AVAudioConverter(from: input, to: f.processingFormat) else { throw AudioError("no converter for \(input)") }
+            c.downmix = true   // stereo -> mono: mix both channels, don't drop one
+            converter = c
+        }
+    }
+
+    /// Called on audio threads: copy now (the buffer is only valid during the callback), write later.
+    func append(_ buf: AVAudioPCMBuffer, host: UInt64) {
+        guard buf.frameLength > 0, let copy = AVAudioPCMBuffer(pcmFormat: buf.format, frameCapacity: buf.frameLength) else { return }
+        copy.frameLength = buf.frameLength
+        let src = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: buf.audioBufferList))
+        let dst = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
+        for i in 0..<min(src.count, dst.count) {
+            guard let s = src[i].mData, let d = dst[i].mData else { continue }
+            let n = min(src[i].mDataByteSize, dst[i].mDataByteSize)
+            memcpy(d, s, Int(n))
+            dst[i].mDataByteSize = n
+        }
+        queue.async { [self] in
+            guard let file else { return }
+            if firstHost == 0 { firstHost = host }
+            let out: AVAudioPCMBuffer
+            if let converter {
+                guard let o = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: copy.frameLength) else { return }
+                do { try converter.convert(to: o, from: copy) } catch { return }
+                out = o
+            } else {
+                out = copy
+            }
+            if let samples = out.floatChannelData?[0], out.frameLength > 0 {
+                var loudest: Float = 0, sum: Float = 0
+                for i in 0..<Int(out.frameLength) {
+                    let v = abs(samples[i])
+                    if v > loudest { loudest = v }
+                    sum += v * v
+                }
+                peak = max(peak, loudest)
+                let rms = (sum / Float(out.frameLength)).squareRoot()
+                let secs = Float(out.frameLength) / Float(out.format.sampleRate)
+                level += (rms - level) * min(1, secs / 4)
+                let now = Date()
+                recent.append((now, rms, level))
+                if let k = recent.firstIndex(where: { now.timeIntervalSince($0.t) <= 1 }), k > 0 { recent.removeFirst(k) }
+            }
+            frames += Int64(out.frameLength)
+            try? file.write(from: out)
+        }
+    }
+
+    /// Write what's queued and close the file.
+    func close() {
+        queue.sync { file = nil }
+    }
+
+    /// A pause in the sound now: for the last PAUSE_S, quieter than PAUSE_LEVEL or than `dip` of the recent level.
+    func inPause(dip: Float) -> Bool {
+        queue.sync {
+            let now = Date()
+            let last = recent.filter { now.timeIntervalSince($0.t) <= PAUSE_S }
+            guard last.count >= 2, let first = last.first, now.timeIntervalSince(first.t) >= PAUSE_S * 0.6 else { return false }
+            return last.allSatisfy { $0.rms < PAUSE_LEVEL || $0.rms < dip * $0.level }
+        }
+    }
+
+    /// Seconds of audio written (call after close()).
+    var seconds: Double { queue.sync { input.sampleRate > 0 ? Double(frames) / input.sampleRate : 0 } }
+}
+
+// MARK: process tap -> private aggregate device -> IOProc
+
+@available(macOS 14.2, *)
+private final class ProcessTap {
+    private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var aggID = AudioObjectID(kAudioObjectUnknown)
+    private var procID: AudioDeviceIOProcID?
+    let format: AVAudioFormat
+
+    convenience init(processes: [AudioObjectID], onBuffer: @escaping (AVAudioPCMBuffer, UInt64) -> Void) throws {
+        try self.init(CATapDescription(stereoMixdownOfProcesses: processes), onBuffer: onBuffer)
+    }
+
+    /// The first tap after launch takes ~2s to start delivering audio (macOS's first permission
+    /// check), which would cut the start of the first session. Do it once at launch instead.
+    static func warmUp() {
+        DispatchQueue.global(qos: .utility).async {
+            guard let t = try? ProcessTap(CATapDescription(stereoGlobalTapButExcludeProcesses: []), onBuffer: { _, _ in }) else { return }
+            Thread.sleep(forTimeInterval: 3)
+            t.stop()   // nothing is kept: the buffers above are dropped
+        }
+    }
+
+    init(_ desc: CATapDescription, onBuffer: @escaping (AVAudioPCMBuffer, UInt64) -> Void) throws {
+        desc.uuid = UUID()
+        desc.name = "Day Recorder audio"
+        desc.isPrivate = true
+        desc.muteBehavior = .unmuted
+        var tap = AudioObjectID(kAudioObjectUnknown)
+        var err = AudioHardwareCreateProcessTap(desc, &tap)
+        guard err == noErr else { throw AudioError("create process tap", err) }
+        tapID = tap
+
+        var asbd: AudioStreamBasicDescription = prop(tap, kAudioTapPropertyFormat, AudioStreamBasicDescription())
+        guard let fmt = AVAudioFormat(streamDescription: &asbd) else {
+            AudioHardwareDestroyProcessTap(tap)
+            tapID = AudioObjectID(kAudioObjectUnknown)
+            throw AudioError("read tap format")
+        }
+        format = fmt
+
+        let outUID = deviceUID(defaultOutput)   // only the clock: the tap gets the app's audio wherever it plays
+        let agg: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "Day Recorder audio",
+            kAudioAggregateDeviceUIDKey: UUID().uuidString,
+            kAudioAggregateDeviceMainSubDeviceKey: outUID,
+            kAudioAggregateDeviceIsPrivateKey: true,
+            kAudioAggregateDeviceIsStackedKey: false,
+            kAudioAggregateDeviceTapAutoStartKey: true,
+            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outUID]],
+            kAudioAggregateDeviceTapListKey: [[kAudioSubTapDriftCompensationKey: true,
+                                               kAudioSubTapUIDKey: desc.uuid.uuidString]],
+        ]
+        var aggregate = AudioObjectID(kAudioObjectUnknown)
+        err = AudioHardwareCreateAggregateDevice(agg as CFDictionary, &aggregate)
+        guard err == noErr else { stop(); throw AudioError("create aggregate device", err) }
+        aggID = aggregate
+
+        var proc: AudioDeviceIOProcID?
+        err = AudioDeviceCreateIOProcIDWithBlock(&proc, aggregate, DispatchQueue(label: "dayrecorder.audio.tap")) { _, inData, inTime, _, _ in
+            guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, bufferListNoCopy: inData, deallocator: nil) else { return }
+            onBuffer(buf, inTime.pointee.mHostTime)
+        }
+        guard err == noErr, let proc else { stop(); throw AudioError("create IOProc", err) }
+        procID = proc
+        err = AudioDeviceStart(aggregate, proc)
+        guard err == noErr else { stop(); throw AudioError("start tap device", err) }
+    }
+
+    func stop() {
+        if let procID {
+            AudioDeviceStop(aggID, procID)
+            AudioDeviceDestroyIOProcID(aggID, procID)
+            self.procID = nil
+        }
+        if aggID != kAudioObjectUnknown { AudioHardwareDestroyAggregateDevice(aggID); aggID = AudioObjectID(kAudioObjectUnknown) }
+        if tapID != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tapID); tapID = AudioObjectID(kAudioObjectUnknown) }
+    }
+}
+
+// MARK: one session
+
+/// One app's audio, from when it starts playing or recording until it has stopped for HANGOVER_S.
+///   out.caf  what the app played (its own audio only, via a process tap)
+///   mic.caf  the microphone, while the app is using it (the mic the app chose, not just the default)
+/// A device change (headphones in/out) starts out-2.caf / mic-2.caf, each with the time its first
+/// sample was recorded, so all of them can be lined up.
+@available(macOS 14.2, *)
+private final class Session {
+    let family: String
+    let appName: String
+    let dir: URL
+    let started = Date()
+    let startHost = mach_absolute_time()
+    private var micEngine: AVAudioEngine?
+    private var micDevice = AudioObjectID(0)
+    private var micFailedOn: AudioObjectID?
+    private var micStarting: UUID?   // a mic start in progress (off the main thread)
+    private var tap: ProcessTap?
+    private var tapped: [AudioObjectID] = []
+    private var tapClock = ""
+    private var mic: [TrackFile] = []
+    private var out: [TrackFile] = []
+    private var micNow: TrackFile?   // the file being written; swapped when rotating (audio threads read it)
+    private var outNow: TrackFile?
+    private let lock = NSLock()
+    private var pids = Set<pid_t>()
+    private var errors: [String] = []
+
+    init(family: String, appName: String, root: URL) {
+        self.family = family
+        self.appName = appName
+        let stamp = ISO8601DateFormatter.string(from: started, timeZone: .current,
+                                                formatOptions: [.withFullDate, .withTime, .withTimeZone])
+        let safe = appName.replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
+        dir = root.appendingPathComponent("\(stamp)_\(safe)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        writeMeta(ended: nil)
+    }
+
+    private func fileName(_ base: String, _ n: Int) -> String { n == 0 ? "\(base).caf" : "\(base)-\(n + 1).caf" }
+
+    /// Record `device` while the app uses a mic (nil: it stopped using one). Restarts on a device
+    /// change, or when the engine stopped (device unplugged).
+    /// Setting up the engine talks to the device, and some devices never answer (seen: AVAudioEngine stuck
+    /// in GetHWFormat / GetSubDevices for good). So it's done off the main thread with a watchdog: a device
+    /// that doesn't start within MIC_START_S is given up on, and everything else keeps running.
+    func recordMic(_ device: AudioObjectID?) {
+        guard let device else { stopMic(); return }
+        if device == micDevice && (micEngine?.isRunning ?? false) { return }
+        if device == micFailedOn || micStarting != nil { return }   // failed on this device, or starting now
+        stopMic()
+        micDevice = device
+        let attempt = UUID()
+        micStarting = attempt
+        let url = dir.appendingPathComponent(fileName("mic", mic.count))
+        let described = Shared("device id \(device)")   // filled in off the main thread, before the step that can hang
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            described.value = deviceDescription(device)
+            let name = deviceName(device)
+            let engine = AVAudioEngine()
+            var result: Result<TrackFile, Error>
+            var note: String?
+            do {
+                let input = engine.inputNode
+                var dev = device
+                if let unit = input.audioUnit {
+                    let err = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                                   &dev, UInt32(MemoryLayout<AudioDeviceID>.size))
+                    if err != noErr { note = "mic: select \(name) (OSStatus \(err))" }
+                }
+                let fmt = input.outputFormat(forBus: 0)
+                guard fmt.sampleRate > 0 else { throw AudioError("\(name) gives no audio format") }
+                let track = try TrackFile(url: url, device: name, input: fmt)
+                input.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, when in
+                    guard let self else { return }
+                    self.lock.lock(); let t = self.micNow; self.lock.unlock()
+                    t?.append(buf, host: when.hostTime)
+                }
+                try engine.start()
+                result = .success(track)
+            } catch {
+                result = .failure(error)
+            }
+            DispatchQueue.main.async {
+                guard let self, self.micStarting == attempt else {   // gave up on it meanwhile: undo
+                    if case .success(let t) = result { engine.stop(); t.close(); try? FileManager.default.removeItem(at: t.url) }
+                    return
+                }
+                self.micStarting = nil
+                if let note { self.errors.append(note) }
+                switch result {
+                case .success(let track):
+                    self.mic.append(track)
+                    self.lock.lock(); self.micNow = track; self.lock.unlock()
+                    self.micEngine = engine
+                    self.micFailedOn = nil
+                case .failure(let error):
+                    self.micFailedOn = device
+                    self.errors.append("mic on \(name): \(error)")
+                    NSLog("Day Recorder: audio mic failed: \(error)")
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + MIC_START_S) { [weak self] in
+            guard let self, self.micStarting == attempt else { return }
+            self.micStarting = nil
+            self.micFailedOn = device
+            // (no Core Audio calls here: the device may be the thing that's stuck)
+            self.errors.append("mic: \(described.value) didn't start within \(Int(MIC_START_S))s; not recorded")
+            NSLog("Day Recorder: audio mic hung: \(described.value) didn't start within \(Int(MIC_START_S))s; giving up on it until the mic changes")
+        }
+    }
+
+    private func stopMic() {
+        if let engine = micEngine {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            micEngine = nil
+        }
+        lock.lock(); micNow = nil; lock.unlock()
+        mic.last?.close()
+    }
+
+    /// Tap the app's processes. Retaps when its helpers change or the output device changes
+    /// (the tap's aggregate device runs on the output device's clock).
+    func recordOut(_ procs: [AudioProc]) {
+        let objs = procs.map(\.obj).sorted()
+        let clock = deviceUID(defaultOutput)
+        guard !objs.isEmpty, objs != tapped || clock != tapClock else { return }
+        stopTap()
+        procs.forEach { pids.insert($0.pid) }
+        tapped = objs
+        tapClock = clock
+        do {
+            let t = try ProcessTap(processes: objs) { [weak self] buf, host in
+                guard let self else { return }
+                self.lock.lock(); let track = self.outNow; self.lock.unlock()
+                track?.append(buf, host: host)   // nil for the first few ms, until the file exists
+            }
+            let file = try TrackFile(url: dir.appendingPathComponent(fileName("out", out.count)),
+                                     device: deviceName(defaultOutput), input: t.format)
+            out.append(file)
+            lock.lock(); outNow = file; lock.unlock()
+            tap = t
+        } catch {
+            errors.append("tap: \(error)")
+            NSLog("Day Recorder: audio tap failed: \(error)")
+        }
+    }
+
+    private func stopTap() {
+        tap?.stop()
+        tap = nil
+        lock.lock(); outNow = nil; lock.unlock()
+        out.last?.close()
+    }
+
+    /// After ROTATE_S, at the next pause (at most ROTATE_MAX_S), continue each track in a new file
+    /// (same device and format), and turn the finished one into text.
+    func rotateIfDue() {
+        for isMic in [true, false] {
+            lock.lock(); let current = isMic ? micNow : outNow; lock.unlock()
+            guard let current else { continue }
+            let age = Date().timeIntervalSince(current.created)
+            guard age >= ROTATE_S else { continue }
+            let eased = Float(min(1, (age - ROTATE_S) / (ROTATE_MAX_S - ROTATE_S)))
+            guard age >= ROTATE_MAX_S || current.inPause(dip: PAUSE_DIP_FROM + (PAUSE_DIP_TO - PAUSE_DIP_FROM) * eased) else { continue }
+            let n = isMic ? mic.count : out.count
+            guard let next = try? TrackFile(url: dir.appendingPathComponent(fileName(isMic ? "mic" : "out", n)),
+                                            device: current.device, input: current.input) else { continue }
+            if isMic { mic.append(next) } else { out.append(next) }
+            lock.lock()
+            if isMic { micNow = next } else { outNow = next }
+            lock.unlock()
+            current.close()
+            writeMeta(ended: nil)   // the files so far, for recorder.py
+            if current.firstHost != 0 && current.peak >= SILENT {
+                Transcripts.shared.addPiece(dir, file: current.name, track: isMic ? "mic" : "out",
+                                            offset: hostSeconds(current.firstHost) - hostSeconds(startHost),
+                                            seconds: current.seconds)
+            }
+        }
+    }
+
+    /// Stop, throw away silent tracks, and either keep the session (meta.json gets ended_ts, which
+    /// tells recorder.py to log it) or delete it when it was too short or silent throughout.
+    /// `ended`: when the app went quiet (not when we noticed, HANGOVER_S later).
+    func stop(ended: Date = Date()) {
+        micStarting = nil   // a mic still starting is undone when it finishes
+        stopTap()
+        stopMic()
+        for t in mic + out where t.peak < SILENT { try? FileManager.default.removeItem(at: t.url) }
+        mic.removeAll { $0.peak < SILENT }
+        out.removeAll { $0.peak < SILENT }
+        if (mic.isEmpty && out.isEmpty) || ended.timeIntervalSince(started) < MIN_S {
+            try? FileManager.default.removeItem(at: dir)
+            return
+        }
+        writeMeta(ended: ended)
+        Transcripts.shared.add(dir)
+    }
+
+    /// call: the app used the mic and played sound; recording: mic only (e.g. recording a Loom);
+    /// playback: sound only (a video, a Loom, music).
+    private var kind: String { !mic.isEmpty && !out.isEmpty ? "call" : !mic.isEmpty ? "recording" : "playback" }
+
+    private func writeMeta(ended: Date?) {
+        func list(_ tracks: [TrackFile]) -> [[String: Any]] {
+            tracks.map { t in
+                // starts_at_s: seconds after the session started that the file's first sample was recorded
+                ["file": t.name, "device": t.device,
+                 "starts_at_s": t.firstHost == 0 ? NSNull() : hostSeconds(t.firstHost) - hostSeconds(startHost)]
+            }
+        }
+        var meta: [String: Any] = [
+            "app": appName, "bundle": family, "pids": pids.sorted(),
+            "started_ts": started.timeIntervalSince1970,
+            "mic": list(mic), "out": list(out), "errors": errors,
+        ]
+        if let ended {
+            meta["kind"] = kind
+            meta["ended_ts"] = ended.timeIntervalSince1970
+            meta["seconds"] = ended.timeIntervalSince(started)
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: meta, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: dir.appendingPathComponent("meta.json"), options: .atomic)
+        }
+    }
+}
+
+// MARK: watcher (used by the app)
+
+/// Watches every app's audio and records each one that plays or records sound, as its own
+/// session. `allowed` is checked every tick (Pause / switched off).
+@available(macOS 14.2, *)
+final class AudioWatcher {
+    private let root: URL
+    private let allowed: () -> Bool
+    private let only: Set<String>?   // tests: record only these apps (family or executable name)
+    private var sessions: [String: Session] = [:]   // by app family
+    private var quietSince: [String: Date] = [:]
+    private var timer: Timer?
+    private let me = getpid()
+    private let myExe = exeName(getpid())
+    private var nowURL: URL { root.deletingLastPathComponent().appendingPathComponent("audio-now.json") }
+    private var lastNowWrite = Date.distantPast
+
+    /// e.g. ["Google Chrome", "Loom"]: apps being recorded now, with when each started.
+    var current: [(app: String, started: Date)] { sessions.values.map { ($0.appName, $0.started) }.sorted { $0.started < $1.started } }
+
+    init(root: URL, only: Set<String>? = nil, allowed: @escaping () -> Bool) {
+        self.root = root
+        self.only = only
+        self.allowed = allowed
+    }
+
+    func start() {
+        ProcessTap.warmUp()
+        finishInterrupted()
+        Transcripts.shared.addUnfinished(in: root)
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+        }
+        let t = Timer(timeInterval: TICK_S, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    /// End every session (Quit, Pause).
+    func stop() {
+        sessions.values.forEach { $0.stop() }
+        sessions.removeAll()
+        quietSince.removeAll()
+        writeNow([:])
+    }
+
+    /// Sessions cut off by a crash or a forced quit have no ended_ts: end them at their last write.
+    private func finishInterrupted() {
+        let fm = FileManager.default
+        for dir in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
+            let metaURL = dir.appendingPathComponent("meta.json")
+            guard let data = try? Data(contentsOf: metaURL),
+                  var meta = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  meta["ended_ts"] == nil, let started = meta["started_ts"] as? Double else { continue }
+            // audio files, and pieces already turned into text (their audio is gone)
+            let files = ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+                .filter { $0.pathExtension == "caf" || $0.lastPathComponent.hasSuffix(".lines.json") }
+            let last = files.compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+                .max()?.timeIntervalSince1970 ?? started
+            if files.isEmpty || last - started < MIN_S { try? fm.removeItem(at: dir); continue }
+            // meta.json was last written at the start: list the files actually there. Their start
+            // times weren't saved; the first of each track started with the session.
+            func tracks(_ base: String) -> [[String: Any]] {
+                Set(files.map { $0.lastPathComponent.replacingOccurrences(of: ".lines.json", with: ".caf") })
+                    .filter { $0.hasPrefix(base) }.sorted()
+                    .map { ["file": $0, "device": "", "starts_at_s": $0 == "\(base).caf" ? 0.0 : NSNull()] }
+            }
+            let mic = tracks("mic"), out = tracks("out")
+            meta["mic"] = mic
+            meta["out"] = out
+            meta["ended_ts"] = last
+            meta["seconds"] = last - started
+            meta["kind"] = !mic.isEmpty && !out.isEmpty ? "call" : !mic.isEmpty ? "recording" : "playback"
+            meta["errors"] = ((meta["errors"] as? [String]) ?? []) + ["interrupted: Day Recorder stopped during this session"]
+            if let out = try? JSONSerialization.data(withJSONObject: meta, options: [.prettyPrinted, .sortedKeys]) {
+                try? out.write(to: metaURL, options: .atomic)
+            }
+        }
+    }
+
+    /// Live state for recorder.py (audio_context.py): which apps are making sound now. Rewritten
+    /// every 2s, so a stale file means the app has stopped.
+    private func writeNow(_ byFamily: [String: [AudioProc]]) {
+        let list: [[String: Any]] = sessions.map { family, s in
+            let ps = byFamily[family] ?? []
+            return ["id": s.dir.lastPathComponent, "app": s.appName, "bundle": family,
+                    // the copy actually making sound (two copies of one app, e.g. two Chrome profiles)
+                    "owner_pid": (ps.first { $0.output || $0.input } ?? ps.first)?.owner.pid ?? 0,
+                    "owner_pids": Array(Set(ps.filter { $0.output || $0.input }.map(\.owner.pid))).sorted(),
+                    "pids": Array(Set(ps.map(\.pid) + ps.map(\.owner.pid))).sorted(),
+                    "mic": ps.contains(where: \.input), "sound": ps.contains(where: \.output),
+                    "started_ts": s.started.timeIntervalSince1970]
+        }
+        let doc: [String: Any] = ["ts": Date().timeIntervalSince1970, "sessions": list]
+        if let data = try? JSONSerialization.data(withJSONObject: doc, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: nowURL, options: .atomic)
+        }
+        lastNowWrite = Date()
+    }
+
+    private func tick() {
+        guard allowed() else { stop(); return }
+        let procs = audioProcesses().filter {
+            $0.pid != me && $0.exe != myExe && !IGNORED_FAMILIES.contains($0.family) && !IGNORED_EXES.contains($0.exe)
+                && (only == nil || only!.contains($0.family) || only!.contains($0.exe))
+        }
+        let byFamily = Dictionary(grouping: procs, by: \.family)
+        let now = Date()
+        let before = Set(sessions.keys)
+        defer {
+            if Set(sessions.keys) != before || now.timeIntervalSince(lastNowWrite) >= 2 { writeNow(byFamily) }
+        }
+
+        // Start a session for each app that begins playing or recording.
+        for (family, ps) in byFamily where sessions[family] == nil && ps.contains(where: { $0.input || $0.output }) {
+            let name = ps.first { $0.input || $0.output }!.owner.name
+            if EXCLUDED_APPS.contains(name) || IGNORED_FAMILIES.contains(family) { continue }
+            NSLog("Day Recorder: audio from \(name)")
+            sessions[family] = Session(family: family, appName: name, root: root)
+        }
+
+        for (family, s) in sessions {
+            let ps = byFamily[family] ?? []
+            let active = ps.contains { $0.input || $0.output }
+            if active && quietSince[family] != nil { NSLog("Day Recorder: audio from \(s.appName) again") }
+            if !active && quietSince[family] == nil { NSLog("Day Recorder: audio from \(s.appName) went quiet") }
+            quietSince[family] = active ? nil : (quietSince[family] ?? now)
+            if let q = quietSince[family], now.timeIntervalSince(q) >= HANGOVER_S {
+                NSLog("Day Recorder: audio from \(s.appName) ended")
+                s.stop(ended: q)
+                sessions[family] = nil
+                quietSince[family] = nil
+                continue
+            }
+            s.recordMic(ps.contains(where: \.input) ? (inputDevice(of: ps) ?? defaultInput) : nil)
+            s.recordOut(ps)
+            s.rotateIfDue()
+        }
+    }
+}
+
+// MARK: speech to text, then delete the audio
+
+/// Turns finished sessions into transcript.json, one at a time in the background, then deletes their
+/// audio. Audio is only deleted once its text is saved.
+final class Transcripts {
+    static let shared = Transcripts()
+    static let maxAttempts = 3
+    private var chain: Task<Void, Never>?
+    private let lock = NSLock()
+
+    /// Queue a finished session (meta.json has ended_ts).
+    func add(_ dir: URL) {
+        lock.lock(); defer { lock.unlock() }
+        let previous = chain
+        chain = Task.detached(priority: .utility) {
+            await previous?.value
+            await Transcripts.run(dir)
+        }
+    }
+
+    /// Queue one finished ~1 min file of a session still recording: its text goes to
+    /// <file>.lines.json (times from the session's start), then its audio is deleted. If that fails
+    /// the audio stays, and is turned into text with the rest when the session ends.
+    func addPiece(_ dir: URL, file: String, track: String, offset: Double, seconds: Double) {
+        lock.lock(); defer { lock.unlock() }
+        let previous = chain
+        chain = Task.detached(priority: .utility) {
+            await previous?.value
+            guard #available(macOS 26.0, *) else { return }
+            let url = dir.appendingPathComponent(file)
+            guard FileManager.default.fileExists(atPath: url.path) else { return }
+            var spoken: [SpokenLine]?
+            for attempt in 1...2 where spoken == nil {   // a one-off stall: try once more; else with the rest at the end
+                do { spoken = try await Transcriber.transcribe(url) } catch {
+                    NSLog("Day Recorder: text of \(dir.lastPathComponent)/\(file) failed (\(attempt)): \(error)")
+                }
+            }
+            guard let spoken else { return }
+            let piece: [String: Any] = [
+                "file": file, "track": track, "start": offset, "until": offset + seconds,
+                "lines": spoken.map { ["start": offset + $0.start, "end": offset + $0.end, "text": $0.text] },
+            ]
+            guard let data = try? JSONSerialization.data(withJSONObject: piece, options: [.prettyPrinted, .sortedKeys]),
+                  (try? data.write(to: Transcripts.pieceURL(dir, file), options: .atomic)) != nil else { return }
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    static func pieceURL(_ dir: URL, _ file: String) -> URL {
+        dir.appendingPathComponent(file.replacingOccurrences(of: ".caf", with: ".lines.json"))
+    }
+
+    /// Queue finished sessions still waiting for text (the app quit, crashed, or it failed before).
+    func addUnfinished(in root: URL) {
+        for dir in (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
+            guard let meta = Transcripts.readMeta(dir), meta["ended_ts"] != nil, meta["transcript"] == nil else { continue }
+            add(dir)
+        }
+    }
+
+    private static func run(_ dir: URL) async {
+        guard var meta = readMeta(dir), meta["transcript"] == nil else { return }
+        guard #available(macOS 26.0, *) else {
+            meta["transcript"] = "unavailable"   // needs macOS 26: keep the audio
+            writeMeta(dir, meta)
+            return
+        }
+        let kind = meta["kind"] as? String ?? ""
+        var lines: [[String: Any]] = []
+        var micLines: [(Double, Double, String)] = []
+        var appLines: [(Double, Double, String)] = []
+        var unreadable: [String] = []
+        var errorsSeen: [String] = []
+        // Pieces already turned into text while recording (their audio is deleted).
+        var done = Set<String>()
+        let fm = FileManager.default
+        for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        where f.lastPathComponent.hasSuffix(".lines.json") {
+            guard let data = try? Data(contentsOf: f),
+                  let piece = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+            done.insert(piece["file"] as? String ?? "")
+            for l in piece["lines"] as? [[String: Any]] ?? [] {
+                guard let a = l["start"] as? Double, let b = l["end"] as? Double, let t = l["text"] as? String else { continue }
+                if piece["track"] as? String == "mic" { micLines.append((a, b, t)) } else { appLines.append((a, b, t)) }
+            }
+        }
+        do {
+            for (key, who) in [("mic", "you"), ("out", kind == "call" ? "them" : "audio")] {
+                for track in meta[key] as? [[String: Any]] ?? [] {
+                    guard let name = track["file"] as? String, !done.contains(name) else { continue }
+                    let offset = track["starts_at_s"] as? Double ?? 0
+                    let spoken: [SpokenLine]
+                    do {
+                        spoken = try await Transcriber.transcribe(dir.appendingPathComponent(name))
+                    } catch TranscribeError.unreadable(let why) {
+                        unreadable.append(name)   // e.g. cut off by a crash: nothing to read, try the rest
+                        errorsSeen.append("\(name): \(why)")
+                        continue
+                    }
+                    for l in spoken {
+                        let line = (offset + l.start, offset + l.end, l.text)
+                        if who == "you" { micLines.append(line) } else { appLines.append(line) }
+                    }
+                }
+            }
+        } catch {
+            let attempts = (meta["transcribe_attempts"] as? Int ?? 0) + 1
+            meta["transcribe_attempts"] = attempts
+            meta["transcribe_error"] = "\(error)"
+            if attempts >= maxAttempts { meta["transcript"] = "failed" }   // give up: keep the audio
+            writeMeta(dir, meta)
+            NSLog("Day Recorder: transcribing \(dir.lastPathComponent) failed (\(attempts)): \(error)")
+            return
+        }
+        // All lines, including mic lines that are only the speakers' sound picked up again: audio.py
+        // drops those, comparing with every app that was playing at the time.
+        let appWho = kind == "call" ? "them" : "audio"
+        for (a, b, t) in micLines { lines.append(["start": a, "end": b, "who": "you", "text": t]) }
+        for (a, b, t) in appLines { lines.append(["start": a, "end": b, "who": appWho, "text": t]) }
+        lines.sort { ($0["start"] as! Double) < ($1["start"] as! Double) }
+        let transcript: [String: Any] = ["lines": lines]
+        guard let data = try? JSONSerialization.data(withJSONObject: transcript, options: [.prettyPrinted, .sortedKeys]),
+              (try? data.write(to: dir.appendingPathComponent("transcript.json"), options: .atomic)) != nil else { return }
+        // The text is saved: now the audio can go. Unreadable files are kept (and listed): there was
+        // no text to save from them.
+        for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        where (f.pathExtension == "caf" && !unreadable.contains(f.lastPathComponent)) || f.lastPathComponent.hasSuffix(".lines.json") {
+            try? FileManager.default.removeItem(at: f)
+        }
+        if !unreadable.isEmpty {
+            meta["unreadable"] = unreadable
+            meta["errors"] = ((meta["errors"] as? [String]) ?? []) + errorsSeen
+        }
+        meta["transcript"] = "done"
+        meta["audio_deleted"] = true
+        meta["spoken_lines"] = lines.count
+        writeMeta(dir, meta)
+    }
+
+    static func readMeta(_ dir: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent("meta.json")) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    static func writeMeta(_ dir: URL, _ meta: [String: Any]) {
+        if let data = try? JSONSerialization.data(withJSONObject: meta, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: dir.appendingPathComponent("meta.json"), options: .atomic)
+        }
+    }
+}

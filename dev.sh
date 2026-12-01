@@ -3,6 +3,7 @@
 #   sh dev.sh reload        restart the recorder with your changes (no rebuild, permissions kept)
 #   sh dev.sh log           follow the live log (Ctrl-C to stop)
 #   sh dev.sh events [n]    the latest n events (default 25) as a table
+#   sh dev.sh speech [n]    the latest n spoken lines: who, where from (tab / window), how we know
 #   sh dev.sh inspect       what it would store for the screen right now (saves nothing)
 #   sh dev.sh shots on|off  keep screenshots of real actions (default on; deleted after 21 days unless evidence)
 #   sh dev.sh surface [--analyze]  weekly Surface page from your data (--analyze finds workflows first)
@@ -12,7 +13,7 @@
 #   sh dev.sh pause|resume  same as the menu
 #   sh dev.sh digest        build today's digest
 #   sh dev.sh link          point the installed app at this folder (done once after install.sh)
-# Only changes to macos/*.swift need `sh install.sh --yes`, and those reset the permissions.
+# Only changes to macos/*.swift need `sh install.sh --yes` (permissions are kept: local signing certificate).
 SRC=$(cd "$(dirname "$0")" && pwd)
 BASE="$HOME/.day-recorder"
 PY="$BASE/.venv/bin/python"
@@ -30,6 +31,11 @@ case "$1" in
       substr(app,1,16) as app, substr(coalesce(title,''),1,28) as window, coalesce(trigger, detail, '') as trigger,
       substr(coalesce(target,''),1,32) as clicked, substr(replace(coalesce(near_text,''), char(10), ' '),1,60) as near_text
       from events order by id desc limit ${2:-25}" ;;
+  speech)   # the latest n spoken lines (default 30): who, how we know where from, tab / window, text
+    sqlite3 -header -column "$BASE/data/events.db" "select strftime('%H:%M:%S', ts, 'unixepoch', 'localtime') as time,
+      substr(app,1,14) as app, target as who, how, substr(coalesce(title,''),1,40) as source,
+      substr(coalesce(url,''),1,44) as url, substr(detail,1,70) as text
+      from events where kind='speech' order by ts desc limit ${2:-30}" ;;
   inspect) "$PY" "$SRC/inspect_screen.py" ;;
   layout) "$PY" "$SRC/layout.py" ;;
   view) "$PY" "$SRC/view.py" "${2:-40}" && open "$BASE/data/view.html" ;;

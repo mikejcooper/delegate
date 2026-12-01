@@ -264,8 +264,48 @@ def acted_window(row, windows):
     return windows[0] if windows else None
 
 
-def compress_bundle(rows):
-    """-> (bundle text, {capture id: its step text or "merged into the step above"})."""
+IDLE_GAP_S = 300       # speech this long after a step, with no capture since, was heard away from the screen
+SPEECH_MAX = 600       # characters of speech per source per step (a long video or call is summarised from its start)
+SPEECH_WHO = {"you": "you said", "them": "they said (call)", "audio": "played", "unknown": "heard"}
+
+
+def speech_lines(speech, last_src=None):
+    """Speech during one step -> (bundle lines, its last source): one line per run from the same source
+    and speaker; a source already named just before is "same source"."""
+    runs = []
+    for sp in speech:
+        src = re.sub(r"\s*[\U0001F507-\U0001F50A]", "", sp["title"] or "") or sp["app"]
+        # audio that isn't part of the screen work (audio_pairing.py: alongside, or not yet decided):
+        # only that it was playing, never its words; it's recorded on its own (audio steps)
+        apart = sp.get("pair") in ("alongside", "maybe")
+        who = "apart" if apart else sp["who"]
+        if runs and runs[-1]["src"] == src and runs[-1]["who"] == who:
+            runs[-1]["text"].append(sp["text"]); runs[-1]["end"] = sp["ts"]; runs[-1]["n"] += 1
+        else:
+            runs.append({"src": src, "app": sp["app"], "who": who, "ts": sp["ts"], "end": sp["ts"], "text": [sp["text"]], "n": 1})
+    out = []
+    for r in runs:
+        if r["who"] == "apart":
+            t0, t1 = (datetime.fromtimestamp(x).strftime("%H:%M:%S") for x in (r["ts"], r["end"]))
+            src = r["app"] if r["src"] == r["app"] else f"{r['app']}: {r['src']}"
+            out.append(f"  ♪ also playing {t0}–{t1[3:]}, not part of this step [{src}]")
+            continue
+        text = " ".join(r["text"])
+        if len(text) > SPEECH_MAX:
+            text = text[:SPEECH_MAX].rsplit(" ", 1)[0] + f" … (+{len(text) - SPEECH_MAX} chars)"
+        t0, t1 = (datetime.fromtimestamp(x).strftime("%H:%M:%S") for x in (r["ts"], r["end"]))
+        when = t0 if t0 == t1 else f"{t0}–{t1[3:]}"
+        src = r["app"] if r["src"] == r["app"] else f"{r['app']}: {r['src']}"
+        shown = "same source" if src == last_src else src
+        last_src = src
+        out.append(f"  🎙 {SPEECH_WHO.get(r['who'], 'heard')} {when} [{shown}]: \"{text}\"")
+    return out, last_src
+
+
+def compress_bundle(rows, speech=None):
+    """-> (bundle text, {capture id: its step text or "merged into the step above"}).
+    speech: spoken lines during these captures, [{"ts", "who", "app", "title", "text"}] (audio.py's
+    speech events), each shown under the step it was said in."""
     b = Bundle()
     steps = []  # dicts: ids, ts, trigger, target, window, where, new, removed, also
     for row in rows:
@@ -318,7 +358,23 @@ def compress_bundle(rows):
         steps.append(step)
 
     out, per_capture, last_where = [], {}, None
-    for s in steps:
+    speech, last_src = sorted((x for x in speech or [] if x.get("pair") != "only"), key=lambda x: x["ts"]), None
+    # (heard with nothing on screen: those become listening steps of their own, from the audio steps)
+
+    def nothing_on_screen(heard_lines):
+        """Speech while nothing was captured (away from the keyboard, or just watching / listening): an
+        entry of its own at its own time, not part of the step before or after it."""
+        nonlocal last_src
+        lines, last_src = speech_lines(heard_lines, last_src)
+        t0, t1 = (datetime.fromtimestamp(x["ts"]).strftime("%H:%M:%S") for x in (heard_lines[0], heard_lines[-1]))
+        out.append(f"(no screen activity) {t0}–{t1[3:]} — only sound was recorded\n" + "\n".join(lines))
+
+    for n, s in enumerate(steps):
+        if n == 0:   # speech before the first step
+            early = [x for x in speech if x["ts"] < s["ts"] - IDLE_GAP_S]
+            if early:
+                nothing_on_screen(early)
+                speech = speech[len(early):]
         t0 = datetime.fromtimestamp(s["ts"]).strftime("%H:%M:%S")
         t1 = datetime.fromtimestamp(s["end"]).strftime("%H:%M:%S")
         when = t0 if t0 == t1 else f"{t0}–{t1[3:]}"
@@ -332,8 +388,18 @@ def compress_bundle(rows):
         for k, extra in s["also"]:
             lines.append(f"  also visible: {k}")
             lines += [f"    {l}" for l in extra]
+        # speech from this step until the next one; what comes over IDLE_GAP_S after it, with no capture
+        # in between, is an entry of its own (see nothing_on_screen)
+        until = steps[n + 1]["ts"] if n + 1 < len(steps) else float("inf")
+        mine = [x for x in speech if x["ts"] < until]
+        speech = speech[len(mine):]
+        here = [x for x in mine if x["ts"] <= s["end"] + IDLE_GAP_S]
+        heard, last_src = speech_lines(here, last_src)
+        lines += heard
         text = "\n".join(lines)
         out.append(text)
+        if len(here) < len(mine):
+            nothing_on_screen(mine[len(here):])
         per_capture[s["ids"][0]] = text
         for i in s["ids"][1:]:
             per_capture[i] = f"(merged into the step above: {s['trigger']})"
