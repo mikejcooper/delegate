@@ -102,13 +102,12 @@ URLs keep YouTube's `v=`, no other query strings. `python audio_context.py` show
 being recorded.
 
 **Heard and seen, joined or kept apart.** Each spoken line is paired with the screen at that time
-(`audio_pairing.py`): **with** (part of the work: its window was in front, or you were taking part
-in the call, or dictating), **alongside** (a call or video playing while you did something
-unrelated), **only** (nothing on screen) or **maybe** (in the background but sharing distinctive
-words or numbers with the screen). Step notes see the words of *with* lines only; other audio is a
-one-line "also playing" note, so a background video never leaks into a work block. `audio_steps.py`
-then cuts each call / video into topics (Haiku; a background video gets one line, no model) and
-decides the *maybe* ones, quoting its evidence. Block-making (`review.py`) reads those topics: *with*
+(`audio_pairing.py`): **with** (part of the work for a clear reason: its window was in front, you were
+talking on the call, dictating or recording), **only** (nothing on screen) or **maybe** (playing in the
+background while something else was in front). Step notes see the words of *with* lines only; other audio
+is a one-line "also playing" note, so a background video never leaks into a work block. `audio_steps.py`
+then cuts each call / video / dictation into topics (Haiku, every ~2 minutes) and decides the *maybe*
+ones (part of the work, or alongside), quoting its evidence. Block-making (`review.py`) reads those topics: *with*
 topics are written into the block with the screen work; *alongside* ones never are. Each block's
 `audio` column links what was heard (part of it / heard alongside, with `speech #first-#last`);
 a call with nothing on screen becomes a block of its own. Per day, `memory/days/<date>.audio.md`

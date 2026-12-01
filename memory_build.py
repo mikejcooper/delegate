@@ -144,8 +144,7 @@ AUDIO_MARK = "🎙"   # an audio step's action starts with this: what was heard,
 
 def audio_as_steps(con, first_id, last_id):
     """What was heard, as steps among the screen steps: one per topic of a call / video / recording
-    (audio_steps.py), with its time, source, what was said and who. Dictation isn't a step of its own: what
-    was dictated shows up on screen, in the screen steps.
+    (audio_steps.py), with its time, source, what was said and who.
       part of the work (pairing with / only):  "🎙 on the call: …", "🎙 watched: …", "🎙 listened to: …"
       not part of it (alongside):              "🎙 heard alongside: …"  (listed in its block, never described)
     Each is anchored (its "captures") to the capture in force when it started (or, with nothing on screen
@@ -160,7 +159,7 @@ def audio_as_steps(con, first_id, last_id):
     nxt = con.execute("select min(ts) from events where kind='capture' and layout is not null and id > ?", (last_id,)).fetchone()[0]
     first_ever = first_id == con.execute("select min(id) from events where kind='capture' and layout is not null").fetchone()[0]
     out = []
-    rows = [dict(r) for r in con.execute("select * from audio_steps where kind != 'dictation' and first_ts >= ? and first_ts < ? "
+    rows = [dict(r) for r in con.execute("select * from audio_steps where first_ts >= ? and first_ts < ? "
                                          "order by first_ts", (a[0] - 3600 if first_ever else a[0] - 300, nxt or z[0] + 86400))]
     # a video is one step (its topics joined), not one per topic: calls keep a step per topic. The topic by
     # topic detail stays in `search.py --transcript`.
@@ -211,9 +210,11 @@ def audio_as_steps(con, first_id, last_id):
             verb = "on the call" + (" (talking)" if you else " (listening)")
         elif kind == "playback":
             verb = ("listened to" if r["pair"] == "only" else "watched") + (" (partly in the background)" if r.get("mixed") else "")
+        elif kind == "dictation":
+            verb = "dictated"
         else:
             verb = "recorded"
-        what = {"call": "call", "playback": "video / audio", "recording": "recording"}.get(kind, kind)
+        what = {"call": "call", "playback": "video / audio", "recording": "recording", "dictation": "dictation"}.get(kind, kind)
         place = f"{r['app']} · {r['title']} ({what}{', nothing else on screen' if r['pair'] == 'only' else ''})"
         people = "; ".join(f"person: {x.strip()}" for x in (r["people"] or "").split(";") if x.strip())
         out.append([f"{hhmm(r['first_ts'])}–{hhmm(r['last_ts'])}", place, f"{AUDIO_MARK} {verb}: {r['topic']}",

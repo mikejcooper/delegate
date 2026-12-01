@@ -7,9 +7,9 @@ Stored in the audio_steps table, one row per topic stretch:
 They are the audio's table of contents: audio.md lists them per day, `search.py --transcript` uses them
 as headings, blocks link to them (review.py), and block-making reads them (with = part of the work).
 
-A background video (every line alongside, sound only) gets one row with its title and no model call:
-what it said is never described as part of the day's work. Everything else goes to Haiku in
-stretches of up to CHUNK_S, once its lines are SETTLE_S old (or the session has ended).
+Every call / video / dictation / recording goes to Haiku, every MIN_LIVE_S of new speech while it lasts
+(redoing its open topic) and once more when it ends. Whether background audio was part of the work
+("maybe" lines) is decided there.
 
     python audio_steps.py [YYYY-MM-DD]     write the missing audio steps (default today), print them
 """
@@ -33,10 +33,9 @@ topic by topic, and say for each part whether it was part of what the person was
 
 Input: the source (app, title, kind), then lines "#id HH:MM:SS who [pairing] text". who: you = the person \
 (their microphone), them = others on a call, audio = a video or other sound. [pairing] was worked out \
-from the screen: with = part of the screen work (its window was in front, or they were taking part); \
-alongside = playing while they did something unrelated; only = nothing on screen; maybe = in the \
-background but sharing words with the screen (the shared words are given). "screen HH:MM:" lines say \
-what was in front then and what it showed (the start of its text).
+from the screen: with = part of the screen work (its window was in front, they were taking part, or \
+dictating); only = nothing on screen; maybe = playing in the background while something else was in \
+front. "screen HH:MM:" lines say what was in front then and what it showed (the start of its text).
 
 Write one line per stretch with one topic (usually 1-15 minutes; start a new one when the topic changes \
 or the pairing changes):
@@ -47,11 +46,11 @@ audio: what was on screen goes in evidence, not here. For \
 alongside stretches of a video, a few words only.
 - people: names of people that were said or shown (not teams, tools or companies; not the person \
 themselves), "; "-separated, "-" if none.
-- pairing: with, alongside or only, copied from the lines. For maybe lines decide: "with" only if what \
-was on screen was about what was being said (they looked up, wrote or showed what was being discussed); \
-otherwise "alongside". Shared words alone are not enough: the screen may just be about the same subject \
-by chance, or be a tool showing the transcript itself.
-- evidence: for maybe lines, quote the line(s) and screen that decided it; else "-".
+- pairing: with or only, copied from the lines. For maybe lines decide: "with" only if what they did on \
+screen was about what was being said (they looked up, wrote or showed what was being discussed); otherwise \
+"alongside" (the usual case: a video or a call playing while they worked on something else). The same \
+subject by chance is not enough, nor a tool that is showing this transcript.
+- evidence: for maybe lines, one short quote of the line and the screen that decided it; else "-".
 - #first-#last: the first and last line ids it covers. Every line in exactly one stretch, in order.
 No preamble, no header."""
 
@@ -156,8 +155,8 @@ def update(con, day=None, log=print, now=None):
         for l, (pr, why) in zip(lines, pairs):
             l["pair"], l["why"] = pr, why
         k = kind or audio_pairing.Pairing(con, lines[0]["ts"], lines[0]["ts"]).kind_of(sid, lines[0]["target"])
-        if k in ("dictation", "sound"):
-            continue   # dictated text is on screen (screen steps); nothing to sum up. Its lines stay searchable.
+        if k == "sound":
+            continue   # no speech: nothing to sum up
         from titles import same_title
         while lines:
             chunk = [l for l in lines if l["ts"] < lines[0]["ts"] + CHUNK_S]
