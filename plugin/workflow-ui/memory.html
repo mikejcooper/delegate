@@ -78,8 +78,9 @@ body.tb-has-act .mf{height:calc(100vh - 145px)}
       '<p>Your work memory is built by Delegate for Mac, a menu-bar app that notes how you work on your computer. It runs on macOS only.</p>');
     if (m.view === 'not installed') return card('Memory', 'Let Delegate learn how you work',
       '<p>Delegate for Mac is a small menu-bar app. It notes what you work on, turns it into a memory you can search, and spots the routines an agent could take off your hands.</p>' +
-      '<div class="cols"><div><h2>What it notes</h2><ul><li>Which app, window and website, and for how long</li><li>The text on screen near what you click or type, read on this Mac</li><li>Calls and videos, as text, if you turn audio on</li></ul></div>' +
-      '<div><h2>What it never does</h2><ul><li>Note passwords, password managers, Messages, WhatsApp or Signal</li><li>Keep screenshots or audio once they are read</li><li>Send anything anywhere: it stays in <code>' + esc(m.home) + '</code></li></ul></div></div>' +
+      '<div class="cols"><div><h2>What it notes</h2><ul><li>Which app, window and website, and for how long</li><li>The text on screen near what you click or type, read on this Mac</li><li>Calls and videos you play, turned into text on this Mac, if you allow audio in setup</li></ul></div>' +
+      '<div><h2>Where it goes</h2><ul><li>It’s kept on this Mac, in <code>' + esc(m.home) + '</code>, with screenshots of what you click for 21 days (longer when they show a routine)</li><li>The text it notes is sent to Claude, through your own Claude Code, to find your topics and routines: up to about $5 of Claude a day</li><li>Audio is deleted once it’s text. Screenshots go to Claude only if you turn on Describe screens</li></ul></div></div>' +
+      '<p class="fine">Never noted: passwords, which keys you press (only how many), password managers, Messages, WhatsApp or Signal.</p>' +
       '<p class="fine">Setting it up installs the app, then its own window walks you through the macOS permissions, one at a time. You can pause it any time.</p>',
       copyBtn('Set up memory', SETUP, true) + '<span class="fine">Copies a line for the Claude chat</span>');
     if (m.view === 'not running') return card('Memory', 'Delegate for Mac isn’t running',
@@ -100,7 +101,7 @@ body.tb-has-act .mf{height:calc(100vh - 145px)}
     var st = m.view === 'paused' ? '<span class="dot pau"></span><b>Paused</b>' + (m.paused_until ? ' <span class="mut">until ' + esc(clock(m.paused_until)) + '</span>' : ' <span class="mut">until you resume</span>')
       : '<span class="dot rec"></span><b>Recording</b>';
     var full = m.dashboard ? m.dashboard.replace(/\?embed=1$/, '') : '';
-    return '<div class="ms" role="status">' + st + '<span class="mut">· Delegate for Mac' + (m.version ? ' ' + esc(m.version) : '') + ' · stays on this Mac</span>' +
+    return '<div class="ms" role="status">' + st + '<span class="mut">· Delegate for Mac' + (m.version ? ' ' + esc(m.version) : '') + ' · kept in ' + esc(m.home) + '</span>' +
       (full ? '<a href="' + esc(full) + '" target="_blank" rel="noopener">Open in a browser ↗</a>' : '') + '</div>';
   }
   function frameSrc(m) {

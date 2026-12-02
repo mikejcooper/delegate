@@ -68,8 +68,10 @@ Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next 
 2. **The installer.** Run `source`. Not found: ask the user for the folder of the Delegate for Mac source (the one
    with `v2/install.sh`), then `source <folder>`; never look through their folders for it.
 3. **Say what it installs, and ask once.** Run `sh <install> --plan` and show its list in a few lines (the app in
-   Applications, its folder `~/.delegate`, opening at login), and that it needs Apple's Command Line Tools if its
-   plan says they are missing. Ask "Install Delegate for Mac?" and wait. No: stop; nothing changed.
+   Applications, its folder `~/.delegate`, opening at login), what leaves the Mac (the text it notes goes to Claude
+   through the user's own Claude Code, up to about $5 of Claude a day) and how long screenshots are kept, as its
+   plan says, and that it needs Apple's Command Line Tools if its plan says they are missing. Never say it keeps
+   everything on the Mac: the text it notes goes to Claude. Ask "Install Delegate for Mac?" and wait. No: stop; nothing changed.
 4. **Install.** On yes, run `sh <install>` (in the background when it may take more than two minutes: building the
    app takes about one). A failure: show its last lines and stop. It opens the app's setup window when it's done.
 5. **The permissions are the user's.** Say the setup window on their screen walks them through each permission
@@ -96,7 +98,8 @@ Pausing and resuming change nothing but recording, so the request is the yes.
 2. Say it takes the app off this Mac and stops it opening at login, and keeps the recordings and memory in
    `~/.delegate/data`. Ask "Remove Delegate for Mac?" and wait.
 3. On yes, run `sh <uninstall>`. Then ask separately "Also delete its recordings, memory and permissions? This can't
-   be undone." Only on that second yes run `sh <uninstall> --all`.
+   be undone." Only on that second yes run `sh <uninstall> --all`. It deletes only the app's own files in
+   `~/.delegate`: a copy of the Delegate plugin kept there (`~/.delegate/delegate`) stays.
 4. Say what was removed and what was kept.
 
 ## Report
