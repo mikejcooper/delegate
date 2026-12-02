@@ -127,7 +127,14 @@ body.tb-has-act .mf{height:calc(100vh - 145px)}
   window.addEventListener('message', function (ev) {
     if (!frame || ev.source !== frame.contentWindow || !M || !M.dashboard) return;
     if (ev.origin !== new URL(M.dashboard).origin) return;
-    var d = ev.data && ev.data.memory; if (!d || typeof d.path !== 'string' || !/^\/today(\?|$)/.test(d.path)) return;
+    var d = ev.data && ev.data.memory; if (!d) return;
+    // a routine idea's "Build it in Delegate": only a new-workflow line, copied as the board copies any command
+    if (typeof d.copy === 'string') {
+      if (/^delegate add workflow: \S/.test(d.copy) && d.copy.length <= 600 && d.copy.indexOf('\n') < 0 && window.TopBar)
+        TopBar.copy(d.copy, null, 'Copied: Delegate drafts it as a workflow');
+      return;
+    }
+    if (typeof d.path !== 'string' || !/^\/today(\?|$)/.test(d.path)) return;
     at = d.path;
     var q = new URLSearchParams(location.search); q.set('at', at);
     history.replaceState(null, '', location.pathname + '?' + q.toString());
