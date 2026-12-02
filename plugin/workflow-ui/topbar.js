@@ -1,9 +1,9 @@
 /* The top bar, the same on every board page: the logo and name on the left (a soft tile, the same grey as the
-   side panel), a thin divider and the Inbox · Builder switch, then a live dot and one split button on the right.
+   side panel), a thin divider and the Inbox · Builder · Memory switch, then a live dot and one split button on the right.
    The button's face follows the page: "Run" (run your triggers) on the Inbox, "Build" (add a workflow) on the Builder pages;
    ▾ opens both. While a trigger run is pulling items in, the face shows "Running 2/5" instead, and clicking it
    opens the Run triggers panel on the Inbox.
-   Use: <header id="topbar" data-page="inbox|library"></header> then <script src="topbar.js"></script>.
+   Use: <header id="topbar" data-page="inbox|library|memory"></header> then <script src="topbar.js"></script>.
    It reads window.BOARD, which the Inbox and Builder already load; on a page that doesn't (data-poll), it loads
    board-data.js itself. The Inbox sets TopBar.onRun to open its own panel instead of reloading the page.
    Along the bottom of the window, one strip (docked, so it never moves the page) says what Claude is doing right
@@ -78,6 +78,7 @@ var IC={
   logo:'<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3h1M7 18h3a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', /* two things in, one result */
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
   lib:'<rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="8" y="3" width="8" height="8" rx="1.5"/>', /* Builder: building blocks */
+  mem:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', /* Memory: a clock face, the time you spent */
   run:'<path d="M6 4l14 8-14 8z"/>',add:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M6 9l6 6 6-6"/>'};
 var ACTS={run:{t:"Run",d:"Run your workflows: pull in new items now",i:"run"},add:{t:"Build",d:"Add a new workflow",i:"add"}};
 var KEY="board.newact";
@@ -110,7 +111,7 @@ function render(){
     :'<button class="tb-main" type="button" data-tb="'+last+'" aria-label="'+esc(a.t)+'">'+svg(IC[a.i])+'<span class="tb-lbl">'+esc(a.t)+"</span></button>";
   var menu=open?'<div class="tb-menu" role="menu">'+["run","add"].map(function(k){var x=ACTS[k];return'<button type="button" role="menuitem" data-tb="'+k+'">'+svg(IC[x.i],15)+"<span><b>"+esc(x.t)+"</b><small>"+esc(x.d)+"</small></span>"+""+"</button>"}).join("")+"</div>":"";
   el.innerHTML='<a class="tb-brand" href="workflows.html"><span class="tb-logo">'+svg(IC.logo,16)+'</span><span class="tb-name">Delegate</span>'+(ver?'<span class="tb-ver" title="Delegate version">v'+esc(ver)+"</span>":"")+'</a><span class="tb-div" aria-hidden="true"></span>'+
-    '<div class="tb-seg" role="navigation" aria-label="Board pages"><a href="workflows.html"'+(page==="inbox"?' aria-current="page"':"")+">"+svg(IC.inbox)+'Inbox</a><a href="workflow-viewer.html"'+(page==="library"?' aria-current="page"':"")+">"+svg(IC.lib)+"Builder</a></div>"+
+    '<div class="tb-seg" role="navigation" aria-label="Board pages"><a href="workflows.html"'+(page==="inbox"?' aria-current="page"':"")+">"+svg(IC.inbox)+'Inbox</a><a href="workflow-viewer.html"'+(page==="library"?' aria-current="page"':"")+">"+svg(IC.lib)+'Builder</a><a href="memory.html"'+(page==="memory"?' aria-current="page"':"")+">"+svg(IC.mem)+"Memory</a></div>"+
     '<div class="tb-r"><span class="tb-dot'+(badBuild()?" bad":fresh?" on":"")+'" role="img" aria-label="'+(badBuild()?"Board not updating":fresh?"Live":"Not live")+'" title="'+(badBuild()?"The board couldn't update: see the red line":B?(fresh?"Live":"Not live")+" · updated "+ago(B.built):"Loading…")+'"></span>'+
     '<span class="tb-split'+(L?" run":"")+'">'+main+'<button class="tb-more" type="button" data-tb="menu" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="More actions">'+svg(IC.chev,13)+"</button></span>"+menu+"</div>"}
 function act(k){open=false;
@@ -234,12 +235,12 @@ function init(){
     if(k==="menu"){open=!open;SIG="";render();if(open){var f=el.querySelector(".tb-menu button");if(f)f.focus()}return}act(k)});
   document.addEventListener("click",function(ev){if(open&&ev.target.isConnected&&!el.contains(ev.target)) /* a click in the bar re-renders it, so its target is gone */{open=false;SIG="";render()}});
   document.addEventListener("keydown",function(ev){if(open&&ev.key==="Escape"){open=false;SIG="";render();var m=el.querySelector(".tb-more");if(m)m.focus()}});
-  /* switching Inbox ⇄ Builder goes back to where you last were on that page (its address: view, workflow, run) */
-  var FILE={inbox:"workflows.html",library:"workflow-viewer.html"},here=function(){return location.pathname.split("/").pop()+location.search+location.hash};
+  /* switching pages goes back to where you last were on that page (its address: view, workflow, run, memory page) */
+  var FILE={inbox:"workflows.html",library:"workflow-viewer.html",memory:"memory.html"},here=function(){return location.pathname.split("/").pop()+location.search+location.hash};
   var saveHere=function(){try{if(FILE[page]&&here().indexOf(FILE[page])===0)localStorage.setItem("board.last."+page,here())}catch(e){}};
   saveHere();setInterval(saveHere,1000);window.addEventListener("pagehide",saveHere);
   el.addEventListener("click",function(ev){var a=ev.target.closest(".tb-seg a");if(!a||a.getAttribute("aria-current")==="page")return;saveHere();
-    var to=a.getAttribute("href")===FILE.inbox?"inbox":"library",last="";try{last=localStorage.getItem("board.last."+to)||""}catch(e){}
+    var to=Object.keys(FILE).filter(function(k){return a.getAttribute("href")===FILE[k]})[0]||"",last="";if(!to)return;try{last=localStorage.getItem("board.last."+to)||""}catch(e){}
     if(last&&last.indexOf(FILE[to])===0)a.setAttribute("href",last)},true);
   if(el.hasAttribute("data-poll")){load();setInterval(load,2000)}
   strip=document.createElement("div");strip.className="tb-act";strip.hidden=true;document.body.appendChild(strip);

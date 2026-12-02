@@ -78,6 +78,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if self.path.split("?", 1)[0] == "/views.json" and not os.path.exists(paths.VIEWS):
             return self.reply(200, {"views": []})   # a new folder has no saved views yet: none, not a 404 a second
+        if self.path.split("?", 1)[0] == "/memory.json":   # the Memory tab: the Mac app's status, read fresh (memory_status.py)
+            import memory_status
+            return self.reply(200, memory_status.status())
         for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE)):
             if self.path.split("?", 1)[0] == name and not os.path.exists(f):
                 return self.reply(200, None)   # nothing to say (most folders, most of the time): no banner, no 404

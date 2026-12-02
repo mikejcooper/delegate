@@ -26,9 +26,10 @@ the first stops.
 |---|---|---|---|
 | **Inbox** `workflows.html` (the board's home) | What happened: every item, run or not, grouped by the request that pulled it in, with each run's steps and path; views; Run triggers | `board-data.js` + `workflows-data.js` + `views.json` | `scripts/build_board.py` (from `traces/*.jsonl`; `--watch` keeps it live) |
 | **Builder** `workflow-viewer.html` (was the Workflow Viewer; old `workflows.html?w=…` links land here) | What can happen: each workflow, with real runs and "If…" examples | `workflows-data.js` + `board-data.js` | `scripts/build_workflows.py` (from `workflows.json` + each skill's SKILL.md) |
+| **Memory** `memory.html` | Your work memory, from Delegate for Mac (the menu-bar app that notes how you work): its own dashboard in a frame (`http://127.0.0.1:8971/today?embed=1`), or, before that, how to set it up | `/memory.json` (the app's status in `~/.delegate`, read fresh on each request; never what it recorded) | `scripts/memory_status.py` |
 
 **The top bar** (`topbar.js`) is the same on all three pages: **Delegate** on the left, the
-**Inbox · Builder** switch in the middle, then a live dot (its tooltip says when the board last updated) and one
+**Inbox · Builder · Memory** switch in the middle, then a live dot (its tooltip says when the board last updated) and one
 split button. Its face follows the page: **Run** (run your triggers) on the Inbox, **Build** (add a workflow) on the
 Builder; ▾ opens both. While a trigger run is pulling
 items in, the face reads **Running 2/5** (the trigger it's on, of the ones it chose to run) and opens the Run

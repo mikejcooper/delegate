@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory</title>
+<style>
+:root{--bg:#F6F5F2;--card:#FFFFFF;--line:#E4E2DC;--soft:#F1EFEA;--ink:#1C1C1A;--ink2:#3A3935;--mut:#65635D;--faint:#B9B6AD;
+  --blue:#1D4ED8;--bluebg:#F5F8FF;--green:#1F6B3A;--greenbg:#E6F4EA;--amber:#8A4B00;--amberbg:#FFF4E0;--red:#9B2C22;--btnbd:#D6D3CB;--pri:#1D4ED8;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1c1a;--card:#262624;--line:#3d3d3a;--soft:#2c2c29;--ink:#f1efe8;--ink2:#dcdad2;--mut:#b4b2a9;--faint:#6f6d66;--blue:#9db8f5;--bluebg:#22304f;--green:#a8d8b6;--greenbg:#1f4a2f;--amber:#fac775;--amberbg:#5a3405;--red:#f7c1c1;--btnbd:#55554f;--pri:#2b55c6}}
+:root[data-theme=dark]{--bg:#1c1c1a;--card:#262624;--line:#3d3d3a;--soft:#2c2c29;--ink:#f1efe8;--ink2:#dcdad2;--mut:#b4b2a9;--faint:#6f6d66;--blue:#9db8f5;--bluebg:#22304f;--green:#a8d8b6;--greenbg:#1f4a2f;--amber:#fac775;--amberbg:#5a3405;--red:#f7c1c1;--btnbd:#55554f;--pri:#2b55c6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--btnbd);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.pri:hover{border-color:var(--pri);filter:brightness(1.08)}
+/* the status line under the top bar: the Mac app's state, its version, a way out to a full browser tab */
+.ms{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 20px;border-bottom:1px solid var(--line);background:var(--card);font-size:13px;color:var(--ink2)}
+.ms .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.ms .dot.rec{background:#d9363e;box-shadow:0 0 0 3px rgba(217,54,62,.16)}.ms .dot.pau{background:var(--amber)}
+.ms b{font-weight:600;color:var(--ink)}.ms .mut{color:var(--mut)}
+.ms a{margin-left:auto;color:var(--blue);text-decoration:none;font-weight:500;white-space:nowrap}.ms a:hover{text-decoration:underline}
+/* the embedded dashboard fills what's left of the window */
+.mf{display:block;width:100%;height:calc(100vh - 97px);border:0;background:#1c1c1a}
+body.tb-has-act .mf{height:calc(100vh - 145px)}
+/* before the dashboard is there: one card saying what to do next */
+.mc{max-width:640px;margin:48px auto;padding:28px 30px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.mc .k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.mc h1{margin:4px 0 10px;font-size:22px;line-height:1.3;letter-spacing:-.01em}
+.mc p{margin:0 0 12px;color:var(--ink2)}
+.mc ul{margin:0 0 16px;padding-left:20px;color:var(--ink2)}.mc li{margin:3px 0}
+.mc .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.mc .fine{font-size:12.5px;color:var(--mut)}
+.mc code{font:12.5px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6px;border-radius:5px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:6px 0 4px}
+.cols h2{margin:0 0 4px;font-size:13px}
+.perm{list-style:none;padding:0!important;margin:4px 0 0!important}
+.perm li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.perm li:first-child{border-top:0}
+.perm .st{margin-left:auto;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.perm .st.ok{background:var(--greenbg);color:var(--green)}.perm .st.off{background:var(--amberbg);color:var(--amber)}
+.perm .opt{font-size:12px;color:var(--mut)}
+.empty{padding:48px;text-align:center;color:var(--mut)}
+@media (max-width:640px){.ms{padding:6px 12px}.mc{margin:16px 12px;padding:20px}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="topbar" data-page="memory" data-poll></header>
+<script src="topbar.js"></script>
+<div id="app"><div class="empty">Loading…</div></div>
+<script>
+/* Memory: the dashboard of Delegate for Mac (the menu-bar app that records how you work and builds your memory),
+   inside the board. Status comes from /memory.json (scripts/memory_status.py, read fresh each time, read-only):
+     not installed / unsupported  a card: what it is, and the line to set it up
+     not running                  a card: open the app
+     setting up                   a card: the permissions, as the app's own setup window has them
+     paused / recording           a status line, then the app's dashboard (its /today?embed=1) in a frame
+   The dashboard keeps its own pages, pause switch and buttons; when it moves to another page it says so
+   ({memory: {path, title}}) and this page keeps that in its address (?at=), so refresh and back stay put. */
+(function () {
+  var app = document.getElementById('app'), M = null, SIG = '', frame = null, frameBase = '';
+  var at = new URLSearchParams(location.search).get('at') || '';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function clock(secs) {
+    var d = new Date(secs * 1000), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], {weekday: 'short'}) + ' ' + t;
+  }
+  var SETUP = 'delegate set up memory';
+  function card(kick, title, body, acts) {
+    return '<div class="mc"><div class="k">' + esc(kick) + '</div><h1>' + esc(title) + '</h1>' + body +
+      (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+  }
+  function copyBtn(label, line, pri) { return '<button type="button" class="btn' + (pri ? ' pri' : '') + '" data-copy="' + esc(line) + '">' + esc(label) + '</button>'; }
+  function cardFor(m) {
+    if (m.view === 'unsupported') return card('Memory', 'Memory needs a Mac',
+      '<p>Your work memory is built by Delegate for Mac, a menu-bar app that notes how you work on your computer. It runs on macOS only.</p>');
+    if (m.view === 'not installed') return card('Memory', 'Let Delegate learn how you work',
+      '<p>Delegate for Mac is a small menu-bar app. It notes what you work on, turns it into a memory you can search, and spots the routines an agent could take off your hands.</p>' +
+      '<div class="cols"><div><h2>What it notes</h2><ul><li>Which app, window and website, and for how long</li><li>The text on screen near what you click or type, read on this Mac</li><li>Calls and videos, as text, if you turn audio on</li></ul></div>' +
+      '<div><h2>What it never does</h2><ul><li>Note passwords, password managers, Messages, WhatsApp or Signal</li><li>Keep screenshots or audio once they are read</li><li>Send anything anywhere: it stays in <code>' + esc(m.home) + '</code></li></ul></div></div>' +
+      '<p class="fine">Setting it up installs the app, then its own window walks you through the macOS permissions, one at a time. You can pause it any time.</p>',
+      copyBtn('Set up memory', SETUP, true) + '<span class="fine">Copies a line for the Claude chat</span>');
+    if (m.view === 'not running') return card('Memory', 'Delegate for Mac isn’t running',
+      '<p>Your memory is kept, but nothing new is being noted and its dashboard is closed.</p><p>Open <b>Delegate</b> from Applications or Spotlight. It starts again by itself, and this page fills in.</p>',
+      copyBtn('Check memory', 'delegate check memory') + '<span class="fine">If it won’t start, Claude can look at why</span>');
+    if (m.view === 'setting up') {
+      var rows = (m.permissions || []).map(function (p) {
+        var ok = p.state === 'allowed' || p.state === 'on', label = ok ? (p.state === 'on' ? 'On' : 'Allowed') : p.state === 'denied' ? 'Turned down' : p.state === 'unknown' ? 'Not yet' : 'Not yet';
+        return '<li><span>' + esc(p.label) + (p.need ? '' : ' <span class="opt">· optional</span>') + '</span><span class="st ' + (ok ? 'ok' : p.need ? 'off' : '') + '">' + esc(label) + '</span></li>';
+      }).join('');
+      return card('Memory · setting up', 'Finish in the Delegate setup window',
+        '<p>Delegate’s own window walks through each permission and moves on by itself. This list follows along.</p><ul class="perm">' + rows + '</ul>',
+        copyBtn('Carry on setting up', SETUP, true) + '<span class="fine">Can’t find the window? Open Delegate from Applications.</span>');
+    }
+    return '';
+  }
+  function strip(m) {
+    var st = m.view === 'paused' ? '<span class="dot pau"></span><b>Paused</b>' + (m.paused_until ? ' <span class="mut">until ' + esc(clock(m.paused_until)) + '</span>' : ' <span class="mut">until you resume</span>')
+      : '<span class="dot rec"></span><b>Recording</b>';
+    var full = m.dashboard ? m.dashboard.replace(/\?embed=1$/, '') : '';
+    return '<div class="ms" role="status">' + st + '<span class="mut">· Delegate for Mac' + (m.version ? ' ' + esc(m.version) : '') + ' · stays on this Mac</span>' +
+      (full ? '<a href="' + esc(full) + '" target="_blank" rel="noopener">Open in a browser ↗</a>' : '') + '</div>';
+  }
+  function frameSrc(m) {
+    var o = new URL(m.dashboard);
+    if (/^\/today(\?|$)/.test(at)) { var u = new URL(at, o.origin); if (u.searchParams.get('embed') !== '1') u.searchParams.set('embed', '1'); return u.href; }
+    return m.dashboard;
+  }
+  function render() {
+    if (!M) return;
+    var live = M.view === 'recording' || M.view === 'paused';
+    var sig = M.view + '|' + M.version + '|' + M.paused_until + '|' + (M.dashboard || '') + '|' + JSON.stringify(M.permissions);
+    if (sig === SIG) return; SIG = sig;
+    if (!live) { frame = null; frameBase = ''; app.innerHTML = cardFor(M); return; }
+    // keep the frame (and where the person is in it) across polls; only the status line is redrawn
+    var base = M.dashboard;
+    if (!frame || frameBase !== base) {
+      app.innerHTML = '<div id="ms"></div><iframe class="mf" title="Memory dashboard" allow="clipboard-write" src="' + esc(frameSrc(M)) + '"></iframe>';
+      frame = app.querySelector('iframe'); frameBase = base;
+    }
+    document.getElementById('ms').outerHTML = strip(M);
+    var s = app.querySelector('.ms'); if (s) s.id = 'ms';
+  }
+  // the dashboard says where it is: keep it in this page's address
+  window.addEventListener('message', function (ev) {
+    if (!frame || ev.source !== frame.contentWindow || !M || !M.dashboard) return;
+    if (ev.origin !== new URL(M.dashboard).origin) return;
+    var d = ev.data && ev.data.memory; if (!d || typeof d.path !== 'string' || !/^\/today(\?|$)/.test(d.path)) return;
+    at = d.path;
+    var q = new URLSearchParams(location.search); q.set('at', at);
+    history.replaceState(null, '', location.pathname + '?' + q.toString());
+    document.title = 'Memory' + (d.title && !/· Memory$/.test(d.title) ? ' · ' + String(d.title).replace(/^Delegate · /, '') : '');
+  });
+  app.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-copy]'); if (b && window.TopBar) TopBar.copy(b.getAttribute('data-copy'), b);
+  });
+  function poll() {
+    fetch('memory.json?ts=' + Date.now(), {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) { M = j; render(); } })
+      .catch(function () { if (!M) app.innerHTML = '<div class="empty">Couldn’t read Memory’s status from the board.</div>'; });
+  }
+  poll(); setInterval(poll, 3000);
+})();
+</script>
+</body>
+</html>
