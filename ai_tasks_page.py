@@ -1,19 +1,26 @@
 """AI Tasks section of the Surface page, plus the local server that serves Surface so its buttons
 can save choices. Local only: it shows private screen content.
 
-    python ai_tasks_page.py serve     → http://127.0.0.1:8766  (Surface, with AI Tasks)
+    python ai_tasks_page.py serve     → http://127.0.0.1:8971  (Surface, with AI Tasks; /today is the dashboard)
+
+Delegate.app runs it at start (DAY_RECORDER_APP=1). It then writes ~/.delegate/dashboard.json
+({"port", "pid", "started"}), so Delegate's board knows where to embed the dashboard, and removes it on exit.
+The port is outside 8766-8965, the range an installed Delegate board picks its own port from.
 """
 
 import html
 import json
+import os
 import re
+import signal
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import ai_tasks as A
 
-PORT = 8766
+PORT = int(os.environ.get("DELEGATE_DASHBOARD_PORT") or 8971)
 THUMBS = A.OUT / "thumbs"
 THUMB_URL = "../features/ai-tasks/thumbs"   # relative to data/surface.html; the server maps it too
 esc = html.escape
@@ -344,11 +351,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if self.path == "/memory/pause":                     # Memory tab switch: pause or resume recording
+        if self.path == "/memory/pause":                     # Memory tab switch: {"paused": bool, "minutes": n | null (until resumed)}
             import today
             try:
                 d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                today.set_paused(bool(d["paused"]))
+                m = d.get("minutes")
+                assert m is None or (isinstance(m, int) and 0 < m <= 7 * 24 * 60)
+                today.set_paused(bool(d["paused"]), m)
             except Exception:
                 return self.send_error(400)
             self.send_response(204)
@@ -408,6 +417,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 
+def serve():
+    """Serve until stopped. Started by Delegate.app, it also says where it is in ~/.delegate/dashboard.json."""
+    from describe import DATA_DIR
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)       # fails here if the port is taken
+    where = DATA_DIR.parent / "dashboard.json" if os.environ.get("DAY_RECORDER_APP") else None
+    if where:
+        where.write_text(json.dumps({"port": PORT, "pid": os.getpid(), "started": int(time.time())}))
+
+    def stop(*_):
+        if where:
+            try:
+                if json.loads(where.read_text()).get("pid") == os.getpid():
+                    where.unlink()
+            except (OSError, ValueError):
+                pass
+        os._exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    print(f"Dashboard on http://127.0.0.1:{PORT}/today", flush=True)
+    try:
+        server.serve_forever()
+    finally:
+        stop()
+
+
 if __name__ == "__main__":
-    print(f"Surface on http://127.0.0.1:{PORT}")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    serve()

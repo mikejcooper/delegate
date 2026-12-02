@@ -50,11 +50,11 @@ case "$1" in
   surface)  # Surface, served locally so the AI Tasks buttons can save
     shift; set -a; . "$BASE/env"; set +a
     (cd "$SRC" && DAY_RECORDER_DATA="$BASE/data" "$PY" surface.py "$@") || exit 1
-    if ! curl -s -o /dev/null http://127.0.0.1:8766/; then
+    if ! curl -s -o /dev/null http://127.0.0.1:8971/; then
       (cd "$SRC" && DAY_RECORDER_DATA="$BASE/data" nohup "$PY" ai_tasks_page.py serve >"$BASE/logs/surface-server.log" 2>&1 &)
       sleep 1
     fi
-    open http://127.0.0.1:8766/ ;;
+    open http://127.0.0.1:8971/ ;;
   screen)   # the whole screen as stored for the latest capture (or capture id $2)
     "$PY" - "$BASE/data/events.db" "${2:-}" <<'PYEOF'
 import json, sqlite3, sys

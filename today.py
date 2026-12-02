@@ -551,7 +551,7 @@ def view(src=""):
                           + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python"),
             # the toolbar's "Install on a Mac": one command that installs Delegate from this folder
             "install_cmd": "sh " + _tilde(Path(__file__).resolve().parent / "v2" / "install.sh").replace(" ", "\\ "),
-            "memory_updated": status.get("updated"), "paused": PAUSED.exists()}
+            "memory_updated": status.get("updated"), "paused": PAUSED.exists(), "paused_until": paused_until()}
 
 
 def _tilde(p):
@@ -655,11 +655,25 @@ def run_action(action, start, end, label):
     return rec
 
 
-def set_paused(paused):
+def set_paused(paused, minutes=None):
+    """Pause for `minutes` (Delegate.app ends it then), or until resumed when None; or resume. The file holds
+    when the pause ends, in epoch seconds, or nothing: the same as the menu's Pause… writes."""
     if paused:
-        PAUSED.write_text(dt.datetime.now().isoformat(timespec="seconds"))
+        PAUSED.write_text(str(int(dt.datetime.now().timestamp() + minutes * 60)) if minutes else "")
     else:
         PAUSED.unlink(missing_ok=True)
+
+
+def paused_until():
+    """When the pause ends (epoch seconds), 0 for until resumed, None when not paused."""
+    try:
+        t = PAUSED.read_text().strip()
+    except OSError:
+        return None
+    try:
+        return int(float(t))
+    except ValueError:
+        return 0
 
 
 # ---------------------------------------------------------------------------------------------- demo

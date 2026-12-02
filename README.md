@@ -20,6 +20,19 @@ Installs:
 | Code, Python environment, settings, recordings, memory | `~/.delegate/` |
 | Login item: start at login, restart after a crash, not after Quit | `~/Library/LaunchAgents/com.local.delegate.plist` |
 
+The app also runs the dashboard at <http://127.0.0.1:8971/today> (`ai_tasks_page.py`; outside the
+8766-8965 range Delegate's board takes its own port from). For Delegate's board it keeps two files up to date:
+
+| File | Says |
+|---|---|
+| `~/.delegate/dashboard.json` | where the dashboard is: `{port, pid, started}` (gone when it stops) |
+| `~/.delegate/state.json` | what the menu-bar icon shows: `{version, state, setup_done, audio, paused_until, updated}`, `state` = needs setup / not running / paused / recording |
+| `~/.delegate/permissions.json` | each permission now, and a log of changes |
+
+`/today?embed=1` is the dashboard as Delegate's Memory tab shows it: no title or page switcher of its own, and it
+posts each page it moves to (`{memory: {path, title}}`) to the board around it. A routine's agent-idea page has
+**Build it in Delegate**, which copies `delegate add workflow: <agent name>: <what it does>` for the Claude chat.
+
 The setup window walks through each permission and moves on by itself. Remove with
 `sh ~/.delegate/uninstall.sh` (keeps recordings) or `--all` (also deletes them and resets permissions).
 

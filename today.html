@@ -54,6 +54,13 @@ select#srcpick{height:30px;border-radius:8px;border:1px solid var(--line);backgr
 .panel button.it small{display:block;color:var(--mute2);font-size:12px}
 .panel .fine{font-size:12px;color:var(--mute2)}
 .panel code{font-size:11.5px;color:var(--mute);word-break:break-all}
+/* ?embed=1: inside Delegate's Memory tab, whose top bar already names the app and its pages */
+body.embed .brand,body.embed .nav,body.embed .instl{display:none}
+body.embed header{height:48px}
+.pchs{display:flex;flex-wrap:wrap;gap:6px}
+.pchs .tbtn{height:28px}
+.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:13px;color:var(--ink2);z-index:40;max-width:min(560px,90vw)}
+.toast b{color:var(--ink)}
 main{max-width:1080px;margin:0 auto;padding:24px 16px 90px;display:flex;flex-direction:column;gap:18px}
 .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;flex-wrap:wrap}
 .bar button.ar{border:0;background:none;color:var(--mute);font-size:16px;padding:0 4px}
@@ -510,6 +517,8 @@ button.kr4:hover{background:#2a2a27}
 
   .stg4{flex-direction:column}.sc2{display:none}.sg.on:after{display:none}
   header{gap:8px;padding:0 12px;overflow-x:auto}.brand{display:none}
+  /* the header scrolls sideways here, which would clip its panels: pin them under it instead */
+  .panel{position:fixed;top:52px;right:12px;max-width:calc(100vw - 24px)}body.embed .panel{top:44px}
   .two{grid-template-columns:1fr}
   .jr{grid-template-columns:10px minmax(0,1fr) 56px}.jr .tb{display:none}
   .chart,.xl{gap:4px;grid-template-columns:26px repeat(7,minmax(0,1fr))}
@@ -588,7 +597,7 @@ button.kr4:hover{background:#2a2a27}
 </head>
 <body>
 <header>
-  <span class="brand">Day Recorder</span>
+  <span class="brand">Delegate</span>
   <nav class="nav" aria-label="Pages">
     <button type="button" disabled title="Coming later">Inbox</button>
     <button type="button" disabled title="Coming later">Builder</button>
@@ -601,6 +610,17 @@ button.kr4:hover{background:#2a2a27}
 <script src="/raw/map_view.js"></script>
 <script>
 const SRC = new URLSearchParams(location.search).get('src') || '';
+// ?embed=1: shown inside Delegate's board (its Memory tab). The page then hides its own title and pages,
+// keeps embed=1 in its links, and tells the board where it is, so the board's address can follow it.
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
+function tellParent() { if (EMBED && window.parent !== window) window.parent.postMessage({memory: {path: location.pathname + location.search, title: document.title}}, '*'); }
+// a short note at the bottom, e.g. after copying a command
+function toast(html) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.innerHTML = html; clearTimeout(toast.timer); toast.timer = setTimeout(() => t.remove(), 4000);
+}
 const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PAL = ['#9db8f5', '#fac775', '#8fd1a8', '#7cc4f0', '#f0a3b8', '#c9b8f5', '#e8a87c', '#a3d9d0', '#d9c58f', '#b8c4d6'];
 const NONE = '#55554f';
@@ -1217,6 +1237,12 @@ function pageDay() {
   <div class="card"><div class="dcal" style="height:${y(t1) + 8}px">${g}</div></div>`;
 }
 
+// The line Delegate's chat takes to draft a workflow from this idea (core-architect's "add workflow").
+function buildCmd(j) {
+  const name = (j.agent_name || j.name).replace(/\s+/g, ' ').trim();
+  const what = firstSentence(j.same || j.pitch || '').replace(/\s+/g, ' ').trim().replace(/[.:]$/, '');
+  return 'delegate add workflow: ' + name + (what && what.toLowerCase() !== name.toLowerCase() ? ': ' + what : '');
+}
 function pageIdea() {
   const j = D.ideas.find((x) => x.name === S.idea);
   if (!j) return backBar('Agent ideas') + '<div class="card empty">This agent idea isn\'t in memory any more.</div>';
@@ -1238,7 +1264,7 @@ function pageIdea() {
   const steps = [['Observe and outline', m ? THREAD(n) + ' · the map' : THREAD(n) + ' · no map yet'], ['Investigate', 'not built yet'], ['Ask you', 'questions and input'], ['Run it', 'Claude takes it on']];
   const stepper = `<div class="stw"><div class="stg4" role="list" aria-label="Where this agent idea is">${steps.map(([t, s], i) =>
       (i ? '<span class="sc2"></span>' : '') + `<div class="sg ${i === 0 ? 'on' : i === 1 && m ? 'nx' : ''}" role="listitem" ${i === 0 ? 'aria-current="step"' : ''}><span class="num">${i + 1}</span><span><b>${t}</b><small>${esc(s)}</small></span></div>`).join('')}</div>
-    <div class="stx"><div class="sum">${sum}</div><div class="sf">${foot}</div></div></div>`;
+    <div class="stx"><div class="sum">${sum}</div><div class="sf">${foot}${j.label === 'routine' ? `<button type="button" class="btn" data-copy="${esc(buildCmd(j))}" data-chat="1" title="Copies a line for the Claude chat: Delegate drafts this as a workflow">Build it in Delegate</button>` : ''}</div></div></div>`;
   const cases = ps.map((p) => ({...p, wmin: weekMin(p.id)})).sort((a, b) => b.wmin - a.wmin || SO[a.state] - SO[b.state]);
   return `<div class="bar"><button type="button" class="back" data-go="ideas">← Agent ideas</button><span class="mute">/</span><b>${esc(j.name)}</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>
   <div><div class="kick">Agent idea</div><h1>${esc(j.name)}</h1>
@@ -1253,6 +1279,10 @@ function pageIdea() {
 }
 
 // ---------------------------------------------------------------- shell
+// Pause lengths, as in the menu-bar app's Pause… (0 = until resumed by hand)
+const PAUSES = [['15 min', 15], ['1 hour', 60], ['4 hours', 240], ['Until I resume', 0]];
+const clock = (secs) => { const d = new Date(secs * 1000), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], {weekday: 'short'}) + ' ' + t; };
 function renderTools() {
   const sims = S.sources.filter((x) => x.id);
   const cmd = (q) => 'cd ' + (D.memory_dir || '~/.delegate/memory') + ' && claude' + (q ? ' "' + q + '"' : '');
@@ -1262,13 +1292,14 @@ function renderTools() {
     ${sims.length ? `<select id="srcpick" aria-label="Data source"><option value="">Your data</option>${sims.map((x) => `<option value="${esc(x.id)}" ${x.id === SRC ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>` : ''}
     ${SRC ? `<span class="pill" title="Made-up test data, not your real work">Simulated · ${esc(SRC)}</span>` : ''}
     <span class="pop"><button type="button" class="tbtn${D.paused ? ' off' : ''}" data-tool="mem" aria-expanded="${S.toolsOpen === 'mem'}"><i></i>${D.paused ? 'Paused' : 'Private'}</button>
-      ${S.toolsOpen === 'mem' ? `<div class="panel" role="dialog" aria-label="Memory"><b>${D.paused ? 'Memory is paused' : 'Memory is on'}</b>
-        <button type="button" class="tbtn" data-tool="pause">${D.paused ? 'Resume recording' : 'Pause recording'}</button>
+      ${S.toolsOpen === 'mem' ? `<div class="panel" role="dialog" aria-label="Memory"><b>${D.paused ? (D.paused_until ? 'Memory is paused until ' + esc(clock(D.paused_until)) : 'Memory is paused') : 'Memory is on'}</b>
+        ${D.paused ? '<button type="button" class="tbtn" data-tool="pause">Resume recording</button>'
+          : `<div class="fine">Pause recording for</div><div class="pchs">${PAUSES.map(([l, m]) => `<button type="button" class="tbtn" data-tool="pause" data-min="${m}">${l}</button>`).join('')}</div>`}
         <div class="fine">Private and local: stored only on this computer.</div><code>${esc(D.memory_dir)}</code></div>` : ''}</span>
     <span class="pop"><button type="button" class="tbtn" data-tool="ask" aria-expanded="${S.toolsOpen === 'ask'}">Ask your memory ▾</button>
       ${S.toolsOpen === 'ask' ? `<div class="panel" role="menu">${asks.map(([l, s, q]) => `<button type="button" class="it" role="menuitem" data-copy="${esc(cmd(q))}"><b>${esc(l)}</b><small>${esc(s)}</small></button>`).join('')}
         <div class="fine">Copies a command for your terminal. Claude Code reads your memory there.</div></div>` : ''}</span>
-    ${D.install_cmd ? `<span class="pop"><button type="button" class="tbtn" data-tool="install" aria-expanded="${S.toolsOpen === 'install'}">Install on a Mac ▾</button>
+    ${D.install_cmd ? `<span class="pop instl"><button type="button" class="tbtn" data-tool="install" aria-expanded="${S.toolsOpen === 'install'}">Install on a Mac ▾</button>
       ${S.toolsOpen === 'install' ? `<div class="panel" role="dialog" aria-label="Install Delegate"><b>Install Delegate</b>
         <div class="fine">1. Copy the command.<br>2. Open Terminal, paste it and press Return.<br>3. A setup window walks you through each permission.</div>
         <code>${esc(D.install_cmd)}</code>
@@ -1296,7 +1327,8 @@ function render() {
   renderTools(); renderPipe();
   const app = document.getElementById('app');
   app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'open' ? pageOpen() : S.p === 'ideas' ? pageIdeas() : S.p === 'day' && S.day ? pageDay() : S.p === 'idea' && S.idea ? pageIdea() : S.p === 'topic' && S.topic ? pageTopic() : pageOverview();
-  document.title = 'Day Recorder · ' + ({did: 'What you did', open: 'Still open', ideas: 'Agent ideas', day: 'A day', idea: S.idea, topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic'}[S.p] || 'Memory');
+  document.title = 'Delegate · ' + ({did: 'What you did', open: 'Still open', ideas: 'Agent ideas', day: 'A day', idea: S.idea, topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic'}[S.p] || 'Memory');
+  tellParent();
 }
 function urlFor() {
   const q = new URLSearchParams();
@@ -1306,6 +1338,7 @@ function urlFor() {
   if (S.p === 'idea' && S.idea) q.set('idea', S.idea);
   if (S.p === 'topic' && S.topic) q.set('t', S.topic);
   if (S.range) q.set('range', S.range);
+  if (EMBED) q.set('embed', '1');
   if (S.w && !thisPeriod()) q.set('w', S.w);
   if ((!S.p || S.p === 'did') && S.sel.length) q.set('d', S.sel.join(','));
   if (!S.p && S.g) q.set('g', S.g);
@@ -1325,8 +1358,10 @@ document.addEventListener('click', async (ev) => {
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
   if (t.dataset.tool === 'pause') {
-    const r = await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: !D.paused})});
-    if (r.ok) D.paused = !D.paused; renderTools(); return; }
+    const m = +(t.dataset.min || 0), pause = !D.paused;
+    const r = await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: pause, minutes: pause && m ? m : null})});
+    if (r.ok) { D.paused = pause; D.paused_until = pause ? (m ? Math.floor(Date.now() / 1000) + m * 60 : 0) : null; S.toolsOpen = null; }
+    renderTools(); return; }
   if (t.dataset.tool) { S.toolsOpen = S.toolsOpen === t.dataset.tool ? null : t.dataset.tool; renderTools(); return; }
   if (t.dataset.copy != null) {
     // Clipboard API first; then the older copy command (some embedded browsers block the API).
@@ -1341,6 +1376,8 @@ document.addEventListener('click', async (ev) => {
       if (ok) setTimeout(() => { S.copied = false; renderTools(); }, 2000);
       return;
     }
+    if (t.dataset.chat) toast(ok ? 'Copied. <b>Paste it into the Claude chat</b> and Delegate drafts it as a workflow.'
+      : 'Couldn’t copy here. The line is: <b>' + esc(t.dataset.copy) + '</b>');
     S.toolsOpen = null; renderTools(); return;
   }
   if (t.dataset.tog) { S.open[t.dataset.tog] = !S.open[t.dataset.tog]; render(); return; }

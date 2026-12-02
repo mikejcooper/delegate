@@ -71,9 +71,13 @@ say "Installing $NAME…"
 
 # ---- 1. code ----------------------------------------------------------------
 mkdir -p "$BASE/app" "$BASE/data" "$BASE/logs" "$APP_DIR" "$HOME/Library/LaunchAgents"
-# Every module the recorder may import (it has grown beyond recorder.py), not a hand-kept list.
-cp "$SRC"/*.py "$BASE/app/"
-step "Copied the recorder"
+# Every module the recorder may import (it has grown beyond recorder.py), not a hand-kept list; and what the
+# dashboard serves (its pages and scripts, Delegate's steps UI) and the memory guide its folders link to.
+cp "$SRC"/*.py "$SRC"/*.html "$SRC"/*.js "$BASE/app/"
+for d in vendor memory_template ideas_ui; do
+  rm -rf "$BASE/app/$d" && cp -R "$SRC/$d" "$BASE/app/$d"
+done
+step "Copied the recorder and its dashboard"
 
 # ---- 2. Python environment --------------------------------------------------
 if [ -n "$UV" ]; then
@@ -93,9 +97,11 @@ step "Python environment ready"
 } > "$BASE/env"
 
 # ---- 3. the app: rebuilt only when its code changed ---------------------------
-# Same local signing certificate as v1 (made once, in the login keychain), so macOS keeps
-# the app's permissions across rebuilds.
-SIGN_NAME="Day Recorder Local Signing"
+# A local signing certificate (made once, in the login keychain), so macOS keeps the app's permissions
+# across rebuilds. A Mac that already has v1's certificate keeps using it: signing with a new one would
+# make macOS see a different app and ask for every permission again.
+SIGN_NAME="Delegate Local Signing"
+security find-certificate -c "Day Recorder Local Signing" >/dev/null 2>&1 && SIGN_NAME="Day Recorder Local Signing"
 if ! security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1; then
   CERT_DIR=$(mktemp -d)
   printf '%s\n' "[req]" "distinguished_name = dn" "x509_extensions = ext" "prompt = no" \
@@ -114,7 +120,7 @@ if ! security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1; then
 fi
 SIGN_WITH=-
 security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1 && SIGN_WITH="$SIGN_NAME"
-APP_VERSION="2.0.0"
+APP_VERSION="2.0.1"
 SWIFT_FILES="$V2/macos/DayRecorder2.swift $V2/macos/SetupWindow.swift $V2/macos/SetupGuide.swift $SRC/macos/AudioRecorder.swift $SRC/macos/Transcriber.swift"
 HASH=$( (cat $SWIFT_FILES "$SRC/macos/make_icon.swift"; echo "$APP_VERSION") | shasum | cut -d' ' -f1)
 OLD_HASH=$(cat "$BASE/app/.app-hash" 2>/dev/null || true)
@@ -144,13 +150,13 @@ if [ ! -x "$APP/Contents/MacOS/Delegate" ] || [ "$HASH" != "$OLD_HASH" ]; then
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Day Recorder reads the address of your current browser tab, to know which website you're using.</string>
+  <string>Delegate reads the address of your current browser tab, to know which website you're using.</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Day Recorder records your microphone while an app is using it (calls, recording a Loom).</string>
+  <string>Delegate records your microphone while an app is using it (calls, recording a Loom).</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>Day Recorder records the sound each app plays (videos, Looms, calls), each app separately.</string>
+  <string>Delegate records the sound each app plays (videos, Looms, calls), each app separately.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
-  <string>Day Recorder turns recorded audio into text on this Mac, then deletes the audio.</string>
+  <string>Delegate turns recorded audio into text on this Mac, then deletes the audio.</string>
 </dict>
 </plist>
 EOF

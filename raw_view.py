@@ -1,4 +1,4 @@
-"""The raw-data page (127.0.0.1:8766/raw): every capture, its screen rebuilt from what was stored.
+"""The raw-data page (127.0.0.1:8971/raw): every capture, its screen rebuilt from what was stored.
 
   /raw                 the page (raw.html)
   /raw/days            days that have captures
