@@ -100,13 +100,28 @@ IGNORE_APPS = {
     "Window Server", "Dock", "Control Centre", "Control Center",
     "Notification Centre", "Notification Center", "SystemUIServer", "Spotlight",
     "UserNotificationCenter", "universalAccessAuthWarn", "SecurityAgent", "CoreServicesUIAgent",
-    "Day Recorder", "DayRecorder",
+    "Day Recorder", "DayRecorder", "Day Recorder 2", "DayRecorder2", "Delegate",
 }
 BROWSER_URL_SCRIPTS = {
     name: f'tell application "{name}" to get URL of active tab of front window'
     for name in ("Google Chrome", "Brave Browser", "Microsoft Edge", "Arc")
 }
 BROWSER_URL_SCRIPTS["Safari"] = 'tell application "Safari" to get URL of front document'
+BROWSER_IDS = {"Google Chrome": "com.google.Chrome", "Brave Browser": "com.brave.Browser",
+               "Microsoft Edge": "com.microsoft.edgemac", "Arc": "company.thebrowser.Browser", "Safari": "com.apple.Safari"}
+# Day Recorder 2 sets this to its folder, where its setup notes each browser's answer (browser-<id>). Asking a
+# browser that wasn't allowed there would make macOS pop up its "wants to control" box at a random moment,
+# so only allowed ones are asked. Unset (v1): every browser is asked, as before.
+BROWSER_GATE = os.environ.get("DAY_RECORDER_BROWSER_GATE")
+
+
+def browser_allowed(app):
+    if not BROWSER_GATE:
+        return True
+    try:
+        return (Path(BROWSER_GATE) / f"browser-{BROWSER_IDS[app]}").read_text().strip() == "allowed"
+    except (KeyError, OSError):
+        return False
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 LONG_NUMBER_RE = re.compile(r"\b(?:\d[ -]?){8,}\b")  # card / account numbers
@@ -370,7 +385,7 @@ def ctx_key(app, title, url):
 
 def browser_url(app):
     script = BROWSER_URL_SCRIPTS.get(app)
-    if not script:
+    if not script or not browser_allowed(app):
         return ""
     try:
         out = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=2)

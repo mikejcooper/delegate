@@ -382,6 +382,27 @@ def _auto(data_dir, src):
         return None
 
 
+def _parts(blocks, bullets):
+    """The day page's parts of the day (review.PARTS, by when each block starts): [{name, start, end, min, bullets}].
+    Bullets come from the day's digest (review.day_digest); a part it hasn't summarised yet (an older digest, or
+    blocks since its last run) gets the titles of its longest blocks instead, with "auto": true."""
+    out = []
+    for b in blocks:                                   # [start, end, title, what, thread, topic], in time order
+        name = review.part_of(b[0])
+        if not out or out[-1]["name"] != name:
+            out.append({"name": name, "start": b[0], "end": b[1], "min": 0, "_t": {}})
+        p = out[-1]
+        p["end"] = max(p["end"], b[1])
+        p["min"] += max(0, b[1] - b[0])
+        p["_t"][b[2]] = p["_t"].get(b[2], 0) + max(0, b[1] - b[0])
+    for p in out:
+        t = p.pop("_t")
+        got = [str(x) for x in (bullets.get(p["name"]) or []) if str(x).strip()][:4]
+        p["bullets"] = got or [k for k, _ in sorted(t.items(), key=lambda kv: -kv[1])[:3]]
+        p["auto"] = not got
+    return out
+
+
 def _block_extras(data_dir, day):
     """start time -> (where, audio) from data/days/<date>/blocks.tsv, to spot calls and meetings."""
     f = data_dir / "days" / day / "blocks.tsv"
@@ -418,6 +439,8 @@ def view(src=""):
     maps = M.load_maps(data_dir)
     preds = M.load_predictions(data_dir)
     idea_of = {i: j.get("name", "") for j in ideas if not j.get("stage") for i in j.get("threads", [])}   # stage ideas share threads
+    # a stage idea (a routine step inside bigger work) names its own steps' blocks; its time is those blocks' time
+    stage_ids = [(j.get("name", ""), set(j.get("blocks") or [])) for j in ideas if j.get("stage") and j.get("blocks")]
     topics = _json(data_dir / "topics.json", {})       # topics.py: every block of an ended day -> one topic -> one area
     tdays = topics.get("days", {})
     cites = {}
@@ -440,14 +463,23 @@ def view(src=""):
         day = f.stem
         md = _read_day_md(f)
         extras = _block_extras(data_dir, day)
-        blocks, owner, towner, calls = [], {}, {}, []
+        blocks, owner, towner, calls, smin = [], {}, {}, [], {}
         assigned = (tdays.get(day) or {}).get("assigned", {})
         for b in sorted(md["blocks"], key=lambda b: b["start"]):
             pid = thread_of(day, b)
             tid = assigned.get(str(b["first"]), "") if b["first"] is not None else ""
             if pid and tid:
                 ptopic.setdefault(pid, {})[tid] = ptopic.setdefault(pid, {}).get(tid, 0) + 1
-            blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid])
+            stg = ""
+            if b["first"] is not None:
+                for name, ids in stage_ids:
+                    if any(b["first"] <= i <= (b["last"] or b["first"]) for i in ids):
+                        stg = name
+                        x = smin.setdefault(name, [0, 0])
+                        x[0] += max(1, b["end"] - b["start"])
+                        x[1] += 1
+                        break
+            blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid, stg])
             for m in range(b["start"], max(b["start"] + 1, b["end"])):
                 owner[m] = pid
                 towner[m] = tid
@@ -468,7 +500,10 @@ def view(src=""):
             mins[pid] = mins.get(pid, 0) + v
         first = min((b["start"] for b in md["blocks"]), default=0)
         last = max((b["end"] for b in md["blocks"]), default=0)
-        days[day] = {"active": active, "span": [first, last], "headline": md["headline"], "blocks": blocks,
+        dg = _json(data_dir / "days" / day / "digest.json", {})
+        days[day] = {"active": active, "span": [first, last], "headline": md["headline"] or dg.get("headline", ""), "blocks": blocks,
+                     "parts": _parts(blocks, dg.get("parts") or {}),
+                     "stage": {n: [round(m * k), c] for n, (m, c) in smin.items()},     # routine step -> [minutes, blocks]
                      "calls": calls, "per": per, "tper": tper, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
 
     out_threads = []
@@ -496,7 +531,7 @@ def view(src=""):
                          "next": "Investigate" if mapped else "Map it" if label == "routine" else "Wait for more cases" if label == "possible routine" else "",
                          "pitch": j.get("pitch", ""), "why": j.get("why", ""), "variations": j.get("variations", []),
                          "same": j.get("same_each_time", ""), "varies": j.get("varies", ""), "agent_name": j.get("agent_name", ""),
-                         "stage": bool(j.get("stage")), "part_of": j.get("part_of") or [],
+                         "stage": bool(j.get("stage")), "part_of": j.get("part_of") or [], "own_blocks": bool(j.get("blocks")),
                          "tracks_over_days": bool(j.get("tracks_over_days")), "map": maps.get(j.get("name")) or None})
     status = _json(M.STATUS, {}) if not src else {}
     home, folder = str(Path.home()), str(mem)
@@ -514,6 +549,8 @@ def view(src=""):
             # how to run an agent by hand on this data (the idea page's "Copy the command")
             "run_prefix": "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir)
                           + " " + _tilde(Path.home() / ".day-recorder" / ".venv" / "bin" / "python"),
+            # the toolbar's "Install on a Mac": one command that installs Delegate from this folder
+            "install_cmd": "sh " + _tilde(Path(__file__).resolve().parent / "v2" / "install.sh").replace(" ", "\\ "),
             "memory_updated": status.get("updated"), "paused": PAUSED.exists()}
 
 

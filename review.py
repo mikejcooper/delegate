@@ -366,13 +366,41 @@ def rebuild_blocks(day, log=print, chunk=150):
     return blocks, total
 
 
-DIGEST_PROMPT = """Below are one person's time blocks for one day (start | end | area of work | activity | \
-what was done | minutes). Summarise the day very lightly, for them to glance at later ("on Monday I did…").
+# Parts of the day, by when a block starts (minutes after midnight). The day page (today.html) groups its calendar
+# by these, and the digest writes a few bullets for each.
+PARTS = [(0, "Early morning"), (7 * 60, "Morning"), (10 * 60, "Late morning"), (12 * 60 + 30, "Afternoon"),
+         (16 * 60 + 15, "End of day"), (19 * 60, "Evening")]
+
+
+def part_of(minute):
+    name = PARTS[0][1]
+    for start, n in PARTS:
+        if minute >= start:
+            name = n
+    return name
+
+
+def _hm_min(s):
+    try:
+        h, m = s.split(":")[:2]
+        return int(h) * 60 + int(m)
+    except (ValueError, AttributeError):
+        return 0
+
+
+DIGEST_PROMPT = """Below are one person's time blocks for one day, grouped into parts of the day (part | start | end | \
+area of work | activity | what was done | minutes). Summarise the day very lightly, for them to glance at later \
+("on Monday I did…").
 
 Reply with ONLY a JSON object:
 {"headline": "max 10 words: the 1-2 things the day was mostly about",
+ "parts": {"<part name exactly as given>": ["bullet", "…"]},
  "areas": [{"area": "exact area name as given", "summary": "max 12 words: the main thing done, as a short phrase, no full stop",
             "delegable": 0-100, "delegable_why": "max 10 words"}]}
+"parts": every part below, each 1-4 bullets of what they did in it, the biggest first. A bullet is max 8 words, \
+starts with a past-tense verb or the thing worked on ("Fixed the Aldermoor import", "Corvane: call and fixes"), \
+no full stop. Merge blocks about the same thing into one bullet; leave out tiny ones when a part is busy; a short \
+part gets one bullet.
 Include every area below. Write like a quick diary note: "Replied to the supplier about the delayed order", not a report.
 "delegable" is how much of that area's work on this day an AI agent with access to their apps could have done for \
 them, judged from what was actually done: looking things up, re-reading to get back up to speed, drafting from \
@@ -397,7 +425,12 @@ def block_minutes(b):
 
 
 def day_digest(day, log=print, force=False):
-    """A light summary of the day from its time blocks: a headline and a sentence or two per area. Sonnet."""
+    """A light summary of the day from its time blocks: a headline, a few bullets per part of the day (the day
+    page's calendar) and a phrase per area. Sonnet.
+
+    TODO (cost, 2 Dec 2026): auto.py's day stage calls this every 30 min with force=True, and each call resends the
+    whole day, so it grows to ~$0.03 a run by the afternoon (~$0.40-0.60 a day). Cheaper later: keep the bullets of
+    parts that have ended and only re-summarise the current part (and the headline), or refresh hourly."""
     bp, dp = blocks_path(day), digest_path(day)
     if not bp.exists():
         return 0.0
@@ -409,7 +442,7 @@ def day_digest(day, log=print, force=False):
     blocks = read_blocks(day)
     if not blocks:
         return 0.0
-    lines = "\n".join(f"{b['start']} | {b['end']} | {b['area']} | {b['activity']} | {b['explainer']} | {block_minutes(b):.0f}" for b in blocks)
+    lines = "\n".join(f"{part_of(_hm_min(b['start']))} | {b['start']} | {b['end']} | {b['area']} | {b['activity']} | {b['explainer']} | {block_minutes(b):.0f}" for b in blocks)
     text, _, _, cost = claude("sonnet", DIGEST_PROMPT, lines)
     d = reply_json(text)
     d["updated"] = time.time()

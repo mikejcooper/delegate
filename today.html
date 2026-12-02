@@ -268,7 +268,39 @@ button.s8.go:hover .x{color:var(--blue)}
 /* overview: day picking and what was done */
 .colb.dim{opacity:.28}
 .colb.sel{outline:2px solid var(--ink);outline-offset:3px}
-.xl span.sel{color:var(--ink);font-weight:700}
+.xl span.sel,.xl .xd.sel{color:var(--ink);font-weight:700}
+.xl .xd{border:0;background:none;font:inherit;color:inherit;padding:2px 0;border-radius:6px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.xl .xd:hover{color:var(--blue);text-decoration-color:var(--blue)}.xl .xd:hover b{color:var(--blue)}
+.xl .xd.xp{text-decoration:none}
+/* overview bars: click opens the day; routine time hatched along the bottom; a hover card for the day */
+.colw{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.colw .colb{height:100%;width:100%;position:relative;cursor:pointer}
+.colw:hover .colb{outline:2px solid var(--blue);outline-offset:2px}
+.colb .rhb{position:absolute;left:0;right:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(201,184,245,.9) 0 3px,rgba(60,50,100,.55) 3px 6px);pointer-events:none}
+.colw .hc{display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:250px;z-index:6;pointer-events:auto;padding:10px 12px;border-radius:10px;background:#33332f;border:1px solid #55554f;box-shadow:0 8px 22px rgba(0,0,0,.45);flex-direction:column;gap:4px;font-size:12px;line-height:16px;text-align:left;color:var(--ink)}
+.colw .hc::before{content:"";position:absolute;left:0;right:0;bottom:-12px;height:12px}   /* a bridge, so the card stays while the pointer crosses to it */
+.colw:hover .hc,.colw:focus-within .hc{display:flex}
+.chart>.colw:nth-child(2) .hc{left:0;transform:none}.chart>.colw:last-child .hc{left:auto;right:0;transform:none}
+.hc .h1{display:flex;align-items:baseline;gap:8px}.hc .h1 b{font-size:13px}.hc .h1 span{color:var(--mute2)}
+.hc .hh{color:var(--ink2)}
+.colb .rhs{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,rgba(228,218,252,.85) 0 2px,rgba(74,63,117,.35) 2px 7px);pointer-events:none}
+.hc .hk.st i,.rkey i.st{background:repeating-linear-gradient(135deg,rgba(201,184,245,.6) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1px rgba(201,184,245,.35)}
+.hc .ha.st{color:#a99bd6}
+.r8.stg .sw,.r8.stg .br i,.r8.stg .sub8 .br i{background:repeating-linear-gradient(135deg,rgba(228,218,252,.85) 0 2px,rgba(74,63,117,.35) 2px 7px)}
+.r8.stg .nm{color:#c9b8f5}.r8.stg .tm8{white-space:nowrap}
+.hc .ha span:last-child{white-space:nowrap;flex:none}.hc .ha span:first-child{min-width:0}
+.wk7 i.on.st{background:repeating-linear-gradient(135deg,rgba(201,184,245,.55) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1px rgba(201,184,245,.35)}
+.hc .hr2{display:flex;flex-direction:column;gap:2px;margin-top:3px;padding-top:6px;border-top:1px solid #4a4a45}
+.hc .hk{display:flex;align-items:center;gap:6px;color:var(--mute2)}.hc .hk i{width:12px;height:7px;border-radius:2px;background:repeating-linear-gradient(135deg,#c9b8f5 0 3px,#1f1d2a 3px 5px)}
+.hc .ha{display:flex;justify-content:space-between;gap:8px;color:#c9b8f5;border:0;background:none;padding:1px 0;font:inherit;text-align:left;cursor:pointer}.hc .ha:hover{color:#e4dafc;text-decoration:underline}.hc .ha span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc .ho{margin-top:4px;align-self:flex-start;border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--blue);cursor:pointer}.hc .ho:hover{color:#c3d3fa}
+.sh .rkey .lnk{border:0;background:none;padding:0;font:inherit;color:var(--blue);font-weight:600;cursor:pointer}
+/* an agent's week strip, in the same hatch as the bars */
+.wk7{display:flex;align-items:flex-end;gap:4px;margin-top:8px}
+.wk7>span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:42px}
+.wk7 i{display:block;width:18px;border-radius:3px;background:#33332f}
+.wk7 i.on{background:repeating-linear-gradient(135deg,rgba(201,184,245,.9) 0 3px,rgba(60,50,100,.55) 3px 6px)}
+.wk7 small{font-size:10.5px;color:var(--mute2);line-height:1}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
 .pick .pl{font-size:12px;font-weight:600;color:var(--mute2);margin-right:4px}
 .pick button{height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
@@ -421,6 +453,28 @@ button.kr4:hover{background:#2a2a27}
 .skey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute2)}.skey span{display:inline-flex;align-items:center;gap:6px}
 .skey i.sc{padding:0;width:10px;height:10px;border-radius:3px}
 .tin{font-size:13.5px;line-height:20px;color:var(--mute);margin:2px 0 8px}.tin b{color:var(--ink)}
+/* the day page: an hour grid; each part of the day's bullets on the left, its blocks to scale on the right */
+.dcal{--pw:300px;position:relative}
+@media (max-width:720px){.dcal{--pw:132px}.dcal .dpt ul{font-size:12px}.dcal .dblk .tp,.dcal .dblk .ag{display:none}}
+.dcal .hr{position:absolute;left:0;right:0;border-top:1px solid #33332f}
+.dcal .hr span{position:absolute;left:0;top:-8px;font-size:11px;color:var(--mute2);background:var(--card);padding-right:6px}
+.dcal .dpt{position:absolute;left:46px;width:var(--pw);box-sizing:border-box;padding:6px 14px 8px 12px;border-left:3px solid #6b6a63;background:var(--card);overflow:hidden}
+.dcal .dpt h3{margin:0 0 4px;font-size:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dcal .dpt h3 small{font-size:12px;font-weight:400;color:var(--mute2)}.dcal .dpt h3 b{margin-left:auto;font-size:13px}
+.dcal .dpt ul{margin:0;padding:0 0 0 16px;font-size:13px;line-height:18px;color:#d6d3c9}
+.dcal .dpt ul.auto{color:var(--mute)}
+.dcal .dgap{position:absolute;left:46px;width:var(--pw);box-sizing:border-box;padding-left:15px;display:flex;align-items:center;font-size:12px;color:var(--mute2);background:var(--card)}
+.dcal .dblk{position:absolute;left:calc(var(--pw) + 58px);right:0;box-sizing:border-box;border-radius:5px;border:0;border-left:3px solid;padding:3px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;color:var(--ink);overflow:hidden;font:inherit;font-size:13px;text-align:left;box-shadow:0 0 0 1px var(--card);cursor:pointer}
+.dcal .dblk.sm{font-size:11.5px;padding:0 10px}
+.dcal .dblk .r1{display:flex;align-items:baseline;gap:10px;min-width:0;width:100%}
+.dcal .dblk .n{color:var(--mute2);font-size:11.5px;white-space:nowrap}
+.dcal .dblk .st{font-size:12px;line-height:17px;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.dcal .dblk:hover{filter:brightness(1.25)}
+.dcal .dblk b{font-weight:600;white-space:nowrap}
+.dcal .dblk .tp{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dcal .dblk .ag{margin-left:auto;color:#c9b8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.dcal .dblk .t{margin-left:auto;color:var(--mute2);white-space:nowrap}.dcal .dblk .ag+.t{margin-left:0}
+.dcal .dblk .mtg{color:#e4dafc;white-space:nowrap}
 .gantt{display:grid;grid-template-columns:190px minmax(0,1fr);row-gap:8px;column-gap:10px;align-items:center}
 .gl{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
 .gl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -476,6 +530,10 @@ button.kr4:hover{background:#2a2a27}
 .tp8 .br{height:10px;border-radius:5px;background:#2e2e2b;overflow:hidden}.tp8 .br i{display:block;height:100%;border-radius:5px}
 .tp8 .tm8{text-align:right;font-weight:700}
 /* agent ideas (overview card and the see-all page) */
+/* overview: the chart and its Activity / Apps / Routines breakdown are one card; the agents card stands apart */
+.sh.sh2{margin-top:18px;padding-top:16px;border-top:1px solid var(--line2)}
+.allt{display:block;margin:10px 0 2px;border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--blue);cursor:pointer}.allt:hover{color:#c3d3fa}
+.card.agc{margin-top:20px;background:#24222c;border-color:#3d3654}
 .aih{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .aih h2{margin:0;font-size:16px}.aih .c{font-size:12.5px;color:var(--mute2)}.aih .more{margin-left:auto;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--blue)}
 .aicon{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#2e2a4a;border:1px solid #5b4a8f}
@@ -638,15 +696,23 @@ function ideaCard(j) {
 function weekBar() { return `<div class="bar"><b>Memory</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>`; }   // the picker sits on the right of every page's bar
 // moved off today? another week or month, Month view, days picked on the chart, or another day's page
 const awayFromToday = () => S.p === 'day' ? S.day !== D.today : (isMonth() || !thisPeriod() || (S.sel || []).length > 0);
-function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on the overview's bar and the Agent ideas page's
-  const first = Object.keys(D.days).sort()[0] || D.today, M = isMonth();
+function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on every page's bar; ‹ DAY Tue 24 Nov ▾ › on a day's page
+  const all = Object.keys(D.days).sort(), first = all[0] || D.today, M = isMonth(), DAY = S.p === 'day' && S.day, open = S.open.pick;
+  const seg = `<div class="seg"><button type="button" class="${DAY ? 'on' : ''}" data-range="day">Day</button><button type="button" class="${DAY || M ? '' : 'on'}" data-range="">Week</button><button type="button" class="${M && !DAY ? 'on' : ''}" data-range="month">Month</button></div>`;
+  const chev = '<svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#8a887f" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  if (DAY) {                          // a day: ‹ › step through recorded days; the menu lists the last two weeks of them
+    const i = all.indexOf(S.day), name = DN[pd(S.day).getDay()] + ' ' + pd(S.day).getDate() + ' ' + MN[pd(S.day).getMonth()];
+    const menu = open ? `<div class="pop" role="dialog" aria-label="Pick a day">${seg}${all.slice(-14).reverse().map((d) =>
+      `<button type="button" class="op${d === S.day ? ' on' : ''}" data-day="${d}">${esc(DN[pd(d).getDay()] + ' ' + pd(d).getDate() + ' ' + MN[pd(d).getMonth()])}<span>${d === D.today ? 'today' : fm(D.days[d].active)}</span></button>`).join('')}</div>` : '';
+    return `${awayFromToday() && D.days[D.today] ? '<button type="button" class="today" data-today="1" title="Back to today">Today</button>' : ''}<span class="pk"><span class="ctl"><button type="button" class="ar2" data-day="${all[i - 1] || ''}" aria-label="Previous day" ${i > 0 ? '' : 'disabled'}>‹</button><button type="button" class="lb${open ? ' open' : ''}" data-tog="pick" aria-expanded="${!!open}" aria-haspopup="dialog"><small>Day</small>${esc(name)}${chev}</button><button type="button" class="ar2" data-day="${all[i + 1] || ''}" aria-label="Next day" ${i >= 0 && i < all.length - 1 ? '' : 'disabled'}>›</button></span>${menu}</span>`;
+  }
   const opts = [];
   if (M) for (let m = mStart(D.today); m >= mStart(first); m = mShift(m, -1)) opts.push([m, MLONG[pd(m).getMonth()] + (pd(m).getFullYear() !== pd(D.today).getFullYear() ? ' ' + pd(m).getFullYear() : ''), m === mStart(D.today) ? 'this month' : '']);
   else for (let m = monday(D.today); m >= monday(first) && opts.length < 12; m = add(m, -7)) opts.push([m, wkSpan(m), m === monday(D.today) ? 'this week' : '']);
-  const atStart = M ? S.w <= mStart(first) : S.w <= monday(first), open = S.open.pick;
-  const menu = open ? `<div class="pop" role="dialog" aria-label="Pick a period"><div class="seg"><button type="button" class="${M ? '' : 'on'}" data-range="">Week</button><button type="button" class="${M ? 'on' : ''}" data-range="month">Month</button></div>
+  const atStart = M ? S.w <= mStart(first) : S.w <= monday(first);
+  const menu = open ? `<div class="pop" role="dialog" aria-label="Pick a period">${seg}
     ${opts.map(([v, t, n]) => `<button type="button" class="op${v === S.w ? ' on' : ''}" data-per="${v}">${esc(t)}<span>${n}</span></button>`).join('')}</div>` : '';
-  return `${awayFromToday() ? '<button type="button" class="today" data-today="1" title="Back to this week">This week</button>' : ''}<span class="pk"><span class="ctl"><button type="button" class="ar2" data-w="-1" aria-label="Earlier" ${atStart ? 'disabled' : ''}>‹</button><button type="button" class="lb${open ? ' open' : ''}" data-tog="pick" aria-expanded="${!!open}" aria-haspopup="dialog"><small>${M ? 'Month' : 'Week'}</small>${esc(perName())}<svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#8a887f" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" class="ar2" data-w="1" aria-label="Later" ${thisPeriod() ? 'disabled' : ''}>›</button></span>${menu}</span>`;
+  return `${awayFromToday() ? '<button type="button" class="today" data-today="1" title="Back to this week">This week</button>' : ''}<span class="pk"><span class="ctl"><button type="button" class="ar2" data-w="-1" aria-label="Earlier" ${atStart ? 'disabled' : ''}>‹</button><button type="button" class="lb${open ? ' open' : ''}" data-tog="pick" aria-expanded="${!!open}" aria-haspopup="dialog"><small>${M ? 'Month' : 'Week'}</small>${esc(perName())}${chev}</button><button type="button" class="ar2" data-w="1" aria-label="Later" ${thisPeriod() ? 'disabled' : ''}>›</button></span>${menu}</span>`;
 }
 const backBar = (x) => `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>${esc(x)}</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>`;
 const when = (s) => { if (!s) return 'not run yet'; const d = s.slice(0, 10); return (d === D.today ? 'today' : dl(d)) + ' ' + s.slice(11, 16); };
@@ -710,6 +776,10 @@ function ideaDay(j, d) {          // {n: threads worked on that day, m: minutes}
   return j.threads.reduce((s, i) => (per[i] ? {n: s.n + 1, m: s.m + per[i]} : s), {n: 0, m: 0});
 }
 function ideaIn(j, days) {        // over several days: n = distinct threads, m = minutes
+  if (j.stage && j.own_blocks) {   // a routine step inside bigger work: the minutes of its own blocks (n = blocks)
+    let m = 0, n = 0; days.forEach((d) => { const x = ((D.days[d] || {}).stage || {})[j.name]; if (x) { m += x[0]; n += x[1]; } });
+    return {n, m};
+  }
   const ids = new Set(); let m = 0;
   days.forEach((d) => { const per = (D.days[d] || {}).per || {}; j.threads.forEach((i) => { if (per[i]) { ids.add(i); m += per[i]; } }); });
   return {n: ids.size, m};
@@ -762,7 +832,13 @@ function ideaRow(j, s, mx, opts = {}) {
   const attrs = opts.pick ? `data-ai="${esc(j.name)}" title="Click to see it on the chart"` : `data-idea="${esc(j.name)}"`;
   return `<div class="ar9${opts.on ? ' on' : ''}" ${attrs} role="button" tabindex="0">${ideaIcon(j)}
     <span class="ar9b">${agentTitle(j, wh)}${wh.topic ? `<span class="wh">from ${esc((D.topics[wh.topic] || {}).name || wh.topic)}${j.label === 'routine' ? '<i class="hs"></i>' : ''}</span>` : ''}<span class="d">${esc(firstSentence(j.same || j.pitch || j.why || ''))}</span>${you ? `<span class="y"><i></i>${esc(you)}</span>` : ''}${mini}</span>
-    <span class="ar9t"><b>${s.m ? fm(s.m) : '—'}</b><span>${s.n}× ${esc(opts.when || '')}</span><span class="tb"><i style="width:${s.m ? Math.max(4, Math.round(100 * s.m / Math.max(1, mx))) : 0}%"></i></span>${opts.pick ? `<button type="button" class="va" data-idea="${esc(j.name)}">View agent →</button>` : '<span class="va">View agent →</span>'}</span></div>`;
+    <span class="ar9t"><b>${s.m ? fm(s.m) : '—'}</b><span>${s.n}× ${esc(opts.when || '')}</span>${opts.week ? weekStrip(j, opts.week) : `<span class="tb"><i style="width:${s.m ? Math.max(4, Math.round(100 * s.m / Math.max(1, mx))) : 0}%"></i></span>`}${opts.pick ? `<button type="button" class="va" data-idea="${esc(j.name)}">View agent →</button>` : '<span class="va">View agent →</span>'}</span></div>`;
+}
+// an agent's week, Mon–Fri (and any weekend day with data): one small bar per day in the chart's routine hatch, so
+// the agents line up with the hatched part of the bars above. Heights share one scale (30 min or more = full height).
+function weekStrip(j, wk) {
+  return `<span class="wk7" role="img" aria-label="By day">${wk.map((d) => { const m = ideaIn(j, [d]).m;
+    return `<span title="${esc(dl(d))} · ${m ? fm(m) : 'none'}"><i class="${m ? (j.stage ? 'on st' : 'on') : ''}" style="height:${m ? Math.max(5, Math.min(30, Math.round(30 * m / 30))) : 3}px"></i><small>${DN[pd(d).getDay()][0]}</small></span>`; }).join('')}</span>`;
 }
 function stepStrip(j) {
   const r = mainRoute(j); if (!r) return '';
@@ -787,13 +863,36 @@ function pageOverview() {
   const top = Object.entries(gm).sort((a, b) => b[1] - a[1])[0];
   const max = Math.max(60, ...w.W.map((d) => D.days[d] ? D.days[d].active : 0)), top3h = Math.ceil(max / 60);
   const sel = new Set(all ? [] : days);
+  // a bar per day: click picks it for this page (click more to add days; again to drop one). Routine time is hatched
+  // along the bottom: solid hatch for routines (their threads are the routine, so the minutes are exact), and above it
+  // a lighter hatch for work that contains a routine step (a stage idea: only its threads' time is known, so this is
+  // an upper bound, said as "up to"). Hovering shows a card above the bar (it stays while the pointer is on it): the
+  // day, its headline, the agents behind both, and "Open the day".
+  const RIDEAS = D.ideas.filter((i) => i.label === 'routine' && (!i.stage || i.own_blocks)), SIDEAS = D.ideas.filter((i) => i.label === 'routine' && i.stage && !i.own_blocks);
+  const rThreads = new Set(RIDEAS.filter((j) => !j.stage).flatMap((j) => j.threads));
+  const stageMin = (ds) => { const ids = new Set(SIDEAS.flatMap((j) => j.threads).filter((t) => !rThreads.has(t)));
+    return ds.reduce((t, d) => t + [...ids].reduce((u, i) => u + (((D.days[d] || {}).per || {})[i] || 0), 0), 0); };
+  const agentLine = ([j, m], up) => `<button type="button" class="ha${up ? ' st' : ''}" data-idea="${esc(j.name)}"><span>${esc(j.agent_name || j.name)}</span><span>${fm(m)}</span></button>`;
   const cols = w.W.map((d) => {
     const x = D.days[d]; if (!x) return `<span class="colb no"></span>`;
     const parts = {}; Object.entries(x.tper || {'': x.active}).forEach(([tid, m]) => { const g = areaOf(tid) || null; parts[g] = (parts[g] || 0) + m; });
     const segs = Object.entries(parts).sort((a, b) => (a[0] === 'null') - (b[0] === 'null') || b[1] - a[1]).map(([g, m]) => `<i style="height:${100 * m / Math.max(1, x.active)}%;background:${colourOf(g === 'null' ? null : g)}"></i>`).join('');
-    return `<button type="button" class="colb${sel.size ? (sel.has(d) ? ' sel' : ' dim') : ''}" data-pick="${d}" data-add="1" aria-pressed="${sel.has(d)}" title="${esc(dl(d))} · ${fm(x.active)} · click to focus, shift-click to add" style="height:${100 * x.active / (top3h * 60)}%">${segs}</button>`;
+    const ra = RIDEAS.map((j) => [j, ideaIn(j, [d]).m]).filter((a) => a[1]).sort((a, b) => b[1] - a[1]), r = Math.min(x.active, ra.reduce((t, a) => t + a[1], 0));
+    const sa = SIDEAS.map((j) => [j, ideaIn(j, [d]).m]).filter((a) => a[1]).sort((a, b) => b[1] - a[1]), st = Math.min(x.active - r, stageMin([d]));
+    const pc = (m) => (100 * m / Math.max(1, x.active)).toFixed(1);
+    const card = `<span class="hc"><span class="h1"><b>${esc(DN[pd(d).getDay()] + ' ' + pd(d).getDate() + ' ' + MN[pd(d).getMonth()])}</b><span>${fm(x.active)}</span></span>${x.headline ? `<span class="hh">${esc(x.headline)}</span>` : ''}
+      ${r ? `<span class="hr2"><span class="hk"><i></i>${fm(r)} routine an agent could do</span>${ra.slice(0, 4).map((a) => agentLine(a)).join('')}</span>` : ''}
+      ${st ? `<span class="hr2"><span class="hk st"><i></i>Up to ${fm(st)} in work with a routine step</span>${sa.slice(0, 3).map((a) => agentLine(a, true)).join('')}</span>` : ''}<button type="button" class="ho" data-day="${d}">Open the day ›</button></span>`;
+    return `<span class="colw" style="height:${100 * x.active / (top3h * 60)}%"><button type="button" class="colb${sel.size ? (sel.has(d) ? ' sel' : ' dim') : ''}" data-pick="${d}" data-add="1" aria-pressed="${sel.has(d)}" aria-label="${esc(dl(d))} · ${fm(x.active)} · click to pick">${segs}${r ? `<b class="rhb" style="height:${pc(r)}%"></b>` : ''}${st ? `<b class="rhs" style="bottom:${pc(r)}%;height:${pc(st)}%"></b>` : ''}</button>${card}</span>`;
   }).join('');
-  const xl = '<span></span>' + w.W.map((d) => w.W.length > 7 ? `<span class="${sel.has(d) ? 'sel' : ''}" title="${esc(dl(d))}${D.days[d] ? ' · ' + fm(D.days[d].active) : ''}">${pd(d).getDate()}</span>` : `<span class="${sel.has(d) ? 'sel' : ''}">${esc(dl(d))}<b>${D.days[d] ? fm(D.days[d].active) : '—'}</b></span>`).join('');
+  const weekRoutine = RIDEAS.map((j) => ideaIn(j, days).m).reduce((t, m) => t + m, 0), weekStage = stageMin(days);
+  const nAgents = RIDEAS.concat(SIDEAS).filter((j) => ideaIn(j, days).m).length;
+  // the day names under the bars open that day's page (the bars themselves pick days for this page)
+  const xl = '<span></span>' + w.W.map((d) => { const c = sel.has(d) ? 'sel' : '', has = !!D.days[d];
+    if (w.W.length > 7) return has ? `<button type="button" class="xd ${c}" data-day="${d}" title="Open ${esc(dl(d))} · ${fm(D.days[d].active)}">${pd(d).getDate()}</button>` : `<span class="${c}">${pd(d).getDate()}</span>`;
+    // a week: the day and its time, quietly clickable (opens the day)
+    return has ? `<button type="button" class="xd xp ${c}" data-day="${d}" title="Open ${esc(dl(d))}">${esc(dl(d))}<b>${fm(D.days[d].active)}</b></button>`
+      : `<span class="${c}">${esc(dl(d))}<b>—</b></span>`; }).join('');
   const gcols = `style="grid-template-columns:34px repeat(${w.W.length},minmax(0,1fr));gap:${w.W.length > 7 ? 3 : 10}px"`;
   // what was done
   const x = doneIn(days), total = days.reduce((t, d) => t + D.days[d].active, 0);
@@ -803,6 +902,8 @@ function pageOverview() {
   const TH = Object.fromEntries(D.threads.map((t) => [t.id, t]));
   const rset = new Set(D.ideas.filter((i) => i.label === 'routine' && !i.stage).flatMap((i) => i.threads));
   const rT = {}; days.forEach((d) => Object.entries(D.days[d].per || {}).forEach(([id, m]) => { const tp = rset.has(id) && TH[id] && TH[id].topic; if (tp) rT[tp] = (rT[tp] || 0) + m; }));
+  const rStep = new Set(D.ideas.filter((i) => i.label === 'routine' && i.stage && i.own_blocks).map((i) => i.name));
+  days.forEach((d) => (D.days[d].blocks || []).forEach((b) => { if (b[6] && rStep.has(b[6]) && b[5] && !rset.has(b[4])) rT[b[5]] = (rT[b[5]] || 0) + Math.max(1, b[1] - b[0]); }));
   const rA = {}; Object.entries(rT).forEach(([tp, m]) => { const a = areaOf(tp); if (a) rA[a] = (rA[a] || 0) + m; });
   const hatch = (m, r) => r ? `<b class="rh" style="width:${Math.min(100, Math.round(100 * r / Math.max(1, m)))}%"></b>` : '';
   const rows = order.map((k) => {
@@ -820,11 +921,14 @@ function pageOverview() {
       <span class="sm8">${esc(bucketLine(k, x))}${rA[k] ? ` <span class="rtx">· ${fm(Math.min(rA[k], x.g[k]))} routine</span>` : ''}</span>${sub}</div>`;
   }).join('');
   const tabbed = S.g === 'apps' || S.g === 'routines';      // anything else (an old ?g=topic link too) is Activity
-  // Routines tab: the time on these days in each kind of agent idea, by how routine it is (stage ideas left out:
-  // their time is already in the idea they come from); what's left was in no idea
+  // Routines tab: the time on these days in each kind of agent idea, by how routine it is. A routine step inside
+  // bigger work counts its own blocks, and that time comes out of the work it is part of (so nothing counts twice);
+  // older steps without their own blocks are left out here. What's left was in no idea
   const RC = {routine: '#c9b8f5', 'possible routine': '#8a74d4', 'routine but small': '#6f5fa8', 'no routine': '#55554f'};
   const rg = {}; let inIdea = 0;
-  D.ideas.filter((j) => !j.stage).forEach((j) => { const m = ideaIn(j, days).m; if (!m) return; inIdea += m;
+  const stepOut = {};                // parent idea name -> minutes taken out by its routine steps
+  D.ideas.filter((j) => j.stage && j.own_blocks).forEach((j) => { const m = ideaIn(j, days).m; if (m && j.part_of.length) stepOut[j.part_of[0]] = (stepOut[j.part_of[0]] || 0) + m; });
+  D.ideas.filter((j) => !j.stage || j.own_blocks).forEach((j) => { const m = Math.max(0, ideaIn(j, days).m - (j.stage ? 0 : stepOut[j.name] || 0)); if (!m) return; inIdea += m;
     (rg[j.label] = rg[j.label] || {m: 0, js: []}).m += m; rg[j.label].js.push([j, m]); });
   const rest = Math.max(0, total - inIdea), rmx = Math.max(1, rest, ...Object.values(rg).map((g) => g.m));
   const rrow = (c, name, m, line, js) => `<div class="r8"><span class="sw" style="background:${c}"></span><span class="nm">${esc(name)}</span>
@@ -832,8 +936,15 @@ function pageOverview() {
       `<button type="button" class="s8 go" data-idea="${esc(j.name)}"><span class="x" title="${esc(firstSentence(j.why || ''))}">${esc(j.name)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * jm / js[0][1]))}%;background:${c};opacity:.75"></i></span><span class="t">${fm(jm)}</span></button>`).join('')}</div>` : ''}</div>`;
   const RL = {routine: 'The same steps each time: these are the agents you could build.', 'possible routine': 'Looks routine, but seen too few times to be sure.', 'routine but small': 'Routine, but only a few minutes now and then.', 'no routine': 'Changes a lot from case to case: this stays with you.'};
   const rtn = (rg.routine || {}).m || 0, maybe = (rg['possible routine'] || {}).m || 0;
-  const routineRows = inIdea ? `<div class="tin"><b>${fm(rtn)}</b> of your ${fm(total)} (${Math.round(100 * rtn / Math.max(1, total))}%) was routine work you could build an agent for.${maybe ? ' Another ' + fm(maybe) + ' might be.' : ''}</div>`
-      + ['routine', 'possible routine', 'routine but small', 'no routine'].filter((k) => rg[k]).map((k) => rrow(RC[k], LABEL[k], rg[k].m, RL[k], rg[k].js)).join('')
+  // routine steps inside bigger work (stage ideas): their time is already in the work they're part of (usually
+  // "No routine"), so they get their own light-hatched line under that row instead of being counted again
+  const stg = SIDEAS.map((j) => [j, ideaIn(j, days).m]).filter((a) => a[1]).sort((a, b) => b[1] - a[1]);
+  const stgRow = stg.length ? `<div class="r8 stg"><span class="sw"></span><span class="nm">Has a routine step</span>
+      <span class="br"><i style="width:${Math.max(1, Math.round(100 * weekStage / rmx))}%"></i></span><span class="tm8">up to ${fm(weekStage)}</span><span class="sm8">Steps inside the work above that an agent could do.</span>
+      <div class="sub8">${stg.map(([j, m]) => `<button type="button" class="s8 go" data-idea="${esc(j.name)}"><span class="x">${esc(j.agent_name || j.name)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / stg[0][1]))}%"></i></span><span class="t">${fm(m)}</span></button>`).join('')}</div></div>` : '';
+  const routineRows = inIdea ? `<div class="tin"><b>${fm(rtn)}</b> of your ${fm(total)} (${Math.round(100 * rtn / Math.max(1, total))}%) was routine work you could build an agent for.${maybe ? ' Another ' + fm(maybe) + ' might be.' : ''}${stg.length ? ` Some other work has a routine step an agent could do (${plural(stg.length, 'agent', 'agents')}, below).` : ''}</div>`
+      + ['routine', 'possible routine', 'routine but small', 'no routine'].filter((k) => rg[k]).map((k) => rrow(RC[k], LABEL[k], rg[k].m, RL[k], rg[k].js) + (k === 'no routine' ? stgRow : '')).join('')
+      + (stg.length && !rg['no routine'] ? stgRow : '')
       + (rest ? rrow('#3a3a36', 'Not in any idea yet', rest, 'Chat, browsing and short one-offs the pattern agent didn\'t group.') : '') : '';
   // Apps tab: time per app (and website) on these days, from the captures
   const am = {}; days.forEach((d) => Object.entries(D.days[d].apps || {}).forEach(([a, m]) => { am[a] = (am[a] || 0) + m; }));
@@ -866,19 +977,19 @@ function pageOverview() {
       <span class="ac2f">${s.n}× ${esc(when2)} · ${esc(ideaArea(j))}<span class="go">View →</span></span></button>`; };
   return `${weekBar()}
   <div><div class="kick">Memory</div><h1>${fm(w.total)} <span>active, over ${plural(w.days, 'day', 'days')}${top && top[1] >= w.total * 0.25 ? ', mostly ' + esc(top[0]) : ''}</span></h1></div>
-  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">active time · click days to pick them</span>
-    ${sel.size ? `<button type="button" class="clr" data-pick="">${esc(days.map((d) => dl(d)).join(' + '))} picked · Clear ×</button>` : ''}</div>
+  <div class="card"><div class="sh"><h2>Your time</h2><span class="c">click bars to pick days · hover one to open it</span>
+    ${sel.size ? `<button type="button" class="clr" data-pick="">${esc(days.map((d) => dl(d)).join(' + '))} picked · Clear ×</button>` : ''}${weekRoutine || weekStage ? `<span class="rkey">${weekRoutine ? `<i></i>routine ${fm(weekRoutine)} · ` : ''}${weekStage ? `<i class="st"></i>with a routine step, up to ${fm(weekStage)} · ` : ''}<button type="button" class="lnk" data-scroll="agents">${plural(nAgents, 'agent', 'agents')} ↓</button></span>` : ''}</div>
     <div class="chart" ${gcols}><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
-    <div class="xl" ${gcols}>${xl}</div></div>
-  <div class="card"><div class="sh"><span class="tabs" role="tablist" aria-label="Group by"><button type="button" role="tab" aria-selected="${!tabbed}" class="${tabbed ? '' : 'on'}" data-g="">Activity</button><button type="button" role="tab" aria-selected="${S.g === 'apps'}" class="${S.g === 'apps' ? 'on' : ''}" data-g="apps">Apps</button><button type="button" role="tab" aria-selected="${S.g === 'routines'}" class="${S.g === 'routines' ? 'on' : ''}" data-g="routines">Routines</button></span>
-    <span class="c">${esc(label)} · ${fm(total)}</span>${!tabbed && Object.keys(rA).length ? '<span class="rkey"><i></i>routine work</span>' : ''}<button type="button" class="more" data-go="did">View all →</button></div>
+    <div class="xl" ${gcols}>${xl}</div>
+  <div class="sh sh2"><span class="tabs" role="tablist" aria-label="Group by"><button type="button" role="tab" aria-selected="${!tabbed}" class="${tabbed ? '' : 'on'}" data-g="">Activity</button><button type="button" role="tab" aria-selected="${S.g === 'apps'}" class="${S.g === 'apps' ? 'on' : ''}" data-g="apps">Apps</button><button type="button" role="tab" aria-selected="${S.g === 'routines'}" class="${S.g === 'routines' ? 'on' : ''}" data-g="routines">Routines</button></span>
+    <span class="c">${esc(label)} · ${fm(total)}</span>${!tabbed && Object.keys(rA).length ? '<span class="rkey"><i></i>routine work</span>' : ''}</div>
     ${S.g === 'routines' ? routineRows || '<div class="note">No agent ideas yet: the pattern agent (identify_agent_ideas.py) hasn\'t run on these days.</div>'
       : S.g === 'apps' ? appRows || '<div class="note">No app data for these days.</div>'
-      : strip + (rows || '<div class="note">Nothing recorded on these days.</div>')}</div>
-  <div class="card"><div class="aih"><span class="aicon">${SPARK(20)}</span><div><h2>Agents you could build</h2>
+      : strip + (rows ? rows + '<button type="button" class="allt" data-go="did">Show every topic →</button>' : '<div class="note">Nothing recorded on these days.</div>')}</div>
+  <div class="card agc" id="agents"><div class="aih"><span class="aicon">${SPARK(20)}</span><div><h2>Agents you could build</h2>
       <div class="c">${shown.length ? `One for each of your routines: ${fm(rtn)} of your time ${esc(when2)}. ${shown.length < ready.length ? `The top ${shown.length} of ${ready.length}, by time they take you. ` : ''}<button type="button" class="lnk" data-g="routines">See your routines ↑</button>` : 'Made from your routines.'}</div></div>
       <button type="button" class="more" data-go="ideas">See all ${D.ideas.length} →</button></div>
-    ${shown.length ? `<div class="ar9l">${shown.map(({j, s}) => ideaRow(j, s, Math.max(...shown.map((x) => x.s.m)), {when: when2})).join('')}</div>` : `<div class="note">${D.ideas.length ? 'No routines ' + esc(when2) + '.' : 'No routines found yet.'}</div>`}
+    ${shown.length ? `<div class="ar9l">${shown.map(({j, s}) => ideaRow(j, s, Math.max(...shown.map((x) => x.s.m)), {when: when2, week: w.W.length <= 7 ? w.W.filter((d, i) => i < 5 || D.days[d]) : null})).join('')}</div>` : `<div class="note">${D.ideas.length ? 'No routines ' + esc(when2) + '.' : 'No routines found yet.'}</div>`}
     ${watching.length ? `<div class="awatch"><span>Still watching</span>${watching.map(({j}) => `<button type="button" class="awc" data-idea="${esc(j.name)}">${esc(j.name)} <small>· ${esc((LABEL[j.label] || j.label || 'watching').toLowerCase())}</small></button>`).join('')}</div>` : ''}</div>
 `;
 }
@@ -915,7 +1026,12 @@ function pageDid() {
       `<i style="height:${100 * m / tot}%;background:${tintOf(tid)}" title="${esc(tid ? (D.topics[tid] || {}).name || tid : 'Not sorted yet')} · ${fm(m)}"></i>`).join('');
     return `<button type="button" class="colb${sel.size ? (sel.has(d) ? ' sel' : ' dim') : ''}" data-pick="${d}" data-add="1" title="${esc(dl(d))} · ${fm(y.active)}" style="height:${100 * y.active / (top3h * 60)}%">${segs}</button>`;
   }).join('');
-  const xl = '<span></span>' + w.W.map((d) => w.W.length > 7 ? `<span class="${sel.has(d) ? 'sel' : ''}" title="${esc(dl(d))}${D.days[d] ? ' · ' + fm(D.days[d].active) : ''}">${pd(d).getDate()}</span>` : `<span class="${sel.has(d) ? 'sel' : ''}">${esc(dl(d))}<b>${D.days[d] ? fm(D.days[d].active) : '—'}</b></span>`).join('');
+  // the day names under the bars open that day's page (the bars themselves pick days for this page)
+  const xl = '<span></span>' + w.W.map((d) => { const c = sel.has(d) ? 'sel' : '', has = !!D.days[d];
+    if (w.W.length > 7) return has ? `<button type="button" class="xd ${c}" data-day="${d}" title="Open ${esc(dl(d))} · ${fm(D.days[d].active)}">${pd(d).getDate()}</button>` : `<span class="${c}">${pd(d).getDate()}</span>`;
+    // a week: the day and its time, quietly clickable (opens the day)
+    return has ? `<button type="button" class="xd xp ${c}" data-day="${d}" title="Open ${esc(dl(d))}">${esc(dl(d))}<b>${fm(D.days[d].active)}</b></button>`
+      : `<span class="${c}">${esc(dl(d))}<b>—</b></span>`; }).join('');
   const gcols = `style="grid-template-columns:34px repeat(${w.W.length},minmax(0,1fr));gap:${w.W.length > 7 ? 3 : 10}px"`;
   const legend = [...T.big].map((k) => {
     const ts = Object.entries(T.x.ts[k]).sort((a, b) => b[1] - a[1]);
@@ -923,7 +1039,6 @@ function pageDid() {
       + (ts.length > SHADES.length ? `<span><i style="background:${mixHex(colourOf(k), '#4a4a46', 0.82)}"></i>other ${esc(k)}</span>` : '');
   }).join('') + Object.keys(T.x.g).filter((k) => !T.big.has(k)).sort((a, b) => (a === '') - (b === '') || T.x.g[b] - T.x.g[a])
     .map((k) => `<span><i style="background:${colourOf(k || null)}"></i>${esc(k ? capital(k) : 'Not sorted yet')}</span>`).join('');
-  const chips = `<button type="button" class="wk${sel.size ? '' : ' on'}" data-pick="">Whole ${isMonth() ? 'month' : 'week'}</button>` + week.map((d) => `<button type="button" class="${sel.has(d) ? 'on' : ''}" data-pick="${d}" data-add="1">${esc(dl(d))}</button>`).join('');
   // every area, opened into all its topics (for the days picked)
   const bd = barDays(), mxd = Math.max(1, ...bd.flatMap((d) => Object.entries((D.days[d] || {}).tper || {}).filter(([t]) => t).map(([, m]) => m)));
   const dayBars = (tid) => '<span class="db">' + bd.map((d) => { const m = ((D.days[d] || {}).tper || {})[tid] || 0;
@@ -943,11 +1058,11 @@ function pageDid() {
   const label = sel.size ? days.map((d) => dl(d)).join(', ') : perCap();
   return `${backBar('What you did')}
   <div><div class="kick">What you did</div><h1>${fm(total)} <span>· ${plural(areas.filter(Boolean).length, 'area', 'areas')} · ${plural(nTopics, 'topic', 'topics')}</span></h1></div>
-  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">active time · big areas split into their topics, in shades of the area colour</span></div>
+  <div class="card"><div class="sh"><h2>Your time</h2><span class="c">big areas split into their topics, in shades of the area colour · click a bar to focus on that day · open a day from its tile</span>
+    ${sel.size ? `<button type="button" class="clr" data-pick="">${esc(days.map((d) => dl(d)).join(' + '))} picked · Clear ×</button>` : ''}</div>
     <div class="chart" ${gcols}><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
     <div class="xl" ${gcols}>${xl}</div><div class="leg">${legend}</div>
-    <div class="pick"><span class="pl">Showing</span>${chips}${sel.size ? '<button type="button" class="clr" data-pick="">Clear</button>' : '<span class="hint">click days to add them</span>'}</div></div>
-  <div class="card"><div class="sh"><h2>Activity</h2><span class="c">${esc(label)} · ${fm(total)}</span></div>${rows || '<div class="note">Nothing recorded on these days.</div>'}</div>`;
+  <div class="sh sh2"><h2>Every topic</h2><span class="c">${esc(label)} · ${fm(total)}</span></div>${rows || '<div class="note">Nothing recorded on these days.</div>'}</div>`;
 }
 
 // A topic: everything recorded about one thing, across days. Time per day, every stretch (block) about it, and the
@@ -1034,37 +1149,72 @@ function pageIdeas() {
 }
 
 function pageDay() {
+  // A day: an hour grid. On the left each part of the day (today.py _parts, review.PARTS) with a few bullets from the
+  // day's digest; on the right its blocks to scale, coloured by area, hatched when they belong to a routine.
   const d = S.day, x = D.days[d];
-  if (!x) return backBar(dl(d)) + '<div class="card empty">Nothing recorded on this day.</div>';
-  const P = byId(), days = Object.keys(D.days).sort(), i = days.indexOf(d);
-  const keyOf = (pid) => { const p = P[pid]; return !pid ? '' : p && p.idea ? 'j:' + p.idea : 'p:' + pid; };
-  const by = {};
-  const ent = (pid) => { const k = keyOf(pid), p = P[pid];
-    return by[k] = by[k] || {k, m: 0, blocks: [], name: !pid ? 'Not in a thread' : p && p.idea ? p.idea : p ? p.title : pid, g: pid ? groupOf(p) : null}; };
-  Object.entries(x.per).forEach(([pid, m]) => { ent(pid).m += m; });
-  x.blocks.forEach((b) => ent(b[4] || '').blocks.push(b));
-  const rows = Object.values(by).sort((a, b) => (a.k === '') - (b.k === '') || b.m - a.m);
-  const t0 = Math.floor(x.span[0] / 60) * 60, t1 = Math.ceil(x.span[1] / 60) * 60, span = Math.max(60, t1 - t0);
-  const pos = (m) => (100 * (m - t0) / span).toFixed(2);
-  const grid = Array.from({length: span / 60 - 1}, (_, k) => `<span class="gx" style="left:${pos(t0 + (k + 1) * 60)}%"></span>`).join('');
-  const cs = x.calls.slice().sort((a, b) => a[0] - b[0]);
-  let g = cs.length ? `<div class="gl"><span class="dot" style="background:#c9b8f5"></span><span>Calls and meetings</span></div><div class="gt">${grid}${cs.map((c, k) =>
-    `<span class="mt" style="left:${pos(c[0])}%;width:${Math.max(0.5, pos(c[1]) - pos(c[0]))}%" title="${esc(hm(c[0]) + '–' + hm(c[1]) + ' ' + c[2])}"></span><span class="ml" style="left:${pos(c[1])}%;max-width:${Math.max(0, (k + 1 < cs.length ? pos(cs[k + 1][0]) : 100) - pos(c[1]))}%">${esc(c[2])}</span>`).join('')}</div>` : '';
-  g += rows.filter((r) => r.blocks.length).map((r) => `<div class="gl"><span class="dot" style="background:${colourOf(r.g)}"></span><span title="${esc(r.name)}">${esc(r.name)}</span></div><div class="gt">${grid}${r.blocks.map((b) =>
-    `<i style="left:${pos(b[0])}%;width:${Math.max(0.5, pos(b[1]) - pos(b[0]))}%;background:${colourOf(r.g)}" title="${esc(hm(b[0]) + '–' + hm(b[1]) + ' ' + b[2])}"></i>`).join('')}</div>`).join('');
-  const ax = '<span></span><div class="gax">' + Array.from({length: span / 60 + 1}, (_, k) => `<span style="left:${pos(t0 + k * 60)}%">${String((t0 / 60 + k) % 24).padStart(2, '0')}</span>`).join('') + '</div>';
-  const mm = Math.max(1, ...rows.map((r) => r.m));
-  const worked = [...new Set(x.blocks.map((b) => b[4]).filter(Boolean))].map((pid) => P[pid]).filter(Boolean);
-  return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>A day</b>
-      <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${awayFromToday() && D.days[D.today] ? '<button type="button" class="today" data-today="1">Today</button>' : ''}<span class="pk"><span class="ctl"><button type="button" class="ar2" data-day="${days[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="Previous day">‹</button><span class="lb" style="cursor:default"><small>Day</small>${esc(DN[pd(d).getDay()] + ' ' + pd(d).getDate() + ' ' + MN[pd(d).getMonth()])}</span>
-      <button type="button" class="ar2" data-day="${days[i + 1] || ''}" ${i < days.length - 1 ? '' : 'disabled'} aria-label="Next day">›</button></span></span></span></div>
-  <div><div class="kick">A day</div><h1>${fm(x.active)} <span>active · ${hm(x.span[0])}–${hm(x.span[1])}</span></h1>
-    ${x.headline ? `<div class="cov">${esc(x.headline)}</div>` : ''}</div>
-  <div class="card"><div class="sh"><h2>The day, by what you worked on</h2><span class="c">each bar is a stretch of work · hover for what it was</span></div><div class="gantt">${g}${ax}</div></div>
-  <div class="two">
-    <div class="card"><div class="sh"><h2>Time</h2></div>${rows.map((r) => `<div class="hbar"><span title="${esc(r.name)}">${esc(r.name)}</span><span class="hb"><i style="width:${Math.round(100 * r.m / mm)}%;background:${colourOf(r.g)}"></i></span><span class="mute" style="text-align:right">${fm(r.m)}</span></div>`).join('')}</div>
-    <div class="card"><div class="sh"><h2>Worked on</h2><span class="c">coloured by status</span></div>${worked.length ? `<div class="chipw">${worked.map((p) => `<span class="cp" title="${esc(holder(p))}"><i style="background:${SC[p.state]}"></i>${esc(p.title)}</span>`).join('')}</div>` : '<div class="note">No threads on this day yet.</div>'}</div>
-  </div>`;
+  if (!x) return backBar('A day') + '<div class="card empty">Nothing recorded on this day.</div>';
+  const TH = byId(), IDEA = Object.fromEntries(D.ideas.map((j) => [j.name, j]));
+  const agentOf = (pid, step) => { const sj = step && IDEA[step]; if (sj && sj.label === 'routine') return sj.agent_name || sj.name;
+    const t = TH[pid], j = t && t.idea && IDEA[t.idea]; return j && j.label === 'routine' && !j.stage ? (j.agent_name || j.name) : ''; };
+  const parts = x.parts || [];
+  const sumM = parts.reduce((s, p) => s + p.min, 0), k = sumM > x.active ? x.active / sumM : 1;   // blocks overlap: scale parts to the day's active time
+  const t0 = Math.floor((x.span[0] - 5) / 30) * 30, t1 = Math.max(t0 + 60, Math.ceil((x.span[1] + 5) / 30) * 30);   // to the half hour around the day
+  const need = (p) => 34 + p.bullets.reduce((s, b) => s + 18 * Math.ceil(String(b).length / 34), 0);   // px for a part's heading and bullets
+  const PX = Math.min(4, Math.max(2, ...parts.map((p) => need(p) / Math.max(15, p.end - p.start))));   // tall enough that every part's bullets fit
+  const y = (m) => Math.round((m - t0) * PX);
+  const ap = (h) => (h % 12 || 12) + (h % 24 < 12 ? 'am' : 'pm');
+  let g = '';
+  for (let h = Math.ceil(t0 / 60); h * 60 <= t1; h++) g +=`<div class="hr" style="top:${y(h * 60)}px"><span>${ap(h)}</span></div>`;
+  let bottom = 0;
+  parts.forEach((p, i) => {
+    const top = y(p.start), hgt = Math.max(need(p), y(p.end) - top);
+    if (i && top - bottom >= 22) {
+      const away = p.start - parts[i - 1].end;
+      g += `<div class="dgap" style="top:${bottom}px;height:${top - bottom}px">Away · ${fm(away)}</div>`;
+    }
+    g += `<div class="dpt" style="top:${top}px;height:${hgt}px"><h3>${esc(p.name)} <small>${hm(p.start)}–${hm(p.end)}</small><b>${fm(p.min * k)}</b></h3>
+      <ul${p.auto ? ' class="auto" title="Bullets come with the next day summary; these are the longest blocks"' : ''}>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>`;
+    bottom = top + hgt;
+  });
+  const calls = new Set(x.calls.map((c) => c[0]));
+  let rmin = 0;
+  Object.entries(x.per || {}).forEach(([pid, m]) => { if (pid && agentOf(pid)) rmin += m; });
+  Object.entries(x.stage || {}).forEach(([name, v]) => { if ((IDEA[name] || {}).label === 'routine') rmin += v[0]; });   // routine steps inside bigger work
+  // stretches: back-to-back blocks on the same topic (gaps under 10 min) become one item, and a blip under 5 min
+  // between two stretches of the same topic is folded in, so a busy day reads as a few dozen stretches, not 140 slivers
+  const runs = [];
+  x.blocks.slice().sort((a, b) => a[0] - b[0]).forEach((b) => {
+    const r = runs[runs.length - 1];
+    if (r && r.tid === b[5] && b[0] - r.e <= 10) { r.e = Math.max(r.e, b[1]); r.bs.push(b); }
+    else runs.push({tid: b[5], s: b[0], e: b[1], bs: [b]});
+  });
+  for (let i = 1; i < runs.length - 1; i++) {
+    const a = runs[i - 1], m = runs[i], c = runs[i + 1];
+    if (m.e - m.s < 5 && a.tid === c.tid && c.s - a.e <= 15) { a.e = Math.max(a.e, c.e); a.bs.push(...m.bs, ...c.bs); runs.splice(i, 2); i--; }
+  }
+  let low = 0;                                                     // keep short items from piling on top of each other
+  g += runs.map((r) => {
+    const c = colourOf(areaOf(r.tid) || null), am = {};
+    r.bs.forEach((b) => { const a = agentOf(b[4], b[6]); if (a) am[a] = (am[a] || 0) + b[1] - b[0]; });
+    const ag = Object.keys(am).sort((a, b) => am[b] - am[a])[0] || '', rmins = Object.values(am).reduce((s, v) => s + v, 0);
+    const routine = ag && rmins * 2 >= r.e - r.s;
+    const top = Math.max(y(r.s), low), h = Math.max(18, y(r.e) - top - 2); low = top + h + 2;
+    const bg = routine ? `repeating-linear-gradient(135deg,rgba(201,184,245,.30) 0 4px,rgba(201,184,245,.12) 4px 8px)` : `color-mix(in srgb, ${c} 22%, var(--card))`;
+    const titles = [...new Set(r.bs.map((b) => b[2]))], tname = r.tid ? (D.topics[r.tid] || {}).name || '' : '';
+    const name = r.bs.length === 1 || !tname ? titles[0] : tname, rest = r.bs.length === 1 ? (tname ? [tname] : []) : titles.slice(tname ? 0 : 1);
+    const call = r.bs.some((b) => calls.has(b[0]));
+    const inner = `<span class="r1"><b>${esc(name)}</b>${call ? '<span class="mtg">· call</span>' : ''}${r.bs.length > 1 ? `<span class="n">${r.bs.length} steps</span>` : ''}${routine ? `<span class="ag">▨ ${esc(ag)}</span>` : ''}<span class="t">${hm(r.s)}–${hm(r.e)}</span></span>`
+      + (h >= 36 && rest.length ? `<span class="st" style="-webkit-line-clamp:${Math.max(1, Math.floor((h - 26) / 17))}">${esc(rest.join(' · '))}</span>` : '');
+    const st = `top:${top}px;height:${h}px;background:${bg};border-left-color:${c}`;
+    const tip = esc(r.bs.map((b) => hm(b[0]) + ' ' + b[2]).join('\n'));
+    return r.tid ? `<button type="button" class="dblk${h < 24 ? ' sm' : ''}" data-topic="${esc(r.tid)}" style="${st}" title="${tip}">${inner}</button>`
+      : `<span class="dblk${h < 24 ? ' sm' : ''}" style="${st};cursor:default" title="${tip}">${inner}</span>`;
+  }).join('');
+  const full = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][pd(d).getDay()] + ' ' + pd(d).getDate() + ' ' + MLONG[pd(d).getMonth()];
+  return `${backBar('A day')}
+  <div><div class="kick">${esc(full)}</div><h1>${fm(x.active)} <span>active · ${hm(x.span[0])}–${hm(x.span[1])}</span></h1>
+    ${x.headline || rmin ? `<div class="cov">${esc(x.headline || '')}${rmin ? ` <span class="rtx">▨ ${fm(rmin)} routine</span>` : ''}</div>` : ''}</div>
+  <div class="card"><div class="dcal" style="height:${y(t1) + 8}px">${g}</div></div>`;
 }
 
 function pageIdea() {
@@ -1117,7 +1267,13 @@ function renderTools() {
         <div class="fine">Private and local: stored only on this computer.</div><code>${esc(D.memory_dir)}</code></div>` : ''}</span>
     <span class="pop"><button type="button" class="tbtn" data-tool="ask" aria-expanded="${S.toolsOpen === 'ask'}">Ask your memory ▾</button>
       ${S.toolsOpen === 'ask' ? `<div class="panel" role="menu">${asks.map(([l, s, q]) => `<button type="button" class="it" role="menuitem" data-copy="${esc(cmd(q))}"><b>${esc(l)}</b><small>${esc(s)}</small></button>`).join('')}
-        <div class="fine">Copies a command for your terminal. Claude Code reads your memory there.</div></div>` : ''}</span>`;
+        <div class="fine">Copies a command for your terminal. Claude Code reads your memory there.</div></div>` : ''}</span>
+    ${D.install_cmd ? `<span class="pop"><button type="button" class="tbtn" data-tool="install" aria-expanded="${S.toolsOpen === 'install'}">Install on a Mac ▾</button>
+      ${S.toolsOpen === 'install' ? `<div class="panel" role="dialog" aria-label="Install Delegate"><b>Install Delegate</b>
+        <div class="fine">1. Copy the command.<br>2. Open Terminal, paste it and press Return.<br>3. A setup window walks you through each permission.</div>
+        <code>${esc(D.install_cmd)}</code>
+        <button type="button" class="tbtn" data-copy="${esc(D.install_cmd)}" data-keep="1">${S.copied === 'yes' ? 'Copied ✓' : 'Copy install command'}</button>
+        ${S.copied === 'no' ? '<div class="fine">Couldn’t copy here: the command is selected, press ⌘C.</div>' : ''}</div>` : ''}</span>` : ''}`;
 }
 function renderPipe() {
   const r = D.runs, today = D.today, stale = (s) => !s ? 'none' : s.slice(0, 10) === today ? '' : 'stale', A = D.auto;
@@ -1172,7 +1328,21 @@ document.addEventListener('click', async (ev) => {
     const r = await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: !D.paused})});
     if (r.ok) D.paused = !D.paused; renderTools(); return; }
   if (t.dataset.tool) { S.toolsOpen = S.toolsOpen === t.dataset.tool ? null : t.dataset.tool; renderTools(); return; }
-  if (t.dataset.copy != null) { try { await navigator.clipboard.writeText(t.dataset.copy); } catch (e) {} S.toolsOpen = null; renderTools(); return; }
+  if (t.dataset.copy != null) {
+    // Clipboard API first; then the older copy command (some embedded browsers block the API).
+    let ok = false;
+    try { await navigator.clipboard.writeText(t.dataset.copy); ok = true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = t.dataset.copy; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+    }
+    if (t.dataset.keep) {
+      S.copied = ok ? 'yes' : 'no'; renderTools();
+      if (!ok) { const c = document.querySelector('.panel code'); if (c) getSelection().selectAllChildren(c); }
+      if (ok) setTimeout(() => { S.copied = false; renderTools(); }, 2000);
+      return;
+    }
+    S.toolsOpen = null; renderTools(); return;
+  }
   if (t.dataset.tog) { S.open[t.dataset.tog] = !S.open[t.dataset.tog]; render(); return; }
   if (t.dataset.w) { S.sel = []; S.w = isMonth() ? mShift(S.w, +t.dataset.w) : add(S.w, 7 * t.dataset.w); history.pushState(null, '', urlFor()); render(); return; }
   if (t.dataset.today) { S.range = ''; S.w = monday(D.today); S.sel = []; S.g = ''; S.open.pick = false;   // back to the default: this week, whole week, Activity tab
@@ -1180,7 +1350,15 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.per) { S.sel = []; S.w = t.dataset.per; S.open.pick = false; history.pushState(null, '', urlFor()); render(); return; }
   if (t.dataset.g != null) { S.g = t.dataset.g; history.replaceState(null, '', urlFor()); render(); return; }
   if (t.dataset.rank != null) { S.rank = t.dataset.rank; history.replaceState(null, '', urlFor()); render(); return; }
-  if (t.dataset.range != null) { toRange(t.dataset.range); history.replaceState(null, '', urlFor()); render(); return; }
+  if (t.dataset.range != null) {
+    S.open.pick = false;
+    if (t.dataset.range === 'day') {              // Day: today if it's in the period shown, else the period's last recorded day
+      if (S.p === 'day') { render(); return; }
+      const inP = Object.keys(D.days).sort().filter((d) => isMonth() ? mStart(d) === S.w : monday(d) === S.w);
+      const d = inP.includes(D.today) ? D.today : inP[inP.length - 1] || (D.days[D.today] ? D.today : Object.keys(D.days).sort().pop());
+      if (d) go('day', {day: d}); return; }
+    if (S.p === 'day') { const m = t.dataset.range === 'month'; S.sel = []; go('', {range: m ? 'month' : '', w: m ? mStart(S.day) : monday(S.day)}); return; }   // a day → its week or month
+    toRange(t.dataset.range); history.replaceState(null, '', urlFor()); render(); return; }
   if (t.dataset.ai) { S.ai = t.dataset.ai; render(); return; }
   if (t.dataset.topic) { go('topic', {topic: t.dataset.topic}); return; }
   if (t.dataset.pick != null) {                 // overview: pick days. Click = just that day (again = whole week); shift-click or a chip = add/remove
@@ -1189,7 +1367,8 @@ document.addEventListener('click', async (ev) => {
     else if (more) S.sel = S.sel.includes(d) ? S.sel.filter((x) => x !== d) : S.sel.concat(d).sort();
     else S.sel = S.sel.length === 1 && S.sel[0] === d ? [] : [d];
     history.replaceState(null, '', urlFor()); render(); return; }
-  if (t.dataset.day) { if (t.dataset.day) go('day', {day: t.dataset.day}); return; }
+  if (t.dataset.scroll) { const el = document.getElementById(t.dataset.scroll); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (t.dataset.day) { S.open.pick = false; go('day', {day: t.dataset.day}); return; }
   if (t.dataset.idea) { go('idea', {idea: t.dataset.idea}); return; }
   if (t.dataset.go != null) go(t.dataset.go);
 });

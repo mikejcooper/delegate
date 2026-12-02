@@ -50,13 +50,13 @@ For each idea:
 - varies: the part that changes from case to case and would stay with the person, in one plain sentence; empty if nothing varies
 - agent_name: what an agent for it would do, as a short job starting with a verb, 3 to 6 words ("Reset MFA and unlock accounts", "Write end-of-day case notes")
 
-STAGES: sometimes one stage of otherwise varied work is the same every time (for example, the same follow-up steps at the end of cases that are otherwise all different), or the same stage turns up inside several different ideas. Add each such stage as its own idea as well: name it after the stage, label it by how routine the stage itself is, set "part_of" to the names of the idea(s) it comes from, and list the threads it was seen in. Only do this for a stage that is clearly the same each time; the ideas it comes from stay as they are.
+STAGES: sometimes one stage of otherwise varied work is the same every time (for example, the same follow-up steps at the end of cases that are otherwise all different), or the same stage turns up inside several different ideas. Add each such stage as its own idea as well: name it after the stage, label it by how routine the stage itself is, set "part_of" to the names of the idea(s) it comes from, list the threads it was seen in, and in "blocks" list the [b…] numbers of the steps where this stage happened (only those steps, not the rest of the thread: its time is counted from them). Only do this for a stage that is clearly the same each time; the ideas it comes from stay as they are.
 
 Every thread belongs to exactly one idea, not counting stage ideas (a stage idea lists threads that are also in other ideas).
 
 Reply with ONLY JSON:
 {"ideas": [{"name": "", "label": "routine | possible routine | routine but small | no routine", "tracks_over_days": false, "pitch": "", "why": "",
-           "variations": [""], "same_each_time": "", "varies": "", "agent_name": "", "part_of": [], "threads": ["thread id", …]}]}"""
+           "variations": [""], "same_each_time": "", "varies": "", "agent_name": "", "part_of": [], "blocks": [], "threads": ["thread id", …]}]}"""
 
 
 def _minutes(thread, by_first):
@@ -75,7 +75,7 @@ def describe(threads, by_first):
         f"THREAD {p['id']}\n  {p.get('title', '')} · kind: {p.get('kind', '')} · bucket: {p.get('bucket', '')} · "
         f"status: {p.get('status', '')} · days: {', '.join(p.get('days', []))} · started {p['links'][0].get('time', '') if p.get('links') else ''} · "
         f"~{_minutes(p, by_first)} min\n"
-        + "\n".join(f"  - {l.get('date', '')} {l.get('time', '')} · {l.get('what', '')} · in: {(l.get('where') or '-')[:80]}"
+        + "\n".join(f"  - [b{(l.get('ids') or [0])[0]}] {l.get('date', '')} {l.get('time', '')} · {l.get('what', '')} · in: {(l.get('where') or '-')[:80]}"
                     for l in p.get("links", []))
         for p in threads)
 
@@ -94,7 +94,19 @@ def decide(threads, by_first=None, model=MODEL, prompt=PROMPT):
         if j.get("part_of"):                                                     # a stage taken out of other work:
             ids = list(dict.fromkeys(i for i in _threads_of(j) if i in byid))      # it may cite threads a main idea has
             if ids:
-                ideas.append({**_idea(j, [byid[i] for i in ids], by_first), "stage": True})
+                idea = {**_idea(j, [byid[i] for i in ids], by_first), "stage": True}
+                # its own steps: the [b…] it named, kept only if they are steps of its threads; its time is theirs
+                own = {(l.get("ids") or [0])[0] for i in ids for l in byid[i].get("links", [])}
+                bs = []
+                for x in j.get("blocks") or []:
+                    n = int(str(x).lstrip("[b").rstrip("]")) if str(x).lstrip("[b").rstrip("]").isdigit() else None
+                    if n in own and n not in bs:
+                        bs.append(n)
+                idea["blocks"] = bs
+                if bs:
+                    mins = [round(review.block_minutes(by_first[n])) if n in by_first else 2 for n in bs]
+                    idea.update(count=len(bs), minutes_total=sum(mins), minutes_each=round(statistics.median(mins)))
+                ideas.append(idea)
             continue
         ids = [i for i in _threads_of(j) if i in byid and i not in placed]         # each thread in exactly one main idea
         if ids:
