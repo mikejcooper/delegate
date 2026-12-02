@@ -103,6 +103,14 @@ TABLE = [
     ("Schedules", "delegate unschedule workflow <name>", r"unschedule\s+workflow\s+" + N, "core-architect",
      "remove schedule workflow {name}"),
 
+    # before Connections: its "set up <name>" would take "set up memory" as a connection called memory
+    ("Memory", "delegate set up memory", r"(?:set\s*up|install)\s+memory", "core-memory", "set up memory"),
+    ("Memory", "delegate check memory", r"check\s+memory", "core-memory", "check memory"),
+    ("Memory", "delegate pause memory: <for how long>", r"(?:pause\s+memory|turn\s+(?:memory\s+off|off\s+memory))" + D,
+     "core-memory", "pause memory{: detail}"),
+    ("Memory", "delegate resume memory", r"(?:resume\s+memory|turn\s+(?:memory\s+on|on\s+memory))", "core-memory",
+     "resume memory"),
+    ("Memory", "delegate remove memory", r"(?:remove|uninstall)\s+memory", "core-memory", "remove memory"),
     ("Connections", "delegate set up connection <name>", r"(?:set\s*up|connect)\s+(?:connection\s+)?" + N,
      "core-connections", "set up connection {name}"),
     ("Connections", "delegate check connection <name>", r"check\s+connection\s+" + N, "core-connections",

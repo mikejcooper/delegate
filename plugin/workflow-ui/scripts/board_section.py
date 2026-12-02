@@ -11,6 +11,7 @@ Prints one URL, or nothing for a skill that has no board page of its own (the di
   core-renamer        the Builder on the workflow its words name; a connection: the Connections page; else Home
   core-sharer         the Builder on the workflow its words name (its Share tab when sharing); a debugging copy
                       ("debug <slug>"): its page; else Home
+  core-memory         the Memory tab
 Changes nothing.
 """
 import os
@@ -53,6 +54,8 @@ def section(skill, words):
     folder = base.rsplit("/", 1)[0]
     viewer = folder + "/workflow-viewer.html?w="
     low = (words or "").lower()
+    if skill == "core-memory":
+        return folder + "/memory.html"
     if skill == "core-connections":
         return viewer + "connections"
     if skill == "core-run-reviewer":

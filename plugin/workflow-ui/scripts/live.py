@@ -502,7 +502,8 @@ def describe(name, inp):
     if name == "Skill":
         sk = str(inp.get("skill", "")).split(":")[-1]
         return {"core-architect": "Architect: working on your workflow", "core-dispatcher": "Starting Delegate",
-                "core-connections": "Connections manager: checking accounts"}.get(sk, "Handing over to " + (sk or "a helper"))
+                "core-connections": "Connections manager: checking accounts",
+                "core-memory": "Memory manager: Delegate for Mac"}.get(sk, "Handing over to " + (sk or "a helper"))
     if name == "AskUserQuestion":
         return "Waiting for your answer"
     if name in ("Agent", "Task"):

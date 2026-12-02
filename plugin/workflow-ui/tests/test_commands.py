@@ -61,6 +61,13 @@ CASES = [
      "share an issue with workflow x: wf-1a2b3c4d-a1 wf-5e6f7a8b-a1"),
     ("delegate pick workflow x: c2 merge", "core-sharer", "merge both sides of c2 in workflow x"),
     ("delegate delete debug x-20261124", "core-sharer", "remove debug x-20261124"),
+    ("delegate set up memory", "core-memory", "set up memory"),
+    ("delegate check memory", "core-memory", "check memory"),
+    ("delegate pause memory: 1 hour", "core-memory", "pause memory: 1 hour"),
+    ("delegate turn memory off", "core-memory", "pause memory"),
+    ("delegate resume memory", "core-memory", "resume memory"),
+    ("delegate remove memory", "core-memory", "remove memory"),
+    ("delegate set up connection memory", "core-connections", "set up connection memory"),
     ("Delegate, run", "core-dispatcher", "run workflow manager"),
 ]
 

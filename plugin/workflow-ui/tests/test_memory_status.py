@@ -11,6 +11,9 @@ Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac
   7  setup not finished but recording already (the three required permissions are on): recording
   8  a bad port in dashboard.json is never handed to the page
   9  the server answers /memory.json with it
+ 10  memory_app.py finds the installer from DELEGATE_MAC_SOURCE, and says when it can't
+ 11  pause, pause for a time and resume reach the app's dashboard as it expects; not running: nothing sent
+ 12  the board opens on the Memory tab for core-memory
 
     python3 -I test_memory_status.py
 """
@@ -106,6 +109,55 @@ def main():
         ok(got["view"] == "recording" and got["dashboard"].endswith(":8971/today?embed=1"), "9 the server answers /memory.json")
     finally:
         srv.shutdown()
+
+    # 10: where the installer is
+    import memory_app
+    src = tempfile.mkdtemp()
+    os.makedirs(os.path.join(src, "v2"))
+    open(os.path.join(src, "v2", "install.sh"), "w").close()
+    os.environ["DELEGATE_MAC_SOURCE"] = src
+    got = memory_app.source()
+    ok(got["found"] and got["install"] == os.path.join(src, "v2", "install.sh") and got["from"] == "DELEGATE_MAC_SOURCE",
+       "10 the installer is found from DELEGATE_MAC_SOURCE")
+    os.environ["DELEGATE_MAC_SOURCE"] = tmp   # no v2/install.sh there
+    real = memory_app._settings
+    memory_app._settings = lambda: {}
+    try:
+        ok(not memory_app.source()["found"], "10 no installer anywhere: not found")
+    finally:
+        memory_app._settings = real
+
+    # 11: pause and resume, against a stand-in for the app's dashboard
+    sent = []
+
+    class Dash(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            sent.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    dash = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Dash)
+    threading.Thread(target=dash.serve_forever, daemon=True).start()
+    try:
+        write(tmp, "dashboard.json", {"port": dash.server_address[1], "pid": me, "started": 1})
+        r = [memory_app.pause(None), memory_app.pause(60), memory_app.pause(False)]
+        ok(all(x["ok"] for x in r) and sent == [("/memory/pause", {"paused": True, "minutes": None}),
+                                                ("/memory/pause", {"paused": True, "minutes": 60}),
+                                                ("/memory/pause", {"paused": False, "minutes": None})],
+           "11 pause until resumed, pause for an hour, resume: as the dashboard expects")
+        os.remove(os.path.join(tmp, "dashboard.json"))
+        r = memory_app.pause(None)
+        ok(not r["ok"] and len(sent) == 3, "11 not running: nothing sent, and it says so")
+    finally:
+        dash.shutdown()
+
+    # 12
+    import board_section
+    ok(board_section.section("delegate:core-memory", "set up memory").endswith("/memory.html"),
+       "12 core-memory opens the board's Memory tab")
 
     print()
     print("all passed" if not FAILS else f"{len(FAILS)} failed")
