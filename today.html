@@ -345,6 +345,12 @@ button.kr4:hover{background:#2a2a27}
 .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
 .fg{display:flex;align-items:center;gap:12px;font-size:13px;min-width:0}
 .fg b{flex:0 0 190px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsel{font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}
+.agc[data-ai],.wcard[data-ai]{cursor:pointer}.agc[data-ai]:hover,.wcard[data-ai]:hover{border-color:#8a74d4}
+.gl.go{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:0;text-align:left;cursor:pointer}.gl.go:hover{color:#c9b8f5}
+.gt .dspan{position:absolute;top:0;bottom:0;background:#26262a;border-radius:4px}
+.lnk{border:0;background:none;padding:0;font:inherit;color:#9db8f5;cursor:pointer}.lnk:hover{text-decoration:underline}
+.tin{font-size:13.5px;line-height:20px;color:var(--mute);margin:2px 0 8px}.tin b{color:var(--ink)}
 .gantt{display:grid;grid-template-columns:190px minmax(0,1fr);row-gap:8px;column-gap:10px;align-items:center}
 .gl{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
 .gl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -552,7 +558,11 @@ function weekNav() {               // ‹ This week, 23 – 29 Nov ›  (the ove
   const end = add(S.w, 6), thisW = monday(D.today) === S.w;
   const label = (thisW ? 'This week, ' : 'Week of ') + pd(S.w).getDate() + (pd(S.w).getMonth() !== pd(end).getMonth() ? ' ' + MN[pd(S.w).getMonth()] : '') + ' – ' + pd(end).getDate() + ' ' + MN[pd(end).getMonth()];
   const first = Object.keys(D.days)[0];
-  return `<button type="button" class="ar" data-w="-7" aria-label="Previous week" ${first && S.w <= first ? 'disabled' : ''}>‹</button><b>${label}</b>
+  const ws = []; for (let m = monday(first || D.today); m <= monday(D.today); m = add(m, 7)) ws.push(m);
+  if (!ws.includes(S.w)) ws.push(S.w);
+  const wl = (m) => (m === monday(D.today) ? 'This week, ' : 'Week of ') + pd(m).getDate() + (pd(m).getMonth() !== pd(add(m, 6)).getMonth() ? ' ' + MN[pd(m).getMonth()] : '') + ' – ' + pd(add(m, 6)).getDate() + ' ' + MN[pd(add(m, 6)).getMonth()];
+  const pick = ws.length > 1 ? `<select class="wsel" id="wpick" aria-label="Pick a week" title="Pick a week">${ws.sort().reverse().map((m) => `<option value="${m}"${m === S.w ? ' selected' : ''}>${wl(m)}</option>`).join('')}</select>` : `<b>${label}</b>`;
+  return `<button type="button" class="ar" data-w="-7" aria-label="Previous week" ${first && S.w <= first ? 'disabled' : ''}>‹</button>${pick}
     <button type="button" class="ar" data-w="7" aria-label="Next week" ${thisW ? 'disabled' : ''}>›</button>`;
 }
 const backBar = (x) => `<div class="bar"><button type="button" class="back" data-go="">← Memory · ${monday(D.today) === S.w ? 'this week' : 'week of ' + esc(dl(S.w))}</button><span class="mute">/</span><b>${esc(x)}</b></div>`;
@@ -664,14 +674,30 @@ function pageOverview() {
       <span class="br"><i style="width:${Math.max(1, Math.round(100 * x.g[k] / mx))}%;background:${colourOf(k || null)}"></i></span><span class="tm8">${fm(x.g[k])}</span>
       <span class="sm8">${esc(bucketLine(k, x))}</span>${sub}</div>`;
   }).join('');
-  // Topics tab: every topic in these days, biggest first
-  const tm = {}; days.forEach((d) => Object.entries(D.days[d].tper || {}).forEach(([tid, m]) => { if (tid) tm[tid] = (tm[tid] || 0) + m; }));
-  const tl = Object.entries(tm).sort((a, b) => b[1] - a[1]), tmx = Math.max(1, ...tl.map((x) => x[1]));
-  const topicRows = tl.map(([tid, m]) => { const a = areaOf(tid), c = colourOf(a || null);
-    return `<button type="button" class="tp8" data-topic="${esc(tid)}" title="${esc((D.topics[tid] || {}).about || '')}"><span class="sw" style="background:${c}"></span><span class="nm">${esc((D.topics[tid] || {}).name || tid)}</span><span class="ar">${esc(a)}</span>
-      <span class="br"><i style="width:${Math.max(1, Math.round(100 * m / tmx))}%;background:${c}"></i></span><span class="tm8">${fm(m)}</span></button>`; }).join('')
-    + (x.g[''] ? `<div class="tp8" style="cursor:default"><span class="sw" style="background:${NONE}"></span><span class="nm">Not sorted yet</span><span class="ar">each day gets its topics once it has ended</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * x.g[''] / tmx))}%;background:${NONE}"></i></span><span class="tm8">${fm(x.g[''])}</span></div>` : '');
-  const byTopic = S.g === 'topic';
+  const tabbed = S.g === 'apps' || S.g === 'routines';      // anything else (an old ?g=topic link too) is Activity
+  // Routines tab: the time on these days in each kind of agent idea, by how routine it is (stage ideas left out:
+  // their time is already in the idea they come from); what's left was in no idea
+  const RC = {routine: '#c9b8f5', 'possible routine': '#8a74d4', 'routine but small': '#6f5fa8', 'no routine': '#55554f'};
+  const rg = {}; let inIdea = 0;
+  D.jobs.filter((j) => !j.stage).forEach((j) => { const m = jobIn(j, days).m; if (!m) return; inIdea += m;
+    (rg[j.label] = rg[j.label] || {m: 0, js: []}).m += m; rg[j.label].js.push([j, m]); });
+  const rest = Math.max(0, total - inIdea), rmx = Math.max(1, rest, ...Object.values(rg).map((g) => g.m));
+  const rrow = (c, name, m, line, js) => `<div class="r8"><span class="sw" style="background:${c}"></span><span class="nm">${esc(name)}</span>
+      <span class="br"><i style="width:${Math.max(1, Math.round(100 * m / rmx))}%;background:${c}"></i></span><span class="tm8">${fm(m)}</span><span class="sm8">${esc(line)}</span>${js && js.length ? `<div class="sub8">${js.sort((a, b) => b[1] - a[1]).map(([j, jm]) =>
+      `<button type="button" class="s8 go" data-job="${esc(j.name)}"><span class="x" title="${esc(firstSentence(j.why || ''))}">${esc(j.name)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * jm / js[0][1]))}%;background:${c};opacity:.75"></i></span><span class="t">${fm(jm)}</span></button>`).join('')}</div>` : ''}</div>`;
+  const RL = {routine: 'The same steps each time: these are the agents Claude could build.', 'possible routine': 'Looks routine, but seen too few times to be sure.', 'routine but small': 'Routine, but only a few minutes now and then.', 'no routine': 'Changes a lot from case to case: this stays with you.'};
+  const rtn = (rg.routine || {}).m || 0, maybe = (rg['possible routine'] || {}).m || 0;
+  const routineRows = inIdea ? `<div class="tin"><b>${fm(rtn)}</b> of your ${fm(total)} (${Math.round(100 * rtn / Math.max(1, total))}%) was routine work Claude could build an agent for.${maybe ? ' Another ' + fm(maybe) + ' might be.' : ''}</div>`
+      + ['routine', 'possible routine', 'routine but small', 'no routine'].filter((k) => rg[k]).map((k) => rrow(RC[k], LABEL[k], rg[k].m, RL[k], rg[k].js)).join('')
+      + (rest ? rrow('#3a3a36', 'Not in any idea yet', rest, 'Chat, browsing and short one-offs the pattern agent didn\'t group.') : '') : '';
+  // Apps tab: time per app (and website) on these days, from the captures
+  const am = {}; days.forEach((d) => Object.entries(D.days[d].apps || {}).forEach(([a, m]) => { am[a] = (am[a] || 0) + m; }));
+  const al = Object.entries(am).sort((a, b) => b[1] - a[1]), top10 = al.slice(0, 10), other = al.slice(10).reduce((t, a) => t + a[1], 0);
+  if (other) top10.push(['Other', other, al.slice(10, 14).map((a) => a[0]).join(', ') + (al.length > 14 ? ' and ' + (al.length - 14) + ' more' : '')]);
+  const amx = Math.max(1, ...top10.map((a) => a[1]));
+  const appRows = al.length ? `<div class="tin">Where your ${fm(total)} went, by app or website. An agent for this work would need to reach the top few.</div>` + top10.map(([a, m, more], i) => {
+      const c = a === 'Other' ? '#3a3a36' : i < 5 ? '#7cc4f0' : '#4f6f80';
+      return `<div class="r8"><span class="sw" style="background:${c}"></span><span class="nm">${esc(a)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / amx))}%;background:${c}"></i></span><span class="tm8">${fm(m)}</span>${more ? `<span class="sm8">${esc(more)}</span>` : ''}</div>`; }).join('') : '';
   const one = days.length === 1 ? days[0] : null;
   const label = all ? (monday(D.today) === S.w ? 'This week' : 'Week of ' + dl(S.w)) : one ? DN[pd(one).getDay()] + ' ' + pd(one).getDate() + ' ' + MN[pd(one).getMonth()]
     : days.map((d) => dl(d)).join(', ');
@@ -696,13 +722,15 @@ function pageOverview() {
     ${sel.size ? `<button type="button" class="clr" data-pick="">${esc(days.map((d) => dl(d)).join(' + '))} picked · Clear ×</button>` : ''}</div>
     <div class="chart"><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
     <div class="xl">${xl}</div></div>
-  <div class="card"><div class="sh"><span class="tabs" role="tablist" aria-label="Group by"><button type="button" role="tab" aria-selected="${!byTopic}" class="${byTopic ? '' : 'on'}" data-g="">Activity</button><button type="button" role="tab" aria-selected="${byTopic}" class="${byTopic ? 'on' : ''}" data-g="topic">Topics</button></span>
+  <div class="card"><div class="sh"><span class="tabs" role="tablist" aria-label="Group by"><button type="button" role="tab" aria-selected="${!tabbed}" class="${tabbed ? '' : 'on'}" data-g="">Activity</button><button type="button" role="tab" aria-selected="${S.g === 'apps'}" class="${S.g === 'apps' ? 'on' : ''}" data-g="apps">Apps</button><button type="button" role="tab" aria-selected="${S.g === 'routines'}" class="${S.g === 'routines' ? 'on' : ''}" data-g="routines">Routines</button></span>
     <span class="c">${esc(label)} · ${fm(total)}</span><button type="button" class="more" data-go="did">View all →</button></div>
-    ${byTopic ? topicRows || '<div class="note">No topics yet on these days.</div>' : strip + (rows || '<div class="note">Nothing recorded on these days.</div>')}</div>
+    ${S.g === 'routines' ? routineRows || '<div class="note">No agent ideas yet: the pattern agent (jobs.py) hasn\'t run on these days.</div>'
+      : S.g === 'apps' ? appRows || '<div class="note">No app data for these days.</div>'
+      : strip + (rows || '<div class="note">Nothing recorded on these days.</div>')}</div>
   <div class="card"><div class="aih"><span class="aicon">${SPARK(20)}</span><div><h2>Agents Claude could build</h2>
-      <div class="c">${shown.length ? `Top ${shown.length} of ${ready.length} routines ${esc(when2)}, by time they take you` : 'Claude spots these in how you work'}</div></div>
+      <div class="c">${shown.length ? `One for each of your routines: ${fm(rtn)} of your time ${esc(when2)}. ${shown.length < ready.length ? `The top ${shown.length} of ${ready.length}, by time they take you. ` : ''}<button type="button" class="lnk" data-g="routines">See your routines ↑</button>` : 'Made from your routines.'}</div></div>
       <button type="button" class="more" data-go="jobs">See all ${D.jobs.length} →</button></div>
-    ${shown.length ? `<div class="agrid">${shown.map(agentCard).join('')}</div>` : `<div class="note">${D.jobs.length ? 'None of the ideas came up ' + esc(when2) + '.' : 'None yet: the pattern agent (jobs.py) hasn\'t found work done the same way twice.'}</div>`}
+    ${shown.length ? `<div class="agrid">${shown.map(agentCard).join('')}</div>` : `<div class="note">${D.jobs.length ? 'No routines ' + esc(when2) + '.' : 'No routines found yet.'}</div>`}
     ${watching.length ? `<div class="awatch"><span>Still watching</span>${watching.map(({j}) => `<button type="button" class="awc" data-job="${esc(j.name)}">${esc(j.name)} <small>· ${esc((LABEL[j.label] || j.label || 'watching').toLowerCase())}</small></button>`).join('')}</div>` : ''}</div>
 `;
 }
@@ -838,11 +866,23 @@ function pageJobs() {
   }).join('');
   const labs = span.map((d, i) => `<span>${isMonth ? (i % 7 ? '' : pd(d).getDate() + ' ' + MN[pd(d).getMonth()]) : esc(dl(d))}</span>`).join('');
   const range = isMonth ? 'the 5 weeks to ' + dl(add(S.w, 6)) : (monday(D.today) === S.w ? 'this week' : 'week of ' + dl(S.w));
+  // the picked idea, day by day: one row per recorded day of the week, its stretches of work on that day's clock
+  const wk = Array.from({length: 7}, (_, i) => add(S.w, i)).filter((d) => D.days[d]);
+  const ps = new Set(sel ? sel.pieces || [] : []);
+  const bl = (d) => D.days[d].blocks.filter((b) => ps.has(b[4]));
+  const t0 = Math.floor(Math.min(...wk.map((d) => D.days[d].span[0])) / 60) * 60, t1 = Math.ceil(Math.max(...wk.map((d) => D.days[d].span[1])) / 60) * 60, tw = Math.max(60, t1 - t0);
+  const at = (m) => +(100 * (m - t0) / tw).toFixed(2);
+  const grid = Array.from({length: tw / 60 - 1}, (_, k) => `<span class="gx" style="left:${at(t0 + (k + 1) * 60)}%"></span>`).join('');
+  const dayRows = sel && wk.length ? wk.map((d) => { const bs = bl(d), m = bs.reduce((t, b) => t + b[1] - b[0], 0);
+      return `<button type="button" class="gl go" data-day="${d}" title="Open ${esc(dl(d))}"><span>${esc(dl(d))}</span><span class="mute" style="margin-left:auto;font-weight:500">${m ? fm(m) : '—'}</span></button>
+        <div class="gt">${grid}<span class="dspan" style="left:${at(D.days[d].span[0])}%;width:${at(D.days[d].span[1]) - at(D.days[d].span[0])}%"></span>${bs.map((b) => `<i style="left:${at(b[0])}%;width:${Math.max(0.6, at(b[1]) - at(b[0]))}%;background:#c9b8f5" title="${esc(hm(b[0]) + '–' + hm(b[1]) + ' ' + b[2])}"></i>`).join('')}</div>`; }).join('')
+      + '<span></span><div class="gax">' + Array.from({length: tw / 60 + 1}, (_, k) => `<span style="left:${at(t0 + k * 60)}%">${String((t0 / 60 + k) % 24).padStart(2, '0')}</span>`).join('') + '</div>' : '';
+  const timeline = dayRows ? `<div class="card"><div class="sh"><h2>When you did it</h2><span class="c">${esc(sel.name)} · ${esc(monday(D.today) === S.w ? 'this week' : 'week of ' + dl(S.w))} · click a day to open it</span></div><div class="gantt">${dayRows}</div></div>` : '';
   const pick = (j) => `<button type="button" class="apick${sel === j ? ' on' : ''}" data-ai="${esc(j.name)}">${sel === j ? 'On the chart' : 'Show on chart'}</button>`;
-  const card = ({j, s, area}, i) => `<div class="agc${sel === j ? ' on' : ''}"><span class="tg"><b>${i + 1}</b>${j.stage ? 'Routine stage' : 'Routine'}${areaChip(area)}</span><h3>${esc(j.name)}</h3>
+  const card = ({j, s, area}, i) => `<div class="agc${sel === j ? ' on' : ''}" data-ai="${esc(j.name)}" title="Click to see when you did it"><span class="tg"><b>${i + 1}</b>${j.stage ? 'Routine stage' : 'Routine'}${areaChip(area)}</span><h3>${esc(j.name)}</h3>
       ${stageTag(j)}${splitLines(j)}
       <div class="aft"><span class="s"><b>${s.n}×</b> · ${timeOf(j, s)}</span><span class="acts">${pick(j)}<button type="button" class="abtn" data-job="${esc(j.name)}">View agent →</button></span></div></div>`;
-  const wcard = ({j, s, area}) => `<div class="wcard${sel === j ? ' on' : ''}">${areaChip(area).replace('class="aarea"', 'class="aarea" style="align-self:flex-start"')}<h3>${esc(j.name)}</h3>${stageTag(j)}
+  const wcard = ({j, s, area}) => `<div class="wcard${sel === j ? ' on' : ''}" data-ai="${esc(j.name)}" title="Click to see when you did it">${areaChip(area).replace('class="aarea"', 'class="aarea" style="align-self:flex-start"')}<h3>${esc(j.name)}</h3>${stageTag(j)}
       <span class="y"><b style="color:var(--ink2)">${esc(LABEL[j.label] || j.label)}${j.stage ? ' stage' : ''}</b> · ${s.n ? s.n + '× · ' : ''}${esc(LABEL_LINE[j.label] || '')}</span><span class="acts">${pick(j)}<button type="button" class="more" data-job="${esc(j.name)}">See more →</button></span></div>`;
   return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>Agent ideas</b>
     <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>
@@ -853,6 +893,7 @@ function pageJobs() {
   <div class="card"><div class="sh"><h2>When these came up</h2><span class="c">times a day, all ideas · ${esc(range)}</span>${sel ? `<span class="c" style="color:#e6e0fb;font-weight:600">· highlighted: ${esc(sel.name)}</span>` : ''}</div>
     <div class="acols">${cols}</div><div class="alabs">${labs}</div>
     <div class="alk"><span><i style="background:#c9b8f5"></i>the idea you picked below</span><span><i style="background:#4a4566"></i>all other ideas</span>${span[0] < first ? '<span><i style="background:repeating-linear-gradient(135deg,#232323 0 4px,#1c1c1a 4px 8px);border:1px solid #33332f"></i>before recording started</span>' : ''}</div></div>
+  ${timeline}
   ${ready.length ? `<div class="agrid">${ready.map(card).join('')}</div>` : '<div class="card note">No routines yet: the pattern agent (jobs.py) hasn\'t found work done the same way often enough.</div>'}
   ${watch.length ? `<div><h2 style="font-size:16px;margin:12px 0 4px">Still watching</h2><div class="cov" style="margin-bottom:12px">Seen, but not yet worth an agent. They move up if they keep happening.</div>
     <div class="wgrid">${watch.map(wcard).join('')}</div></div>` : ''}
@@ -1010,6 +1051,7 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.go != null) go(t.dataset.go);
 });
 document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'wpick') { S.sel = []; S.w = ev.target.value; history.pushState(null, '', urlFor()); render(); return; }
   if (ev.target.id === 'srcpick') location.href = '/today' + (ev.target.value ? '?src=' + encodeURIComponent(ev.target.value) : '');
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.toolsOpen) { S.toolsOpen = null; renderTools(); } });

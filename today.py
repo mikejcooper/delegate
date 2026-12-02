@@ -317,6 +317,55 @@ def data(src=""):
 CALL_RE = re.compile(r"\b(Zoom|Microsoft Teams|Teams|Google Meet|Meet –|FaceTime|Webex|[Hh]uddle)\b")
 
 
+BROWSERS = ("Google Chrome", "Chrome", "Safari", "Arc", "Firefox", "Microsoft Edge", "Brave Browser")
+SITES = [("salesforce", "Salesforce"), ("force.com", "Salesforce"), ("intercom", "Intercom"), ("atlassian", "Jira"),
+         ("jira", "Jira"), ("mail.google", "Gmail"), ("docs.google", "Google Docs"), ("sheets.google", "Google Sheets"),
+         ("calendar.google", "Google Calendar"), ("drive.google", "Google Drive"), ("notion", "Notion"),
+         ("zendesk", "Zendesk"), ("stripe", "Stripe"), ("claude.ai", "Claude"), ("chatgpt", "ChatGPT"),
+         ("github", "GitHub"), ("linkedin", "LinkedIn"), ("youtube", "YouTube"), ("bbc.co", "BBC"),
+         ("outlook.office", "Outlook"), ("teams.microsoft", "Teams"), ("slack.com", "Slack"), ("figma", "Figma")]
+
+
+def _app_name(app, url):
+    """One name per app, and per website inside a browser (by its host)."""
+    if app not in BROWSERS:
+        return {"zoom.us": "Zoom", "Microsoft Outlook": "Outlook", "Microsoft Excel": "Excel",
+                "Microsoft Word": "Word", "Microsoft Teams": "Teams"}.get(app, app)
+    m = re.search(r"https?://([^/:]+)", url or "")
+    host = m.group(1).lower() if m else ""
+    for k, v in SITES:
+        if k in host:
+            return v
+    host = re.sub(r"^www\d?\.", "", host)
+    return host or app
+
+
+def _apps(data_dir, day, active):
+    """Minutes per app (and per website) on a day: the time from each capture to the next (at most 5 minutes) goes
+    to its app, then the day is scaled to its active time, like the rest of the page."""
+    db = data_dir / "events.db"
+    if not db.exists():
+        return {}
+    import sqlite3
+    t0 = dt.datetime.fromisoformat(day).timestamp()
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)
+        rows = con.execute("select ts, app, url from events where ts >= ? and ts < ? and app is not null and app != '' "
+                           "order by ts", (t0, t0 + 86400)).fetchall()
+        con.close()
+    except Exception:
+        return {}
+    sec = {}
+    for (t, app, url), (t2, _, _) in zip(rows, rows[1:]):
+        n = _app_name(app, url)
+        sec[n] = sec.get(n, 0) + min(t2 - t, 300)
+    tot = sum(sec.values())
+    if not tot:
+        return {}
+    out = {n: round(active * v / tot) for n, v in sec.items()}
+    return {n: v for n, v in sorted(out.items(), key=lambda x: -x[1]) if v}
+
+
 def _block_extras(data_dir, day):
     """start time -> (where, audio) from data/days/<date>/blocks.tsv, to spot calls and meetings."""
     f = data_dir / "days" / day / "blocks.tsv"
@@ -402,7 +451,7 @@ def view(src=""):
         first = min((b["start"] for b in md["blocks"]), default=0)
         last = max((b["end"] for b in md["blocks"]), default=0)
         days[day] = {"active": active, "span": [first, last], "headline": md["headline"], "blocks": blocks,
-                     "calls": calls, "per": per, "tper": tper, "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
+                     "calls": calls, "per": per, "tper": tper, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
 
     pieces = []
     for p in paths:
