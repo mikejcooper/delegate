@@ -55,8 +55,13 @@ if [ -n "$PLAN" ]; then
   cat <<EOF
 $NAME would install:
   - $APP (menu-bar app + setup window)
-  - $BASE (code, settings, recordings: they stay on this Mac)
+  - $BASE (code, settings and recordings, kept on this Mac; screenshots of
+    what you click are kept for 21 days)
   - a login item, so it opens every time your Mac starts
+
+What it notes is sent as text to Claude, through your own Claude Code, to find
+your topics and routines: up to about \$5 of Claude a day. Audio is turned into
+text on this Mac and then deleted.
 
 Then a setup window walks you through Accessibility, Input Monitoring and
 Screen Recording (and, optionally, audio). Nothing is recorded until that's done.
