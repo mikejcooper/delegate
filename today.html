@@ -652,7 +652,7 @@ function pageOverview() {
   const order = Object.keys(x.g).sort((a, b) => (a === '') - (b === '') || x.g[b] - x.g[a]), mx = Math.max(1, ...Object.values(x.g));
   const rows = order.map((k) => {
     let sub = '';
-    if (k && x.g[k] >= 0.5 * total && x.parts[k] && Object.keys(x.parts[k]).length > 1) {
+    if (k && x.ts[k] && Object.keys(x.ts[k]).length > 1) {                                   // every area with more than one topic
       const ps = Object.entries(x.ts[k]).sort((a, b) => b[1] - a[1]), shown = ps.slice(0, 4), rest = ps.slice(4).reduce((t, p) => t + p[1], 0);
       if (rest) shown.push(['', rest, ps.length - 4]);
       const m2 = Math.max(...shown.map((s) => s[1]));
