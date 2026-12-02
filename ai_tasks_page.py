@@ -263,10 +263,10 @@ class Handler(BaseHTTPRequestHandler):
             import memory_build
             f = memory_build.STATUS
             return self.send_file(f, "application/json") if f.exists() else self.send_error(404)
-        if path.startswith("/today/jobs/"):                 # parked Jobs UI mock (jobs_ui/step1-4.html)
+        if path.startswith(("/today/ideas/", "/today/jobs/")):   # parked Jobs UI mock (ideas_ui/step1-4.html; old URL too)
             name = path.rsplit("/", 1)[-1]
-            f = Path(__file__).resolve().parent / "jobs_ui" / name
-            if not name.endswith(".html") or "/" in path[len("/today/jobs/"):] or not f.is_file():
+            f = Path(__file__).resolve().parent / "ideas_ui" / name
+            if not name.endswith(".html") or path.count("/") != 3 or not f.is_file():
                 return self.send_error(404)
             return self.send_file(f, "text/html; charset=utf-8")
         if path in ("/today", "/today.html") or path.startswith(("/today/area/", "/today/thread/")):   # full pages have their own URLs
@@ -306,10 +306,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_bytes(json.dumps(raw_view.days()).encode(), "application/json")
                 if path == "/raw/list" and "day" in q:
                     return self.send_bytes(json.dumps(raw_view.day_list(q["day"][0]), ensure_ascii=False).encode(), "application/json")
-                if path == "/raw/jobs":
-                    return self.send_bytes(json.dumps(raw_view.jobs(), ensure_ascii=False).encode(), "application/json")
-                if path == "/raw/paths" and "day" in q:
-                    return self.send_bytes(json.dumps(raw_view.paths(q["day"][0]), ensure_ascii=False).encode(), "application/json")
+                if path in ("/raw/ideas", "/raw/jobs"):        # (old name too)
+                    return self.send_bytes(json.dumps(raw_view.ideas(), ensure_ascii=False).encode(), "application/json")
+                if path in ("/raw/threads", "/raw/paths") and "day" in q:
+                    return self.send_bytes(json.dumps(raw_view.threads(q["day"][0]), ensure_ascii=False).encode(), "application/json")
                 if path == "/raw/blocks" and "day" in q:
                     return self.send_bytes(json.dumps(raw_view.blocks(q["day"][0]), ensure_ascii=False).encode(), "application/json")
                 if path == "/raw/hsteps" and "day" in q:
@@ -384,7 +384,7 @@ class Handler(BaseHTTPRequestHandler):
             import today
             try:
                 d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                assert re.fullmatch(r"(job:)?[\w-]+", d["id"])
+                assert re.fullmatch(r"((idea|job):)?[\w-]+", d["id"])
                 today.set_decision(d["id"], d["choice"])
             except Exception:
                 self.send_error(400)

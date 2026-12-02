@@ -1,0 +1,508 @@
+{
+ "id": "tiny-adds-up",
+ "about": "Finance ops: thirteen 7-minute expense approvals over two weeks (about 90 minutes in total) and one big budget model.",
+ "tests": "Each item is tiny, but together they are frequent and add up; they should be one routine, not 'routine but small' or left ungrouped.",
+ "threads": [
+  {
+   "id": "exp-1",
+   "title": "Expense claim - Odile Brack",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:10",
+     "what": "Opened Odile Brack's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-2",
+   "title": "Expense claim - Sami Herne",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "11:10",
+     "what": "Opened Sami Herne's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "11:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "11:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-3",
+   "title": "Expense claim - Gethin Lowe",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "12:10",
+     "what": "Opened Gethin Lowe's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "12:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "12:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-4",
+   "title": "Expense claim - Priya Venn",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "13:10",
+     "what": "Opened Priya Venn's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "13:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "13:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-5",
+   "title": "Expense claim - Tamsin Rook",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "14:10",
+     "what": "Opened Tamsin Rook's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "14:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "14:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-6",
+   "title": "Expense claim - Joss Kerrigan",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "15:10",
+     "what": "Opened Joss Kerrigan's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "15:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "15:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-7",
+   "title": "Expense claim - Ola Brandt",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "09:10",
+     "what": "Opened Ola Brandt's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "09:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "09:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-8",
+   "title": "Expense claim - Niamh Corley",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "10:10",
+     "what": "Opened Niamh Corley's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "10:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "10:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-9",
+   "title": "Expense claim - Felix Dorne",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "11:10",
+     "what": "Opened Felix Dorne's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "11:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "11:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-10",
+   "title": "Expense claim - Rhea Salter",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "12:10",
+     "what": "Opened Rhea Salter's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "12:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "12:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-11",
+   "title": "Expense claim - Ivo Mendel",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-11"
+   ],
+   "links": [
+    {
+     "date": "2026-11-11",
+     "time": "13:10",
+     "what": "Opened Ivo Mendel's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "13:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "13:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-12",
+   "title": "Expense claim - Carys Penn",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-12"
+   ],
+   "links": [
+    {
+     "date": "2026-11-12",
+     "time": "14:10",
+     "what": "Opened Carys Penn's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "14:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "14:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "exp-13",
+   "title": "Expense claim - Bram Huxley",
+   "kind": "claim → approve",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 7,
+   "days": [
+    "2026-11-13"
+   ],
+   "links": [
+    {
+     "date": "2026-11-13",
+     "time": "15:10",
+     "what": "Opened Bram Huxley's expense claim and matched each receipt to the card line",
+     "where": "Expensify",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-13",
+     "time": "15:14",
+     "what": "Checked the amounts against the travel policy limits",
+     "where": "Expensify | Notion",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-13",
+     "time": "15:16",
+     "what": "Approved and exported to the accounting queue",
+     "where": "Expensify | Xero",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "budget",
+   "title": "Q1 budget model for the ops team",
+   "kind": "plan → build",
+   "bucket": "finance ops",
+   "status": "in progress",
+   "min": 180,
+   "days": [
+    "2026-11-10",
+    "2026-11-12"
+   ],
+   "links": [
+    {
+     "date": "2026-11-10",
+     "time": "13:00",
+     "what": "Built the Q1 headcount and tooling budget with three scenarios",
+     "where": "Google Sheets",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-12",
+     "time": "14:00",
+     "what": "Reworked scenarios after feedback from the COO",
+     "where": "Google Sheets | Slack",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "exp-1",
+    "exp-2",
+    "exp-3",
+    "exp-4",
+    "exp-5",
+    "exp-6",
+    "exp-7",
+    "exp-8",
+    "exp-9",
+    "exp-10",
+    "exp-11",
+    "exp-12",
+    "exp-13"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "exp-1",
+     "budget"
+    ]
+   ]
+  }
+ ]
+}

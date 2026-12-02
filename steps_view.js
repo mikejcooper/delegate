@@ -1,4 +1,4 @@
-/* steps_view.js: draws a job's process map, or a case's prediction, with the Delegate app's steps UI
+/* steps_view.js: draws an agent idea's process map, or a case's prediction, with the Delegate app's steps UI
    (vendor/delegate/steps.js + steps.css, copied unchanged), so it reads like a Delegate workflow:
    numbered steps, what each makes on the right, a ◆ decision where routes split, the steps on one answer
    tucked under it ("only if …"), Simple / Details, and a click opening the step's Logic panel.

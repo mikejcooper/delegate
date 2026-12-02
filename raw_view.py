@@ -220,31 +220,29 @@ def blocks(day):
             for b in review.read_blocks(d) if b.get("first") and b.get("last")]
 
 
-def paths(day):
-    """The look-back agent's latest paths (data/inferred_paths.json); those touching `day` first."""
+def threads(day):
+    """The look-back agent's latest threads (memory_build.load_threads: data/inferred_threads.json, or the old
+    inferred_paths.json); those touching `day` first."""
     import memory_build
-    p = memory_build.DATA_DIR / "inferred_paths.json"
-    if not p.exists():
-        return {"found": None, "paths": []}
-    d = json.loads(p.read_text())
-    d["paths"].sort(key=lambda x: (day not in x.get("days", []), x.get("title", "")))
-    pr = memory_build.DATA_DIR / "inferred_predictions.json"         # predicted next steps (predict_path.py), by path id
-    preds = json.loads(pr.read_text()) if pr.exists() else {}
-    for x in d["paths"]:
+    d = memory_build.load_threads()
+    if not d:
+        return {"found": None, "threads": []}
+    d["threads"].sort(key=lambda x: (day not in x.get("days", []), x.get("title", "")))
+    preds = memory_build.load_predictions()                         # predicted next steps (predict_thread.py), by thread id
+    for x in d["threads"]:
         x["today"] = day in x.get("days", [])
         if x["id"] in preds:
             x["prediction"] = preds[x["id"]]
     return d
 
 
-def jobs():
-    """The pattern agent's jobs (data/inferred_jobs.json)."""
+def ideas():
+    """The pattern agent's agent ideas (memory_build.load_ideas: data/inferred_ideas.json, or the old
+    inferred_jobs.json), each with its process map if it has one."""
     import memory_build
-    p = memory_build.DATA_DIR / "inferred_jobs.json"
-    out = json.loads(p.read_text()) if p.exists() else {"found": None, "jobs": []}
-    m = memory_build.DATA_DIR / "inferred_maps.json"                # process maps (process_map.py), by job name
-    maps = json.loads(m.read_text()) if m.exists() else {}
-    for j in out.get("jobs", []):
+    out = memory_build.load_ideas() or {"found": None, "ideas": []}
+    maps = memory_build.load_maps()                                 # process maps (process_map.py), by idea name
+    for j in out.get("ideas", []):
         if j.get("name") in maps:
             j["map"] = maps[j["name"]]
     return out

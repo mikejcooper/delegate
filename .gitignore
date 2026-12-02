@@ -17,4 +17,4 @@ spikes/audio/build/
 spikes/audio/out/
 
 # test bench answers (every raw model reply): kept locally
-evals/jobs/results/
+evals/ideas/results/

@@ -1,4 +1,4 @@
-/* map_view.js: a job's process map drawn like the big map design: the main route's steps as cards down the left,
+/* map_view.js: an agent idea's process map drawn like the big map design: the main route's steps as cards down the left,
    a ◆ "Which way?" wherever cases split, each other route as a row of cards to the right ending in where it goes
    back to. Simple shows names; Detail adds who, where, minutes, what each step does, when a route is taken and why
    a step asks you. Reads the routes format from process_map.py ({trigger, routes:[main, ...], gaps}). */

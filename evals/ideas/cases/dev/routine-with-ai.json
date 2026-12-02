@@ -1,0 +1,157 @@
+{
+ "id": "routine-with-ai",
+ "about": "A weekly status report drafted in ChatGPT every Friday for four weeks, the same way each time.",
+ "tests": "Routine is about variation, not tools: the same steps each week is 'routine' even though AI is used.",
+ "threads": [
+  {
+   "id": "report-0",
+   "title": "Weekly status report (2026-10-16)",
+   "kind": "weekly → status report",
+   "bucket": "team admin",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-10-16"
+   ],
+   "links": [
+    {
+     "date": "2026-10-16",
+     "time": "15:00",
+     "what": "Pasted the week's closed cases from Salesforce into ChatGPT",
+     "where": "Salesforce | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-16",
+     "time": "15:10",
+     "what": "Asked it for the usual three-section summary, fixed the numbers",
+     "where": "ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-16",
+     "time": "15:25",
+     "what": "Sent the report to the team lead",
+     "where": "Outlook",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "report-1",
+   "title": "Weekly status report (2026-10-23)",
+   "kind": "weekly → status report",
+   "bucket": "team admin",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-10-23"
+   ],
+   "links": [
+    {
+     "date": "2026-10-23",
+     "time": "15:00",
+     "what": "Pasted the week's closed cases from Salesforce into ChatGPT",
+     "where": "Salesforce | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-23",
+     "time": "15:10",
+     "what": "Asked it for the usual three-section summary, fixed the numbers",
+     "where": "ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-23",
+     "time": "15:25",
+     "what": "Sent the report to the team lead",
+     "where": "Outlook",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "report-2",
+   "title": "Weekly status report (2026-10-30)",
+   "kind": "weekly → status report",
+   "bucket": "team admin",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-10-30"
+   ],
+   "links": [
+    {
+     "date": "2026-10-30",
+     "time": "15:00",
+     "what": "Pasted the week's closed cases from Salesforce into ChatGPT",
+     "where": "Salesforce | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-30",
+     "time": "15:10",
+     "what": "Asked it for the usual three-section summary, fixed the numbers",
+     "where": "ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-30",
+     "time": "15:25",
+     "what": "Sent the report to the team lead",
+     "where": "Outlook",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "report-3",
+   "title": "Weekly status report (2026-11-06)",
+   "kind": "weekly → status report",
+   "bucket": "team admin",
+   "status": "done",
+   "min": 30,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "15:00",
+     "what": "Pasted the week's closed cases from Salesforce into ChatGPT",
+     "where": "Salesforce | ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "15:10",
+     "what": "Asked it for the usual three-section summary, fixed the numbers",
+     "where": "ChatGPT",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "15:25",
+     "what": "Sent the report to the team lead",
+     "where": "Outlook",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "report-0",
+    "report-1",
+    "report-2",
+    "report-3"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  }
+ ]
+}

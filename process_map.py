@@ -1,10 +1,12 @@
-"""Process maps: for one job, turn its paths (cases) into one flow: what sets it off, the usual steps, where it
-branches and what decided it, waits, and how it ends. Each step names the paths it was seen in, so it can be checked.
+"""Process maps: for one agent idea, turn its threads (cases) into one flow: what sets it off, the usual steps, where
+it branches and what decided it, waits, and how it ends. Each step names the threads it was seen in, so it can be
+checked.
 
-Reads the job (data/inferred_jobs.json), its paths and the steps behind their blocks. Writes data/inferred_maps.json
-({job name: map}), kept apart from jobs so re-running jobs.py doesn't wipe the maps.
+Reads the idea (data/inferred_ideas.json), its threads (data/inferred_threads.json; both through memory_build's
+loaders, which fall back to the old inferred_jobs.json / inferred_paths.json) and the steps behind their blocks.
+Writes data/inferred_maps.json ({idea name: map}), kept apart from ideas so re-running ideas.py doesn't wipe the maps.
 
-    python process_map.py "<job name or number>" [--model opus|sonnet]
+    python process_map.py "<idea name or number>" [--model opus|sonnet]
 """
 import datetime as dt
 import json
@@ -16,15 +18,14 @@ import memory_build as M
 from workflows import claude, reply_json
 
 MODEL = "sonnet"
-JOBS_JSON = M.DATA_DIR / "inferred_jobs.json"
-PATHS_JSON = M.DATA_DIR / "inferred_paths.json"
-MAPS_JSON = M.DATA_DIR / "inferred_maps.json"
+MAPS_JSON = M.MAPS_JSON
 MAX_CHARS = 60000
 
-PROMPT = """Below is one JOB from a person's recorded work, and every CASE of it (a path: its links, and the recorded \
+# model-facing words: "kind of work" reads more clearly to the model than "idea"; the pages call it an agent idea
+PROMPT = """Below is one KIND OF WORK from a person's recorded work, and every CASE of it (a thread: its links, and the recorded \
 steps behind them, each step: time | app or page | what was done | what was on screen | objects).
 
-Draw its PROCESS MAP as ROUTES: every way a case of this job can go, so someone could build an agent to do it.
+Draw its PROCESS MAP as ROUTES: every way a case of this kind of work can go, so someone could build an agent to do it.
 - trigger: what sets a case off ("label" 2-4 words, "what", "where": the app or page they'd notice it in)
 - routes: the first is the MAIN route: the steps most cases share, from start to finish. If the cases differ a \
 lot, keep it to the shared skeleton in general words ("Investigate", "Hand to the team that can fix it", "Update \
@@ -49,7 +50,7 @@ notes and look-ups never check in.
 - gaps: what the record doesn't show that someone building this would need to ask (rules, limits, who approves)
 
 Every case must be on at least one seen route. Routes that differ only in the order of steps are the same route. \
-Leave out work that belongs to a different job.
+Leave out work that belongs to a different kind of work.
 
 Reply with ONLY JSON:
 {"trigger": {"label": "", "what": "", "where": ""},
@@ -78,20 +79,20 @@ def uncovered(m, ids):
 
 
 def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush=True)):
-    """exclude: path ids to leave out (e.g. the case a prediction will be tested on); key: save under another name."""
-    jobs = json.loads(JOBS_JSON.read_text())["jobs"]
-    job = jobs[int(which)] if str(which).isdigit() else next(j for j in jobs if j["name"] == which)
-    byid = {p["id"]: p for p in json.loads(PATHS_JSON.read_text())["paths"]}
-    cases = [case_text(byid[i]) for i in job["paths"] if i in byid and i not in exclude]
-    body = f"JOB: {job['name']} · {job['count']} case(s) · ~{job['minutes_each']} min each\n\n"
+    """exclude: thread ids to leave out (e.g. the case a prediction will be tested on); key: save under another name."""
+    ideas = M.load_ideas()["ideas"]
+    idea = ideas[int(which)] if str(which).isdigit() else next(j for j in ideas if j["name"] == which)
+    byid = {p["id"]: p for p in M.load_threads()["threads"]}
+    cases = [case_text(byid[i]) for i in idea["threads"] if i in byid and i not in exclude]
+    body = f"KIND OF WORK: {idea['name']} · {idea['count']} case(s) · ~{idea['minutes_each']} min each\n\n"
     for c in cases:                                           # keep within budget: drop cases past the cap, say so
         if len(body) + len(c) > MAX_CHARS:
             body += f"\n({len(cases) - body.count('CASE ')} more case(s) left out for length)"
             break
         body += c + "\n\n"
-    log(f"mapping '{job['name']}' · {len(cases)} case(s) · {len(body):,} chars · model {model}")
+    log(f"mapping '{idea['name']}' · {len(cases)} case(s) · {len(body):,} chars · model {model}")
     t0 = time.time()
-    ids = [i for i in job["paths"] if i in byid and i not in exclude]
+    ids = [i for i in idea["threads"] if i in byid and i not in exclude]
     text, _, _, cost = claude(model, PROMPT, body)
     m = reply_json(text)
     missing = uncovered(m, ids)
@@ -107,10 +108,10 @@ def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush
         if r.get("kind") == "seen" and not r["seen_in"]:
             r["kind"] = "possible"
     m["not_covered"] = uncovered(m, ids)
-    m.update(job=job["name"], n_cases=len(cases), found=dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+    m.update(idea=idea["name"], n_cases=len(cases), found=dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
              model=model, cost=round(cost, 4))
-    maps = json.loads(MAPS_JSON.read_text()) if MAPS_JSON.exists() else {}
-    maps[key or job["name"]] = m
+    maps = M.load_maps()                                      # (old maps' "job" is rewritten as "idea")
+    maps[key or idea["name"]] = m
     MAPS_JSON.write_text(json.dumps(maps, indent=1, ensure_ascii=False))
     kinds = [r.get("kind") for r in m.get("routes", [])]
     log(f"done · {len(kinds)} route(s): " + ", ".join(f"{kinds.count(k)} {k}" for k in ("seen", "possible", "assumed"))

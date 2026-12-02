@@ -17,15 +17,15 @@
     What you did    /today?p=did&d=…      day-by-day chart with big areas split into topic shades; every area opened into
                                           all its topics (shade, Mon–Fri day bars, time); same day picking as the overview
     Still open      /today?p=open         a board with one column per who has it; cards carry day bars · finished as squares
-    Agent ideas     /today?p=jobs         every agent idea: a chart of when they came up (week or
+    Agent ideas     /today?p=ideas        every agent idea: a chart of when they came up (week or
                                           month, the picked idea highlighted), ranked cards (time it takes you / how
                                           often) with their area, then the ones still being watched
     A day           /today?p=day&day=D    lanes per thread or agent idea with calls on top, time bars, worked-on chips
     A topic         /today?p=topic&t=ID   one topic across days: time per day, every stretch about it (newest first),
                                           its threads and the agent ideas they belong to
-    An agent idea   /today?p=job&job=J    stepper, its threads with day bars, variation chips, process map
+    An agent idea   /today?p=idea&idea=I  stepper, its threads with day bars, variation chips, process map
 
-  Words: a "path" is shown as a "thread", a "job" as an "agent idea" (labelled Routine … No routine). Blocks and steps are never listed:
+  Words: a thread (look-back's, once called a "path"), an agent idea (the pattern agent's, once a "job"; labelled Routine … No routine). Blocks and steps are never listed:
   the day page shows them only as the timeline strip.
 -->
 <style>
@@ -204,7 +204,7 @@ footer.pipe{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:cent
 .pm-key .k-ask{background:var(--ab);border:1.5px solid var(--abd)}.pm-key .k-other{border:1px dashed var(--mu)}
 .pm-key .k-seen{background:var(--bb);border:1px solid var(--bbd)}.pm-key .k-pos{border:1.5px dashed var(--b)}.pm-key .k-ass{border:1.5px dotted var(--mu)}
 .pm-wrap{overflow-x:auto}
-/* job page stepper (from the Jobs tab design) */
+/* idea page stepper (from the old Jobs tab design) */
 .stw{border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden}
 .stg4{display:flex;align-items:stretch;padding:4px;gap:0}
 .sg{flex:1 1 0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;min-width:0}
@@ -525,7 +525,7 @@ const dl = (s) => DN[pd(s).getDay()] + ' ' + pd(s).getDate();
 const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const fm = (m) => { m = Math.round(m || 0); if (m < 1) return '<1m'; const h = Math.floor(m / 60), r = m % 60; return h ? h + 'h ' + String(r).padStart(2, '0') + 'm' : r + 'm'; };
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
-const PIECE = (n) => plural(n, 'thread', 'threads');
+const THREAD = (n) => plural(n, 'thread', 'threads');
 
 // ---------------------------------------------------------------- the week in view
 const MLONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -542,7 +542,7 @@ const perName = () => isMonth() ? MLONG[pd(S.w).getMonth()] : wkSpan(S.w);      
 const perLow = () => thisPeriod() ? (isMonth() ? 'this month' : 'this week') : isMonth() ? 'in ' + perName() : 'the week of ' + dl(S.w);
 const perCap = () => { const x = perLow(); return x[0].toUpperCase() + x.slice(1); };
 const toRange = (r) => { S.range = r; S.w = r === 'month' ? mStart(S.w) : monday(mEnd(S.w) < D.today ? mEnd(S.w) : D.today); S.sel = []; };
-const byId = () => Object.fromEntries(D.pieces.map((p) => [p.id, p]));
+const byId = () => Object.fromEntries(D.threads.map((p) => [p.id, p]));
 function weekMin(pid) { return week().reduce((t, d) => t + ((D.days[d] && D.days[d].per[pid]) || 0), 0); }
 function groupOf(p) { return p ? (p.bucket || p.kind || 'other') : null; }
 let COLOURS = {};
@@ -555,31 +555,31 @@ function stateChip(p) {
 function weekData() {
   const W = week(), P = byId(), total = W.reduce((t, d) => t + (D.days[d] ? D.days[d].active : 0), 0);
   const other = W.reduce((t, d) => t + ((D.days[d] && D.days[d].per['']) || 0), 0);
-  const pieces = D.pieces.filter((p) => p.days.some(inWeek)).map((p) => ({...p, wmin: weekMin(p.id)}));
-  const jobs = D.jobs.filter((j) => !j.stage).map((j) => { const ps = j.pieces.map((i) => pieces.find((x) => x.id === i)).filter(Boolean);
+  const threads = D.threads.filter((p) => p.days.some(inWeek)).map((p) => ({...p, wmin: weekMin(p.id)}));
+  const ideas = D.ideas.filter((j) => !j.stage).map((j) => { const ps = j.threads.map((i) => threads.find((x) => x.id === i)).filter(Boolean);
     return {...j, ps, wmin: ps.reduce((t, x) => t + x.wmin, 0)}; }).filter((j) => j.ps.length);
-  const loose = pieces.filter((p) => !p.job);           // pieces of work no job covers (e.g. the pattern agent hasn't run)
-  const open = pieces.filter((p) => p.state !== 'done');
+  const loose = threads.filter((p) => !p.idea);         // threads no idea covers (e.g. the pattern agent hasn't run)
+  const open = threads.filter((p) => p.state !== 'done');
   const skipped = D.skipped.filter((x) => inWeek(x.date));
   const days = W.filter((d) => D.days[d]).length;
-  return {W, P, total, other, pieces, jobs, loose, open, skipped, days};
+  return {W, P, total, other, threads, ideas, loose, open, skipped, days};
 }
-// a kind of work, or a lone piece of work, as one "thing you did"
+// an agent idea, or a lone thread, as one "thing you did"
 function things(w) {
-  return w.jobs.map((j) => ({kind: 'job', name: j.name, label: j.label, group: groupOf(j.ps[0]), ps: j.ps, min: j.wmin, j}))
-    .concat(w.loose.map((p) => ({kind: 'piece', name: p.title, group: groupOf(p), ps: [p], min: p.wmin})))
+  return w.ideas.map((j) => ({kind: 'idea', name: j.name, label: j.label, group: groupOf(j.ps[0]), ps: j.ps, min: j.wmin, j}))
+    .concat(w.loose.map((p) => ({kind: 'thread', name: p.title, group: groupOf(p), ps: [p], min: p.wmin})))
     .sort((a, b) => b.min - a.min);
 }
 function outcome(ps) {
   const d = ps.filter((p) => p.state === 'done').length, wt = ps.filter((p) => p.state === 'wait').length, o = ps.filter((p) => p.state === 'you').length;
-  return PIECE(ps.length) + ' · ' + [d && d + ' done', wt && wt + ' waiting', o && o + ' open'].filter(Boolean).join(', ');
+  return THREAD(ps.length) + ' · ' + [d && d + ' done', wt && wt + ' waiting', o && o + ' open'].filter(Boolean).join(', ');
 }
 const LBL = {routine: ['Routine', ''], 'possible routine': ['Possible routine', 'e'], 'routine but small': ['Routine, but small', 'm'], 'no routine': ['No routine', 'm']};
 function thingRow(t, all, expandable) {
-  const k = t.kind === 'job' ? 'j:' + t.name : 'p:' + t.ps[0].id, open = expandable && S.open[k];
-  const lab = t.kind === 'job' && LBL[t.label] ? `<span class="cl ${LBL[t.label][1]}">${LBL[t.label][0]}</span>` : '';
-  const line = t.kind === 'job' ? outcome(t.ps) : (t.ps[0].now || '').slice(0, 140);
-  const jl = t.kind === 'job' ? `<span class="cl" style="background:none;color:var(--blue);padding:0" data-job="${esc(t.name)}" role="link">open →</span>` : '';
+  const k = t.kind === 'idea' ? 'j:' + t.name : 'p:' + t.ps[0].id, open = expandable && S.open[k];
+  const lab = t.kind === 'idea' && LBL[t.label] ? `<span class="cl ${LBL[t.label][1]}">${LBL[t.label][0]}</span>` : '';
+  const line = t.kind === 'idea' ? outcome(t.ps) : (t.ps[0].now || '').slice(0, 140);
+  const jl = t.kind === 'idea' ? `<span class="cl" style="background:none;color:var(--blue);padding:0" data-idea="${esc(t.name)}" role="link">open →</span>` : '';
   const sub = open ? `<div class="sub">${t.ps.slice().sort((a, b) => b.wmin - a.wmin).map((p) => `<div class="pw"><span>${esc(p.title)}</span>${stateChip(p)}<span class="m">${fm(p.wmin)}</span></div>`).join('')}</div>` : '';
   return `<button type="button" class="jr" ${expandable && t.ps.length > 1 ? `data-tog="${esc(k)}" aria-expanded="${!!open}"` : ''}>
     <span class="dot" style="background:${colourOf(t.group)}"></span>
@@ -588,20 +588,20 @@ function thingRow(t, all, expandable) {
     <span class="h">${fm(t.min)}</span></button>${sub}`;
 }
 function openLine(p, P, bare) {
-  const job = !bare && p.job ? D.jobs.find((j) => j.name === p.job) : null;
-  return `<div class="ol"><span class="dot" style="background:${colourOf(groupOf(p))}"></span><b>${esc(p.title)}</b>${stateChip(p)}<span class="j">${esc(job ? job.name : '')}</span></div>`;
+  const idea = !bare && p.idea ? D.ideas.find((j) => j.name === p.idea) : null;
+  return `<div class="ol"><span class="dot" style="background:${colourOf(groupOf(p))}"></span><b>${esc(p.title)}</b>${stateChip(p)}<span class="j">${esc(idea ? idea.name : '')}</span></div>`;
 }
 function openRow(p) {
   return `<div class="pr"><span class="dot" style="background:${colourOf(groupOf(p))}"></span><div><div class="t"><b>${esc(p.title)}</b>${stateChip(p)}</div>
     ${p.now ? `<div class="now">${esc(p.now)}</div>` : ''}${p.next ? `<div class="nx">Likely next: ${esc(p.next)}</div>` : ''}</div>
-    <div class="r">${p.job ? `<b>${esc(p.job)}</b>` : ''}since ${esc(dl(p.days[0]))} · ${fm(p.wmin)} this week</div></div>`;
+    <div class="r">${p.idea ? `<b>${esc(p.idea)}</b>` : ''}since ${esc(dl(p.days[0]))} · ${fm(p.wmin)} this week</div></div>`;
 }
 function stageBar(j) {
   const s = j.stage || 0;
   return `<span class="stg">${[0, 1, 2, 3].map((i) => `<i class="${i < s ? 'on' : i === s && j.next ? 'nx' : ''}"></i>`).join('')}</span>`;
 }
-function jobCard(j) {
-  return `<button type="button" class="jb" data-job="${esc(j.name)}"><b>${esc(j.name)}</b><span class="m">${PIECE(j.ps.length)} · ${fm(j.wmin)} this week</span>${stageBar(j)}${j.next ? `<span class="s">${esc(j.next)} →</span>` : ''}</button>`;
+function ideaCard(j) {
+  return `<button type="button" class="jb" data-idea="${esc(j.name)}"><b>${esc(j.name)}</b><span class="m">${THREAD(j.ps.length)} · ${fm(j.wmin)} this week</span>${stageBar(j)}${j.next ? `<span class="s">${esc(j.next)} →</span>` : ''}</button>`;
 }
 function weekBar() { return `<div class="bar"><b>Memory</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>`; }   // the picker sits on the right of every page's bar
 // moved off today? another week or month, Month view, days picked on the chart, or another day's page
@@ -620,7 +620,7 @@ const backBar = (x) => `<div class="bar"><button type="button" class="back" data
 const when = (s) => { if (!s) return 'not run yet'; const d = s.slice(0, 10); return (d === D.today ? 'today' : dl(d)) + ' ' + s.slice(11, 16); };
 
 // ---------------------------------------------------------------- pages
-// iteration 4 pieces: one square per piece of work in its status colour, and Mon–Fri day bars (height = time that day)
+// iteration 4 parts: one square per thread in its status colour, and Mon–Fri day bars (height = time that day)
 const SC = {done: 'var(--green)', wait: 'var(--amber)', you: 'var(--blue)'}, SO = {you: 0, wait: 1, done: 2};
 function squares(ps, big) {
   return `<span class="sq${big ? ' big' : ''}">` + ps.slice().sort((a, b) => SO[a.state] - SO[b.state]).map((p) => `<i style="background:${SC[p.state]}" title="${esc(p.title)}"></i>`).join('') + '</span>';
@@ -662,24 +662,24 @@ function bucketLine(k, x) {
   const names = top.slice(0, 2).map(([tid, m]) => ((D.topics[tid] || {}).name || tid) + ' (' + fm(m) + ')');
   return (n === 1 ? names[0] : 'Most time on ' + names.join(' and ')) + (n > 2 ? `, ${n - 2} more topic${n - 2 === 1 ? '' : 's'}.` : '.');
 }
-// Agent ideas = the kinds of work the pattern agent (jobs.py) found, labelled by how routine they are. "Routine" ones are
+// Agent ideas = the kinds of work the pattern agent (ideas.py) found, labelled by how routine they are. "Routine" ones are
 // shown as agents Claude could build; "possible routine" and "routine, but small" are still being watched; "no routine"
-// (varies a lot from case to case) is listed last, folded away. A time = one piece of work worked on that day.
+// (varies a lot from case to case) is listed last, folded away. A time = one thread worked on that day.
 const SPARK = (s, f) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f || '#c9b8f5'}" aria-hidden="true"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5z"/><path d="M19 15.5c.2 1.8 1.1 2.7 2.9 2.9-1.8.2-2.7 1.1-2.9 2.9-.2-1.8-1.1-2.7-2.9-2.9 1.8-.2 2.7-1.1 2.9-2.9z" opacity=".7"/></svg>`;
 const LABEL = {routine: 'Routine', 'possible routine': 'Possible routine', 'routine but small': 'Routine, but small', 'no routine': 'No routine'};
 const LABEL_LINE = {routine: 'the same steps each time, often enough to matter', 'possible routine': 'seen once so far', 'routine but small': 'a few minutes now and then', 'no routine': 'changes a lot from case to case'};
-function jobArea(j) {
+function ideaArea(j) {
   const P = byId(), c = {};
-  j.pieces.forEach((i) => { const a = P[i] && P[i].topic ? areaOf(P[i].topic) : ''; if (a) c[a] = (c[a] || 0) + 1; });
+  j.threads.forEach((i) => { const a = P[i] && P[i].topic ? areaOf(P[i].topic) : ''; if (a) c[a] = (c[a] || 0) + 1; });
   return Object.entries(c).sort((a, b) => b[1] - a[1]).map((x) => x[0])[0] || (j.bucket ? capital(j.bucket) : 'Unsorted');
 }
-function jobDay(j, d) {          // {n: pieces of work worked on that day, m: minutes}
+function ideaDay(j, d) {          // {n: threads worked on that day, m: minutes}
   const per = (D.days[d] || {}).per || {};
-  return j.pieces.reduce((s, i) => (per[i] ? {n: s.n + 1, m: s.m + per[i]} : s), {n: 0, m: 0});
+  return j.threads.reduce((s, i) => (per[i] ? {n: s.n + 1, m: s.m + per[i]} : s), {n: 0, m: 0});
 }
-function jobIn(j, days) {        // over several days: n = distinct pieces of work, m = minutes
+function ideaIn(j, days) {        // over several days: n = distinct threads, m = minutes
   const ids = new Set(); let m = 0;
-  days.forEach((d) => { const per = (D.days[d] || {}).per || {}; j.pieces.forEach((i) => { if (per[i]) { ids.add(i); m += per[i]; } }); });
+  days.forEach((d) => { const per = (D.days[d] || {}).per || {}; j.threads.forEach((i) => { if (per[i]) { ids.add(i); m += per[i]; } }); });
   return {n: ids.size, m};
 }
 const firstSentence = (s) => s ? s.split(/(?<=\.)\s/)[0] : '';
@@ -687,7 +687,7 @@ const firstSentence = (s) => s ? s.split(/(?<=\.)\s/)[0] : '';
 const splitLines = (j) => j.same || j.varies
   ? `<div class="asplit">${j.same ? `<div><b>Claude could do</b><span>${esc(j.same)}</span></div>` : ''}${j.varies ? `<div class="k"><b>You'd keep</b><span>${esc(j.varies)}</span></div>` : ''}</div>`
   : `<p>${esc(firstSentence(j.pitch) || firstSentence(j.why))}</p>`;
-// a stage idea: one stage taken out of other work (it shares that work's pieces, so its time is already counted there)
+// a stage idea: one stage taken out of other work (it shares that work's threads, so its time is already counted there)
 const partOf = (j) => (j.part_of || []).join(', ');
 const stageTag = (j) => j.stage ? `<div class="apart">A stage of: <b>${esc(partOf(j) || 'other work')}</b></div>` : '';
 const timeOf = (j, s) => j.stage ? 'its time is counted in that work' : `<b>${fm(s.m)}</b> of your time`;
@@ -731,12 +731,12 @@ function pageOverview() {
   // their time is already in the idea they come from); what's left was in no idea
   const RC = {routine: '#c9b8f5', 'possible routine': '#8a74d4', 'routine but small': '#6f5fa8', 'no routine': '#55554f'};
   const rg = {}; let inIdea = 0;
-  D.jobs.filter((j) => !j.stage).forEach((j) => { const m = jobIn(j, days).m; if (!m) return; inIdea += m;
+  D.ideas.filter((j) => !j.stage).forEach((j) => { const m = ideaIn(j, days).m; if (!m) return; inIdea += m;
     (rg[j.label] = rg[j.label] || {m: 0, js: []}).m += m; rg[j.label].js.push([j, m]); });
   const rest = Math.max(0, total - inIdea), rmx = Math.max(1, rest, ...Object.values(rg).map((g) => g.m));
   const rrow = (c, name, m, line, js) => `<div class="r8"><span class="sw" style="background:${c}"></span><span class="nm">${esc(name)}</span>
       <span class="br"><i style="width:${Math.max(1, Math.round(100 * m / rmx))}%;background:${c}"></i></span><span class="tm8">${fm(m)}</span><span class="sm8">${esc(line)}</span>${js && js.length ? `<div class="sub8">${js.sort((a, b) => b[1] - a[1]).map(([j, jm]) =>
-      `<button type="button" class="s8 go" data-job="${esc(j.name)}"><span class="x" title="${esc(firstSentence(j.why || ''))}">${esc(j.name)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * jm / js[0][1]))}%;background:${c};opacity:.75"></i></span><span class="t">${fm(jm)}</span></button>`).join('')}</div>` : ''}</div>`;
+      `<button type="button" class="s8 go" data-idea="${esc(j.name)}"><span class="x" title="${esc(firstSentence(j.why || ''))}">${esc(j.name)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * jm / js[0][1]))}%;background:${c};opacity:.75"></i></span><span class="t">${fm(jm)}</span></button>`).join('')}</div>` : ''}</div>`;
   const RL = {routine: 'The same steps each time: these are the agents Claude could build.', 'possible routine': 'Looks routine, but seen too few times to be sure.', 'routine but small': 'Routine, but only a few minutes now and then.', 'no routine': 'Changes a lot from case to case: this stays with you.'};
   const rtn = (rg.routine || {}).m || 0, maybe = (rg['possible routine'] || {}).m || 0;
   const routineRows = inIdea ? `<div class="tin"><b>${fm(rtn)}</b> of your ${fm(total)} (${Math.round(100 * rtn / Math.max(1, total))}%) was routine work Claude could build an agent for.${maybe ? ' Another ' + fm(maybe) + ' might be.' : ''}</div>`
@@ -761,13 +761,13 @@ function pageOverview() {
       <div class="tk" style="margin-bottom:10px">${Array.from({length: span / 60 + 1}, (_, k) => `<span style="left:${100 * k * 60 / span}%">${String((t0 / 60 + k) % 24).padStart(2, '0')}</span>`).join('')}</div>`;
   }
   // agent ideas: ready ones seen on the days picked, ranked by the time they took then; the top 4 as cards
-  const seen = D.jobs.map((j) => ({j, s: jobIn(j, days)})).filter((x) => x.s.n);
+  const seen = D.ideas.map((j) => ({j, s: ideaIn(j, days)})).filter((x) => x.s.n);
   const ready = seen.filter((x) => x.j.label === 'routine').sort((a, b) => !!a.j.stage - !!b.j.stage || (a.j.stage ? b.s.n - a.s.n : b.s.m - a.s.m)), shown = ready.slice(0, 4);
   const watching = seen.filter((x) => x.j.label === 'possible routine' || x.j.label === 'routine but small').sort((a, b) => b.s.n - a.s.n);
   const when2 = all ? perLow() : one ? 'on ' + dl(one) : 'on these days';
-  const agentCard = ({j, s}) => `<div class="agc"><span class="tg">${SPARK(13)} ${j.stage ? 'Routine stage' : 'Routine'}${areaChip(jobArea(j))}</span><h3>${esc(j.name)}</h3>${stageTag(j)}${splitLines(j)}
+  const agentCard = ({j, s}) => `<div class="agc"><span class="tg">${SPARK(13)} ${j.stage ? 'Routine stage' : 'Routine'}${areaChip(ideaArea(j))}</span><h3>${esc(j.name)}</h3>${stageTag(j)}${splitLines(j)}
       <div class="adots" role="img" aria-label="${s.n} times ${esc(when2)}">${'<i></i>'.repeat(Math.min(s.n, 40))}</div>
-      <div class="aft"><span class="s"><b>${s.n}×</b> ${esc(when2)} · ${timeOf(j, s)}</span><button type="button" class="abtn" data-job="${esc(j.name)}">View agent →</button></div></div>`;
+      <div class="aft"><span class="s"><b>${s.n}×</b> ${esc(when2)} · ${timeOf(j, s)}</span><button type="button" class="abtn" data-idea="${esc(j.name)}">View agent →</button></div></div>`;
   return `${weekBar()}
   <div><div class="kick">Memory</div><h1>${fm(w.total)} <span>active, over ${plural(w.days, 'day', 'days')}${top && top[1] >= w.total * 0.25 ? ', mostly ' + esc(top[0]) : ''}</span></h1></div>
   <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">active time · click days to pick them</span>
@@ -776,14 +776,14 @@ function pageOverview() {
     <div class="xl" ${gcols}>${xl}</div></div>
   <div class="card"><div class="sh"><span class="tabs" role="tablist" aria-label="Group by"><button type="button" role="tab" aria-selected="${!tabbed}" class="${tabbed ? '' : 'on'}" data-g="">Activity</button><button type="button" role="tab" aria-selected="${S.g === 'apps'}" class="${S.g === 'apps' ? 'on' : ''}" data-g="apps">Apps</button><button type="button" role="tab" aria-selected="${S.g === 'routines'}" class="${S.g === 'routines' ? 'on' : ''}" data-g="routines">Routines</button></span>
     <span class="c">${esc(label)} · ${fm(total)}</span><button type="button" class="more" data-go="did">View all →</button></div>
-    ${S.g === 'routines' ? routineRows || '<div class="note">No agent ideas yet: the pattern agent (jobs.py) hasn\'t run on these days.</div>'
+    ${S.g === 'routines' ? routineRows || '<div class="note">No agent ideas yet: the pattern agent (ideas.py) hasn\'t run on these days.</div>'
       : S.g === 'apps' ? appRows || '<div class="note">No app data for these days.</div>'
       : strip + (rows || '<div class="note">Nothing recorded on these days.</div>')}</div>
   <div class="card"><div class="aih"><span class="aicon">${SPARK(20)}</span><div><h2>Agents Claude could build</h2>
       <div class="c">${shown.length ? `One for each of your routines: ${fm(rtn)} of your time ${esc(when2)}. ${shown.length < ready.length ? `The top ${shown.length} of ${ready.length}, by time they take you. ` : ''}<button type="button" class="lnk" data-g="routines">See your routines ↑</button>` : 'Made from your routines.'}</div></div>
-      <button type="button" class="more" data-go="jobs">See all ${D.jobs.length} →</button></div>
-    ${shown.length ? `<div class="agrid">${shown.map(agentCard).join('')}</div>` : `<div class="note">${D.jobs.length ? 'No routines ' + esc(when2) + '.' : 'No routines found yet.'}</div>`}
-    ${watching.length ? `<div class="awatch"><span>Still watching</span>${watching.map(({j}) => `<button type="button" class="awc" data-job="${esc(j.name)}">${esc(j.name)} <small>· ${esc((LABEL[j.label] || j.label || 'watching').toLowerCase())}</small></button>`).join('')}</div>` : ''}</div>
+      <button type="button" class="more" data-go="ideas">See all ${D.ideas.length} →</button></div>
+    ${shown.length ? `<div class="agrid">${shown.map(agentCard).join('')}</div>` : `<div class="note">${D.ideas.length ? 'No routines ' + esc(when2) + '.' : 'No routines found yet.'}</div>`}
+    ${watching.length ? `<div class="awatch"><span>Still watching</span>${watching.map(({j}) => `<button type="button" class="awc" data-idea="${esc(j.name)}">${esc(j.name)} <small>· ${esc((LABEL[j.label] || j.label || 'watching').toLowerCase())}</small></button>`).join('')}</div>` : ''}</div>
 `;
 }
 
@@ -855,7 +855,7 @@ function pageDid() {
 }
 
 // A topic: everything recorded about one thing, across days. Time per day, every stretch (block) about it, and the
-// pieces of work and repeated patterns it shows up in.
+// threads and agent ideas it shows up in.
 function pageTopic() {
   const tid = S.topic, t = D.topics[tid];
   if (!t) return backBar('Topic') + '<div class="card empty">This topic isn\'t in memory any more.</div>';
@@ -863,8 +863,8 @@ function pageTopic() {
   const days = Object.keys(D.days).sort().filter((d) => (D.days[d].tper || {})[tid]);
   const total = days.reduce((s, d) => s + D.days[d].tper[tid], 0), mx = Math.max(1, ...days.map((d) => D.days[d].tper[tid]));
   const stretches = days.slice().reverse().map((d) => ({d, bs: D.days[d].blocks.filter((b) => b[5] === tid)})).filter((x) => x.bs.length);
-  const pieces = D.pieces.filter((p) => p.topic === tid);
-  const jobs = [...new Set(pieces.map((p) => p.job).filter(Boolean))];
+  const threads = D.threads.filter((p) => p.topic === tid);
+  const ideas = [...new Set(threads.map((p) => p.idea).filter(Boolean))];
   const bars = days.map((d) => `<button type="button" class="tcol" data-day="${d}" title="${esc(dl(d))} · ${fm(D.days[d].tper[tid])} · open the day">
       <span class="tb2"><i style="height:${Math.max(4, Math.round(100 * D.days[d].tper[tid] / mx))}%;background:${col}"></i></span><b>${fm(D.days[d].tper[tid])}</b><small>${esc(dl(d))}</small></button>`).join('');
   return `${backBar(t.name)}
@@ -876,9 +876,9 @@ function pageTopic() {
   <div class="card"><div class="sh"><h2>Stretches</h2><span class="c">${plural(stretches.reduce((s, x) => s + x.bs.length, 0), 'stretch', 'stretches')} of work, newest first</span></div>
     ${stretches.map((x) => `<div class="sdh">${esc(DN[pd(x.d).getDay()] + ' ' + pd(x.d).getDate() + ' ' + MN[pd(x.d).getMonth()])}<span>${fm(D.days[x.d].tper[tid])}</span></div>`
       + x.bs.map((b) => `<div class="str"><span class="tm">${hm(b[0])}–${hm(b[1])}</span><div><b>${esc(b[2])}</b><p>${esc(b[3])}</p></div></div>`).join('')).join('')}</div>
-  ${pieces.length || jobs.length ? `<div class="card"><div class="sh"><h2>Threads and agent ideas</h2><span class="c">found by look-back and the pattern agent</span></div>
-    ${pieces.map((p) => `<div class="ol"><b>${esc(p.title)}</b>${stateChip(p)}</div>`).join('')}
-    ${jobs.length ? `<div class="chipw" style="margin-top:10px">${jobs.map((j) => `<button type="button" class="cp" data-job="${esc(j)}">${esc(j)} →</button>`).join('')}</div>` : ''}</div>` : ''}`;
+  ${threads.length || ideas.length ? `<div class="card"><div class="sh"><h2>Threads and agent ideas</h2><span class="c">found by look-back and the pattern agent</span></div>
+    ${threads.map((p) => `<div class="ol"><b>${esc(p.title)}</b>${stateChip(p)}</div>`).join('')}
+    ${ideas.length ? `<div class="chipw" style="margin-top:10px">${ideas.map((j) => `<button type="button" class="cp" data-idea="${esc(j)}">${esc(j)} →</button>`).join('')}</div>` : ''}</div>` : ''}`;
 }
 
 function pageOpen() {
@@ -886,30 +886,30 @@ function pageOpen() {
   w.open.forEach((p) => (cols[holder(p)] = cols[holder(p)] || []).push(p));
   const keys = Object.keys(cols).sort((a, b) => (b === 'You') - (a === 'You') || cols[b].length - cols[a].length);
   const av = (k) => { if (k === 'You') return ['var(--blue)', 'You']; const m = /\(([^)]+)\)/.exec(k); return ['var(--amber)', ((m ? m[1] : k).trim()[0] || '?').toUpperCase()]; };
-  const done = w.pieces.filter((p) => p.state === 'done'), fin = {};
-  done.forEach((p) => (fin[p.job || p.title] = fin[p.job || p.title] || []).push(p));
+  const done = w.threads.filter((p) => p.state === 'done'), fin = {};
+  done.forEach((p) => (fin[p.idea || p.title] = fin[p.idea || p.title] || []).push(p));
   const lastDay = [...w.W].reverse().find((d) => D.days[d]);
   return `${backBar('Still open')}
   <div><div class="kick">Still open</div><h1>${w.open.length} open <span>${lastDay ? 'at the end of ' + esc(dl(lastDay)) + ' ' : ''}· by who has it · bars = time each day</span></h1></div>
   ${w.open.length ? `<div class="whoboard">${keys.map((k) => { const [c, l] = av(k); return `<div class="wcol"><h3><span class="av" style="background:${c}">${esc(l)}</span><span class="nmw" title="${esc(k)}">${esc(k)}</span><small>${cols[k].length}</small></h3>` +
-    cols[k].sort((a, b) => b.wmin - a.wmin).map((p) => `<button type="button" class="wc" ${p.job ? `data-job="${esc(p.job)}"` : ''} title="${esc(p.now || '')}"><b>${esc(p.title)}</b>${p.job ? `<div class="k">${esc(p.job)}</div>` : ''}<div class="bt">${dayBars(p, mx)}<span>${fm(p.wmin)}</span></div></button>`).join('') + '</div>'; }).join('')}</div>`
+    cols[k].sort((a, b) => b.wmin - a.wmin).map((p) => `<button type="button" class="wc" ${p.idea ? `data-idea="${esc(p.idea)}"` : ''} title="${esc(p.now || '')}"><b>${esc(p.title)}</b>${p.idea ? `<div class="k">${esc(p.idea)}</div>` : ''}<div class="bt">${dayBars(p, mx)}<span>${fm(p.wmin)}</span></div></button>`).join('') + '</div>'; }).join('')}</div>`
     : '<div class="card empty">Nothing left open.</div>'}
-  <div class="card"><div class="sh"><h2>Finished this week</h2><span class="c">${PIECE(done.length)}</span></div>
+  <div class="card"><div class="sh"><h2>Finished this week</h2><span class="c">${THREAD(done.length)}</span></div>
     ${done.length ? `<div class="fgrid">${Object.entries(fin).sort((a, b) => b[1].length - a[1].length).map(([k, ps]) => `<div class="fg"><b title="${esc(k)}">${esc(k)}</b>${squares(ps, true)}<span class="mute">${ps.length}</span></div>`).join('')}</div>` : '<div class="note">Nothing finished yet.</div>'}</div>`;
 }
 
 // Agent ideas: every kind of work the pattern agent found, laid out like the overview: a chart of when they came up
 // over the period (the picked idea bright, the rest dim, days before recording hatched), then every idea in one card,
 // in sections by how routine it is, each ranked by the time it took over the same period. Click a row to chart it.
-function pageJobs() {
+function pageIdeas() {
   const span = week(), first = Object.keys(D.days).sort()[0] || D.today, M = span.length > 7;
-  const all = D.jobs.filter((j) => !j.stage || j.label === 'routine').map((j) => ({j, s: jobIn(j, span), area: jobArea(j)}));
+  const all = D.ideas.filter((j) => !j.stage || j.label === 'routine').map((j) => ({j, s: ideaIn(j, span), area: ideaArea(j)}));
   const by = (l) => all.filter((x) => x.j.label === l || (l === 'possible routine' && x.j.label === 'routine but small')).sort((a, b) => !!a.j.stage - !!b.j.stage || b.s.m - a.s.m || b.s.n - a.s.n);
   const ready = by('routine'), watch = by('possible routine'), none = by('no routine');
-  const sel = D.jobs.find((j) => j.name === S.ai) || (ready[0] || watch[0] || none[0] || {}).j;
-  const tot = span.map((d) => D.jobs.filter((j) => !j.stage).reduce((t, j) => t + jobDay(j, d).n, 0)), top = Math.max(1, ...tot);
+  const sel = D.ideas.find((j) => j.name === S.ai) || (ready[0] || watch[0] || none[0] || {}).j;
+  const tot = span.map((d) => D.ideas.filter((j) => !j.stage).reduce((t, j) => t + ideaDay(j, d).n, 0)), top = Math.max(1, ...tot);
   const cols = span.map((d, i) => {
-    const off = d < first, me = sel && !off ? jobDay(sel, d).n : 0;
+    const off = d < first, me = sel && !off ? ideaDay(sel, d).n : 0;
     return `<div class="acol${off ? ' off' : ''}" title="${esc(dl(d))}${off ? ' · not recorded' : ' · ' + me + ' of ' + tot[i]}"><i class="tot" style="height:${off ? 0 : Math.round(100 * (tot[i] - me) / top)}%"></i><i class="me" style="height:${Math.round(100 * me / top)}%"></i></div>`;
   }).join('');
   const labs = span.map((d) => `<span>${M ? (pd(d).getDay() === 1 ? pd(d).getDate() + ' ' + MN[pd(d).getMonth()] : '') : esc(dl(d))}</span>`).join('');
@@ -919,7 +919,7 @@ function pageJobs() {
     const c = COL[j.label] || NONE, lines = j.label === 'routine' || j.same ? splitLines(j) : `<span class="mute">${s.n ? s.n + '× · ' : ''}${esc(LABEL_LINE[j.label] || firstSentence(j.why || ''))}</span>`;
     return `<div class="ir${sel === j ? ' on' : ''}" data-ai="${esc(j.name)}" title="Click to see it on the chart"><span class="sw" style="background:${c}"></span><span class="nm">${esc(j.name)}<span class="ar8">${esc(area)}${j.stage ? ' · stage' : ''}</span></span>
       <span class="br"><i style="width:${s.m ? Math.max(1, Math.round(100 * s.m / mx)) : 0}%;background:${c}"></i></span><span class="tm">${s.m ? fm(s.m) : '—'}</span>
-      <div class="sm">${stageTag(j)}${lines}<button type="button" class="va" data-job="${esc(j.name)}">${j.label === 'routine' ? 'View agent →' : 'See more →'}</button></div></div>`;
+      <div class="sm">${stageTag(j)}${lines}<button type="button" class="va" data-idea="${esc(j.name)}">${j.label === 'routine' ? 'View agent →' : 'See more →'}</button></div></div>`;
   };
   // each group is its own card, with a coloured marker, so the three read as separate
   const sect = (cls, title, line, xs) => xs.length ? `<div class="card igrp ${cls}"><div class="sect first"><span class="gm"></span><h2>${title}</h2><span class="n">${xs.length}</span><span class="tt">${fm(sum(xs))}</span></div><div class="gl2">${line}</div>${xs.map(row).join('')}</div>` : '';
@@ -929,20 +929,20 @@ function pageJobs() {
   return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>Agent ideas</b>
     <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>
   <div><div class="kick">Agent ideas</div><h1>${plural(ready.filter((x) => !x.j.stage).length, 'routine', 'routines')} <span>${sum(ready) ? `Claude could build an agent for · ${fm(sum(ready))} of your time ${esc(perLow())}` : esc(perLow())}</span></h1></div>
-  <div class="card"><div class="sh"><h2>When they came up</h2><span class="c">times a day, all ideas · found by the pattern agent ${esc(when(D.runs.jobs))}</span>${sel ? `<span class="c" style="color:#e6e0fb;font-weight:600">· highlighted: ${esc(sel.name)}</span>` : ''}</div>
+  <div class="card"><div class="sh"><h2>When they came up</h2><span class="c">times a day, all ideas · found by the pattern agent ${esc(when(D.runs.ideas))}</span>${sel ? `<span class="c" style="color:#e6e0fb;font-weight:600">· highlighted: ${esc(sel.name)}</span>` : ''}</div>
     <div class="acols" style="gap:${M ? 3 : 4}px">${cols}</div><div class="alabs" style="gap:${M ? 3 : 4}px">${labs}</div>
     <div class="alk"><span><i style="background:#c9b8f5"></i>the idea you picked below</span><span><i style="background:#4a4566"></i>all other ideas</span>${span[0] < first ? '<span><i style="background:repeating-linear-gradient(135deg,#232323 0 4px,#1c1c1a 4px 8px);border:1px solid #33332f"></i>before recording started</span>' : ''}</div></div>
-  ${body || '<div class="card note">No agent ideas yet: the pattern agent (jobs.py) hasn\'t run.</div>'}`;
+  ${body || '<div class="card note">No agent ideas yet: the pattern agent (ideas.py) hasn\'t run.</div>'}`;
 }
 
 function pageDay() {
   const d = S.day, x = D.days[d];
   if (!x) return backBar(dl(d)) + '<div class="card empty">Nothing recorded on this day.</div>';
   const P = byId(), days = Object.keys(D.days).sort(), i = days.indexOf(d);
-  const keyOf = (pid) => { const p = P[pid]; return !pid ? '' : p && p.job ? 'j:' + p.job : 'p:' + pid; };
+  const keyOf = (pid) => { const p = P[pid]; return !pid ? '' : p && p.idea ? 'j:' + p.idea : 'p:' + pid; };
   const by = {};
   const ent = (pid) => { const k = keyOf(pid), p = P[pid];
-    return by[k] = by[k] || {k, m: 0, blocks: [], name: !pid ? 'Not in a thread' : p && p.job ? p.job : p ? p.title : pid, g: pid ? groupOf(p) : null}; };
+    return by[k] = by[k] || {k, m: 0, blocks: [], name: !pid ? 'Not in a thread' : p && p.idea ? p.idea : p ? p.title : pid, g: pid ? groupOf(p) : null}; };
   Object.entries(x.per).forEach(([pid, m]) => { ent(pid).m += m; });
   x.blocks.forEach((b) => ent(b[4] || '').blocks.push(b));
   const rows = Object.values(by).sort((a, b) => (a.k === '') - (b.k === '') || b.m - a.m);
@@ -969,30 +969,30 @@ function pageDay() {
   </div>`;
 }
 
-function pageJob() {
-  const j = D.jobs.find((x) => x.name === S.job);
+function pageIdea() {
+  const j = D.ideas.find((x) => x.name === S.idea);
   if (!j) return backBar('Agent ideas') + '<div class="card empty">This agent idea isn\'t in memory any more.</div>';
-  const P = byId(), ps = j.pieces.map((i) => P[i]).filter(Boolean), mx = dayMax();
+  const P = byId(), ps = j.threads.map((i) => P[i]).filter(Boolean), mx = dayMax();
   const wm = ps.reduce((t, p) => t + weekMin(p.id), 0), m = j.map, n = ps.length;
   const lab = LBL[j.label] ? `<span class="cl ${LBL[j.label][1]}">${LBL[j.label][0]}</span>` : '';
   const cmd = D.run_prefix + ' process_map.py "' + j.name.replace(/"/g, '\\"') + '"';
   let sum, foot;
   if (m) {
-    sum = `Mapped from ${PIECE(n)}: ${(m.routes || []).length - 1} other routes besides the usual one${(m.gaps || []).length ? ', and ' + plural(m.gaps.length, 'open question', 'open questions') : ''}. <b style="color:var(--ink)">Next:</b> Claude looks in the systems this work touched for what these cases didn't show.`;
+    sum = `Mapped from ${THREAD(n)}: ${(m.routes || []).length - 1} other routes besides the usual one${(m.gaps || []).length ? ', and ' + plural(m.gaps.length, 'open question', 'open questions') : ''}. <b style="color:var(--ink)">Next:</b> Claude looks in the systems this work touched for what these cases didn't show.`;
     foot = `<span class="sfm">Step 2 · read-only · not built yet</span>`;
   } else if (j.label === 'routine') {
-    sum = `No map yet. Drawing it reads its ${PIECE(n)} and the steps behind them: one Sonnet call, about $0.15.`;
+    sum = `No map yet. Drawing it reads its ${THREAD(n)} and the steps behind them: one Sonnet call, about $0.15.`;
     foot = `<span class="sfm">Paste it into a terminal</span><button type="button" class="btn" data-copy="${esc(cmd)}">Copy the command</button>`;
   } else {
     sum = `Claude won't map this yet: it's labelled <b style="color:var(--ink)">${esc(LABEL[j.label] || j.label)}</b>. ${esc(j.why)}`;
     foot = `<span class="sfm">It's looked at again when the pattern agent next runs</span>`;
   }
-  const steps = [['Observe and outline', m ? PIECE(n) + ' · the map' : PIECE(n) + ' · no map yet'], ['Investigate', 'not built yet'], ['Ask you', 'questions and input'], ['Run it', 'Claude takes it on']];
+  const steps = [['Observe and outline', m ? THREAD(n) + ' · the map' : THREAD(n) + ' · no map yet'], ['Investigate', 'not built yet'], ['Ask you', 'questions and input'], ['Run it', 'Claude takes it on']];
   const stepper = `<div class="stw"><div class="stg4" role="list" aria-label="Where this agent idea is">${steps.map(([t, s], i) =>
       (i ? '<span class="sc2"></span>' : '') + `<div class="sg ${i === 0 ? 'on' : i === 1 && m ? 'nx' : ''}" role="listitem" ${i === 0 ? 'aria-current="step"' : ''}><span class="num">${i + 1}</span><span><b>${t}</b><small>${esc(s)}</small></span></div>`).join('')}</div>
     <div class="stx"><div class="sum">${sum}</div><div class="sf">${foot}</div></div></div>`;
   const cases = ps.map((p) => ({...p, wmin: weekMin(p.id)})).sort((a, b) => b.wmin - a.wmin || SO[a.state] - SO[b.state]);
-  return `<div class="bar"><button type="button" class="back" data-go="jobs">← Agent ideas</button><span class="mute">/</span><b>${esc(j.name)}</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>
+  return `<div class="bar"><button type="button" class="back" data-go="ideas">← Agent ideas</button><span class="mute">/</span><b>${esc(j.name)}</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>
   <div><div class="kick">Agent idea</div><h1>${esc(j.name)}</h1>
     <div class="cov">${lab}${squares(ps, true)}<span>${wm ? fm(wm) + ' this week' : 'not this week'}${j.tracks_over_days ? ' · runs over days' : ''}</span></div></div>
   ${stepper}
@@ -1026,7 +1026,7 @@ function renderPipe() {
   document.getElementById('pipe').innerHTML = `<span class="lab">PIPELINE</span>
     <span class="pp"><i></i>Steps <small>live</small></span><span class="pp"><i></i>Blocks <small>live</small></span><span class="pp"><i></i>Headline <small>hourly</small></span><span class="sep"></span>
     <span class="pp ${stale(r.lookback)}"><i></i>Look-back <small>${esc(when(r.lookback))}</small></span>
-    <span class="pp ${stale(r.jobs)}"><i></i>Agent ideas <small>${esc(when(r.jobs))}</small></span>
+    <span class="pp ${stale(r.ideas)}"><i></i>Agent ideas <small>${esc(when(r.ideas))}</small></span>
     <span class="pp ${r.maps ? (r.maps >= r.suggested ? '' : 'stale') : 'none'}"><i></i>Maps <small>${r.maps} of ${r.suggested}</small></span>
     <span class="mute" style="margin-left:auto;font-size:12px">amber = run by hand, older than today</span>`;
 }
@@ -1034,15 +1034,15 @@ function render() {
   if (!D) return;
   renderTools(); renderPipe();
   const app = document.getElementById('app');
-  app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'open' ? pageOpen() : S.p === 'jobs' ? pageJobs() : S.p === 'day' && S.day ? pageDay() : S.p === 'job' && S.job ? pageJob() : S.p === 'topic' && S.topic ? pageTopic() : pageOverview();
-  document.title = 'Day Recorder · ' + ({did: 'What you did', open: 'Still open', jobs: 'Agent ideas', day: 'A day', job: S.job, topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic'}[S.p] || 'Memory');
+  app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'open' ? pageOpen() : S.p === 'ideas' ? pageIdeas() : S.p === 'day' && S.day ? pageDay() : S.p === 'idea' && S.idea ? pageIdea() : S.p === 'topic' && S.topic ? pageTopic() : pageOverview();
+  document.title = 'Day Recorder · ' + ({did: 'What you did', open: 'Still open', ideas: 'Agent ideas', day: 'A day', idea: S.idea, topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic'}[S.p] || 'Memory');
 }
 function urlFor() {
   const q = new URLSearchParams();
   if (SRC) q.set('src', SRC);
   if (S.p) q.set('p', S.p);
   if (S.p === 'day' && S.day) q.set('day', S.day);
-  if (S.p === 'job' && S.job) q.set('job', S.job);
+  if (S.p === 'idea' && S.idea) q.set('idea', S.idea);
   if (S.p === 'topic' && S.topic) q.set('t', S.topic);
   if (S.range) q.set('range', S.range);
   if (S.w && !thisPeriod()) q.set('w', S.w);
@@ -1052,14 +1052,15 @@ function urlFor() {
 }
 function readUrl() {
   const q = new URLSearchParams(location.search);
-  S.p = q.get('p') || ''; S.sel = (q.get('d') || '').split(',').filter(Boolean); S.day = q.get('day'); S.job = q.get('job'); S.topic = q.get('t'); S.g = q.get('g') || ''; S.rank = q.get('rank') || ''; S.range = q.get('range') === 'month' ? 'month' : ''; S.w = q.get('w') || (S.day ? monday(S.day) : monday(D.today)); if (S.range) S.w = mStart(S.w);
+  S.p = q.get('p') || ''; S.p = {jobs: 'ideas', job: 'idea'}[S.p] || S.p;   // old links: ?p=jobs, ?p=job&job=NAME
+  S.sel = (q.get('d') || '').split(',').filter(Boolean); S.day = q.get('day'); S.idea = q.get('idea') || q.get('job'); S.topic = q.get('t'); S.g = q.get('g') || ''; S.rank = q.get('rank') || ''; S.range = q.get('range') === 'month' ? 'month' : ''; S.w = q.get('w') || (S.day ? monday(S.day) : monday(D.today)); if (S.range) S.w = mStart(S.w);
 }
 function go(p, extra) { Object.assign(S, {p}, extra || {}); if (S.p === 'day' && S.day) S.w = isMonth() ? mStart(S.day) : monday(S.day); history.pushState(null, '', urlFor()); render(); window.scrollTo(0, 0); }
 if (typeof PM !== 'undefined') PM.redraw = () => render();   // the map's Simple / Detail switch
 window.addEventListener('popstate', () => { if (D) { readUrl(); render(); } });
 
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest('[data-today],[data-per],[data-topic],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-job],[data-g],[data-rank],[data-range],[data-ai]');
+  const t = ev.target.closest('[data-today],[data-per],[data-topic],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai]');
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
   if (t.dataset.tool === 'pause') {
@@ -1084,7 +1085,7 @@ document.addEventListener('click', async (ev) => {
     else S.sel = S.sel.length === 1 && S.sel[0] === d ? [] : [d];
     history.replaceState(null, '', urlFor()); render(); return; }
   if (t.dataset.day) { if (t.dataset.day) go('day', {day: t.dataset.day}); return; }
-  if (t.dataset.job) { go('job', {job: t.dataset.job}); return; }
+  if (t.dataset.idea) { go('idea', {idea: t.dataset.idea}); return; }
   if (t.dataset.go != null) go(t.dataset.go);
 });
 document.addEventListener('change', (ev) => {

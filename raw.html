@@ -36,8 +36,7 @@ main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;min-height:0}
 .panes{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .panes button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:3px 12px;border-radius:99px;cursor:pointer}
 .panes button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
-.tag.thread{background:var(--fg);color:var(--panel)}
-.tag.path{background:var(--ocr);color:var(--panel)}
+.tag.thread{background:var(--ocr);color:var(--panel)}
 .ptl{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line)}
 .ptl li{position:relative;padding:0 0 14px 14px}
 .ptl li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--ocr)}
@@ -235,7 +234,7 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
 </header>
 <main>
   <div class="side">
-    <div class="panes" role="tablist"><button role="tab" data-pane="raw" aria-selected="false">Raw</button><button role="tab" data-pane="day" aria-selected="true">Day</button><button role="tab" data-pane="paths" aria-selected="false">Paths</button><button role="tab" data-pane="jobs" aria-selected="false">Jobs</button><button role="tab" data-pane="speech" aria-selected="false">Speech</button></div>
+    <div class="panes" role="tablist"><button role="tab" data-pane="raw" aria-selected="false">Raw</button><button role="tab" data-pane="day" aria-selected="true">Day</button><button role="tab" data-pane="threads" aria-selected="false">Threads</button><button role="tab" data-pane="ideas" aria-selected="false">Agent ideas</button><button role="tab" data-pane="speech" aria-selected="false">Speech</button></div>
     <div id="list" role="listbox" aria-label="Events"></div>
   </div>
   <div id="detail"><div class="empty">Pick a capture on the left.</div></div>
@@ -252,9 +251,9 @@ const LABEL = {ax:"stored · accessibility", ocr_only:"stored · OCR only", ax_h
 const KIND_COLOR = {click:"var(--accent)", capture:"var(--accent)", switch:"var(--ocr)", shortcut:"var(--dup)", copy:"var(--hid)", idle_start:"var(--muted)", idle_end:"var(--muted)"};
 const TERMS = new Set(["iTerm2","Terminal","Warp","Ghostty","kitty","Alacritty","WezTerm"]);
 let events = [], hsteps = [], blocks = [], cur = null, view = "rebuilt";
-let pane = "day";       // left panel: "raw", "day" (blocks › steps › captures), "paths", "jobs" or "speech"
-let pathData = {paths: []}, curP = null, openedP = new Set();   // the look-back agent's paths
-let jobData = {jobs: []}, curJ = null, openedJ = new Set();      // the pattern agent's jobs
+let pane = "day";       // left panel: "raw", "day" (blocks › steps › captures), "threads", "ideas" or "speech"
+let threadData = {threads: []}, curP = null, openedP = new Set();   // the look-back agent's threads
+let ideaData = {ideas: []}, curJ = null, openedJ = new Set();      // the pattern agent's agent ideas
 const show = {ax:true, ocr_only:true, ax_hidden:false, ocr_dup:false};
 const store = {get(k, d){ try { const v = localStorage.getItem("raw:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
                set(k, v){ try { localStorage.setItem("raw:" + k, JSON.stringify(v)); } catch {} }};
@@ -287,14 +286,14 @@ async function loadDays(){
 async function loadDay(){
   [events, hsteps, blocks] = await Promise.all([getJSON("/raw/list?day=" + $("#day").value), getJSON("/raw/hsteps?day=" + $("#day").value),
                                          getJSON("/raw/blocks?day=" + $("#day").value)]);
-  try { pathData = await getJSON("/raw/paths?day=" + $("#day").value); } catch { pathData = {paths: []}; }
-  try { jobData = await getJSON("/raw/jobs"); } catch { jobData = {jobs: []}; }
+  try { threadData = await getJSON("/raw/threads?day=" + $("#day").value); } catch { threadData = {threads: []}; }
+  try { ideaData = await getJSON("/raw/ideas"); } catch { ideaData = {ideas: []}; }
   const apps = [...new Set(events.filter(e => e.kind === "capture").map(e => e.app))].sort();
   const keep = $("#app").value;
   $("#app").innerHTML = `<option value="">All apps</option>` + apps.map(a => `<option ${a===keep?"selected":""}>${esc(a)}</option>`).join("");
   renderList();
-  const wantP = new URLSearchParams(location.search).get("path");
-  if (wantP && pathData.paths.some(x => x.id === wantP)) { pane = "paths"; paneButtons(); return openP(wantP); }
+  const wantP = new URLSearchParams(location.search).get("thread") || new URLSearchParams(location.search).get("path");   // ?path= in old links
+  if (wantP && threadData.threads.some(x => x.id === wantP)) { pane = "threads"; paneButtons(); return openP(wantP); }
   const wantB = +new URLSearchParams(location.search).get("block");
   if (wantB) {     // an old link: blocks are re-made, so open the block that now holds that capture
     const hit = blocks.find(b => b.first === wantB) || blocks.filter(b => b.first <= wantB && wantB <= b.last).sort((a, b) => (a.last - a.first) - (b.last - b.first))[0];
@@ -454,13 +453,13 @@ function blocksOnlyTree(){
     kids: hsteps.filter(h => h.first >= bl.first && h.first <= bl.last).map(h => ({type: "step", ref: h, key: h.first, kids: []}))}));
 }
 function renderList(){
-  if (pane === "jobs") {
-    $("#list").innerHTML = jobsHTML();
+  if (pane === "ideas") {
+    $("#list").innerHTML = ideasHTML();
     const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
     return;
   }
-  if (pane === "paths") {
-    $("#list").innerHTML = pathsHTML();
+  if (pane === "threads") {
+    $("#list").innerHTML = threadsHTML();
     const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
     return;
   }
@@ -481,7 +480,7 @@ function renderList(){
 }
 $("#list").addEventListener("click", e => {
   const chip = e.target.closest(".pchip");
-  if (chip) { pathFilter = chip.dataset.f; renderList(); return; }
+  if (chip) { threadFilter = chip.dataset.f; renderList(); return; }
   const row = e.target.closest(".row[data-type]");
   if (!row) return;
   const type = row.dataset.type, key = +row.dataset.key;
@@ -491,20 +490,20 @@ $("#list").addEventListener("click", e => {
     if (cap) open(cap.id);
     return;
   }
-  if (type === "path") {
+  if (type === "thread") {
     const id = row.dataset.key;
     if (e.target.closest(".tw")) { openedP.has(id) ? openedP.delete(id) : openedP.add(id); renderList(); }
     else openP(id);
     return;
   }
   if (type === "plink") { openEvidence(row.dataset.ev); return; }
-  if (type === "job") {
+  if (type === "idea") {
     const id = row.dataset.key;
     if (e.target.closest(".tw")) { openedJ.has(id) ? openedJ.delete(id) : openedJ.add(id); renderList(); }
     else openJ(id);
     return;
   }
-  if (type === "jpath") { pane = "paths"; paneButtons(); openedP.add(row.dataset.key); openP(row.dataset.key); return; }
+  if (type === "ithread") { pane = "threads"; paneButtons(); openedP.add(row.dataset.key); openP(row.dataset.key); return; }
   if (type === "tblock") { openB(key); return; }
   if (e.target.closest(".tw") || type === "loose") {
     const set = OPEN[type]; if (set) { set.has(key) ? set.delete(key) : set.add(key); renderList(); }
@@ -541,37 +540,37 @@ function openB(first){
     </section>`;
   $("#detail").querySelectorAll(".kid[data-h]").forEach(k => k.addEventListener("click", () => openH(+k.dataset.h)));
 }
-// ---- paths (the look-back agent's judgements)
+// ---- threads (the look-back agent's judgements)
 const BUCKET_PALETTE = ["#2D6FB3", "#D9480F", "#0F766E", "#7C3AED", "#65A30D", "#DB2777", "#CA8A04", "#0891B2",
                         "#B91C1C", "#4338CA", "#15803D", "#A16207", "#475569", "#9333EA"];
 function bucketColour(b){       // each bucket gets its own colour, in alphabetical order of the buckets found
   if (!b) return "transparent";
-  const all = [...new Set([...(pathData.paths || []).map(p => p.bucket), ...(jobData.jobs || []).map(j => j.bucket)].filter(Boolean))].sort();
+  const all = [...new Set([...(threadData.threads || []).map(p => p.bucket), ...(ideaData.ideas || []).map(j => j.bucket)].filter(Boolean))].sort();
   return BUCKET_PALETTE[all.indexOf(b) % BUCKET_PALETTE.length];
 }
-// ---- jobs (the pattern agent's judgements, from the paths)
+// ---- agent ideas (the pattern agent's judgements, from the threads)
 const SUGGESTION_COLOUR = {"suggested": "#0F766E", "too early": "#9AA1AD", "too small": "#C2C7D0", "routine": "#0F766E", "possible routine": "#9AA1AD", "routine but small": "#C2C7D0", "no routine": "#6B7280"};
 const LABEL_TEXT = {"suggested": "Routine", "too early": "Possible routine", "too small": "Routine, but small", "routine": "Routine", "possible routine": "Possible routine", "routine but small": "Routine, but small", "no routine": "No routine"};
-const jobBucketColour = b => bucketColour(b);
+const ideaBucketColour = b => bucketColour(b);
 function badge(s){ return `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;color:#fff;background:${SUGGESTION_COLOUR[s] || "#9AA1AD"}">${esc(LABEL_TEXT[s] || s || "?")}</span>`; }
-function jobsHTML(){
-  const js = jobData.jobs || [];
-  if (!js.length) return `<div class="empty">No jobs yet. Run <code>python jobs.py</code> in the day-recorder folder (after lookback.py).</div>`;
-  const head = `<div class="meta" style="padding:8px 14px">Found ${esc(jobData.found || "")} from the paths over ${jobData.n_days || "?"} day(s): ${esc((jobData.days || []).join(" – "))}</div>`;
-  const byId = Object.fromEntries((pathData.paths || []).map(p => [p.id, p]));
+function ideasHTML(){
+  const js = ideaData.ideas || [];
+  if (!js.length) return `<div class="empty">No agent ideas yet. Run <code>python ideas.py</code> in the day-recorder folder (after lookback.py).</div>`;
+  const head = `<div class="meta" style="padding:8px 14px">Found ${esc(ideaData.found || "")} from the threads over ${ideaData.n_days || "?"} day(s): ${esc((ideaData.days || []).join(" – "))}</div>`;
+  const byId = Object.fromEntries((threadData.threads || []).map(p => [p.id, p]));
   return head + `<div class="tree">${js.map((j, i) => {
     const id = String(i), open_ = openedJ.has(id), isSel = curJ === id;
-    const row = `<div class="row${isSel ? " sel" : ""}" data-type="job" data-key="${id}"
-      style="border-left:4px solid ${jobBucketColour(j.bucket)};border-radius:2px 6px 6px 2px;padding-left:4px">
-      <span class="tw" title="Show or hide its paths">${open_ ? "▼" : "▶"}</span>
-      <div><div class="title">${badge(j.label)} ${esc(j.name)}${j.map ? ` <span class="meta" title="Has a process map">· map</span>` : ""}${j.paths.some(pid => (pathData.paths || []).find(p => p.id === pid && p.prediction)) ? ` <span class="meta" title="Has an example prediction">· example</span>` : ""}</div>
+    const row = `<div class="row${isSel ? " sel" : ""}" data-type="idea" data-key="${id}"
+      style="border-left:4px solid ${ideaBucketColour(j.bucket)};border-radius:2px 6px 6px 2px;padding-left:4px">
+      <span class="tw" title="Show or hide its threads">${open_ ? "▼" : "▶"}</span>
+      <div><div class="title">${badge(j.label)} ${esc(j.name)}${j.map ? ` <span class="meta" title="Has a process map">· map</span>` : ""}${j.threads.some(pid => (threadData.threads || []).find(p => p.id === pid && p.prediction)) ? ` <span class="meta" title="Has an example prediction">· example</span>` : ""}</div>
       <div class="meta">${j.count}× on ${j.n_days} day(s) · ~${j.minutes_each} min each · ${esc(j.rhythm)}</div>
-      <div class="meta"><b style="color:${jobBucketColour(j.bucket)}">${esc(j.bucket)}</b></div></div></div>`;
-    const kids = open_ ? `<div class="kids">${j.paths.map(pid => { const p = byId[pid] || {title: pid, status: ""}; return `<div class="node"><div class="row" data-type="jpath" data-key="${esc(pid)}"><span class="tw leaf"></span>
+      <div class="meta"><b style="color:${ideaBucketColour(j.bucket)}">${esc(j.bucket)}</b></div></div></div>`;
+    const kids = open_ ? `<div class="kids">${j.threads.map(pid => { const p = byId[pid] || {title: pid, status: ""}; return `<div class="node"><div class="row" data-type="ithread" data-key="${esc(pid)}"><span class="tw leaf"></span>
       <div><div class="title">${esc(p.title)}</div><div class="meta">${esc(p.status)} · ${esc((p.days || []).join(", "))}</div></div></div></div>`; }).join("")}</div>` : "";
     return `<div class="node block">${row}${kids}</div>`; }).join("")}</div>`;
 }
-// ---- process map: one job's cases as a single flow, drawn as swimlanes (who does each step)
+// ---- process map: one agent idea's cases as a single flow, drawn as swimlanes (who does each step)
 const WHO = {other: ["Someone else", "#6B7280"], claude: ["Claude", "#0F766E"], you: ["You", "#B45309"]};
 const ICON = {read: "⌕", write: "✎", decide: "◇", wait: "⏱"};
 const DOES = {read: "reads", write: "writes", decide: "decides", wait: "waits"};
@@ -628,52 +627,52 @@ function wireMap(m, n){
       <div class="meta" style="margin-top:3px">Route: ${esc(r.label)} (${esc(r.kind)})${(r.seen_in || []).length ? " · cases: " + esc(r.seen_in.join(", ")) : ""}</div></div>`;
   }));
 }
-let jobView = "tree";         // job page: the big-map view (map_view.js), Delegate's steps UI, or the old drawn map
-function viewToggle(){ return `<span class="vtog">${[["tree", "Map"], ["steps", "Steps"], ["map", "Old map"]].map(([k, t]) => `<button type="button" data-jv="${k}" class="${jobView === k ? "on" : ""}">${t}</button>`).join("")}</span>`; }
+let ideaView = "tree";         // idea page: the big-map view (map_view.js), Delegate's steps UI, or the old drawn map
+function viewToggle(){ return `<span class="vtog">${[["tree", "Map"], ["steps", "Steps"], ["map", "Old map"]].map(([k, t]) => `<button type="button" data-jv="${k}" class="${ideaView === k ? "on" : ""}">${t}</button>`).join("")}</span>`; }
 function openJ(id){
-  const j = (jobData.jobs || [])[+id];
+  const j = (ideaData.ideas || [])[+id];
   if (!j) return;
   curJ = id; curP = curB = curH = curStep =
   renderList();
-  const byId = Object.fromEntries((pathData.paths || []).map(p => [p.id, p]));
+  const byId = Object.fromEntries((threadData.threads || []).map(p => [p.id, p]));
   $("#detail").innerHTML = `
     <div class="rec"><h2>${esc(j.name)}</h2>${badge(j.label)}
-      <span class="f">bucket <b><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:${jobBucketColour(j.bucket)}"></i>${esc(j.bucket)}</b></span>
+      <span class="f">bucket <b><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:${ideaBucketColour(j.bucket)}"></i>${esc(j.bucket)}</b></span>
       <span class="f">seen <b>${j.count}× on ${j.n_days} day(s)</b></span><span class="f">time <b>~${j.minutes_each} min each · ${j.minutes_total} min in all</b></span></div>
     ${j.pitch ? `<p style="margin:10px 0 0;font-size:15px">${esc(j.pitch)}</p>` : ""}
     <p class="meta" style="margin:8px 0 0"><b>Why:</b> ${esc(j.why.replace(/^why[^:]*:\s*/i, ""))}</p>
-    ${j.map ? `<h3 style="margin:18px 0 0">How it goes ${viewToggle()}</h3>` + (jobView === "tree" && j.map.routes ? pmHTML(j.map, j.map.n_cases || j.count) : jobView === "steps" && j.map.routes ? svHTML(svFromMap(j.map, j.map.n_cases || j.count), "map:" + id)
+    ${j.map ? `<h3 style="margin:18px 0 0">How it goes ${viewToggle()}</h3>` + (ideaView === "tree" && j.map.routes ? pmHTML(j.map, j.map.n_cases || j.count) : ideaView === "steps" && j.map.routes ? svHTML(svFromMap(j.map, j.map.n_cases || j.count), "map:" + id)
         + `<p class="meta">◆ = where routes split · ! = asks you first · dot = assumed or possible route (hover) · click a step for its logic</p>` : mapHTML(j.map, j.map.n_cases || j.count)) : ""}
-    ${(() => { const ex = j.paths.map(pid => byId[pid]).find(p => p && p.prediction); return ex ? `<h3 style="margin:18px 0 0">Example: how Claude would take on one case</h3>
-      <p class="meta" style="margin:2px 0 0"><span class="thread-link" data-path="${esc(ex.id)}">${esc(ex.title)}</span> · ${esc(ex.now || "")}</p>`
-      + (jobView !== "map" ? svHTML(svFromPrediction(ex.prediction), "pred:" + ex.id) : "") + predHTML(ex.prediction, ex, jobView !== "map") : ""; })()}
-    <section class="dwin front"><h3>Variations <small>how its paths differed</small></h3>
+    ${(() => { const ex = j.threads.map(pid => byId[pid]).find(p => p && p.prediction); return ex ? `<h3 style="margin:18px 0 0">Example: how Claude would take on one case</h3>
+      <p class="meta" style="margin:2px 0 0"><span class="thread-link" data-thread="${esc(ex.id)}">${esc(ex.title)}</span> · ${esc(ex.now || "")}</p>`
+      + (ideaView !== "map" ? svHTML(svFromPrediction(ex.prediction), "pred:" + ex.id) : "") + predHTML(ex.prediction, ex, ideaView !== "map") : ""; })()}
+    <section class="dwin front"><h3>Variations <small>how its threads differed</small></h3>
       ${j.variations.length ? `<ul>${j.variations.map(v => `<li>${esc(v)}</li>`).join("")}</ul>` : `<p class="meta">None yet.</p>`}</section>
-    <section class="dwin front"><h3>Kinds <small>the paths' kinds grouped into this job</small></h3><ul>${j.kinds.map(k => `<li>${esc(k)}</li>`).join("")}</ul></section>
-    <section class="dwin front"><h3>Paths <small>${esc(j.rhythm)} · found by the pattern agent on ${esc(jobData.found || "")} · a judgement, not a fact</small></h3>
-      <ul>${j.paths.map(pid => { const p = byId[pid] || {title: pid}; return `<li><span class="thread-link" data-path="${esc(pid)}">${esc(p.title)}</span> <span class="meta">${esc(p.status || "")} · ${esc((p.days || []).join(", "))}</span></li>`; }).join("")}</ul></section>`;
-  $("#detail").querySelectorAll("[data-path]").forEach(k => k.addEventListener("click", () => { pane = "paths"; paneButtons(); openP(k.dataset.path); }));
+    <section class="dwin front"><h3>Kinds <small>the threads' kinds grouped into this idea</small></h3><ul>${j.kinds.map(k => `<li>${esc(k)}</li>`).join("")}</ul></section>
+    <section class="dwin front"><h3>Threads <small>${esc(j.rhythm)} · found by the pattern agent on ${esc(ideaData.found || "")} · a judgement, not a fact</small></h3>
+      <ul>${j.threads.map(pid => { const p = byId[pid] || {title: pid}; return `<li><span class="thread-link" data-thread="${esc(pid)}">${esc(p.title)}</span> <span class="meta">${esc(p.status || "")} · ${esc((p.days || []).join(", "))}</span></li>`; }).join("")}</ul></section>`;
+  $("#detail").querySelectorAll("[data-thread]").forEach(k => k.addEventListener("click", () => { pane = "threads"; paneButtons(); openP(k.dataset.thread); }));
   PM.redraw = () => { const sc = $("#detail").scrollTop; openJ(id); $("#detail").scrollTop = sc; };
-  $("#detail").querySelectorAll("[data-jv]").forEach(b => b.addEventListener("click", () => { jobView = b.dataset.jv; openJ(id); }));
+  $("#detail").querySelectorAll("[data-jv]").forEach(b => b.addEventListener("click", () => { ideaView = b.dataset.jv; openJ(id); }));
   if (j.map) wireMap(j.map, j.map.n_cases || j.count);
-  const ex = j.paths.map(pid => byId[pid]).find(p => p && p.prediction);
+  const ex = j.threads.map(pid => byId[pid]).find(p => p && p.prediction);
   if (ex) wirePred(ex.prediction, ex);
 }
-let pathFilter = "all";        // Paths tab: all · open · waiting · done
+let threadFilter = "all";        // Threads tab: all · open · waiting · done
 const STALE_DAYS = 3;
-function pathState(x){ const s = (x.status || "").toLowerCase(); return s.startsWith("done") ? "done" : s.startsWith("waiting") ? "waiting" : "open"; }
+function threadState(x){ const s = (x.status || "").toLowerCase(); return s.startsWith("done") ? "done" : s.startsWith("waiting") ? "waiting" : "open"; }
 function daysSince(x){       // from the newest link to the day picked (so simulated days read "as of" that day)
   const last = (x.links || []).map(l => l.date).filter(Boolean).sort().pop(), day = $("#day").value;
   return last && day ? Math.round((new Date(day) - new Date(last)) / 864e5) : null;
 }
-function pathRow(x, grouped){
-  const open_ = openedP.has(x.id), isSel = curP === x.id, ds = daysSince(x), state = pathState(x);
+function threadRow(x, grouped){
+  const open_ = openedP.has(x.id), isSel = curP === x.id, ds = daysSince(x), state = threadState(x);
   const age = ds === null ? "" : ds <= 0 ? "active this day" : `${ds} day${ds === 1 ? "" : "s"} since last activity`;
   const stale = state !== "done" && ds !== null && ds >= STALE_DAYS;
-  const row = `<div class="row${isSel ? " sel" : ""}" data-type="path" data-key="${esc(x.id)}"
+  const row = `<div class="row${isSel ? " sel" : ""}" data-type="thread" data-key="${esc(x.id)}"
     style="border-left:4px solid ${bucketColour(x.bucket)};border-radius:2px 6px 6px 2px;padding-left:4px">
     <span class="tw" title="Show or hide its links">${open_ ? "▼" : "▶"}</span>
-    <div><div class="title"><span class="tag path">Path</span>${esc(x.title)}</div>
+    <div><div class="title"><span class="tag thread">Thread</span>${esc(x.title)}</div>
     ${grouped
       ? `<div class="meta">${esc(x.now || x.status)}</div><div class="meta">${stale ? "⚠ " : ""}${age}${stale ? " · may be stale" : ""}</div>`
       : `<div class="meta">${esc(x.status)} · ${x.links.length} links · ${esc((x.days || []).join(", "))}${x.today ? "" : " · not this day"}</div>
@@ -683,34 +682,34 @@ function pathRow(x, grouped){
     ${l.reason ? `<div class="meta"><i>${i ? "why" : "started by"}:</i> ${esc(l.reason)}</div>` : ""}</div></div></div>`).join("")}</div>` : "";
   return `<div class="node block">${row}${kids}</div>`;
 }
-function pathsHTML(){
-  const ps = pathData.paths || [];
-  if (!ps.length) return `<div class="empty">No paths yet. Run <code>python lookback.py</code> in the day-recorder folder.</div>`;
-  const day = $("#day").value, started = x => (x.days || [""])[0] <= day;     // open/waiting/done: only paths begun by the day picked
-  const count = f => f === "all" ? ps.length : ps.filter(x => pathState(x) === f && started(x)).length;
+function threadsHTML(){
+  const ps = threadData.threads || [];
+  if (!ps.length) return `<div class="empty">No threads yet. Run <code>python lookback.py</code> in the day-recorder folder.</div>`;
+  const day = $("#day").value, started = x => (x.days || [""])[0] <= day;     // open/waiting/done: only threads begun by the day picked
+  const count = f => f === "all" ? ps.length : ps.filter(x => threadState(x) === f && started(x)).length;
   const chips = `<div style="display:flex;gap:6px;padding:8px 14px 0;flex-wrap:wrap">${["all", "open", "waiting", "done"].map(f =>
     `<button class="pchip" data-f="${f}" style="padding:2px 10px;border-radius:12px;border:1px solid var(--line, #ccc);cursor:pointer;
-      background:${pathFilter === f ? "var(--fg, #222)" : "transparent"};color:${pathFilter === f ? "var(--bg, #fff)" : "inherit"}">
+      background:${threadFilter === f ? "var(--fg, #222)" : "transparent"};color:${threadFilter === f ? "var(--bg, #fff)" : "inherit"}">
       ${f[0].toUpperCase() + f.slice(1)} ${count(f)}</button>`).join("")}</div>`;
-  const head = chips + `<div class="meta" style="padding:6px 14px 8px">Found ${esc(pathData.found || "")} over ${esc((pathData.window || []).join(" – "))}${pathFilter === "open" || pathFilter === "waiting" ? ` · as of ${esc($("#day").value)}` : ""}</div>`;
-  if (pathFilter === "all") return head + `<div class="tree">${ps.map(x => pathRow(x, false)).join("")}</div>` + skippedHTML();
-  const sel = ps.filter(x => pathState(x) === pathFilter && started(x));
-  const later = ps.filter(x => pathState(x) === pathFilter && !started(x)).length;
+  const head = chips + `<div class="meta" style="padding:6px 14px 8px">Found ${esc(threadData.found || "")} over ${esc((threadData.window || []).join(" – "))}${threadFilter === "open" || threadFilter === "waiting" ? ` · as of ${esc($("#day").value)}` : ""}</div>`;
+  if (threadFilter === "all") return head + `<div class="tree">${ps.map(x => threadRow(x, false)).join("")}</div>` + skippedHTML();
+  const sel = ps.filter(x => threadState(x) === threadFilter && started(x));
+  const later = ps.filter(x => threadState(x) === threadFilter && !started(x)).length;
   const laterNote = later ? `<div class="meta" style="padding:8px 14px">${later} more start after ${esc(day)}. Pick a later day to see them.</div>` : "";
   if (!sel.length) return head + `<div class="empty">None as of ${esc(day)}.</div>` + laterNote;
-  if (pathFilter === "done") return head + `<div class="tree">${sel.map(x => pathRow(x, false)).join("")}</div>` + laterNote;
-  if (pathFilter === "open") return head + `<div class="meta" style="padding:4px 14px;font-weight:600;color:var(--fg)">On you · ${sel.length}</div>`
-    + `<div class="tree">${sel.sort((a, b) => (daysSince(b) ?? 0) - (daysSince(a) ?? 0)).map(x => pathRow(x, true)).join("")}</div>` + laterNote;
+  if (threadFilter === "done") return head + `<div class="tree">${sel.map(x => threadRow(x, false)).join("")}</div>` + laterNote;
+  if (threadFilter === "open") return head + `<div class="meta" style="padding:4px 14px;font-weight:600;color:var(--fg)">On you · ${sel.length}</div>`
+    + `<div class="tree">${sel.sort((a, b) => (daysSince(b) ?? 0) - (daysSince(a) ?? 0)).map(x => threadRow(x, true)).join("")}</div>` + laterNote;
   const who = x => x.waiting_on || (x.status || "").replace(/^waiting on\s*/i, "") || "someone";
   const groups = {};
   sel.forEach(x => (groups[who(x)] = groups[who(x)] || []).push(x));
   return head + Object.keys(groups).sort().map(g => `<div class="meta" style="padding:8px 14px 2px;font-weight:600;color:var(--fg)">Waiting on ${esc(g)} · ${groups[g].length}</div>
-    <div class="tree">${groups[g].map(x => pathRow(x, true)).join("")}</div>`).join("") + laterNote;
+    <div class="tree">${groups[g].map(x => threadRow(x, true)).join("")}</div>`).join("") + laterNote;
 }
 function skippedHTML(){
-  const day = $("#day").value, sk = (pathData.skipped || []).filter(x => x.date === day);
+  const day = $("#day").value, sk = (threadData.skipped || []).filter(x => x.date === day);
   if (!sk.length) return "";
-  return `<div class="meta" style="padding:14px 14px 4px;font-weight:600;color:var(--fg)">Considered, not a path · ${sk.length}</div>
+  return `<div class="meta" style="padding:14px 14px 4px;font-weight:600;color:var(--fg)">Considered, not a thread · ${sk.length}</div>
     <div class="tree">${sk.map(x => `<div class="node"><div class="row dim" data-type="plink" data-ev="block #${x.first}"><span class="tw leaf"></span>
       <div><div class="title">${esc(x.title)}</div><div class="meta">${esc(x.time)} · ${esc(x.why)}</div></div></div></div>`).join("")}</div>`;
 }
@@ -721,12 +720,12 @@ function openEvidence(ev){
   if (bl) return openB(bl.first);
   open(n);       // a step or capture, on any day
 }
-// ---- a case's predicted next steps (predict_path.py), drawn as a map: the likely path down the middle, each other
+// ---- a case's predicted next steps (predict_thread.py), drawn as a map: the likely path down the middle, each other
 // way it could go as its own short path beside it (branching off, then rejoining or ending), with how it went when scored
 const PMARK = {yes: ["✓", "#0F766E", "happened"], partly: ["◐", "#B45309", "partly happened"], no: ["✗", "#B91C1C", "didn't happen"], "not yet": ["…", "#9AA1AD", "not reached"]};
 const fmtDay = d => { try { return new Date(d).toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short"}); } catch { return d; } };
-function predLayout(p, path){
-  const so = (path.links || []).filter(l => l.date <= p.asof);
+function predLayout(p, thread){
+  const so = (thread.links || []).filter(l => l.date <= p.asof);
   const main = [{kind: "start", label: `So far · ${so.length} step${so.length === 1 ? "" : "s"}`, sub: `to end of ${fmtDay(p.asof)}`}]
     .concat((p.likely || []).map((st, i) => ({kind: "step", label: st.label, st, i})))
     .concat([{kind: "end", label: "Case closed"}]);
@@ -737,9 +736,9 @@ function predLayout(p, path){
   [...alts].sort((a, b) => b.r - a.r || a.q - b.q).forEach((a, c) => { a.c = c; });
   return {so, main, alts, ncols: alts.length};
 }
-function predHTML(p, path, noDiagram){
+function predHTML(p, thread, noDiagram){
   const sc = p.score || {}, got = Object.fromEntries((sc.predicted || []).map(x => [x.label, x]));
-  const {so, main, alts, ncols} = predLayout(p, path);
+  const {so, main, alts, ncols} = predLayout(p, thread);
   const happenedAlt = o => (sc.actual || []).some(a => a.where_predicted === "in other ways" && String(a.matched || "").toLowerCase().includes(String(o.label).toLowerCase()));
   const nW = 180, nH = 56, rowH = 84, top = 16, aW = 160, aH = 48, gap = 16, mainX = 10;
   const rows = Math.max(main.length, ...alts.map(a => a.r + a.len + 2));
@@ -802,7 +801,7 @@ function predHTML(p, path, noDiagram){
         <summary style="cursor:pointer;font-size:13px;font-weight:600">What this tries to capture, and why</summary>
         <div style="display:grid;grid-template-columns:150px 1fr 1fr;gap:0 14px;font-size:13px;margin:6px 0 4px">
           ${[
-            ["Most likely path", "The steps we expect from here, worked out from where this case stands and how similar cases went (the job's process map).",
+            ["Most likely path", "The steps we expect from here, worked out from where this case stands and how similar cases went (the agent idea's process map).",
              "You approve one plan for the whole case, not each step. Approving it approves every step as written."],
             ["⏸ Asks you", "Only steps where the decision can't be made when you approve, and getting it wrong is costly: money not yet agreed, a date nobody has confirmed, changes to a customer's account or access, closing the case.",
              "Routine replies, chasing and notes are covered by your approval, so interruptions stay few and are ones you'd want."],
@@ -815,7 +814,7 @@ function predHTML(p, path, noDiagram){
             ["Confidence", "How sure the prediction is, and why.",
              "Low confidence means you should read the plan more carefully, or keep the case yourself."],
             ["✓ ◐ ✗ (test only)", "What actually happened after the prediction date, checked against the record.",
-             "This measures how predictable a job is before anyone hands it over. A real case wouldn't have these until it's done."]
+             "This measures how predictable an agent idea is before anyone hands it over. A real case wouldn't have these until it's done."]
           ].map(([a, b, c]) => [`<div style="padding:7px 0;border-top:1px solid var(--line,#eee);font-weight:600">${a}</div>`,
             `<div style="padding:7px 0;border-top:1px solid var(--line,#eee)">${b}</div>`,
             `<div style="padding:7px 0;border-top:1px solid var(--line,#eee);color:#6B7280"><b>Why:</b> ${c}</div>`].join("")).join("")}
@@ -830,8 +829,8 @@ function predHTML(p, path, noDiagram){
       ${(sc.uncaught_decisions || []).length ? `<div style="margin-top:6px"><b style="font-size:13px">Decisions with no check-in</b><ul style="margin:4px 0">${sc.uncaught_decisions.map(u => `<li class="meta">${esc(u)}</li>`).join("")}</ul></div>` : ""}
       <details><summary class="meta" style="cursor:pointer">What actually happened</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.actual || "")}</pre></details></section>` : ""}`;
 }
-function wirePred(p, path){
-  const {so, main} = predLayout(p, path), got = Object.fromEntries(((p.score || {}).predicted || []).map(x => [x.label, x]));
+function wirePred(p, thread){
+  const {so, main} = predLayout(p, thread), got = Object.fromEntries(((p.score || {}).predicted || []).map(x => [x.label, x]));
   const box = (c, inner) => `<div style="border-left:4px solid ${c};padding:4px 10px">${inner}</div>`;
   document.querySelectorAll("#detail .pnode").forEach(g => g.addEventListener("click", () => {
     const d = $("#predDetail"); if (!d) return;
@@ -849,16 +848,16 @@ function wirePred(p, path){
   }));
 }
 function openP(id){
-  const x = (pathData.paths || []).find(p => p.id === id);
+  const x = (threadData.threads || []).find(p => p.id === id);
   if (!x) return;
   curP = id; curB = curH = curStep =
-  history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&path=${encodeURIComponent(id)}`);
+  history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&thread=${encodeURIComponent(id)}`);
   renderList();
   $("#detail").innerHTML = `
     <div class="rec"><h2>${esc(x.title)}</h2><span class="f">status <b>${esc(x.status)}</b></span>${x.bucket ? `<span class="f">bucket <b><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:${bucketColour(x.bucket)}"></i>${esc(x.bucket)}</b></span>` : ""}
       <span class="f">kind <b>${esc(x.kind || "—")}</b></span><span class="f">days <b>${esc((x.days || []).join(", "))}</b></span></div>
     ${x.now ? `<p style="margin:8px 0 0">${esc(x.now)}</p>` : ""}
-    <section class="dwin front"><h3>The path <small>found by the look-back agent on ${esc(x.found || "")} · a judgement, not a fact · memory/inferred/paths/${esc(x.id)}.md</small></h3>
+    <section class="dwin front"><h3>The thread <small>found by the look-back agent on ${esc(x.found || "")} · a judgement, not a fact · memory/inferred/threads/${esc(x.id)}.md</small></h3>
       <ol class="ptl">${x.links.map((l, i) => `<li>
         <div class="when">${esc(l.date)} ${esc(l.time)} · ${esc(l.where)} · <span class="thread-link" data-ev="${esc(l.evidence)}">${esc(l.evidence)}</span></div>
         <div class="what">${esc(l.what)}</div>

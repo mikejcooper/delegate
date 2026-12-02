@@ -1,4 +1,4 @@
-"""Look-back agent (MVP): reads the last few days of facts and finds PATHS: pieces of work whose evidence is spread
+"""Look-back agent (MVP): reads the last few days of facts and finds THREADS: pieces of work whose evidence is spread
 across apps, blocks and days, linked by reasons (a reply, the same file, the same person and request, cause → effect).
 
 It works at the level of days and blocks (with their steps) only; reading raw captures is for the deeper analysis
@@ -8,9 +8,10 @@ after a "yes". It starts from each day's "blocks at a glance", then digs with to
   search_steps(query)            steps on any day containing the words (search.py, steps only)
 
 Writes (judgements, never facts):
-  memory/inferred/paths/<id>.md   for agents and people: title, status, the links with their reasons
-  memory/inferred/INDEX.md        one line per path
-  data/inferred_paths.json        the same, for the /raw page
+  memory/inferred/threads/<id>.md   for agents and people: title, status, the links with their reasons
+  memory/inferred/INDEX.md          one line per thread
+  data/inferred_threads.json        the same, for the Memory tab and the /raw page (read back through
+                                    memory_build.load_threads, which falls back to the old inferred_paths.json)
 
     python lookback.py                 last 3 days ending today
     python lookback.py --days 5 --end 2026-11-28
@@ -31,16 +32,16 @@ MODEL = "sonnet"
 MAX_TOOL_CALLS = 16
 READ_LINES = 150
 INFERRED = M.MEMORY_DIR / "inferred"
-PATHS_JSON = M.DATA_DIR / "inferred_paths.json"
+THREADS_JSON = M.THREADS_JSON
 
-PROMPT = """You read one person's recorded work and keep a list of their PATHS. A path is one piece of work from \
+PROMPT = """You read one person's recorded work and keep a list of their THREADS. A thread is one piece of work from \
 what started it to where it stands now: a request answered, an invoice paid, a ticket solved, a person contacted.
 
-A path's links are blocks (or one step in a block), joined by content: the same person, organisation, file, \
+A thread's links are blocks (or one step in a block), joined by content: the same person, organisation, file, \
 conversation, or one thing replying to or causing another. Ids help but are rarely there. Replies can come days \
-later. A block can belong to two paths.
+later. A block can belong to two threads.
 
-For each path, say what started it, what happened at each link and why it belongs, and how it stands now: \
+For each thread, say what started it, what happened at each link and why it belongs, and how it stands now: \
 status is exactly "done", "waiting on <who>" or "open" (only from evidence): "waiting on <who>" when the last \
 thing they did was ask someone, hand it over or promise to wait for a reply, and no answer is in the record yet; \
 "open" when the next move is theirs. "waiting_on" names who, in a few words ("engineering (Tomasz)", "the \
@@ -55,22 +56,22 @@ exactly.
 "billing", "sales outreach", "team admin", "personal admin"), by what the work serves, not the kind of task \
 (triaging a support queue is customer support). Reuse one from BUCKETS SO FAR when it fits.
 
-Routines count too: work done the same way on several days (a morning triage, a weekly report) is a path of its \
-own on each day it happens, even when parts of it also start other paths.
+Routines count too: work done the same way on several days (a morning triage, a weekly report) is a thread of its \
+own on each day it happens, even when parts of it also start other threads.
 
-EARLIER PATHS are from previous runs. If new work continues one, extend it rather than starting a new path.
+EARLIER THREADS are from previous runs. If new work continues one, extend it rather than starting a new thread.
 
-Leave out personal browsing. Every block under MUST ACCOUNT FOR goes in a path or in \
+Leave out personal browsing. Every block under MUST ACCOUNT FOR goes in a thread or in \
 skipped, with a reason.
 
 Tools (one per turn): {"tool": "read_block", "first": N} · {"tool": "read_day", "date": "YYYY-MM-DD"} · \
 {"tool": "search_steps", "query": "words"} (any day).
 
 Reply with ONLY JSON: {"thinking": "one line", "call": {…}}, or:
-{"paths": [{"id": "new" | "<earlier id>", "title": "", "kind": "", "bucket": "", "status": "", "waiting_on": "", "now": "",
+{"threads": [{"id": "new" | "<earlier id>", "title": "", "kind": "", "bucket": "", "status": "", "waiting_on": "", "now": "",
             "links": [{"evidence": "block #N" | "block #N step HH:MM", "what": "", "why": ""}]}],
  "skipped": [{"block": N, "why": ""}]}
-When extending an earlier path, give only its new links."""
+When extending an earlier thread, give only its new links."""
 
 
 # ---------------------------------------------------------------- tools
@@ -132,11 +133,7 @@ def parse(text):
 
 
 def kinds_so_far():
-    try:
-        d = json.loads(PATHS_JSON.read_text())
-    except Exception:
-        return "(none yet)"
-    ks = sorted({p.get("kind", "") for p in d.get("paths", []) if "→" in (p.get("kind") or "")})
+    ks = sorted({p.get("kind", "") for p in _load().get("threads", []) if "→" in (p.get("kind") or "")})
     return "\n".join(f"- {k}" for k in ks) or "(none yet)"
 
 
@@ -163,7 +160,7 @@ def call_model(body, log=print):
 
 # ---------------------------------------------------------------- the run
 def buckets_so_far():
-    bs = sorted({p.get("bucket", "") for p in _load().get("paths", []) if p.get("bucket")})
+    bs = sorted({p.get("bucket", "") for p in _load().get("threads", []) if p.get("bucket")})
     return "\n".join(f"- {b}" for b in bs) or "(none yet)"
 
 
@@ -197,7 +194,7 @@ def _words(t):
 
 def must_account(days):
     """[(first, label)]: blocks that look like a trigger or an ending, plus [doing] routines (a similar block at about
-    the same time on another day). Each must end up in a path or in skipped."""
+    the same time on another day). Each must end up in a thread or in skipped."""
     out, allb = [], _blocks(M.all_days())
     for d, b in _blocks(days):
         text = f"{b.get('title', '')} {b['explainer']}"
@@ -229,12 +226,12 @@ def _block_of(ev):
     return int(m.group(1)) if m else 0
 
 
-def _ev_ids(path):
-    return {_block_of(l.get("evidence", "")) for l in path.get("links", []) if isinstance(l, dict)} - {0}
+def _ev_ids(thread):
+    return {_block_of(l.get("evidence", "")) for l in thread.get("links", []) if isinstance(l, dict)} - {0}
 
 
 def _used(r):
-    used = set().union(*(_ev_ids(p) for p in r.get("paths", []))) if r.get("paths") else set()
+    used = set().union(*(_ev_ids(p) for p in r.get("threads", []))) if r.get("threads") else set()
     return used | {_block_of(x.get("block", "")) for x in r.get("skipped") or [] if isinstance(x, dict)}
 
 
@@ -247,10 +244,10 @@ def _names(t):
 
 
 def look_alikes(r, earlier):
-    """[(new title, earlier id, earlier title)]: new paths that share a name and kind words with an earlier path that
-    isn't done, so are probably the same piece of work continuing."""
+    """[(new title, earlier id, earlier title)]: new threads that share a name and kind words with an earlier thread
+    that isn't done, so are probably the same piece of work continuing."""
     out = []
-    for p in r.get("paths", []):
+    for p in r.get("threads", []):
         if str(p.get("id") or "new") != "new":
             continue
         for e in earlier:
@@ -269,50 +266,48 @@ def checks(r, reads, days, must, earlier=()):
     out = []
     alike = look_alikes(r, earlier)
     if alike:
-        out.append("These new paths look like earlier paths that aren't done. If one continues the earlier work, give it "
+        out.append("These new threads look like earlier threads that aren't done. If one continues the earlier work, give it "
                    "the earlier id (and only its new links); if it is really different work, keep it new: "
                    + "; ".join(f"'{t}' ~ {i} ('{et}')" for t, i, et in alike))
     searched = " ".join(x.split("\n", 1)[0].lower() for x in reads if x.startswith("[search_steps"))
     read_ids = {int(m) for x in reads if x.startswith("[read_block") for m in re.findall(r'"first": "?(\d+)', x.split("\n", 1)[0])}
-    kinds = {p.get("kind", "") for p in r.get("paths", []) if p.get("kind")}
+    kinds = {p.get("kind", "") for p in r.get("threads", []) if p.get("kind")}
     unsearched = [k for k in kinds if not any(w in searched for w in re.findall(r"[a-z]{5,}", k.lower()))]
     if unsearched:
         out.append(f"Run search_steps for repeats of: {'; '.join(unsearched[:6])}.")
-    for p in r.get("paths", []):          # only new paths: an extension's new links are clear from the overview
+    for p in r.get("threads", []):        # only new threads: an extension's new links are clear from the overview
         if str(p.get("id") or "new") == "new" and len(p.get("links", [])) > 1 and not (_ev_ids(p) & read_ids):
-            out.append(f"Read at least one block of the path '{p.get('title', '')}'.")
-    starts = {_block_of(p["links"][0].get("evidence", "")) for p in r.get("paths", []) if p.get("links")}
+            out.append(f"Read at least one block of the thread '{p.get('title', '')}'.")
+    starts = {_block_of(p["links"][0].get("evidence", "")) for p in r.get("threads", []) if p.get("links")}
     skipped = {_block_of(x.get("block", "")) for x in r.get("skipped") or [] if isinstance(x, dict)}
     routines = [label for first, label in must if "routine" in label and first not in starts | skipped]
     if routines:
         out.append("These look like routines (similar work at about the same time on other days). Make each the first "
-                   "link of a path of its own (kind e.g. \"start of day → triage the queue\"), even if its parts also "
-                   "start other paths, or put it in \"skipped\" saying why it isn't a routine: " + "; ".join(routines))
+                   "link of a thread of its own (kind e.g. \"start of day → triage the queue\"), even if its parts also "
+                   "start other threads, or put it in \"skipped\" saying why it isn't a routine: " + "; ".join(routines))
     missing = [label for first, label in must if first not in _used(r)]
     if missing:
-        out.append("These blocks are in no path and not in skipped. Add each to a path or to \"skipped\" with a reason: "
+        out.append("These blocks are in no thread and not in skipped. Add each to a thread or to \"skipped\" with a reason: "
                    + "; ".join(missing))
     return out
 
 
 def _load():
-    try:
-        return json.loads(PATHS_JSON.read_text())
-    except Exception:
-        return {"paths": [], "runs": [], "skipped": []}
+    """Threads so far (inferred_threads.json, or the old inferred_paths.json with its keys renamed)."""
+    return M.load_threads() or {"threads": [], "runs": [], "skipped": []}
 
 
 def _outside(prev, window):
-    """Earlier paths with their links inside this window removed (this run re-reads those days)."""
+    """Earlier threads with their links inside this window removed (this run re-reads those days)."""
     out = []
-    for p in prev.get("paths", []):
+    for p in prev.get("threads", []):
         links = [l for l in p.get("links", []) if l.get("date") not in window]
         if links:
             out.append({**p, "links": links, "days": sorted({l.get("date", "") for l in links if l.get("date")})})
     return out
 
 
-def earlier_paths(earlier):
+def earlier_threads(earlier):
     if not earlier:
         return "(none)"
     lines = []
@@ -333,54 +328,56 @@ def run(days_back=3, end=None, log=lambda *a: print(*a, flush=True)):
     cutoff = str(days[0] - dt.timedelta(days=14))
     shown = [p for p in earlier if not str(p.get("status", "")).startswith("done") or (p.get("days") or [""])[-1] >= cutoff]
     must = must_account(days)
-    head = (f"KINDS SO FAR:\n{kinds_so_far()}\n\nBUCKETS SO FAR:\n{buckets_so_far()}\n\nEARLIER PATHS:\n{earlier_paths(shown)}\n\n"
+    head = (f"KINDS SO FAR:\n{kinds_so_far()}\n\nBUCKETS SO FAR:\n{buckets_so_far()}\n\nEARLIER THREADS:\n{earlier_threads(shown)}\n\n"
             f"DAYS ({days[0]} to {days[-1]}):\n{overview(days)}\n\nMUST ACCOUNT FOR:\n"
             + ("\n".join(label for _, label in must) or "(none)"))
-    reads, cost, paths, t0, sent_back, skipped = [], 0.0, None, time.time(), False, []
-    log(f"look-back over {len(days)} day(s): {', '.join(sorted(window))} · {len(earlier)} earlier path(s) · "
+    reads, cost, threads, t0, sent_back, skipped = [], 0.0, None, time.time(), False, []
+    log(f"look-back over {len(days)} day(s): {', '.join(sorted(window))} · {len(earlier)} earlier thread(s) · "
         f"{len(must)} to account for")
     for turn in range(MAX_TOOL_CALLS + 2):
         last = turn >= MAX_TOOL_CALLS
         body = head + "\n\nREAD SO FAR:\n" + ("\n\n".join(reads) or "(nothing yet)")
         if last:
-            body += "\n\n(No more tool calls: answer now with your paths.)"
+            body += "\n\n(No more tool calls: answer now with your threads.)"
         text, c = call_model(body, log)
         cost += c
         r = parse(text)
-        if "paths" in r:
+        if "threads" not in r and isinstance(r.get("paths"), list):     # the old word, if the model echoes it
+            r["threads"] = r.pop("paths")
+        if "threads" in r:
             problems = [] if (last or sent_back) else checks(r, reads, days, must, earlier)      # one send-back at most
             if problems:
                 sent_back = True
                 reads.append("[check] Before answering:\n" + "\n".join(f"- {x}" for x in problems))
                 log(f"  turn {turn + 1}: sent back · " + " | ".join(x[:70] for x in problems)[:220] + f"  (${c:.3f})")
                 continue
-            paths = [p for p in r["paths"] if isinstance(p, dict)]
+            threads = [p for p in r["threads"] if isinstance(p, dict)]
             used = _used(r)
             skipped = ([x for x in (r.get("skipped") or []) if isinstance(x, dict)]
-                       + [{"block": f, "why": "not covered: the agent gave no path or reason"} for f, _ in must if f not in used])
-            log(f"  turn {turn + 1}: {len(paths)} path(s), {len(r.get('skipped') or [])} skipped  (${c:.3f})")
+                       + [{"block": f, "why": "not covered: the agent gave no thread or reason"} for f, _ in must if f not in used])
+            log(f"  turn {turn + 1}: {len(threads)} thread(s), {len(r.get('skipped') or [])} skipped  (${c:.3f})")
             break
         call = r.get("call") or (r if r.get("tool") else {})       # it sometimes sends the call without the wrapper
         tool = call.get("tool")
         if tool not in TOOLS:
             log(f"  turn {turn + 1}: no usable call ({text[:100]!r})")
-            reads.append("[note] Reply with one valid tool call, or with your paths.")
+            reads.append("[note] Reply with one valid tool call, or with your threads.")
             continue
         args = {k: v for k, v in call.items() if k != "tool"}
         out = TOOLS[tool](args)
         log(f"  turn {turn + 1}: {r.get('thinking', '')[:90]}\n           {tool}({', '.join(f'{k}={v}' for k, v in args.items())}) "
             f"← {len(out.splitlines())} lines  (${c:.3f})")
         reads.append(f"[{tool} {json.dumps(args, ensure_ascii=False)}]\n{out}")
-    if paths is None:
-        log("no paths returned")
+    if threads is None:
+        log("no threads returned")
         return cost
-    save(paths, days, cost, log, skipped)
-    log(f"done · {len(paths)} path(s) · ${cost:.3f} · {time.time() - t0:.0f}s")
+    save(threads, days, cost, log, skipped)
+    log(f"done · {len(threads)} thread(s) · ${cost:.3f} · {time.time() - t0:.0f}s")
     return cost
 
 
 def _slug(s):
-    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50] or "path"
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50] or "thread"
 
 
 def _skipped_records(skipped):
@@ -411,10 +408,10 @@ def _fill(l, by_first):
     return out
 
 
-def save(paths, days, cost, log=print, skipped=()):
-    """Write this run's paths. Earlier paths keep their links outside this run's days; a path the agent extends gets
-    its new links added; nothing outside the window is deleted."""
-    pdir = INFERRED / "paths"
+def save(threads, days, cost, log=print, skipped=()):
+    """Write this run's threads. Earlier threads keep their links outside this run's days; a thread the agent extends
+    gets its new links added; nothing outside the window is deleted."""
+    pdir = INFERRED / M.THREADS_MD_DIR
     pdir.mkdir(parents=True, exist_ok=True)
     window = {str(d) for d in days}
     prev = _load()
@@ -422,10 +419,10 @@ def save(paths, days, cost, log=print, skipped=()):
     by_first = {b["first"]: (d, b) for d, b in _blocks(M.all_days())}
     stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     touched, used = set(), set(earlier)
-    for p in paths:
+    for p in threads:
         links = [_fill(l, by_first) for l in p.get("links", []) if isinstance(l, dict)]
         pid = str(p.get("id") or "new")
-        if pid in earlier:                                     # extends an earlier path
+        if pid in earlier:                                     # extends an earlier thread
             e = earlier[pid]
             have = {(l.get("evidence"), l.get("date")) for l in e["links"]}
             e["links"] = sorted(e["links"] + [l for l in links if (l["evidence"], l["date"]) not in have],
@@ -461,18 +458,18 @@ def save(paths, days, cost, log=print, skipped=()):
     all_skipped = sorted([x for x in prev.get("skipped", []) if x.get("date") not in window] + new_skipped,
                          key=lambda x: (x["date"], x["first"]))
     runs = (prev.get("runs") or []) + [{"at": stamp, "window": [str(days[0]), str(days[-1])], "cost": round(cost, 4),
-                                        "paths": len(touched), "skipped": len(new_skipped)}]
+                                        "threads": len(touched), "skipped": len(new_skipped)}]
     (INFERRED / "INDEX.md").write_text(
         "# Inferred · judgements, not facts\nWritten by the look-back agent. Every link cites blocks; check it against them "
         "before relying on it.\n\n"
-        "Look-back runs:\n" + "".join(f"- {r['at']} over {r['window'][0]}–{r['window'][1]} · {r['paths']} path(s) · ${r['cost']:.3f}\n" for r in runs)
-        + "\nPaths (bucket · title · status · kind · days · file):\n"
-        + "".join(f"- {r.get('bucket', '')} · {r['title']} · {r['status']} · {r['kind']} · {', '.join(r['days'])} · paths/{r['id']}.md\n"
+        "Look-back runs:\n" + "".join(f"- {r['at']} over {r['window'][0]}–{r['window'][1]} · {r.get('threads', 0)} thread(s) · ${r['cost']:.3f}\n" for r in runs)
+        + "\nThreads (bucket · title · status · kind · days · file):\n"
+        + "".join(f"- {r.get('bucket', '')} · {r['title']} · {r['status']} · {r['kind']} · {', '.join(r['days'])} · {M.THREADS_MD_DIR}/{r['id']}.md\n"
                   for r in sorted(allp, key=lambda r: (r.get('bucket', ''), (r.get('days') or [''])[0])))
         + "\nConsidered and left out (block · why):\n"
         + "".join(f"- {x['date']} {x['time']} · block #{x['first']} {x['title']} · {x['why']}\n" for x in all_skipped))
-    PATHS_JSON.write_text(json.dumps({"found": stamp, "window": [min(r["window"][0] for r in runs), max(r["window"][1] for r in runs)],
-                                      "runs": runs, "paths": allp, "skipped": all_skipped}, indent=1, ensure_ascii=False))
+    THREADS_JSON.write_text(json.dumps({"found": stamp, "window": [min(r["window"][0] for r in runs), max(r["window"][1] for r in runs)],
+                                        "runs": runs, "threads": allp, "skipped": all_skipped}, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

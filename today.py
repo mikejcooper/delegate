@@ -98,7 +98,7 @@ def load_decisions():
 
 
 def set_decision(agent_id, choice):
-    assert choice in CHOICES and (agent_id.startswith("job:") or (review.ITEMS / f"{agent_id}.json").exists())
+    assert choice in CHOICES and (agent_id.startswith(("idea:", "job:")) or (review.ITEMS / f"{agent_id}.json").exists())
     d = load_decisions()
     d[agent_id] = {"choice": choice, "at": dt.datetime.now().isoformat(timespec="seconds")}
     DECISIONS.write_text(json.dumps(d, indent=1))
@@ -198,24 +198,25 @@ def _json(f, default):
         return default
 
 
-NOT_IN_A_PATH = "other work, not in a path"
+NOT_IN_A_THREAD = "other work, not in a thread"
 
 
 def data(src=""):
     """The Memory tab, read from the memory folder as it is now laid out:
          memory/days/<date>.md        header (active time), headline, "Blocks at a glance"
          data/days/<date>/steps.tsv   the steps behind them
-         data/inferred_paths.json     the look-back agent's paths (memory/inferred/paths/*.md, structured)
-         data/inferred_jobs.json      the pattern agent's jobs (memory/inferred/jobs.md, structured)
-       The page's older shape is kept so the UI stays the same: a block's "area" is now the bucket of the path
-       that cites it (or the path's kind when it has no bucket, or "Not in a path"); "threads" are paths; the
-       suggestions are jobs. Day files have no per-area summaries or scores any more."""
+         data/inferred_threads.json   the look-back agent's threads (memory/inferred/threads/*.md, structured)
+         data/inferred_ideas.json     the pattern agent's agent ideas (memory/inferred/ideas.md, structured)
+       (both read through memory_build.load_threads / load_ideas, which fall back to the old inferred_paths.json /
+       inferred_jobs.json). The page's older shape is kept so the UI stays the same: a block's "area" is now the
+       bucket of the thread that cites it (or the thread's kind when it has no bucket, or "Not in a thread");
+       the suggestions are agent ideas. Day files have no per-area summaries or scores any more."""
     data_dir, mem = _roots(src)
-    paths = _json(data_dir / "inferred_paths.json", {}).get("paths", [])
-    jobs = _json(data_dir / "inferred_jobs.json", {}).get("jobs", [])
-    for j in jobs:                               # results written before the labels were renamed (1 Dec)
+    threads = M.load_threads(data_dir).get("threads", [])
+    ideas = M.load_ideas(data_dir).get("ideas", [])
+    for j in ideas:                              # results written before the labels were renamed (1 Dec)
         j["label"] = OLD_LABELS.get(j.get("label", ""), j.get("label", ""))
-    maps = _json(data_dir / "inferred_maps.json", {})
+    maps = M.load_maps(data_dir)
     names = []
 
     def area_index(name):
@@ -223,15 +224,15 @@ def data(src=""):
             names.append(name)
         return names.index(name)
 
-    handable = {i: j.get("name", "") for j in jobs if j.get("label") == "routine" and not j.get("stage") for i in j.get("paths", [])}
-    cites = {}                                   # (date, capture id) -> path, from each link's block ids
-    for p in paths:
-        p["group"] = p.get("bucket") or p.get("kind") or "Other paths"
+    handable = {i: j.get("name", "") for j in ideas if j.get("label") == "routine" and not j.get("stage") for i in j.get("threads", [])}
+    cites = {}                                   # (date, capture id) -> thread, from each link's block ids
+    for p in threads:
+        p["group"] = p.get("bucket") or p.get("kind") or "Other threads"
         for ln in p.get("links", []):
             for i in ln.get("ids", []):
                 cites.setdefault((ln.get("date"), i), p)
 
-    def path_of(day, b):
+    def thread_of(day, b):
         if b["first"] is None:
             return None
         for (d, i), p in cites.items():
@@ -245,12 +246,12 @@ def data(src=""):
         md = _read_day_md(f)
         blocks, owner, groups, mins = [], {}, {}, {}
         for b in sorted(md["blocks"], key=lambda b: b["start"]):
-            p = path_of(day, b)
-            gi = area_index(p["group"] if p else NOT_IN_A_PATH)
+            p = thread_of(day, b)
+            gi = area_index(p["group"] if p else NOT_IN_A_THREAD)
             blocks.append([b["start"], b["end"], gi, (b["title"] + " — " if b["title"] else "") + b["what"]] + ([p["title"]] if p else []))
             for m in range(b["start"], max(b["start"] + 1, b["end"])):
                 owner[m] = gi                                   # where blocks overlap, the later one wins
-            mm = mins.setdefault(names[gi], [0, 0, set()])         # minutes, minutes in a suggested job's paths, jobs
+            mm = mins.setdefault(names[gi], [0, 0, set()])         # minutes, minutes in a routine idea's threads, ideas
             mm[0] += max(1, b["end"] - b["start"])
             if p and p["id"] in handable:
                 mm[1] += max(1, b["end"] - b["start"])
@@ -266,26 +267,27 @@ def data(src=""):
             else:
                 segs.append([m, m + 1, owner[m]])
         steps = []
-        for st in _steps(data_dir, day):                        # a step belongs to the path of the block it falls in
+        for st in _steps(data_dir, day):                        # a step belongs to the thread of the block it falls in
             th = next((b[4] for b in blocks if len(b) > 4 and b[0] <= st[0] < max(b[1], b[0] + 1)), "")
             steps.append(st + [th])
         days[day] = {"segs": segs, "blocks": blocks, "steps": steps, "headline": md["headline"], "active": md["active"],
                      "sim": src or _sim_name(dt.date.fromisoformat(day)),
                      "areas": {k: {"summary": " · ".join(v[:4]) + (f" +{len(v) - 4} more" if len(v) > 4 else ""),
-                                   # share of this group's block time that sits in paths of a job labelled "suggested"
-                                   "score": round(100 * mins[k][1] / mins[k][0]) if jobs and mins[k][0] else None,
-                                   "why": ("In jobs Claude could take on: " + ", ".join(sorted(mins[k][2]))) if mins[k][2] else ""}
+                                   # share of this group's block time that sits in threads of an idea labelled "routine"
+                                   "score": round(100 * mins[k][1] / mins[k][0]) if ideas and mins[k][0] else None,
+                                   "why": ("In agent ideas Claude could take on: " + ", ".join(sorted(mins[k][2]))) if mins[k][2] else ""}
                                for k, v in groups.items()}}
 
     decisions = load_decisions()
     agents = []
-    for j in jobs:
-        jid = "job:" + re.sub(r"[^a-z0-9]+", "-", j.get("name", "").lower()).strip("-")
+    for j in ideas:
+        slug = re.sub(r"[^a-z0-9]+", "-", j.get("name", "").lower()).strip("-")
+        jid = "idea:" + slug
         m = maps.get(j.get("name")) or {}
         rs = m.get("routes") or []
         steps_all = [s for r in rs for s in r.get("steps", [])]
-        ps = [p for p in paths if p["id"] in set(j.get("paths", []))]
-        area = j.get("bucket") or (ps[0]["group"] if ps else "") or NOT_IN_A_PATH
+        ps = [p for p in threads if p["id"] in set(j.get("threads", []))]
+        area = j.get("bucket") or (ps[0]["group"] if ps else "") or NOT_IN_A_THREAD
         area_index(area)
         nd = max(1, j.get("n_days") or len(j.get("days", [])) or 1)
         agents.append({
@@ -294,13 +296,13 @@ def data(src=""):
             "created": (j.get("days") or [None])[0], "dates": sorted(j.get("days", [])),
             "summary": j.get("pitch") or j.get("why", ""), "why_now": j.get("why", "") if j.get("pitch") else "",
             "signals": [{"signal": "Varies", "evidence": v} for v in j.get("variations", [])],
-            "watches": [(m.get("trigger") or {}).get("label") or "New cases of this job"] if m else [p["title"] for p in ps[:4]],
+            "watches": [(m.get("trigger") or {}).get("label") or "New cases of this idea"] if m else [p["title"] for p in ps[:4]],
             "keeps": [f"{j.get('count', len(ps))} case(s) so far"],
             "does": [s.get("label", "") for s in (rs[0].get("steps", []) if rs else [])],
             "asks_you": sorted({s.get("label", "") for s in steps_all if s.get("check_in")}),
             "why_label": j.get("label", ""), "to_mature": "Label: " + j.get("label", ""),
             "minutes_per_week": round((j.get("minutes_total") or 0) * 5 / nd) or None,
-            "updates": [], "decision": (decisions.get(jid) or {}).get("choice"),
+            "updates": [], "decision": (decisions.get(jid) or decisions.get("job:" + slug) or {}).get("choice"),   # (saved as "job:" before Dec)
         })
 
     status = _json(M.STATUS, {}) if not src else {}
@@ -308,7 +310,7 @@ def data(src=""):
     last = max(days) if days else dt.date.today().isoformat()
     return {"today": dt.date.today().isoformat() if not src else last, "areas": names,
             "threads": {p["title"]: {"id": p["id"], "status": p.get("status", ""), "kind": p.get("kind", ""), "keys": []}
-                        for p in paths if p.get("title")},
+                        for p in threads if p.get("title")},
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder, "days": days, "agents": agents,
             "memory_updated": status.get("updated"), "waiting": status.get("waiting"),
             "paused": PAUSED.exists(), "src": src}
@@ -386,29 +388,31 @@ def view(src=""):
     """The Memory tab (today.html): one week at a time, built from the memory files as they are laid out now.
          memory/days/<date>.md        active time, headline, "Blocks at a glance"
          data/days/<date>/blocks.tsv  where each block happened (to spot calls and meetings)
-         data/inferred_paths.json     pieces of work (the look-back agent's paths), with status, waiting on, now
-         data/inferred_jobs.json      kinds of work (the pattern agent's jobs), each listing its pieces of work
-         data/inferred_maps.json      which jobs have a process map
-         data/inferred_predictions.json  a likely next step per piece of work, used only if made after its last day
+         data/inferred_threads.json   threads (the look-back agent's), with status, waiting on, now
+         data/inferred_ideas.json     agent ideas (the pattern agent's kinds of work), each listing its threads
+         data/inferred_maps.json      which ideas have a process map
+         data/inferred_predictions.json  a likely next step per thread, used only if made after its last day
+       All four are read through memory_build's load_* functions, which fall back to the old inferred_paths.json /
+       inferred_jobs.json and old keys.
        Time: each minute of a day goes to the block that started last (blocks overlap), then the day is scaled so
-       it adds up to the day's active time. A block belongs to the piece of work whose links cite its captures."""
+       it adds up to the day's active time. A block belongs to the thread whose links cite its captures."""
     data_dir, mem = _roots(src)
-    pj = _json(data_dir / "inferred_paths.json", {})
-    paths, skipped = pj.get("paths", []), pj.get("skipped", [])
-    jj = _json(data_dir / "inferred_jobs.json", {})
-    jobs = jj.get("jobs", [])
-    maps = _json(data_dir / "inferred_maps.json", {})
-    preds = _json(data_dir / "inferred_predictions.json", {})
-    job_of = {i: j.get("name", "") for j in jobs if not j.get("stage") for i in j.get("paths", [])}   # stage ideas share paths
-    tj = _json(data_dir / "topics.json", {})           # topics.py: every block of an ended day -> one topic -> one area
-    tdays = tj.get("days", {})
+    tj = M.load_threads(data_dir)
+    threads, skipped = tj.get("threads", []), tj.get("skipped", [])
+    ij = M.load_ideas(data_dir)
+    ideas = ij.get("ideas", [])
+    maps = M.load_maps(data_dir)
+    preds = M.load_predictions(data_dir)
+    idea_of = {i: j.get("name", "") for j in ideas if not j.get("stage") for i in j.get("threads", [])}   # stage ideas share threads
+    topics = _json(data_dir / "topics.json", {})       # topics.py: every block of an ended day -> one topic -> one area
+    tdays = topics.get("days", {})
     cites = {}
-    for p in paths:
+    for p in threads:
         for ln in p.get("links", []):
             for i in ln.get("ids", []):
                 cites.setdefault(ln.get("date"), []).append((i, p["id"]))
 
-    def piece_of(day, b):
+    def thread_of(day, b):
         if b["first"] is None:
             return ""
         for i, pid in cites.get(day, []):
@@ -417,7 +421,7 @@ def view(src=""):
         return ""
 
     days, mins = {}, {}
-    ptopic = {}                                          # piece of work -> {topic: blocks}, from its linked blocks
+    ptopic = {}                                          # thread -> {topic: blocks}, from its linked blocks
     for f in sorted((mem / "days").glob("????-??-??.md")):
         day = f.stem
         md = _read_day_md(f)
@@ -425,7 +429,7 @@ def view(src=""):
         blocks, owner, towner, calls = [], {}, {}, []
         assigned = (tdays.get(day) or {}).get("assigned", {})
         for b in sorted(md["blocks"], key=lambda b: b["start"]):
-            pid = piece_of(day, b)
+            pid = thread_of(day, b)
             tid = assigned.get(str(b["first"]), "") if b["first"] is not None else ""
             if pid and tid:
                 ptopic.setdefault(pid, {})[tid] = ptopic.setdefault(pid, {}).get(tid, 0) + 1
@@ -453,27 +457,27 @@ def view(src=""):
         days[day] = {"active": active, "span": [first, last], "headline": md["headline"], "blocks": blocks,
                      "calls": calls, "per": per, "tper": tper, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
 
-    pieces = []
-    for p in paths:
+    out_threads = []
+    for p in threads:
         st = (p.get("status") or "").strip()
         state = "done" if st == "done" else "wait" if st.startswith("waiting") else "you"
         pr = preds.get(p["id"]) or {}
         likely = (pr.get("likely") or [{}])[0]
         fresh = str(pr.get("asof") or "")[:10] >= max(p.get("days") or [""])
-        pieces.append({"id": p["id"], "title": p.get("title", ""), "state": state,
+        out_threads.append({"id": p["id"], "title": p.get("title", ""), "state": state,
                        "waiting_on": p.get("waiting_on") or (st[len("waiting on "):] if st.startswith("waiting on ") else ""),
                        "now": p.get("now", ""), "bucket": p.get("bucket") or "", "kind": p.get("kind", ""),
-                       "job": job_of.get(p["id"], ""), "days": sorted(p.get("days", [])), "min": mins.get(p["id"], 0),
+                       "idea": idea_of.get(p["id"], ""), "days": sorted(p.get("days", [])), "min": mins.get(p["id"], 0),
                        "topic": max(ptopic[p["id"]], key=ptopic[p["id"]].get) if p["id"] in ptopic else "",
                        "next": likely.get("label", "") if likely and fresh else ""})
-    by_id = {x["id"]: x for x in pieces}
-    out_jobs = []
-    for j in jobs:
-        ps = [by_id[i] for i in j.get("paths", []) if i in by_id]
+    by_id = {x["id"]: x for x in out_threads}
+    out_ideas = []
+    for j in ideas:
+        ps = [by_id[i] for i in j.get("threads", []) if i in by_id]
         label = j.get("label", "")
         mapped = j.get("name") in maps
-        out_jobs.append({"name": j.get("name", ""), "label": label, "bucket": j.get("bucket") or (ps[0]["bucket"] if ps else ""),
-                         "pieces": [x["id"] for x in ps], "min": sum(x["min"] for x in ps), "mapped": mapped,
+        out_ideas.append({"name": j.get("name", ""), "label": label, "bucket": j.get("bucket") or (ps[0]["bucket"] if ps else ""),
+                          "threads": [x["id"] for x in ps], "min": sum(x["min"] for x in ps), "mapped": mapped,
                          "stage": 1 if mapped else 0,
                          "next": "Investigate" if mapped else "Map it" if label == "routine" else "Wait for more cases" if label == "possible routine" else "",
                          "pitch": j.get("pitch", ""), "why": j.get("why", ""), "variations": j.get("variations", []),
@@ -483,16 +487,16 @@ def view(src=""):
     status = _json(M.STATUS, {}) if not src else {}
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
-    return {"today": dt.date.today().isoformat() if not src else last, "src": src, "days": days, "pieces": pieces,
-            "jobs": out_jobs, "other_min": mins.get("", 0),
+    return {"today": dt.date.today().isoformat() if not src else last, "src": src, "days": days, "threads": out_threads,
+            "ideas": out_ideas, "other_min": mins.get("", 0),
             "topics": {k: {"name": v.get("name", ""), "area": v.get("area", ""), "about": v.get("about", "")}
-                       for k, v in tj.get("topics", {}).items()},
-            "areas": [a.get("name", "") for a in tj.get("areas", [])],
+                       for k, v in topics.get("topics", {}).items()},
+            "areas": [a.get("name", "") for a in topics.get("areas", [])],
             "skipped": [{"date": x.get("date", ""), "time": x.get("time", ""), "title": x.get("title", ""), "why": x.get("why", "")} for x in skipped],
-            "runs": {"lookback": pj.get("found"), "jobs": jj.get("found"), "maps": sum(1 for j in out_jobs if j["mapped"]),
-                     "suggested": sum(1 for j in out_jobs if j["label"] == "routine")},
+            "runs": {"lookback": tj.get("found"), "ideas": ij.get("found"), "maps": sum(1 for j in out_ideas if j["mapped"]),
+                     "suggested": sum(1 for j in out_ideas if j["label"] == "routine")},
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
-            # how to run an agent by hand on this data (the job page's "Copy the command")
+            # how to run an agent by hand on this data (the idea page's "Copy the command")
             "run_prefix": "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir)
                           + " " + _tilde(Path.home() / ".day-recorder" / ".venv" / "bin" / "python"),
             "memory_updated": status.get("updated"), "paused": PAUSED.exists()}

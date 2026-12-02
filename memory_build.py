@@ -284,6 +284,86 @@ MEMORY_DIR = (DATA_DIR.parent / "memory") if os.environ.get("DAY_RECORDER_DATA")
 DAYS_DATA = DATA_DIR / "days"                                # machine files per day: steps.tsv, blocks.tsv, digest.json
 
 
+# ---- the discovery agents' results (judgements, never facts): the look-back agent's threads (lookback.py), the
+# pattern agent's agent ideas (ideas.py), process maps (process_map.py) and predictions (predict_thread.py).
+# Threads were called "paths" and ideas "jobs" until Dec 2026. Writers write the new names; every reader goes through
+# the load_* functions below, which read the new file and fall back to the old one, turning old keys into new ones.
+THREADS_JSON = DATA_DIR / "inferred_threads.json"            # {"threads": [...], "skipped": [...], "runs": [...]}
+OLD_THREADS_JSON = DATA_DIR / "inferred_paths.json"          # before: {"paths": [...], ...}
+IDEAS_JSON = DATA_DIR / "inferred_ideas.json"                # {"ideas": [{..., "threads": [thread id, …]}]}
+OLD_IDEAS_JSON = DATA_DIR / "inferred_jobs.json"             # before: {"jobs": [{..., "paths": [...]}]}
+MAPS_JSON = DATA_DIR / "inferred_maps.json"                  # {idea name: map, with "idea" (was "job")}
+PREDICTIONS_JSON = DATA_DIR / "inferred_predictions.json"    # {thread id: prediction, with "thread" (was "path")}
+THREADS_MD_DIR = "threads"                                   # memory/inferred/threads/<id>.md (was paths/<id>.md)
+IDEAS_MD = "ideas.md"                                        # memory/inferred/ideas.md (was jobs.md)
+
+
+def _read_inferred(data_dir, *names):
+    """The first of these files (in data_dir, else the current DATA_DIR) that exists, parsed; None if none does or
+    it can't be read."""
+    for name in names:
+        f = Path(data_dir or DATA_DIR) / name
+        if f.exists():
+            try:
+                return json.loads(f.read_text())
+            except (OSError, ValueError):
+                return None
+    return None
+
+
+def _rename(d, old, new):
+    if isinstance(d, dict) and new not in d and old in d:
+        d[new] = d.pop(old)
+    return d
+
+
+def load_threads(data_dir=None):
+    """The look-back agent's threads: {"found", "window", "runs", "threads", "skipped"}; {} before it has run.
+    Reads inferred_threads.json, else the old inferred_paths.json (key "paths" -> "threads")."""
+    d = _read_inferred(data_dir, THREADS_JSON.name, OLD_THREADS_JSON.name)
+    if not isinstance(d, dict):
+        return {}
+    _rename(d, "paths", "threads")
+    for r in d.get("runs") or []:
+        _rename(r, "paths", "threads")
+    d.setdefault("threads", [])
+    return d
+
+
+def load_ideas(data_dir=None):
+    """The pattern agent's agent ideas: {"found", "model", "days", "n_days", "cost", "ideas"}, each idea listing its
+    "threads" (ids); {} before it has run. Reads inferred_ideas.json, else the old inferred_jobs.json ("jobs" ->
+    "ideas", each job's "paths" -> "threads")."""
+    d = _read_inferred(data_dir, IDEAS_JSON.name, OLD_IDEAS_JSON.name)
+    if not isinstance(d, dict):
+        return {}
+    _rename(d, "jobs", "ideas")
+    for i in d.get("ideas") or []:
+        _rename(i, "paths", "threads")
+    d.setdefault("ideas", [])
+    return d
+
+
+def load_maps(data_dir=None):
+    """Process maps by idea name ({} if none); each map's "job" (its idea's name) is read as "idea"."""
+    d = _read_inferred(data_dir, MAPS_JSON.name)
+    if not isinstance(d, dict):
+        return {}
+    for m in d.values():
+        _rename(m, "job", "idea")
+    return d
+
+
+def load_predictions(data_dir=None):
+    """Predictions by thread id ({} if none); each one's "path" (its thread's id) is read as "thread"."""
+    d = _read_inferred(data_dir, PREDICTIONS_JSON.name)
+    if not isinstance(d, dict):
+        return {}
+    for p in d.values():
+        _rename(p, "path", "thread")
+    return d
+
+
 def day_dir(day, root=None):
     """A day's machine files (steps.tsv, blocks.tsv, digest.json): data/days/<date>/."""
     return DAYS_DATA / (day.isoformat() if hasattr(day, "isoformat") else str(day))
@@ -590,8 +670,8 @@ def write_week_and_root(out_root):
         (inf / "INDEX.md").write_text(
             "# Inferred · judgements, not facts\nWritten by the discovery agents. Every claim cites blocks, steps or captures; "
             "check it against them before relying on it.\n\n"
-            "paths/<id>.md: one piece of work (a chain of evidence, the reason for each link, status)\n"
-            "jobs.md: kinds of work (path shapes), their variations, rules and suggestions\n\n"
+            "threads/<id>.md: one thread of work (a chain of evidence, the reason for each link, status)\n"
+            "ideas.md: agent ideas: kinds of work (thread shapes), their variations, rules and suggestions\n\n"
             "(nothing yet)\n")
 
 

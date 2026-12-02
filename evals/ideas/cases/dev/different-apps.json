@@ -1,0 +1,185 @@
+{
+ "id": "different-apps",
+ "about": "Six MFA resets that came in through different channels (chat, Slack, email, phone).",
+ "tests": "The same routine is the same job whatever app it starts in.",
+ "threads": [
+  {
+   "id": "mfa-app-0",
+   "title": "MFA reset via Intercom",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:00",
+     "what": "Customer locked out of MFA asked for a reset",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:03",
+     "what": "Checked the email on file, reset MFA, sent the verified macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-app-1",
+   "title": "MFA reset via Slack",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "10:00",
+     "what": "Customer locked out of MFA asked for a reset",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:03",
+     "what": "Checked the email on file, reset MFA, sent the verified macro",
+     "where": "JobLoom Admin | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-app-2",
+   "title": "MFA reset via Outlook",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Customer locked out of MFA asked for a reset",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:03",
+     "what": "Checked the email on file, reset MFA, sent the verified macro",
+     "where": "JobLoom Admin | Outlook",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-app-3",
+   "title": "MFA reset via Intercom",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "10:00",
+     "what": "Customer locked out of MFA asked for a reset",
+     "where": "Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:03",
+     "what": "Checked the email on file, reset MFA, sent the verified macro",
+     "where": "JobLoom Admin | Intercom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-app-4",
+   "title": "MFA reset via Phone",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "10:00",
+     "what": "Customer locked out of MFA asked for a reset",
+     "where": "Phone | Intercom",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "10:03",
+     "what": "Checked the email on file, reset MFA, sent the verified macro",
+     "where": "JobLoom Admin | Phone",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "mfa-app-5",
+   "title": "MFA reset via Outlook",
+   "kind": "customer locked out → verify and reset",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 6,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:00",
+     "what": "Customer locked out of MFA asked for a reset",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:03",
+     "what": "Checked the email on file, reset MFA, sent the verified macro",
+     "where": "JobLoom Admin | Outlook",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "mfa-app-0",
+    "mfa-app-1",
+    "mfa-app-2",
+    "mfa-app-3",
+    "mfa-app-4",
+    "mfa-app-5"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  }
+ ]
+}

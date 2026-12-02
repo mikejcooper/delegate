@@ -425,7 +425,7 @@ def day_digest(day, log=print, force=False):
 
 # DEPRECATED (2026-11-30): the evening review (find_items / evening: workflows, habits, tasks, agents in one Opus call
 # over a day's blocks and steps) is due to be replaced by the look-back agent (lookback.py) and suggestions built from
-# its paths in memory/inferred/. Still runs for now; remove once the look-back produces suggestions.
+# its threads in memory/inferred/. Still runs for now; remove once the look-back produces suggestions.
 
 
 def remove_item(iid):
@@ -448,7 +448,7 @@ def remove_item(iid):
 def evening(log=print):
     """19:00: bring memory up to date for every day since the last evening run (the usual live update, once more).
     Finding workflows, habits, tasks and agent cards (find_items / go_deeper, Opus) was removed on 2026-12-01:
-    paths, jobs and maps (lookback.py, jobs.py, process_map.py) replaced them. Then topics for every ended day
+    threads, agent ideas and maps (lookback.py, ideas.py, process_map.py) replaced them. Then topics for every ended day
     that has none yet (topics.py)."""
     state = load_state()
     today = dt.date.today()
