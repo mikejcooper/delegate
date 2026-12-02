@@ -68,7 +68,10 @@ def status():
     st = _json(os.path.join(base, "state.json"))
     dash = _json(os.path.join(base, "dashboard.json"))
     now = _json(os.path.join(base, "permissions.json")).get("now") or {}
-    if not st and not now and not (app_installed() and not os.environ.get("DELEGATE_HOME")):
+    # the app itself decides, on a real Mac: removed without --all, its status files stay behind (tests set
+    # DELEGATE_HOME and have no app, so there the files decide)
+    real = not os.environ.get("DELEGATE_HOME")
+    if (real and not app_installed()) or (not real and not st and not now):
         out["view"] = "not installed"
         return out
     out.update(version=str(st.get("version") or ""), setup_done=bool(st.get("setup_done")), audio=str(st.get("audio") or ""))

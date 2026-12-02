@@ -9,8 +9,9 @@ command either only reads or changes one thing; the installer itself is run by t
     memory_app.py resume             recording again
     memory_app.py open               opens the app, which shows its setup window (what's missing, or the checklist)
 
-The installer is v2/install.sh in the app's source folder, found in this order: $DELEGATE_MAC_SOURCE, settings.json's
-"memory_source", then ~/.delegate/source (a copy kept by the app). None of them: "found" is false, and the skill asks.
+The installer is v2/install.sh in the app's source folder: the copy that ships inside the plugin (mac/, next to
+workflow-ui/, kept in step by tools/sync-mac.sh), unless a developer points elsewhere with $DELEGATE_MAC_SOURCE or
+settings.json's "memory_source" (their own checkout of the app). "found" false means the plugin is missing its copy.
 """
 import json
 import os
@@ -24,6 +25,7 @@ import memory_status  # noqa: E402
 import paths  # noqa: E402
 
 KEY = "memory_source"
+SHIPPED = os.path.join(os.path.dirname(os.path.dirname(HERE)), "mac")   # <plugin>/mac
 
 
 def _settings():
@@ -43,7 +45,7 @@ def _installer(folder):
 
 def source():
     tries = [(os.environ.get("DELEGATE_MAC_SOURCE"), "DELEGATE_MAC_SOURCE"), (_settings().get(KEY), "settings.json"),
-             (os.path.join(memory_status.home(), "source"), "~/.delegate/source")]
+             (SHIPPED, "the plugin")]
     for folder, where in tries:
         if folder:
             f, inst, uninst, found = _installer(folder)

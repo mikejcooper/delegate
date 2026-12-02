@@ -62,6 +62,7 @@ dashboard, and nothing that reaches other people is sent without your yes.
 | `core-connections` | Sets up, checks and fixes your accounts: a connector, Claude's browser, your Chrome or an API. Never types a password. |
 | `core-renamer` | Renames workflows, connections and categories, one or many at once, everywhere they are written. |
 | `core-run-reviewer` | After each real run, checks it followed its workflow's path and notes anything off on the run. |
+| `core-memory` | Installs, checks, pauses and removes Delegate for Mac, the menu-bar app that builds your work memory for the Memory tab (Mac only). Says what it installs and what goes to Claude before asking. |
 | `core-sharer` | Shares a workflow as a zip (for someone new, an update, or an issue with the runs that went wrong) and brings one in: a draft, an update that keeps your changes, or a debugging copy. |
 | `workflow-news-nyt-briefing` | The demo: "check the new york times" writes a one-page briefing of the newest NY Times stories. |
 
@@ -119,6 +120,9 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
 - `.claude-plugin/marketplace.json`: makes this repo a marketplace, so `claude plugin marketplace add mikejcooper/delegate`
   works.
 - `install.sh`: the one-message installer.
+- `plugin/mac/`: Delegate for Mac, the menu-bar app behind the dashboard's Memory tab, which `delegate set up memory`
+  installs. A copy from its own repo; `tools/sync-mac.sh` refreshes it before a release (`plugin/mac/SOURCE` names
+  the commit), so never edit it here.
 
 ## Updates
 

@@ -1,0 +1,4 @@
+Delegate for Mac, copied by tools/sync-mac.sh: don't edit here, change it in its own repo and sync again.
+commit f832ac527ab1fe82dceb646d6cdb41d166904175
+date   2026-12-02T21:37:15Z
+files  65

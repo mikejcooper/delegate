@@ -56,8 +56,7 @@ Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next 
 | Command | Does |
 |---|---|
 | `status` | reads the status: `view` is `unsupported`, `not installed`, `not running`, `setting up`, `paused` or `recording`; with `permissions` (each with `need` and `state`) and `version` |
-| `source` | where the installer is (`install`, `uninstall`); `found` false when it isn't known |
-| `source <folder>` | remembers the app's source folder (the one holding `v2/install.sh`) for this project |
+| `source` | where the installer is (`install`, `uninstall`): the copy of the app that ships inside the plugin, or a developer's own checkout when one is set |
 | `pause [<minutes>]`, `resume` | pauses recording (for that long, or until resumed) or starts it again |
 | `open` | opens the app, which shows its setup window: what's missing, or the checklist |
 
@@ -65,8 +64,9 @@ Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next 
 1. **Where it stands.** Run `status`. `unsupported`: say Delegate for Mac only runs on a Mac, and stop. `recording`
    or `paused`: say it's already set up (and paused until when), and stop. `setting up`: go to step 5. `not running`:
    run `open`, wait a few seconds, run `status` again and carry on from what it says.
-2. **The installer.** Run `source`. Not found: ask the user for the folder of the Delegate for Mac source (the one
-   with `v2/install.sh`), then `source <folder>`; never look through their folders for it.
+2. **The installer.** Run `source`. It ships with the plugin, so it is always found; never ask the user where it
+   is. Not found means this copy of the plugin is incomplete: say so, say that installing the plugin again fixes it,
+   and stop.
 3. **Say what it installs, and ask once.** Run `sh <install> --plan` and show its list in a few lines (the app in
    Applications, its folder `~/.delegate`, opening at login), what leaves the Mac (the text it notes goes to Claude
    through the user's own Claude Code, up to about $5 of Claude a day) and how long screenshots are kept, as its
@@ -93,8 +93,7 @@ time over a week, or one that isn't a time: ask again. `not running` or `not ins
 Pausing and resuming change nothing but recording, so the request is the yes.
 
 ## Remove
-1. Run `status` and `source`. `not installed`: say so and stop. No installer found: ask for the source folder as in
-   Set up step 2.
+1. Run `status` and `source`. `not installed`: say so and stop. No installer found: as in Set up step 2.
 2. Say it takes the app off this Mac and stops it opening at login, and keeps the recordings and memory in
    `~/.delegate/data`. Ask "Remove Delegate for Mac?" and wait.
 3. On yes, run `sh <uninstall>`. Then ask separately "Also delete its recordings, memory and permissions? This can't
