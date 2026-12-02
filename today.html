@@ -1363,6 +1363,11 @@ document.addEventListener('click', async (ev) => {
     if (r.ok) { D.paused = pause; D.paused_until = pause ? (m ? Math.floor(Date.now() / 1000) + m * 60 : 0) : null; S.toolsOpen = null; }
     renderTools(); return; }
   if (t.dataset.tool) { S.toolsOpen = S.toolsOpen === t.dataset.tool ? null : t.dataset.tool; renderTools(); return; }
+  if (t.dataset.copy != null && t.dataset.chat && EMBED && window.parent !== window) {
+    // inside Delegate's board: the board copies the line itself (its own note, and a copy that works where a frame can't)
+    window.parent.postMessage({memory: {copy: t.dataset.copy}}, '*');
+    S.toolsOpen = null; renderTools(); return;
+  }
   if (t.dataset.copy != null) {
     // Clipboard API first; then the older copy command (some embedded browsers block the API).
     let ok = false;
