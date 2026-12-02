@@ -1,4 +1,4 @@
-"""Test bench for the pattern agent (ideas.py): runs its judgement on test cases and scores the answers in code.
+"""Test bench for the pattern agent (identify_agent_ideas.py): runs its judgement on test cases and scores the answers in code.
 
 A case (cases/<set>/<id>.json) is a set of THREADS plus checks. A check is one of:
   {"threads": [...], "together": true}            all these threads in one idea
@@ -18,7 +18,7 @@ A case passes when every check passes. Each case runs several times, since the m
     python evals/ideas/run_eval.py --set dev [--set hidden] [--runs 3] [--variant base] [--only id,id]
     python evals/ideas/run_eval.py --set dev --estimate          the cost, without running anything
 
-Variants: "base" is the prompt in ideas.py; any other name reads evals/ideas/variants/<name>.txt.
+Variants: "base" is the prompt in identify_agent_ideas.py; any other name reads evals/ideas/variants/<name>.txt.
 Results: evals/ideas/results/<time>-<variant>.json (every answer, for reading why a case failed).
 """
 import datetime as dt
@@ -29,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
-import ideas  # noqa: E402
+import identify_agent_ideas as ideas  # noqa: E402
 
 PRICE_IN, PRICE_OUT = 3 / 1e6, 15 / 1e6        # Sonnet, $ per token
 

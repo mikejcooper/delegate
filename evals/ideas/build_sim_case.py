@@ -11,7 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 assert "cs-week" in os.environ.get("DAY_RECORDER_DATA", ""), "run with DAY_RECORDER_DATA=~/.day-recorder-sim/cs-week/data"
-import ideas  # noqa: E402
+import identify_agent_ideas as ideas  # noqa: E402
 import memory_build as M  # noqa: E402
 import review  # noqa: E402
 

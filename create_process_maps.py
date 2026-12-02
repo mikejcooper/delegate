@@ -4,16 +4,16 @@ checked.
 
 Reads the idea (data/inferred_ideas.json), its threads (data/inferred_threads.json; both through memory_build's
 loaders, which fall back to the old inferred_jobs.json / inferred_paths.json) and the steps behind their blocks.
-Writes data/inferred_maps.json ({idea name: map}), kept apart from ideas so re-running ideas.py doesn't wipe the maps.
+Writes data/inferred_maps.json ({idea name: map}), kept apart from ideas so re-running identify_agent_ideas.py doesn't wipe the maps.
 
-    python process_map.py "<idea name or number>" [--model opus|sonnet]
+    python create_process_maps.py "<idea name or number>" [--model opus|sonnet]
 """
 import datetime as dt
 import json
 import sys
 import time
 
-import lookback
+import identify_threads
 import memory_build as M
 from workflows import claude, reply_json
 
@@ -69,7 +69,7 @@ def case_text(p):
         first = (l.get("ids") or [None])[0]
         if first and first not in seen:
             seen.add(first)
-            out.append("    " + lookback.read_block({"first": first}).replace("\n", "\n    "))
+            out.append("    " + identify_threads.read_block({"first": first}).replace("\n", "\n    "))
     return "\n".join(out)
 
 

@@ -241,7 +241,7 @@ def ideas():
     inferred_jobs.json), each with its process map if it has one."""
     import memory_build
     out = memory_build.load_ideas() or {"found": None, "ideas": []}
-    maps = memory_build.load_maps()                                 # process maps (process_map.py), by idea name
+    maps = memory_build.load_maps()                                 # process maps (create_process_maps.py), by idea name
     for j in out.get("ideas", []):
         if j.get("name") in maps:
             j["map"] = maps[j["name"]]

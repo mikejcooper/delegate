@@ -555,7 +555,7 @@ const ideaBucketColour = b => bucketColour(b);
 function badge(s){ return `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;color:#fff;background:${SUGGESTION_COLOUR[s] || "#9AA1AD"}">${esc(LABEL_TEXT[s] || s || "?")}</span>`; }
 function ideasHTML(){
   const js = ideaData.ideas || [];
-  if (!js.length) return `<div class="empty">No agent ideas yet. Run <code>python ideas.py</code> in the day-recorder folder (after lookback.py).</div>`;
+  if (!js.length) return `<div class="empty">No agent ideas yet. Run <code>python identify_agent_ideas.py</code> in the day-recorder folder (after identify_threads.py).</div>`;
   const head = `<div class="meta" style="padding:8px 14px">Found ${esc(ideaData.found || "")} from the threads over ${ideaData.n_days || "?"} day(s): ${esc((ideaData.days || []).join(" – "))}</div>`;
   const byId = Object.fromEntries((threadData.threads || []).map(p => [p.id, p]));
   return head + `<div class="tree">${js.map((j, i) => {
@@ -684,7 +684,7 @@ function threadRow(x, grouped){
 }
 function threadsHTML(){
   const ps = threadData.threads || [];
-  if (!ps.length) return `<div class="empty">No threads yet. Run <code>python lookback.py</code> in the day-recorder folder.</div>`;
+  if (!ps.length) return `<div class="empty">No threads yet. Run <code>python identify_threads.py</code> in the day-recorder folder.</div>`;
   const day = $("#day").value, started = x => (x.days || [""])[0] <= day;     // open/waiting/done: only threads begun by the day picked
   const count = f => f === "all" ? ps.length : ps.filter(x => threadState(x) === f && started(x)).length;
   const chips = `<div style="display:flex;gap:6px;padding:8px 14px 0;flex-wrap:wrap">${["all", "open", "waiting", "done"].map(f =>

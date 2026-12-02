@@ -84,7 +84,13 @@ def claude(model, system, text):
     out = json.loads(res.stdout)
     u = out.get("usage") or {}
     tokens_in = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
-    return out.get("result", ""), tokens_in, u.get("output_tokens", 0), out.get("total_cost_usd", 0) or 0
+    cost = out.get("total_cost_usd", 0) or 0
+    try:
+        import spend                              # every call's cost goes in the day's spend log (for the daily cap)
+        spend.record(cost)
+    except Exception:
+        pass
+    return out.get("result", ""), tokens_in, u.get("output_tokens", 0), cost
 
 
 def ensure_tables(con):

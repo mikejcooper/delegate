@@ -284,8 +284,8 @@ MEMORY_DIR = (DATA_DIR.parent / "memory") if os.environ.get("DAY_RECORDER_DATA")
 DAYS_DATA = DATA_DIR / "days"                                # machine files per day: steps.tsv, blocks.tsv, digest.json
 
 
-# ---- the discovery agents' results (judgements, never facts): the look-back agent's threads (lookback.py), the
-# pattern agent's agent ideas (ideas.py), process maps (process_map.py) and predictions (predict_thread.py).
+# ---- the discovery agents' results (judgements, never facts): the look-back agent's threads (identify_threads.py), the
+# pattern agent's agent ideas (identify_agent_ideas.py), process maps (create_process_maps.py) and predictions (predict_thread.py).
 # Threads were called "paths" and ideas "jobs" until Dec 2026. Writers write the new names; every reader goes through
 # the load_* functions below, which read the new file and fall back to the old one, turning old keys into new ones.
 THREADS_JSON = DATA_DIR / "inferred_threads.json"            # {"threads": [...], "skipped": [...], "runs": [...]}
@@ -515,7 +515,7 @@ def live_tick(log=print):
                 import review
                 review.seed_types(log)
                 review.live_review(day, new_steps, log)
-                review.day_digest(day, log)
+                # the headline is now part of the 30-minute day summary (auto.py), with today's topics
                 write_day_views(day)
                 import surface
                 surface.build(day)

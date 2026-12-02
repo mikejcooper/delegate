@@ -1,4 +1,4 @@
-"""Writes the visible test cases for the pattern agent (ideas.py) to cases/dev/*.json.
+"""Writes the visible test cases for the pattern agent (identify_agent_ideas.py) to cases/dev/*.json.
 
 Each case is a small set of made-up THREADS (the only thing the pattern agent reads) plus the checks a good answer must
 pass. Hidden cases live in cases/hidden/ and are written by someone else, so the prompt isn't tuned to them.

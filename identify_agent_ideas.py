@@ -10,7 +10,7 @@ never facts):
   memory/inferred/ideas.md        for agents and people: one section per idea, with its threads
   data/inferred_ideas.json        the same, for the Memory tab and the /raw page
 
-    python ideas.py [--model opus|sonnet]
+    python identify_agent_ideas.py [--model opus|sonnet]
 """
 import datetime as dt
 import json
@@ -22,7 +22,7 @@ import time
 
 import memory_build as M
 import review
-from workflows import claude
+from workflows import claude, reply_json
 
 MODEL = "sonnet"
 IDEAS_JSON = M.IDEAS_JSON
@@ -48,6 +48,7 @@ For each idea:
 - variations: the different ways it went, and what decided each
 - same_each_time: the part of the work that is the same in every case, which an agent could take on, in one plain sentence (e.g. "books the room, sends the agenda and files the notes afterwards"); empty if nothing repeats. Write it for every label: a "no routine" idea can still have a part that is the same each time.
 - varies: the part that changes from case to case and would stay with the person, in one plain sentence; empty if nothing varies
+- agent_name: what an agent for it would do, as a short job starting with a verb, 3 to 6 words ("Reset MFA and unlock accounts", "Write end-of-day case notes")
 
 STAGES: sometimes one stage of otherwise varied work is the same every time (for example, the same follow-up steps at the end of cases that are otherwise all different), or the same stage turns up inside several different ideas. Add each such stage as its own idea as well: name it after the stage, label it by how routine the stage itself is, set "part_of" to the names of the idea(s) it comes from, and list the threads it was seen in. Only do this for a stage that is clearly the same each time; the ideas it comes from stay as they are.
 
@@ -55,7 +56,7 @@ Every thread belongs to exactly one idea, not counting stage ideas (a stage idea
 
 Reply with ONLY JSON:
 {"ideas": [{"name": "", "label": "routine | possible routine | routine but small | no routine", "tracks_over_days": false, "pitch": "", "why": "",
-           "variations": [""], "same_each_time": "", "varies": "", "part_of": [], "threads": ["thread id", …]}]}"""
+           "variations": [""], "same_each_time": "", "varies": "", "agent_name": "", "part_of": [], "threads": ["thread id", …]}]}"""
 
 
 def _minutes(thread, by_first):
@@ -149,7 +150,7 @@ ORDER = {"routine": 0, "possible routine": 1, "routine but small": 2, "no routin
 def run(model=MODEL, log=lambda *a: print(*a, flush=True)):
     threads = [p for p in M.load_threads().get("threads", []) if isinstance(p, dict)]
     if not threads:
-        raise SystemExit("no threads yet: run lookback.py first")
+        raise SystemExit("no threads yet: run identify_threads.py first")
     by_first = {b["first"]: b for d in M.all_days() for b in review.read_blocks(d) if b.get("first")}
     days = sorted({d for p in threads for d in p.get("days", [])})
     log(f"ideas from {len(threads)} threads over {len(days)} day(s) ({days[0]} to {days[-1]}) · model {model}")
@@ -195,6 +196,29 @@ def _idea(j, ps, by_first):
                                                    "variations", "threads", "paths")}}
 
 
+NAMES_PROMPT = """Below are IDEAS found in one person's recorded work: each is a kind of work they keep doing, with what is the same each time.
+For each, write agent_name: what an agent for it would do, as a short job starting with a verb, 3 to 6 words ("Reset MFA and unlock accounts", "Write end-of-day case notes").
+Reply with ONLY JSON: {"names": [{"name": "the idea's name, exactly as given", "agent_name": ""}]}"""
+
+
+def name_agents(model=MODEL, log=lambda *a: print(*a, flush=True)):
+    """Fill in agent_name on the ideas already found, without grouping them again (so their maps still match)."""
+    data = M.load_ideas()
+    ideas = data.get("ideas", [])
+    body = "\n\n".join(f"IDEA: {i['name']} · {i.get('label', '')}\n  same each time: {i.get('same_each_time') or i.get('pitch') or ''}"
+                        for i in ideas)
+    text, _, _, cost = claude(model, NAMES_PROMPT, body)
+    got = {n.get("name"): n.get("agent_name", "") for n in reply_json(text).get("names", []) if isinstance(n, dict)}
+    for i in ideas:
+        if got.get(i["name"]):
+            i["agent_name"] = got[i["name"]]
+    M.IDEAS_JSON.write_text(json.dumps({**data, "ideas": ideas}, indent=1, ensure_ascii=False))
+    log(f"named {sum(1 for i in ideas if i.get('agent_name'))} of {len(ideas)} idea(s) · ${cost:.3f}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--names" in a:                   # python identify_agent_ideas.py --names   only add agent names to the ideas already found
+        name_agents()
+        raise SystemExit
     run(a[a.index("--model") + 1] if "--model" in a else MODEL)

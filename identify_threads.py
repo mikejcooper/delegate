@@ -13,8 +13,8 @@ Writes (judgements, never facts):
   data/inferred_threads.json        the same, for the Memory tab and the /raw page (read back through
                                     memory_build.load_threads, which falls back to the old inferred_paths.json)
 
-    python lookback.py                 last 3 days ending today
-    python lookback.py --days 5 --end 2026-11-28
+    python identify_threads.py         last 3 days ending today
+    python identify_threads.py --days 5 --end 2026-11-28
 """
 import datetime as dt
 import json
@@ -30,6 +30,7 @@ from workflows import claude, reply_json
 
 MODEL = "sonnet"
 MAX_TOOL_CALLS = 16
+MAX_RUN_COST = 0.40       # dollars: past this, the agent is told to answer with what it has (one run can't eat the day's cap)
 READ_LINES = 150
 INFERRED = M.MEMORY_DIR / "inferred"
 THREADS_JSON = M.THREADS_JSON
@@ -151,7 +152,13 @@ def call_model(body, log=print):
                                  input=body, capture_output=True, text=True, timeout=limit, cwd=DATA_DIR)
             out = json.loads(res.stdout)
             log(f"    (model call {time.time() - t:.0f}s)")
-            return out.get("result", ""), out.get("total_cost_usd", 0) or 0
+            cost = out.get("total_cost_usd", 0) or 0
+            try:
+                import spend                      # counted in the day's spend log (for the daily cap)
+                spend.record(cost)
+            except Exception:
+                pass
+            return out.get("result", ""), cost
         except (subprocess.TimeoutExpired, ValueError) as ex:
             log(f"  model call {'stopped after ' + str(limit) + 's' if isinstance(ex, subprocess.TimeoutExpired) else 'failed'} "
                 f"(attempt {attempt})")
@@ -335,7 +342,7 @@ def run(days_back=3, end=None, log=lambda *a: print(*a, flush=True)):
     log(f"look-back over {len(days)} day(s): {', '.join(sorted(window))} · {len(earlier)} earlier thread(s) · "
         f"{len(must)} to account for")
     for turn in range(MAX_TOOL_CALLS + 2):
-        last = turn >= MAX_TOOL_CALLS
+        last = turn >= MAX_TOOL_CALLS or cost >= MAX_RUN_COST
         body = head + "\n\nREAD SO FAR:\n" + ("\n\n".join(reads) or "(nothing yet)")
         if last:
             body += "\n\n(No more tool calls: answer now with your threads.)"

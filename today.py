@@ -368,6 +368,20 @@ def _apps(data_dir, day, active):
     return {n: v for n, v in sorted(out.items(), key=lambda x: -x[1]) if v}
 
 
+def _auto(data_dir, src):
+    """The automatic runs' last check (auto.py) and today's AI spend against the cap: real data only."""
+    if src:
+        return None
+    try:
+        import spend
+        st = _json(data_dir / "auto_state.json", {})
+        return {"spent": spend.today_total(), "cap": spend.CAP, "by": spend.by_stage(),
+                "notes": {k: (st.get(k) or {}).get("note", "") for k in ("day", "threads", "ideas", "maps")},
+                "at": {k: (st.get(k) or {}).get("at", "") for k in ("day", "threads", "ideas", "maps")}}
+    except Exception:
+        return None
+
+
 def _block_extras(data_dir, day):
     """start time -> (where, audio) from data/days/<date>/blocks.tsv, to spot calls and meetings."""
     f = data_dir / "days" / day / "blocks.tsv"
@@ -481,7 +495,7 @@ def view(src=""):
                          "stage": 1 if mapped else 0,
                          "next": "Investigate" if mapped else "Map it" if label == "routine" else "Wait for more cases" if label == "possible routine" else "",
                          "pitch": j.get("pitch", ""), "why": j.get("why", ""), "variations": j.get("variations", []),
-                         "same": j.get("same_each_time", ""), "varies": j.get("varies", ""),
+                         "same": j.get("same_each_time", ""), "varies": j.get("varies", ""), "agent_name": j.get("agent_name", ""),
                          "stage": bool(j.get("stage")), "part_of": j.get("part_of") or [],
                          "tracks_over_days": bool(j.get("tracks_over_days")), "map": maps.get(j.get("name")) or None})
     status = _json(M.STATUS, {}) if not src else {}
@@ -495,6 +509,7 @@ def view(src=""):
             "skipped": [{"date": x.get("date", ""), "time": x.get("time", ""), "title": x.get("title", ""), "why": x.get("why", "")} for x in skipped],
             "runs": {"lookback": tj.get("found"), "ideas": ij.get("found"), "maps": sum(1 for j in out_ideas if j["mapped"]),
                      "suggested": sum(1 for j in out_ideas if j["label"] == "routine")},
+            "auto": _auto(data_dir, src),
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
             # how to run an agent by hand on this data (the idea page's "Copy the command")
             "run_prefix": "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir)
