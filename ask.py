@@ -1,6 +1,6 @@
 """Ask a question about the memory: a lean Claude agent that only searches and reads it.
 
-    python ask.py "when did I last talk to Sarah?"          answer (from ~/.day-recorder: data + memory)
+    python ask.py "when did I last talk to Sarah?"          answer (from ~/.delegate: data + memory)
     python ask.py "..." --data ~/.day-recorder-sim/x/data    another data folder (a simulation); its memory is ../memory
     python ask.py "..." --stats                              also print steps, tokens and cost
 
@@ -29,7 +29,7 @@ def system_prompt(data, memory):
 
 
 def ask(question, data=None, stats=False):
-    data = Path(data or os.environ.get("DAY_RECORDER_DATA") or Path.home() / ".day-recorder" / "data").expanduser()
+    data = Path(data or os.environ.get("DAY_RECORDER_DATA") or Path.home() / ".delegate" / "data").expanduser()
     memory = data.parent / "memory"
     from describe import CLAUDE_BIN
     cmd = [CLAUDE_BIN, "-p", question, "--model", MODEL, "--tools", "Bash,Read", "--allowed-tools", "Bash", "Read",

@@ -1255,7 +1255,7 @@ function pageIdea() {
 // ---------------------------------------------------------------- shell
 function renderTools() {
   const sims = S.sources.filter((x) => x.id);
-  const cmd = (q) => 'cd ' + (D.memory_dir || '~/.day-recorder/memory') + ' && claude' + (q ? ' "' + q + '"' : '');
+  const cmd = (q) => 'cd ' + (D.memory_dir || '~/.delegate/memory') + ' && claude' + (q ? ' "' + q + '"' : '');
   const asks = [['Ask anything', 'Open Claude in your memory folder', ''], ['Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
     ['Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];
   document.getElementById('tools').innerHTML = `

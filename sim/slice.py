@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-os.environ.setdefault("DAY_RECORDER_DATA", str(Path.home() / ".day-recorder" / "data"))
+os.environ.setdefault("DAY_RECORDER_DATA", str(Path.home() / ".delegate" / "data"))
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))

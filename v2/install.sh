@@ -177,6 +177,13 @@ export DAY_RECORDER_DATA="$BASE/data"
 exec "$BASE/.venv/bin/python" "$BASE/app/digest.py" "\$@"
 EOF
 chmod +x "$BASE/digest"
+# Ask a question about your recorded memory, e.g.  ~/.delegate/ask "what did Sarah and I agree?"
+cat > "$BASE/ask" <<EOF
+#!/bin/sh
+set -a; . "$BASE/env"; set +a
+cd "$BASE/app" && DAY_RECORDER_DATA="$BASE/data" exec "$BASE/.venv/bin/python" ask.py "\$@"
+EOF
+chmod +x "$BASE/ask"
 cp "$V2/uninstall.sh" "$BASE/uninstall.sh"
 
 # ---- 5. open at every login, restart if it crashes (not after Quit) ----------

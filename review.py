@@ -24,7 +24,7 @@ import ai_tasks as A
 import memory_build as M
 from workflows import claude, reply_json
 
-REG = Path.home() / ".day-recorder" / "features" / "registry"
+REG = Path.home() / ".delegate" / "features" / "registry"
 ITEMS = REG / "items"
 STATE = REG / "state.json"
 FIRST_LOOKBACK_DAYS = 7

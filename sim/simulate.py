@@ -12,7 +12,7 @@ Three stages:
                     by moment: app, window title, URL, visible text, what they did.
   then compile (no LLM) turns the moments into rows in the recorder's events table.
 
-Output (never inside ~/.day-recorder):
+Output (never inside ~/.delegate):
   ~/.day-recorder-sim/<name>/data/events.db     what the pipeline would see
   ~/.day-recorder-sim/<name>/answer_key/*.json  the truth, for grading later
 

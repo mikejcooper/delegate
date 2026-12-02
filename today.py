@@ -548,7 +548,7 @@ def view(src=""):
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
             # how to run an agent by hand on this data (the idea page's "Copy the command")
             "run_prefix": "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir)
-                          + " " + _tilde(Path.home() / ".day-recorder" / ".venv" / "bin" / "python"),
+                          + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python"),
             # the toolbar's "Install on a Mac": one command that installs Delegate from this folder
             "install_cmd": "sh " + _tilde(Path(__file__).resolve().parent / "v2" / "install.sh").replace(" ", "\\ "),
             "memory_updated": status.get("updated"), "paused": PAUSED.exists()}

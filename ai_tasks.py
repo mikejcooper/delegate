@@ -18,7 +18,7 @@ from pathlib import Path
 from workflows import claude
 import memory_build as M
 
-ROOT = Path.home() / ".day-recorder"
+ROOT = Path.home() / ".delegate"
 MEM = ROOT / "memory"   # same as memory_build.MEMORY_DIR
 OUT = ROOT / "features" / "ai-tasks"
 CONTEXT_CHARS = 70000

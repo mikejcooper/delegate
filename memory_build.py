@@ -1,6 +1,6 @@
 """Write the recorder's data for a day into the memory/ file tree (see memory_template/AGENTS.md).
 
-    python memory_build.py [YYYY-MM-DD] [--out DIR]       default: today → ~/.day-recorder/memory
+    python memory_build.py [YYYY-MM-DD] [--out DIR]       default: today → ~/.delegate/memory
 
 Facts and neutral descriptions only. One Sonnet call per day (episodes, entities, day
 summary); everything else is computed from the recorder's data.
@@ -278,9 +278,9 @@ def build(day, out_root, use_llm=True, log=print, refresh=False):
     return ddir
 
 
-# markdown for agents only. It sits next to the data folder (~/.day-recorder/memory for your data,
-# ~/.day-recorder-sim/<name>/memory for a simulation); without DAY_RECORDER_DATA it is ~/.day-recorder/memory.
-MEMORY_DIR = (DATA_DIR.parent / "memory") if os.environ.get("DAY_RECORDER_DATA") else Path.home() / ".day-recorder" / "memory"
+# markdown for agents only. It sits next to the data folder (~/.delegate/memory for your data,
+# ~/.day-recorder-sim/<name>/memory for a simulation); without DAY_RECORDER_DATA it is ~/.delegate/memory.
+MEMORY_DIR = (DATA_DIR.parent / "memory") if os.environ.get("DAY_RECORDER_DATA") else Path.home() / ".delegate" / "memory"
 DAYS_DATA = DATA_DIR / "days"                                # machine files per day: steps.tsv, blocks.tsv, digest.json
 
 
@@ -677,7 +677,7 @@ def write_week_and_root(out_root):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else Path.home() / ".day-recorder" / "memory"
+    out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else Path.home() / ".delegate" / "memory"
     if "--out" in sys.argv:
         args = [a for a in args if a != str(out)]
     day = dt.date.fromisoformat(args[0]) if args else dt.date.today()

@@ -3,34 +3,35 @@
 Records how you work on your Mac, shrinks it to a short text digest on-device,
 and asks Claude which repeated tasks are worth automating.
 
-## Install
+## Install (Delegate)
 
 ```bash
-sh install.sh          # shows what it installs and records; installs nothing
-sh install.sh --yes    # installs
+sh v2/install.sh          # installs Delegate and opens its setup window
+sh v2/install.sh --plan   # shows what it would do; installs nothing
 ```
 
-Through Claude Code: ask it to "run install.sh". It shows you the plan first,
-then runs it with `--yes` once you agree.
+The dashboard's **Install on a Mac** button copies the same command.
 
 Installs:
 
 | What | Where |
 |---|---|
-| Menu-bar app (holds the permissions, runs the recorder) | `~/Applications/Day Recorder.app` |
-| Code, Python environment, settings, recordings | `~/.day-recorder/` |
-| Login item: start at login, restart after a crash, not after Quit | `~/Library/LaunchAgents/com.local.dayrecorder.plist` |
+| Menu-bar app (holds the permissions, runs the recorder) | `/Applications/Delegate.app` |
+| Code, Python environment, settings, recordings, memory | `~/.delegate/` |
+| Login item: start at login, restart after a crash, not after Quit | `~/Library/LaunchAgents/com.local.delegate.plist` |
 
-Then allow **Screen Recording, Accessibility and Input Monitoring** (and, for
-audio, **Microphone** and **System Audio Recording**) for Day Recorder (the menu shows what's missing and opens the right page), and choose
-**Restart Day Recorder** from the menu.
+The setup window walks through each permission and moves on by itself. Remove with
+`sh ~/.delegate/uninstall.sh` (keeps recordings) or `--all` (also deletes them and resets permissions).
 
 Needs: macOS, Apple's Command Line Tools (`xcode-select --install`), and uv or
-Python 3.9+. Describing screens and `--analyze` also need the `claude` command.
+Python 3.9+. `--analyze` also needs the `claude` command.
+
+The old v1 app (`install.sh`, `macos/DayRecorder.swift`, `~/.day-recorder`) is retired; its
+data now lives in `~/.delegate`.
 
 ## Use
 
-Ask your memory anything: `~/.day-recorder/ask "what did Sarah and I agree on the call?"`
+Ask your memory anything: `~/.delegate/ask "what did Sarah and I agree on the call?"`
 (add `--stats` for steps, tokens and cost). It's a lean Claude agent (`ask.py`: Sonnet, only
 Bash and Read, no MCP servers, skills or plugins) whose instructions are the memory guide,
 `memory_template/AGENTS.md`. That guide is the only copy: memory folders link to it, so real and
@@ -38,14 +39,12 @@ simulated memory are searched the same way. A typical question takes 2-4 steps, 
 1-5 cents.
 
 - Menu-bar icon: ● recording, ⏸ paused, ⚠ needs permissions.
-- **Pause recording** any time. It also pauses after 2 minutes away.
-- **Describe screens with Claude** (off by default): screenshots wait in
-  `~/.day-recorder/data/pending` and every 10 minutes are sent to Claude Haiku
-  in one batch via your Claude Code login, then deleted.
+- **Pause…** any time, for 15 minutes up to "until I resume" (1 hour by default). It also pauses after 2 minutes away.
+- Nothing is sent anywhere by the app: screenshots are only read as text on this Mac.
 - End of day:
   ```bash
-  ~/.day-recorder/digest            # builds data/digest-YYYY-MM-DD.md: read it
-  ~/.day-recorder/digest --analyze  # sends only that digest to Claude for automation ideas
+  ~/.delegate/digest            # builds data/digest-YYYY-MM-DD.md: read it
+  ~/.delegate/digest --analyze  # sends only that digest to Claude for automation ideas
   ```
 
 ## What it records
@@ -64,7 +63,7 @@ copies as a length only; idle and pause times.
 
 **Audio** (one switch: the menu's **Record audio**): every app that plays or records
 sound gets its own recording: a YouTube or Loom video, a Loom you record, a Zoom /
-Meet / Teams call, music. In `~/.day-recorder/data/audio/<time>_<app>/`:
+Meet / Teams call, music. In `~/.delegate/data/audio/<time>_<app>/`:
 `out.caf` = what that app played (only that app), `mic.caf` = your microphone while
 that app used it, `meta.json` = which of those it used (its `kind`: call = both,
 recording = mic, playback = sound; devices only), times, devices. What kind of audio it
