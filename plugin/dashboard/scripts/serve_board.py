@@ -20,6 +20,11 @@ write endpoints; any POST is refused.
     python3 -I .claude/dashboard/scripts/serve_board.py --uninstall-agent  remove that login item and stop its
         server; the app starts the board itself again, as before
 
+The Memory tab is served here too: its pages from the plugin's dashboard/memory/, and its data and its few actions
+(pause, start an agent, a dev run, Summarise, an agent idea's decision) answered by dashboard/memory/memory_api.py,
+run with the Mac app's own Python (~/.delegate/.venv). Those actions are the one other exception to read-only: they
+change only this Mac's memory, the way the Mac app's own dashboard did, never a workflow.
+
 Started while another copy of the board already serves the port (the hooks start one in the background), it doesn't
 fail: it waits, and takes over the port if that copy stops. So the app's preview (launch.json) and the hooks never
 fight over the port, and the board stays up.
@@ -39,6 +44,57 @@ BOARD = paths.CODE
 for _d in paths.TRACE_DIRS:
     os.makedirs(_d, exist_ok=True)
 PORT = paths.PORT
+
+
+MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memory_api.py
+MEMORY_PAGES = {"/today": "today.html", "/today.html": "today.html", "/raw": "raw.html",
+                "/raw/steps_view.js": "steps_view.js"}
+MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/dev/status")
+MEMORY_GET_PREFIX = ("/raw/", "/evidence/", "/.surface-view/")
+MEMORY_POST = ("/memory/pause", "/memory/agent-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision")
+
+
+def memory_page(clean):
+    """A Memory tab page or script this server sends as a file, or None."""
+    if clean.startswith(("/today/area/", "/today/thread/")):          # the dashboard's own page addresses
+        return os.path.join(MEMORY, "today.html")
+    if clean in MEMORY_PAGES:
+        return os.path.join(MEMORY, MEMORY_PAGES[clean])
+    if clean in ("/raw/vendor/steps.js", "/raw/vendor/steps.css"):    # the steps UI: the board's own
+        return os.path.join(BOARD, clean.rsplit("/", 1)[1])
+    return None
+
+
+def memory_call(method, path, body=b""):
+    """One Memory request through memory_api.py with the Mac app's Python: (status, type, bytes)."""
+    import base64
+    import memory_status
+    home = memory_status.home()
+    py = os.path.join(home, ".venv", "bin", "python")
+    if not os.path.isfile(py):
+        return 503, "text/plain", b"Delegate for Mac isn't installed"
+    env = {"DAY_RECORDER_DATA": os.path.join(home, "data"), "HOME": os.path.expanduser("~")}
+    try:                                       # what the app itself runs with: PATH and the claude command
+        with open(os.path.join(home, "env"), encoding="utf-8") as fh:
+            for line in fh:
+                k, _, v = line.strip().partition("=")
+                if k and not k.startswith("#") and v:
+                    env[k] = v
+    except OSError:
+        pass
+    env.setdefault("PATH", "/usr/bin:/bin")
+    req = json.dumps({"method": method, "path": path, "body": base64.b64encode(body).decode()}).encode()
+    p = subprocess.Popen([py, "-I", os.path.join(MEMORY, "memory_api.py")], stdin=subprocess.PIPE,
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=home,
+                         start_new_session=True)
+    try:
+        p.stdin.write(req)
+        p.stdin.close()
+        out = p.stdout.read()                  # ends when it has answered; a dev run carries on after that
+        got = json.loads(out or b"{}")
+        return int(got.get("status", 500)), str(got.get("type", "text/plain")), base64.b64decode(got.get("body") or "")
+    except (OSError, ValueError) as err:
+        return 500, "text/plain", str(err).encode()
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -69,8 +125,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    def send_memory(self, code, ctype, body):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         """The bare address (what the Claude app's side pane opens from launch.json) is the Inbox, never a file list."""
+        clean = self.path.split("?", 1)[0].split("#", 1)[0]
+        page = memory_page(clean)
+        if page:
+            if not os.path.isfile(page):
+                return self.send_memory(404, "text/plain", b"")
+            ctype = "text/html; charset=utf-8" if page.endswith(".html") else \
+                "text/css; charset=utf-8" if page.endswith(".css") else "text/javascript; charset=utf-8"
+            with open(page, "rb") as fh:
+                return self.send_memory(200, ctype, fh.read())
+        if clean in MEMORY_GET or clean.startswith(MEMORY_GET_PREFIX):
+            return self.send_memory(*memory_call("GET", self.path))
         if self.path.split("?", 1)[0].split("#", 1)[0] in ("", "/", "/index.html"):
             self.send_response(302)
             self.send_header("Location", "/workflows.html")
@@ -80,7 +154,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(200, {"views": []})   # a new folder has no saved views yet: none, not a 404 a second
         if self.path.split("?", 1)[0] == "/memory.json":   # the Memory tab: the Mac app's status, read fresh (memory_status.py)
             import memory_status
-            return self.reply(200, memory_status.status())
+            import re
+            got = memory_status.status()
+            if got.get("dashboard"):     # the Memory pages are this server's own now: same origin as the tab
+                host = self.headers.get("Host") or ""
+                if not re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\]):\d{1,5}", host):
+                    host = f"127.0.0.1:{PORT}"
+                got["dashboard"] = f"http://{host}/today?embed=1"
+            return self.reply(200, got)
         for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE)):
             if self.path.split("?", 1)[0] == name and not os.path.exists(f):
                 return self.reply(200, None)   # nothing to say (most folders, most of the time): no banner, no 404
@@ -90,6 +171,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """Read-only: changes are chat commands, never made through the server. The one exception is /launch: a copy
         button notes which page the line was copied on (Builder, Inbox, the welcome), so the run it starts opens
         there (live.py). It writes only that note, in the board's own live folder, and changes no data."""
+        if self.path.split("?", 1)[0] in MEMORY_POST:   # the Memory tab's own actions on this Mac's memory
+            n = min(int(self.headers.get("Content-Length") or 0), 65536)
+            return self.send_memory(*memory_call("POST", self.path, self.rfile.read(n)))
         if self.path.split("?", 1)[0] == "/launch":
             try:
                 n = min(int(self.headers.get("Content-Length") or 0), 4096)
@@ -144,7 +228,9 @@ def install_agent():
     log = os.path.expanduser("~/Library/Logs/delegate-dashboard.log")
     plist = {"Label": AGENT, "ProgramArguments": [py, "-I", os.path.join(HERE, "serve_board.py")],
              "WorkingDirectory": paths.PROJECT, "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 10,
-             "ProcessType": "Background", "StandardOutPath": log, "StandardErrorPath": log}
+             "ProcessType": "Standard", "StandardOutPath": log, "StandardErrorPath": log}
+    # Standard, not Background: Background throttles the CPU, and the Memory tab's pages are built by code this
+    # server starts (memory_api.py), which inherits it (a busy day's raw list took minutes instead of seconds)
     os.makedirs(os.path.dirname(AGENT_PLIST), exist_ok=True)
     with open(AGENT_PLIST, "wb") as f:
         plistlib.dump(plist, f)
@@ -178,10 +264,11 @@ def ensure_agent():
         import plistlib
         try:
             with open(AGENT_PLIST, "rb") as fh:
-                args = plistlib.load(fh).get("ProgramArguments") or []
+                got = plistlib.load(fh)
+            args, kind = got.get("ProgramArguments") or [], got.get("ProcessType")
         except (OSError, ValueError):
-            args = []
-        if os.path.join(HERE, "serve_board.py") in args and agent_loaded():
+            args, kind = [], None
+        if os.path.join(HERE, "serve_board.py") in args and kind == "Standard" and agent_loaded():
             register()
             return {"ok": True, "label": AGENT}
     return install_agent()

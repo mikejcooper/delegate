@@ -266,13 +266,6 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/surface.html"):
             return self.send_file(DATA_DIR / "surface.html", "text/html; charset=utf-8")
-        if path == "/live.json":                            # the board's Memory strip: counts and app names only
-            import live_status
-            return self.send_bytes(json.dumps(live_status.live()).encode(), "application/json")
-        if path == "/memory-status":
-            import memory_build
-            f = memory_build.STATUS
-            return self.send_file(f, "application/json") if f.exists() else self.send_error(404)
         if path.startswith(("/today/ideas/", "/today/jobs/")):   # parked Jobs UI mock (ideas_ui/step1-4.html; old URL too)
             name = path.rsplit("/", 1)[-1]
             f = Path(__file__).resolve().parent / "ideas_ui" / name
@@ -282,29 +275,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/today", "/today.html") or path.startswith(("/today/area/", "/today/thread/")):   # full pages have their own URLs
             import today
             return self.send_file(today.PAGE, "text/html; charset=utf-8")
-        if path == "/today/actions":                        # saved action results for a period
-            import datetime as dt
-            import today
-            from urllib.parse import parse_qs, urlparse
-            q = parse_qs(urlparse(self.path).query)
-            try:
-                s, e = dt.date.fromisoformat(q["start"][0]), dt.date.fromisoformat(q["end"][0])
-            except Exception:
-                return self.send_error(400)
-            return self.send_bytes(json.dumps(today.cached_actions(s, e), ensure_ascii=False).encode(), "application/json")
-        if path == "/memory/agent-file":                    # the idea page's Open INVESTIGATION.md / ANSWERS.md
-            import today
-            from urllib.parse import parse_qs, urlparse
-            q = parse_qs(urlparse(self.path).query)
-            try:
-                text = today.agent_file(q.get("src", [""])[0], q["idea"][0], q["f"][0])
-            except (KeyError, OSError, FileNotFoundError):
-                return self.send_error(404)
-            return self.send_bytes(text.encode(), "text/plain; charset=utf-8")
         if path == "/raw" or path.startswith("/raw/"):     # raw-data page: each capture's screen, rebuilt
             import raw_view
-            from urllib.parse import parse_qs, urlparse
-            q = parse_qs(urlparse(self.path).query)
             if path == "/raw":
                 return self.send_file(raw_view.PAGE, "text/html; charset=utf-8")
             if path.startswith("/raw/vendor/") or path == "/raw/steps_view.js":     # Delegate's steps UI (copied) + our adapter
@@ -313,113 +285,28 @@ class Handler(BaseHTTPRequestHandler):
                 if "/" in name or not f.is_file():
                     return self.send_error(404)
                 return self.send_file(f, "text/css; charset=utf-8" if name.endswith(".css") else "text/javascript; charset=utf-8")
-            if path == "/raw/sources":
-                return self.send_bytes(json.dumps(raw_view.sources()).encode(), "application/json")
-            try:
-                src_ctx = raw_view.source((q.get("src") or [""])[0])
-                src_ctx.__enter__()
-            except FileNotFoundError:
-                return self.send_error(404)
-            try:
-                if path == "/raw/days":
-                    return self.send_bytes(json.dumps(raw_view.days()).encode(), "application/json")
-                if path == "/raw/list" and "day" in q:
-                    return self.send_bytes(json.dumps(raw_view.day_list(q["day"][0]), ensure_ascii=False).encode(), "application/json")
-                if path in ("/raw/ideas", "/raw/jobs"):        # (old name too)
-                    return self.send_bytes(json.dumps(raw_view.ideas(), ensure_ascii=False).encode(), "application/json")
-                if path in ("/raw/threads", "/raw/paths") and "day" in q:
-                    return self.send_bytes(json.dumps(raw_view.threads(q["day"][0]), ensure_ascii=False).encode(), "application/json")
-                if path == "/raw/blocks" and "day" in q:
-                    return self.send_bytes(json.dumps(raw_view.blocks(q["day"][0]), ensure_ascii=False).encode(), "application/json")
-                if path == "/raw/hsteps" and "day" in q:
-                    return self.send_bytes(json.dumps(raw_view.hsteps(q["day"][0]), ensure_ascii=False).encode(), "application/json")
-                if path == "/raw/capture" and "id" in q:
-                    c = raw_view.capture(int(q["id"][0]))
-                    return self.send_bytes(json.dumps(c, ensure_ascii=False).encode(), "application/json") if c else self.send_error(404)
-                m = re.fullmatch(r"/raw/shot/(\d+)\.jpg", path)
-                if m:
-                    b = raw_view.shot_jpeg(int(m.group(1)))
-                    return self.send_bytes(b, "image/jpeg") if b else self.send_error(404)
-            finally:
-                src_ctx.__exit__(None, None, None)
-            return self.send_error(404)
-        if path == "/dev/status":                           # Memory tab dev footer: the running pipeline job
-            import devtools
-            return self.send_bytes(json.dumps(devtools.status()).encode(), "application/json")
-        if path == "/today-data":
-            import today
-            from urllib.parse import parse_qs, urlparse
-            q = parse_qs(urlparse(self.path).query)
-            src = (q.get("src") or [""])[0]
-            try:
-                d = today.view(src)
-            except FileNotFoundError:
-                return self.send_error(404)
-            return self.send_bytes(json.dumps(d, ensure_ascii=False).encode(), "application/json")
-        m = re.fullmatch(r"/features/ai-tasks/thumbs/(\d+)\.webp", path) or re.fullmatch(r"/(\.surface-view|evidence)/([\w.-]+\.(?:webp|avif|png|jpg))", path)
-        f = (THUMBS / f"{m.group(1)}.webp") if m and path.startswith("/features") else (DATA_DIR / m.group(1) / m.group(2) if m else None)
-        if f and f.exists():
-            return self.send_file(f, "image/" + f.suffix[1:].replace("jpg", "jpeg"))
+        if path in ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/dev/status") \
+                or path.startswith(("/raw/", "/evidence/", "/.surface-view/")):   # the Memory tab's data: memory_api
+            return self.memory("GET", b"")
+        m = re.fullmatch(r"/features/ai-tasks/thumbs/(\d+)\.webp", path)
+        if m and (THUMBS / f"{m.group(1)}.webp").exists():
+            return self.send_file(THUMBS / f"{m.group(1)}.webp", "image/webp")
         self.send_error(404)
 
+    def memory(self, method, body):
+        """The Memory tab's requests, answered by the same code the board uses (memory_api.py)."""
+        import memory_api
+        code, ctype, out = memory_api.handle(method, self.path, body)
+        if code == 200:
+            return self.send_bytes(out, ctype)
+        self.send_response(code)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_POST(self):
-        if self.path == "/memory/pause":                     # Memory tab switch: {"paused": bool, "minutes": n | null (until resumed)}
-            import today
-            try:
-                d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                m = d.get("minutes")
-                assert m is None or (isinstance(m, int) and 0 < m <= 7 * 24 * 60)
-                today.set_paused(bool(d["paused"]), m)
-            except Exception:
-                return self.send_error(400)
-            self.send_response(204)
-            self.end_headers()
-            return
-        if self.path == "/memory/agent-start":              # idea page's Start Investigate agent: {"idea", "src"}
-            import today
-            try:
-                d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                return self.send_bytes(json.dumps(today.agent_start(d.get("src", ""), d["idea"])).encode(), "application/json")
-            except (KeyError, ValueError, FileNotFoundError):
-                return self.send_error(400)
-        if self.path == "/dev/run":                          # Memory tab dev footer: run one pipeline step on days
-            import devtools
-            try:
-                d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                return self.send_bytes(json.dumps(devtools.start(d["step"], d["days"])).encode(), "application/json")
-            except (KeyError, ValueError) as ex:
-                return self.send_bytes(json.dumps({"error": str(ex) or "bad request"}).encode(), "application/json")
-        if self.path == "/reveal-memory":                   # Today page: "Show folder" opens the memory in Finder
-            import subprocess
-            import memory_build
-            subprocess.run(["open", str(memory_build.MEMORY_DIR)], check=False)
-            self.send_response(204)
-            self.end_headers()
-            return
-        if self.path == "/today/action":                     # Today page: Summarise / Draft a standup (Sonnet)
-            import datetime as dt
-            import today
-            try:
-                d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                s, e = dt.date.fromisoformat(d["start"]), dt.date.fromisoformat(d["end"])
-                rec = today.run_action(d["action"], s, e, str(d.get("label", ""))[:80])
-            except (AssertionError, KeyError, ValueError) as ex:
-                return self.send_bytes(json.dumps({"error": str(ex) or "bad request"}).encode(), "application/json")
-            except Exception as ex:
-                return self.send_bytes(json.dumps({"error": "Claude call failed: " + str(ex)[:200]}).encode(), "application/json")
-            return self.send_bytes(json.dumps(rec, ensure_ascii=False).encode(), "application/json")
-        if self.path == "/agents/decision":                # Today page: Set it up / Keep watching / Not useful
-            import today
-            try:
-                d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                assert re.fullmatch(r"((idea|job):)?[\w-]+", d["id"])
-                today.set_decision(d["id"], d["choice"])
-            except Exception:
-                self.send_error(400)
-                return
-            self.send_response(204)
-            self.end_headers()
-            return
+        if self.path.split("?")[0] in ("/memory/pause", "/memory/agent-start", "/dev/run", "/reveal-memory", "/today/action",
+                                       "/agents/decision"):   # the Memory tab's actions: memory_api
+            return self.memory("POST", self.rfile.read(int(self.headers.get("Content-Length", 0))))
         if self.path != "/ai-tasks/status":
             self.send_error(404)
             return

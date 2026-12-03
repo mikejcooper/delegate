@@ -98,7 +98,8 @@ def main():
     s = ms.status()
     ok(s["dashboard"] is None and s["view"] == "not running", "8 a port that isn't a number is never handed to the page")
 
-    # 9: the board server answers /memory.json (read fresh each time), without changing anything
+    # 9: the board server answers /memory.json (read fresh each time), without changing anything; it serves the Memory
+    # pages itself, so the frame's address is its own
     write(tmp, "dashboard.json", {"port": 8971, "pid": me, "started": 1})
     import http.server
     import serve_board
@@ -107,7 +108,8 @@ def main():
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/memory.json?ts=1", timeout=5) as r:
             got = json.loads(r.read())
-        ok(got["view"] == "recording" and got["dashboard"].endswith(":8971/today?embed=1"), "9 the server answers /memory.json")
+        ok(got["view"] == "recording" and got["dashboard"] == f"http://127.0.0.1:{srv.server_address[1]}/today?embed=1",
+           "9 the server answers /memory.json, the Memory pages at its own address")
     finally:
         srv.shutdown()
 

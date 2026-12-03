@@ -1,6 +1,7 @@
 """Run parts of the memory pipeline on chosen days, from the Memory tab's dev footer.
 
-One job at a time, in a background thread; the page polls /dev/status for the log.
+One job at a time, in a background thread; the page polls /dev/status for the log. The job's state is kept in
+data/dev_job.json, so whichever process answers /dev/status (each Memory request can be its own) sees it.
 
   steps    real day: send unsent captures to Haiku and rebuild the day's files
            simulated day: rewrite steps.tsv from the answer key (sim/to_memory.py)
@@ -12,6 +13,7 @@ One job at a time, in a background thread; the page polls /dev/status for the lo
 """
 import datetime as dt
 import json
+import os
 import shutil
 import sys
 import threading
@@ -33,8 +35,37 @@ _LOCK = threading.Lock()
 MARK = "SIMULATED.json"
 
 
+JOB_FILE = M.DATA_DIR / "dev_job.json" if hasattr(M, "DATA_DIR") else None
+
+
+def _save():
+    if JOB_FILE:
+        tmp = JOB_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(dict(JOB, pid=os.getpid())))
+        os.replace(tmp, JOB_FILE)
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except (OSError, TypeError):
+        return False
+
+
 def status():
-    return dict(JOB, steps=STEPS)
+    """This process's job, or the one in dev_job.json (another process's): a running job whose process is gone
+    counts as stopped."""
+    job = dict(JOB)
+    if not job["running"] and JOB_FILE and JOB_FILE.exists():
+        try:
+            saved = json.loads(JOB_FILE.read_text())
+            if saved.get("running") and not _alive(saved.get("pid")):
+                saved.update(running=False, error=saved.get("error") or "stopped")
+            job = {k: saved.get(k, v) for k, v in JOB.items()}
+        except (OSError, ValueError):
+            pass
+    return dict(job, steps=STEPS)
 
 
 def is_sim(day):
@@ -44,6 +75,7 @@ def is_sim(day):
 def _log(msg):
     JOB["log"].append(f"{dt.datetime.now():%H:%M:%S} {msg}")
     JOB["log"] = JOB["log"][-200:]
+    _save()
 
 
 def _read_steps(day):
@@ -68,7 +100,7 @@ def _hourly(steps, minutes=60):
 
 
 def _sim():
-    sys.path.insert(0, str(HERE / "sim"))
+    sys.path.insert(0, str(HERE.parent.parent.parent / "mac-dev" / "sim"))   # the simulations: only in the source repo
     import to_memory
     return to_memory
 
@@ -130,10 +162,11 @@ def start(step, days):
     if not days or len(days) > 31:
         raise ValueError("pick 1–31 days")
     with _LOCK:
-        if JOB["running"]:
+        if JOB["running"] or status()["running"]:
             raise ValueError("a job is already running")
         JOB.update(running=True, step=step, days=[str(d) for d in days], log=[], cost=0.0,
                    started=time.time(), finished=None, error=None)
+        _save()
 
     def work():
         try:
@@ -151,6 +184,7 @@ def start(step, days):
             _log(f"failed: {JOB['error']}")
         finally:
             JOB.update(running=False, finished=time.time())
+            _save()
 
-    threading.Thread(target=work, daemon=True).start()
+    threading.Thread(target=work).start()        # not a daemon: the process lives until the job ends
     return status()

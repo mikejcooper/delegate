@@ -1,0 +1,179 @@
+"""The Memory tab's requests: its data (today, raw captures, the agent folders, the live strip) and its few actions
+(pause, start an agent, a dev run, Summarise / Draft a standup, an agent idea's decision). One answer per request.
+
+The board (scripts/serve_board.py) serves the Memory tab's pages itself and sends every other Memory request here,
+run with the Mac app's own Python (~/.delegate/.venv: the app's code needs Pillow and Apple's frameworks), so the
+board stays the only server the tab talks to. The app's code (plugin/mac) is on the path next to this folder.
+
+    handle(method, path, body) -> (status, content type, bytes)       path with its query string; body for POST
+    python memory_api.py        reads {"method", "path", "body"} (body base64) on stdin, writes
+                                {"status", "type", "body"} (body base64) on stdout: how the board calls it
+"""
+import base64
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+HERE = Path(__file__).resolve().parent
+if HERE.parent.name == "dashboard":              # in the plugin: the Mac app's code is in plugin/mac (installed: one folder)
+    for p in (HERE.parent.parent / "mac", HERE):
+        if str(p) not in sys.path:
+            sys.path.insert(0, str(p))
+
+JSON = "application/json"
+
+
+def _json(obj):
+    return 200, JSON, json.dumps(obj, ensure_ascii=False).encode()
+
+
+def _empty():
+    return 204, "text/plain", b""
+
+
+def get(path, query):
+    """GET routes. None: not a Memory route."""
+    from describe import DATA_DIR
+    q = parse_qs(query)
+    if path == "/live.json":                            # the board's Memory strip: counts and app names only
+        import live_status
+        return _json(live_status.live())
+    if path == "/memory-status":
+        import memory_build
+        f = memory_build.STATUS
+        return (200, JSON, f.read_bytes()) if f.exists() else (404, "text/plain", b"")
+    if path == "/today/actions":                        # saved action results for a period
+        import datetime as dt
+        import today
+        try:
+            s, e = dt.date.fromisoformat(q["start"][0]), dt.date.fromisoformat(q["end"][0])
+        except (KeyError, ValueError):
+            return 400, "text/plain", b""
+        return _json(today.cached_actions(s, e))
+    if path == "/memory/agent-file":                    # the idea page's Open INVESTIGATION.md / ANSWERS.md
+        import today
+        try:
+            text = today.agent_file(q.get("src", [""])[0], q["idea"][0], q["f"][0])
+        except (KeyError, OSError):
+            return 404, "text/plain", b""
+        return 200, "text/plain; charset=utf-8", text.encode()
+    if path.startswith("/raw/"):                        # raw-data page: each capture's screen, rebuilt
+        import raw_view
+        if path == "/raw/sources":
+            return _json(raw_view.sources())
+        try:
+            ctx = raw_view.source((q.get("src") or [""])[0])
+            ctx.__enter__()
+        except FileNotFoundError:
+            return 404, "text/plain", b""
+        try:
+            if path == "/raw/days":
+                return _json(raw_view.days())
+            if path == "/raw/list" and "day" in q:
+                return _json(raw_view.day_list(q["day"][0]))
+            if path in ("/raw/ideas", "/raw/jobs"):        # (old name too)
+                return _json(raw_view.ideas())
+            if path in ("/raw/threads", "/raw/paths") and "day" in q:
+                return _json(raw_view.threads(q["day"][0]))
+            if path == "/raw/blocks" and "day" in q:
+                return _json(raw_view.blocks(q["day"][0]))
+            if path == "/raw/hsteps" and "day" in q:
+                return _json(raw_view.hsteps(q["day"][0]))
+            if path == "/raw/capture" and "id" in q:
+                c = raw_view.capture(int(q["id"][0]))
+                return _json(c) if c else (404, "text/plain", b"")
+            m = re.fullmatch(r"/raw/shot/(\d+)\.jpg", path)
+            if m:
+                b = raw_view.shot_jpeg(int(m.group(1)))
+                return (200, "image/jpeg", b) if b else (404, "text/plain", b"")
+        finally:
+            ctx.__exit__(None, None, None)
+        return 404, "text/plain", b""
+    if path == "/dev/status":                           # Memory tab dev footer: the running pipeline job
+        import devtools
+        return _json(devtools.status())
+    if path == "/today-data":
+        import today
+        try:
+            return _json(today.view((q.get("src") or [""])[0]))
+        except FileNotFoundError:
+            return 404, "text/plain", b""
+    m = re.fullmatch(r"/(\.surface-view|evidence)/([\w.-]+\.(?:webp|avif|png|jpg))", path)
+    if m:
+        f = DATA_DIR / m.group(1) / m.group(2)
+        if f.exists():
+            return 200, "image/" + f.suffix[1:].replace("jpg", "jpeg"), f.read_bytes()
+        return 404, "text/plain", b""
+    return None
+
+
+def post(path, body):
+    """POST routes: the Memory tab's own actions on this Mac's memory. None: not a Memory route."""
+    try:
+        d = json.loads(body or b"{}")
+    except ValueError:
+        return 400, "text/plain", b""
+    if path == "/memory/pause":                         # {"paused": bool, "minutes": n | null (until resumed)}
+        import today
+        m = d.get("minutes")
+        if "paused" not in d or not (m is None or (isinstance(m, int) and 0 < m <= 7 * 24 * 60)):
+            return 400, "text/plain", b""
+        today.set_paused(bool(d["paused"]), m)
+        return _empty()
+    if path == "/memory/agent-start":                   # the idea page's Start investigating: {"idea", "src"}
+        import today
+        try:
+            return _json(today.agent_start(d.get("src", ""), d["idea"]))
+        except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
+    if path == "/dev/run":                              # Memory tab dev footer: run one pipeline step on days
+        import devtools
+        try:
+            return _json(devtools.start(d["step"], d["days"]))
+        except (KeyError, ValueError) as ex:
+            return _json({"error": str(ex) or "bad request"})
+    if path == "/reveal-memory":                        # "Show folder" opens the memory in Finder
+        import subprocess
+        import memory_build
+        subprocess.run(["open", str(memory_build.MEMORY_DIR)], check=False)
+        return _empty()
+    if path == "/today/action":                         # Summarise / Draft a standup (Sonnet)
+        import datetime as dt
+        import today
+        try:
+            s, e = dt.date.fromisoformat(d["start"]), dt.date.fromisoformat(d["end"])
+            return _json(today.run_action(d["action"], s, e, str(d.get("label", ""))[:80]))
+        except (AssertionError, KeyError, ValueError) as ex:
+            return _json({"error": str(ex) or "bad request"})
+        except Exception as ex:   # noqa: BLE001
+            return _json({"error": "Claude call failed: " + str(ex)[:200]})
+    if path == "/agents/decision":                      # an agent idea's Set it up / Keep watching / Not useful
+        import today
+        try:
+            assert re.fullmatch(r"((idea|job):)?[\w-]+", d["id"])
+            today.set_decision(d["id"], d["choice"])
+        except Exception:   # noqa: BLE001
+            return 400, "text/plain", b""
+        return _empty()
+    return None
+
+
+def handle(method, path, body=b""):
+    u = urlparse(path)
+    got = get(u.path, u.query) if method == "GET" else post(u.path, body) if method == "POST" else None
+    return got or (404, "text/plain", b"")
+
+
+if __name__ == "__main__":
+    req = json.loads(sys.stdin.read() or "{}")
+    try:
+        code, ctype, out = handle(req.get("method", "GET"), req.get("path", "/"),
+                                  base64.b64decode(req.get("body") or ""))
+    except Exception as ex:   # noqa: BLE001
+        code, ctype, out = 500, "text/plain", f"{type(ex).__name__}: {ex}".encode()[:500]
+    sys.stdout.write(json.dumps({"status": code, "type": ctype, "body": base64.b64encode(out).decode()}))
+    sys.stdout.flush()
+    os.close(1)          # the answer is complete: the board stops reading here, while a dev run (a thread) carries on
