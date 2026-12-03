@@ -220,7 +220,7 @@ fi
 # 2. Install
 echo "Installing Delegate into $FOLDER"
 # From GitHub: a git clone, one per computer, outside every project folder, which Claude Code reads in place. The
-# plugin keeps it current itself (workflow-ui/scripts/git_update.py: it checks the repo over HTTPS and pulls each
+# plugin keeps it current itself (dashboard/scripts/git_update.py: it checks the repo over HTTPS and pulls each
 # new release), and a pulled release runs from the next message. Without git, Claude Code's own copy instead.
 if [ ! -d "$SOURCE" ] && command -v git >/dev/null 2>&1; then
   case "$SOURCE" in http://*|https://*) URL=$SOURCE ;; *) URL="https://github.com/$SOURCE.git" ;; esac
@@ -293,10 +293,10 @@ for p in mine[:1]:
     if os.path.realpath(p.get("projectPath") or "/nowhere") == here or p.get("scope") == "user":
         print(p.get("readFromFolder") or p.get("installPath") or "")
 ')
-if [ ! -f "$ROOT/workflow-ui/scripts/welcome.py" ]; then
+if [ ! -f "$ROOT/dashboard/scripts/welcome.py" ]; then
   echo "The plugin didn't install. Check: claude plugin marketplace add $SOURCE --scope project" >&2
   exit 1
 fi
 
 # 3. What to do next: delegate dashboard
-CLAUDE_PROJECT_DIR="$FOLDER" python3 -I "$ROOT/workflow-ui/scripts/welcome.py" installed
+CLAUDE_PROJECT_DIR="$FOLDER" python3 -I "$ROOT/dashboard/scripts/welcome.py" installed

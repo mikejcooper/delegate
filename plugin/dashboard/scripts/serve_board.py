@@ -4,20 +4,20 @@
 The pages only read: every change (run, skip, mark, delete, the "Run each item once" switch) is a command the page
 copies for the Claude chat, carried out there by the dispatcher (core-dispatcher, item_id.py). So the server has no
 write endpoints; any POST is refused.
-    python3 -I .claude/workflow-ui/scripts/serve_board.py
-    python3 -I .claude/workflow-ui/scripts/serve_board.py --release    (the hooks, in the Claude app) stop a copy of
+    python3 -I .claude/dashboard/scripts/serve_board.py
+    python3 -I .claude/dashboard/scripts/serve_board.py --release    (the hooks, in the Claude app) stop a copy of
         the board running on its own in the background (started by the hooks before), so the app's preview can have
         the port; a copy the app started is left alone
-    python3 -I .claude/workflow-ui/scripts/serve_board.py --register   (the hooks) add or update the board's entry,
-        "workflow-ui", in the project's .claude/launch.json, so the Claude app can start and reopen it as a preview
-    python3 -I .claude/workflow-ui/scripts/serve_board.py --install-agent    keep the board always on: a macOS login
+    python3 -I .claude/dashboard/scripts/serve_board.py --register   (the hooks) add or update the board's entry,
+        "delegate-dashboard", in the project's .claude/launch.json, so the Claude app can start and reopen it as a preview
+    python3 -I .claude/dashboard/scripts/serve_board.py --install-agent    keep the board always on: a macOS login
         item (a LaunchAgent) starts this server at login and again whenever it stops, apart from the Claude app, so
         quitting the app no longer stops the board. While it is installed, the app's entry only connects to it
         ("url", no command) and --release leaves it running
-    python3 -I .claude/workflow-ui/scripts/serve_board.py --ensure-agent     (the hooks) the always-on board is the
+    python3 -I .claude/dashboard/scripts/serve_board.py --ensure-agent     (the hooks) the always-on board is the
         default on macOS: install it when missing or pointing at an older copy of the plugin; remove it when the
         folder's settings.json says "board_always_on": false
-    python3 -I .claude/workflow-ui/scripts/serve_board.py --uninstall-agent  remove that login item and stop its
+    python3 -I .claude/dashboard/scripts/serve_board.py --uninstall-agent  remove that login item and stop its
         server; the app starts the board itself again, as before
 
 Started while another copy of the board already serves the port (the hooks start one in the background), it doesn't
@@ -117,9 +117,20 @@ def board_up():
         return False
 
 
-NAME = "workflow-ui"
-AGENT = "local.workflow-board." + __import__("hashlib").sha256(paths.PROJECT.encode()).hexdigest()[:8]  # one per project
+NAME = "delegate-dashboard"
+OLD_NAMES = ("workflow-ui",)   # the launch.json name before 0.16.1: renamed in place, so the app keeps one entry
+_ID = __import__("hashlib").sha256(paths.PROJECT.encode()).hexdigest()[:8]   # one login item per project
+AGENT = "local.delegate-dashboard." + _ID
 AGENT_PLIST = os.path.expanduser(f"~/Library/LaunchAgents/{AGENT}.plist")
+OLD_AGENT = "local.workflow-board." + _ID     # its label before 0.16.1: removed when the new one is installed
+OLD_AGENT_PLIST = os.path.expanduser(f"~/Library/LaunchAgents/{OLD_AGENT}.plist")
+
+
+def drop_old_agent():
+    """Stop and remove this project's login item under its label from before 0.16.1, if it is still there."""
+    if os.path.isfile(OLD_AGENT_PLIST):
+        subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{OLD_AGENT}"], capture_output=True)
+        os.remove(OLD_AGENT_PLIST)
 
 
 def agent_on():
@@ -130,7 +141,7 @@ def install_agent():
     """The always-on board: a LaunchAgent that runs this server at login and restarts it if it stops."""
     import plistlib
     py = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
-    log = os.path.expanduser("~/Library/Logs/workflow-board.log")
+    log = os.path.expanduser("~/Library/Logs/delegate-dashboard.log")
     plist = {"Label": AGENT, "ProgramArguments": [py, "-I", os.path.join(HERE, "serve_board.py")],
              "WorkingDirectory": paths.PROJECT, "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 10,
              "ProcessType": "Background", "StandardOutPath": log, "StandardErrorPath": log}
@@ -139,6 +150,7 @@ def install_agent():
         plistlib.dump(plist, f)
     dom = f"gui/{os.getuid()}"
     subprocess.run(["launchctl", "bootout", f"{dom}/{AGENT}"], capture_output=True)   # a copy from before, if any
+    drop_old_agent()
     r = subprocess.run(["launchctl", "bootstrap", dom, AGENT_PLIST], capture_output=True, text=True)
     register()
     return {"installed": r.returncode == 0, "label": AGENT, "plist": AGENT_PLIST, "log": log,
@@ -161,7 +173,7 @@ def ensure_agent():
     except (OSError, ValueError):
         sets = {}
     if isinstance(sets, dict) and sets.get("board_always_on") is False:
-        return uninstall_agent() if agent_on() else {"skipped": "turned off in settings"}
+        return uninstall_agent() if agent_on() or os.path.isfile(OLD_AGENT_PLIST) else {"skipped": "turned off in settings"}
     if agent_on():
         import plistlib
         try:
@@ -177,6 +189,7 @@ def ensure_agent():
 
 def uninstall_agent():
     subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{AGENT}"], capture_output=True)
+    drop_old_agent()
     gone = agent_on()
     if gone:
         os.remove(AGENT_PLIST)
@@ -206,7 +219,12 @@ def register():
             return
     confs = data.setdefault("configurations", [])
     cur = next((c for c in confs if isinstance(c, dict) and c.get("name") == NAME), None)
-    if cur is not None and cur == want:
+    olds = [c for c in confs if isinstance(c, dict) and c.get("name") in OLD_NAMES]
+    if cur is None and olds:          # the old name: renamed in place
+        cur = olds.pop(0)
+    for c in olds:                    # any other entry under an old name: gone, so the app shows one board
+        confs.remove(c)
+    if cur is not None and cur == want and not olds:
         return
     if cur is None:
         confs.append(want)

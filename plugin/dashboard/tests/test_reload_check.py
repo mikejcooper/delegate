@@ -93,7 +93,7 @@ def main():
 
     # 6 the hook, run from the old copy: a real copy of the scripts inside the cached folder, as an install has them
     record(plugins, [{"scope": "project", "projectPath": project, "installPath": new, "version": "0.14.0"}])
-    scripts = os.path.join(old, "workflow-ui", "scripts")
+    scripts = os.path.join(old, "dashboard", "scripts")
     os.makedirs(scripts)
     for f in ("reload_check.py", "paths.py"):
         with open(os.path.join(SCRIPTS, f)) as src, open(os.path.join(scripts, f), "w") as dst:

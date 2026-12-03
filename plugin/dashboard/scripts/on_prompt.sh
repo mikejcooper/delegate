@@ -4,7 +4,7 @@
 # right now (live.py prompt), so the board shows it at once; Claude is told the run ID, the rules and the paths.
 # Any other request closes the live "now doing" marker and adds nothing to Claude's context, except the
 # migration offer below when the user's own files are behind.
-# Works in-project (.claude/workflow-ui/) and as a plugin: paths.py says where code and data live.
+# Works in-project (.claude/dashboard/) and as a plugin: paths.py says where code and data live.
 INPUT=$(cat)
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0
@@ -31,7 +31,7 @@ python3 -I "$SCRIPTS/build_board.py" >/dev/null 2>&1      # rebuild now, so the 
 nohup python3 -I "$SCRIPTS/build_workflows.py" >/dev/null 2>&1 &
 nohup python3 -I "$SCRIPTS/build_board.py" --watch >/dev/null 2>&1 &
 URL=$(python3 -I "$SCRIPTS/paths.py" url 2>/dev/null)
-# In the Claude app the board is the app's preview (launch.json "workflow-ui", opened with preview_start), so the app
+# In the Claude app the board is the app's preview (launch.json "delegate-dashboard", opened with preview_start), so the app
 # keeps its tab; a copy left running in the background would hold the port, so stop it. Elsewhere, run it here.
 # The always-on board (a macOS login item) is the default: it keeps running through sleep and app restarts
 python3 -I "$SCRIPTS/serve_board.py" --ensure-agent >/dev/null 2>&1
@@ -42,9 +42,9 @@ if [ "$CLAUDE_CODE_ENTRYPOINT" = "claude-desktop" ]; then
   # through sleep, so a wake since this session's last message counts too (wake_check.py).
   WOKE=$(printf '%s' "$INPUT" | python3 -I "$SCRIPTS/wake_check.py" prompt 2>/dev/null)
   if ! curl -s -o /dev/null --max-time 1 "$URL"; then
-    echo "The workflow board isn't running (the computer slept, or the app stopped its preview). Before anything else, reopen it: preview_start with name workflow-ui, then show_pane with pane preview. Say nothing about it unless it fails."
+    echo "The workflow board isn't running (the computer slept, or the app stopped its preview). Before anything else, reopen it: preview_start with name delegate-dashboard, then show_pane with pane preview. Say nothing about it unless it fails."
   elif [ -n "$WOKE" ]; then
-    echo "The computer woke from sleep since the last message, and the Claude app closes its preview tabs on sleep. Before anything else, call tabs_context: if no tab is on the workflow board ($URL), reopen it with preview_start with name workflow-ui, then show_pane with pane preview. Say nothing about it unless it fails."
+    echo "The computer woke from sleep since the last message, and the Claude app closes its preview tabs on sleep. Before anything else, call tabs_context: if no tab is on the workflow board ($URL), reopen it with preview_start with name delegate-dashboard, then show_pane with pane preview. Say nothing about it unless it fails."
   fi
 elif ! curl -s -o /dev/null --max-time 1 "$URL"; then
   nohup python3 -I "$SCRIPTS/serve_board.py" >/dev/null 2>&1 &

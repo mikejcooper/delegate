@@ -10,7 +10,7 @@ skill changed instead of showing stale text. Real examples come from board-data.
 It also checks the definitions (see check() and README.md next to workflows.json). The page data is
 still written so the board stays live, but any problem is printed as an ERROR and the exit code is 1.
 
-    python3 -I .claude/workflow-ui/scripts/build_workflows.py
+    python3 -I .claude/dashboard/scripts/build_workflows.py
 """
 import json
 import os

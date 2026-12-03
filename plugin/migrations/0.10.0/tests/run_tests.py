@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("skills", os.path.join(HERE, "..", "skills.py"))
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
-sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "workflow-ui", "scripts")))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "dashboard", "scripts")))
 import entries  # noqa: E402
 
 before = ("---\nname: trigger-news-guardian-front-page\n---\n# G\n\n## Trigger\n| Trigger | Phrases | Item key |\n|---|---|---|\n"

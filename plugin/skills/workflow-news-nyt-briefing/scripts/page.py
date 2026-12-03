@@ -19,7 +19,7 @@ import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "workflow-ui", "scripts")))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "dashboard", "scripts")))
 import paths  # noqa: E402
 
 NAME = "nyt-briefing"

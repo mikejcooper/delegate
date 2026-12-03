@@ -49,6 +49,7 @@ button{font:inherit}
 /* the embedded dashboard fills what's left of the window */
 .mf{display:block;width:100%;height:calc(100vh - 101px);border:0;background:var(--bg)}
 body.tb-has-act .mf{height:calc(100vh - 149px)}
+#app.ms-off .ms{display:none}#app.ms-off .mf{height:calc(100vh - 56px)}body.tb-has-act #app.ms-off .mf{height:calc(100vh - 104px)}
 /* before the dashboard is there: one card saying what to do next */
 .mc{max-width:640px;margin:48px auto;padding:28px 30px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .mc .k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
@@ -174,7 +175,10 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     }
     document.getElementById('ms').outerHTML = strip(M);
     var s = app.querySelector('.ms'); if (s) s.id = 'ms';
+    // the status line belongs to the Memory overview; a sub page (a topic, a day, an agent idea) goes without it, unless paused
+    app.classList.toggle('ms-off', M.view !== 'paused' && !onHome());
   }
+  function onHome() { try { return !new URL(at || '/today', 'http://x').searchParams.get('p'); } catch (e) { return true; } }
   // the top bar's button on this tab, while the dashboard is there: Build an agent; Ask your memory and Open in a browser under ▾
   var ASKS = [['ask', 'Ask anything', 'Open Claude in your memory folder', ''], ['week', 'Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
     ['standup', 'Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];
@@ -204,12 +208,16 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     if (typeof d.copy === 'string') {
       if (/^delegate add workflow: \S/.test(d.copy) && d.copy.length <= 600 && d.copy.indexOf('\n') < 0 && window.TopBar)
         TopBar.copy(d.copy, null, 'Copied: Delegate drafts it as a workflow');
+      // an agent idea's Investigate / Ask you: only the app's own one-line prompt for its agent's folder
+      else if (/^(Investigate the agent idea|Ask me the open questions for the agent idea) "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/(investigate|ask-you)\.md, folder ~\/[\w.\/-]+\/$/.test(d.copy) && window.TopBar)
+        TopBar.copy(d.copy, null, 'Copied: paste it into a new Claude chat, and this page follows along');
       return;
     }
     if (typeof d.path !== 'string' || !/^\/today(\?|$)/.test(d.path)) return;
     at = d.path;
     var q = new URLSearchParams(location.search); q.set('at', at);
     history.replaceState(null, '', location.pathname + '?' + q.toString());
+    if (M) app.classList.toggle('ms-off', M.view !== 'paused' && !onHome());
     document.title = 'Memory' + (d.title && !/· Memory$/.test(d.title) ? ' · ' + String(d.title).replace(/^Delegate · /, '') : '');
   });
   app.addEventListener('click', function (ev) {

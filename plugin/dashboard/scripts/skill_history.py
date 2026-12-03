@@ -2,9 +2,9 @@
 """Skill history: a hidden git history of the skills and their board definitions, kept in the data folder.
 
 It is separate from the project's own git (its own --git-dir, never the project's .git) and tracks only:
-  in-project   .claude/skills/  and  .claude/workflow-ui/workflows.json
+  in-project   .claude/skills/  and  .claude/dashboard/workflows.json
   plugin       .claude/skills/ (the user's own skills)  and  .delegate-data/config/board/
-It lives in .claude/workflow-ui/dispatcher-data/skill-history/ in-project, or
+It lives in .claude/dashboard/dispatcher-data/skill-history/ in-project, or
 .delegate-data/history/skill-history/ where the plugin is installed.
 
 A version is one finished change: the architect saves one at the end of a change the user asked for (or when
@@ -66,6 +66,9 @@ else:
     BOARD_REL = os.path.relpath(os.path.join(paths.CODE, "workflows.json"), PROJECT)   # one file for every skill
 PENDING_DIR = os.path.join(os.path.dirname(GIT_DIR), "pending-reviews")   # a draft's review, before it is saved
 TRACKED = [SKILLS_REL, BOARD_REL, os.path.relpath(paths.TESTS, PROJECT)]   # skills, board, fake sources
+# versions saved before 0.16.0 keep their board files under the data folder's old name, .workflow-manager-data/
+LEGACY_BOARD_REL = (os.path.relpath(os.path.join(paths.LEGACY_015, "config", "board"), PROJECT)
+                    if paths.PLUGIN and paths.LEGACY_015 else None)
 VIA = {"architect": "via the architect", "outside": "edited outside the architect",
        "restore": "restored", "start": "history started", "renamer": "renamed"}
 
@@ -320,6 +323,14 @@ def tree_of(commit, rel):
     return git("rev-parse", "-q", "--verify", f"{commit}:{rel}", check=False).strip() or None
 
 
+def board_rel_at(commit):
+    """Where a version keeps its board files: BOARD_REL, or the data folder's old name for a version saved before
+    0.16.0 (.workflow-manager-data/config/board)."""
+    if LEGACY_BOARD_REL and not tree_of(commit, BOARD_REL) and tree_of(commit, LEGACY_BOARD_REL):
+        return LEGACY_BOARD_REL
+    return BOARD_REL
+
+
 WORDS = ("tip", "makes")   # rule 23: a line's hover sentence and a stage's outcome describe the skill, never change it
 PAGE_ONLY = ("summaries", "examples", "results", "skills", "categories", "format", "data_version")   # page lines, colours, labels
 
@@ -343,10 +354,11 @@ def board_entries(commit):
     """{skill: its board definition} at a commit."""
     out = {}
     if paths.PLUGIN:
-        for name in git("ls-tree", "--name-only", f"{commit}:{BOARD_REL}", check=False).split():
+        rel = board_rel_at(commit)
+        for name in git("ls-tree", "--name-only", f"{commit}:{rel}", check=False).split():
             if name.endswith(".json"):
                 try:
-                    out[name[:-5]] = _plain(json.loads(git("show", f"{commit}:{BOARD_REL}/{name}")))
+                    out[name[:-5]] = _plain(json.loads(git("show", f"{commit}:{rel}/{name}")))
                 except ValueError:
                     pass
         return out
@@ -1290,8 +1302,11 @@ def restore(skill, v):
         if old is None:
             if os.path.exists(f):
                 os.remove(f)
-        else:
-            git("checkout", full, "--", f"{BOARD_REL}/{skill}.json")
+        else:   # written from the version, wherever it kept it (an older one under the data folder's old name)
+            data = git("show", f"{full}:{board_rel_at(full)}/{skill}.json", text=False)
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            with open(f, "wb") as fh:
+                fh.write(data)
     else:
         p = os.path.join(PROJECT, BOARD_REL)
         with open(p, encoding="utf-8") as fh:
@@ -1352,7 +1367,7 @@ def _restore_renamed(skill, was, full, v, hit):
             fh.write(data)
     if paths.PLUGIN:
         bf = os.path.join(PROJECT, BOARD_REL, skill + ".json")
-        then = git("show", f"{full}:{BOARD_REL}/{was}.json", check=False)
+        then = git("show", f"{full}:{board_rel_at(full)}/{was}.json", check=False)
         if then:
             try:
                 with open(bf, encoding="utf-8") as fh:

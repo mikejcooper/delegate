@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "WM_HOOKS_VERSION=0.16.0 \"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/on_prompt.sh"
+            "command": "WM_HOOKS_VERSION=0.16.1 \"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_prompt.sh"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/on_test_guard.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_test_guard.sh"
           }
         ]
       },
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/guard.py"
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/guard.py"
           }
         ]
       },
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/on_skill_start.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_skill_start.sh"
           }
         ]
       },
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/on_tool.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_tool.sh"
           }
         ]
       }
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/on_stop.sh"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_stop.sh"
           }
         ]
       }
@@ -64,7 +64,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}\"/workflow-ui/scripts/welcome.py session"
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/welcome.py session"
           }
         ]
       }

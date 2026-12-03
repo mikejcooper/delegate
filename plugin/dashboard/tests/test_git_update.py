@@ -75,7 +75,7 @@ def main():
     git(dev, "push", "-q", "-u", "origin", "main")
     subprocess.run(["git", "clone", "-q", remote, inst], check=True)
 
-    scripts = os.path.join(inst, "plugin", "workflow-ui", "scripts")
+    scripts = os.path.join(inst, "plugin", "dashboard", "scripts")
     live = os.path.join(project, ".delegate-data", "system", "board", "live")
     env = dict(os.environ, CLAUDE_PROJECT_DIR=project)
 
@@ -120,7 +120,7 @@ def main():
 
     set_version(dev, "0.94.0")
     git(dev, "push", "-q")
-    readme = os.path.join(inst, "plugin", "workflow-ui", "README.md")
+    readme = os.path.join(inst, "plugin", "dashboard", "README.md")
     with open(readme, "a") as fh:
         fh.write("\nmy own change\n")
     st = run("--now")

@@ -30,7 +30,7 @@ From GitHub, the one message is
 `Run curl -fsSL https://github.com/mikejcooper/delegate/raw/main/install.sh | sh`.
 
 On a Mac the dashboard stays on by itself: a small login item (one per folder, in `~/Library/LaunchAgents/`,
-named `local.workflow-board.…`) keeps its server running through sleep and app restarts. To turn that off for a
+named `local.delegate-dashboard.…`) keeps its server running through sleep and app restarts. To turn that off for a
 folder, add `"board_always_on": false` to its `.delegate-data/config/settings.json`.
 
 ## How it works
@@ -116,7 +116,7 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
 
 ## Repo layout
 
-- `plugin/`: the plugin (engine skills, the demo, the dashboard in `workflow-ui/`, hooks, commands, migrations).
+- `plugin/`: the plugin (engine skills, the demo, the dashboard in `dashboard/`, hooks, commands, migrations).
 - `.claude-plugin/marketplace.json`: makes this repo a marketplace, so `claude plugin marketplace add mikejcooper/delegate`
   works.
 - `install.sh`: the one-message installer.
@@ -146,5 +146,5 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
   install script stops and says how to switch. Keep the clone outside the folders you use it in: a plugin inside its own working
   folder counts as the plugin's source and never updates itself.
 - **Releasing:** bump `version` in `plugin/.claude-plugin/plugin.json` and `WM_HOOKS_VERSION` in
-  `plugin/hooks/hooks.json` to the same value (`plugin/workflow-ui/tests/test_reload_check.py` checks they match),
+  `plugin/hooks/hooks.json` to the same value (`plugin/dashboard/tests/test_reload_check.py` checks they match),
   add `plugin/migrations/<version>/` when stored data changes shape, then tag the release.

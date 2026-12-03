@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Publish board data for the trace board from .claude/workflow-ui/traces/*.jsonl and the table in .claude/skills/manager-work-dispatcher/SKILL.md.
+"""Publish board data for the trace board from .claude/dashboard/traces/*.jsonl and the table in .claude/skills/manager-work-dispatcher/SKILL.md.
 
 Read-only: it never changes a trace. It writes board-data.js, which the static workflows.html
 re-loads every second, so the page updates live without reloading.
-    python3 .claude/workflow-ui/scripts/build_board.py           build once
-    python3 .claude/workflow-ui/scripts/build_board.py --watch   rebuild every second
+    python3 .claude/dashboard/scripts/build_board.py           build once
+    python3 .claude/dashboard/scripts/build_board.py --watch   rebuild every second
 """
 import glob
 import json

@@ -437,7 +437,7 @@ def context(run, created, request=""):
             f"Plain run {run}: Delegate's workflow runner does it in a session of its own. The chat shows two lines, "
             f"one at the start and one at the end, nothing else (no card, no other text). Now, in one message: open "
             f"the board on this run's page, {url} (front the board's tab in the built-in browser pane with "
-            f"tabs_select and navigate it there; no board tab: preview_start name workflow-ui, then navigate; then "
+            f"tabs_select and navigate it there; no board tab: preview_start name delegate-dashboard, then navigate; then "
             f"mcp__ccd_view__show_pane pane preview) and the runner (Agent tool, description \"{name}\", "
             f"subagent_type \"delegate:workflow-runner\", prompt exactly: \"Folder: {paths.PROJECT}. Brief: "
             f"{paths.rel(bf)}.\"), with no text before them. Once they return, write the line \"> 🔀 **{name}** · "

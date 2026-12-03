@@ -54,7 +54,7 @@ def read_json(path, default=None):
 
 def build(tmp):
     plugin = os.path.join(tmp, "plugin", ".claude")
-    shutil.copytree(os.path.join(ROOT, "workflow-ui", "scripts"), os.path.join(plugin, "workflow-ui", "scripts"),
+    shutil.copytree(os.path.join(ROOT, "dashboard", "scripts"), os.path.join(plugin, "dashboard", "scripts"),
                     ignore=shutil.ignore_patterns("__pycache__", ".watch.pid"))
     shutil.copytree(MIGRATIONS, os.path.join(plugin, "migrations"), ignore=shutil.ignore_patterns("__pycache__", "tests"))
     write(os.path.join(plugin, ".claude-plugin", "plugin.json"), json.dumps({"name": "workflow-manager", "version": LAST}))

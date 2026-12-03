@@ -5,7 +5,7 @@ Prints "stale" (and exits 0) when a skill, a board definition, a draft, a settin
 the last build, or there is no build yet; prints "fresh" (and exits 1) otherwise. The Stop hook uses it so a turn
 that changed nothing ends at once instead of rebuilding the whole board.
 
-    python3 -I <workflow-ui>/scripts/board_stale.py
+    python3 -I <dashboard>/scripts/board_stale.py
 """
 import os
 import sys

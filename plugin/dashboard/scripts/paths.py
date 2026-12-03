@@ -3,7 +3,7 @@
 
 Two setups:
   in-project   the files sit in a project's own .claude/ folder (the setup before 0.12.0).
-               Code and data share .claude/workflow-ui/, port 8765, as before.
+               Code and data share .claude/dashboard/, port 8765, as before.
   source       the plugin's source repo: the plugin sits in a folder of the project (skills-test/plugin/) and the
                project uses it like any install (its own skills in .claude/skills/, its data in
                .delegate-data/), except that the plugin's own files may be changed here. Port 8765.
@@ -34,7 +34,7 @@ import os
 import sys
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
-CODE = os.path.dirname(SCRIPTS)              # workflow-ui: pages, workflows.json, scripts
+CODE = os.path.dirname(SCRIPTS)              # dashboard: pages, workflows.json, scripts
 ROOT = os.path.dirname(CODE)                 # .claude/ in-project, the plugin root when installed
 SKILLS = os.path.join(ROOT, "skills")       # org layer: the plugin's own skills
 RULES = os.path.join(CODE, "RUN-TRACE.md")

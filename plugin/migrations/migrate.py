@@ -39,7 +39,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "workflow-ui", "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "dashboard", "scripts"))
 import paths  # noqa: E402
 
 BASELINE = "0.3.1"

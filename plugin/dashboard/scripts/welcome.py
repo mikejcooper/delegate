@@ -90,7 +90,7 @@ def has_runs():
 def how_to_show():
     if IN_APP:
         return ("Open it in the side pane first thing in your reply, in two steps: preview_start with "
-                "{\"name\": \"workflow-ui\"} (its address is " + paths.URL + "), then bring the pane into view with "
+                "{\"name\": \"delegate-dashboard\"} (its address is " + paths.URL + "), then bring the pane into view with "
                 "the show-pane tool (mcp__ccd_view__show_pane, pane \"preview\"). Opening alone can leave it hidden.")
     return f"It is open in their browser at {paths.URL}."
 

@@ -5,7 +5,7 @@ Every item gets the same workflow ID every time it is seen:
     item key    = <entry id>:<source ID>          e.g. email:1a1caf1595ab6954
     workflow ID = wf- + first 8 hex of sha256(key) e.g. wf-7c1e04ab
 
-Data lives where paths.py says (created on first use): .claude/workflow-ui/dispatcher-data/ in-project, or the
+Data lives where paths.py says (created on first use): .claude/dashboard/dispatcher-data/ in-project, or the
 project's .delegate-data/ when installed as a plugin (history/done-list.jsonl, config/settings.json):
     ledger.jsonl   one line per attempt event (started, then its final status), plus "pulled" (pulled in, not
                    run yet), "skipped" (the user said not to run it), and the Inbox page's manual lines
@@ -50,14 +50,14 @@ import sys
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "workflow-ui", "scripts")))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "dashboard", "scripts")))
 try:
     import paths  # where the data lives: in-project or plugin
     LEDGER, SETTINGS = paths.DONE_LIST, paths.SETTINGS
     DATA = os.path.dirname(LEDGER)
     OPEN_RUN = os.path.join(paths.LIVE, "current")  # the dispatcher run open now
 except ImportError:  # no board installed: keep the data next to where it always was
-    DATA = os.path.normpath(os.path.join(HERE, "..", "..", "workflow-ui", "dispatcher-data"))
+    DATA = os.path.normpath(os.path.join(HERE, "..", "..", "dashboard", "dispatcher-data"))
     OPEN_RUN = os.path.normpath(os.path.join(DATA, "..", "traces", ".live", "current"))
     LEDGER = os.path.join(DATA, "ledger.jsonl")
     SETTINGS = os.path.join(DATA, "settings.json")

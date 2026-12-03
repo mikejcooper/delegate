@@ -829,11 +829,11 @@ function popHtml(D){
    +'<p class="wlead">'+esc(D.pitch||D.what)+"</p>";
   if(two){
     h+=done1?'<div class="wrun wdone"><label><span class="wnum">✓</span>'+(D.pinned?"This chat is named “"+esc(D.chat_name)+"” and pinned":"Name and pin this chat: skipped")+"</label></div>"
-      :'<div class="wrun"><label for="wm-pop-pin"><span class="wnum">1</span>Name and pin this chat</label>'+popCmd("wm-pop-pin","delegate pin","welcomepin",POP.pincopied,true)
-       +'<div class="whint">'+(POP.pincopied?"Now paste it into the Claude chat. Claude names it “"+esc(D.chat_name)+"” and pins it.":"Copy it, then paste it into the Claude chat. Claude names it “"+esc(D.chat_name)+"” and pins it.")+' <button class="wlink" type="button" data-act="welcomeskip1">Skip this step</button></div></div>'}
-  h+='<div class="wrun'+(on2?"":" woff")+'"'+(on2?"":' aria-disabled="true"')+'><label for="wm-pop-cmd">'+(two?'<span class="wnum">2</span>Run your first workflow':"Run this command in the Claude chat")+"</label>"
+      :'<div class="wrun"><label for="wm-pop-pin"><span class="wnum">1</span>Run this in the Claude chat</label>'+popCmd("wm-pop-pin","delegate pin","welcomepin",POP.pincopied,true)
+       +'<div class="whint">'+(POP.pincopied?"Now paste it into the chat box and press Enter.":"Copy it, paste it into the chat box and press Enter.")+" Claude names this chat “"+esc(D.chat_name)+"” and pins it for you: no need to rename it yourself."+' <button class="wlink" type="button" data-act="welcomeskip1">Skip this step</button></div></div>'}
+  h+='<div class="wrun'+(on2?"":" woff")+'"'+(on2?"":' aria-disabled="true"')+'><label for="wm-pop-cmd">'+(two?'<span class="wnum">2</span>Then run your first workflow in the chat':"Run this in the Claude chat")+"</label>"
    +popCmd("wm-pop-cmd",D.phrase,"welcomecopy",POP.copied,on2)
-   +'<div class="whint">'+(!on2?"Next, once this chat is pinned.":POP.copied?"Now paste it into the Claude chat. This closes once it starts running.":"Copy it, then paste it into the Claude chat.")+"</div></div>"
+   +'<div class="whint">'+(!on2?"Next, once this chat is pinned.":POP.copied?"Now paste it into the chat box and press Enter. This closes once it starts running.":"Copy it, paste it into the chat box and press Enter.")+"</div></div>"
    +'<div class="wfacts">'+esc(D.facts||D.needs)+"</div></section>";
   return h}
 function renderPop(){var el=document.getElementById("wm-pop"),want=popWanted();

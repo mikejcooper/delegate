@@ -1,7 +1,7 @@
 # Trace board
 
 Two pages, served on `http://127.0.0.1:8765` by `scripts/serve_board.py` (installed as a plugin: the project's own port and data folder, see `scripts/paths.py`). The hooks
-(`scripts/on_prompt.sh`, `scripts/on_skill_start.sh`) rebuild the data and keep the board's `workflow-ui` entry in
+(`scripts/on_prompt.sh`, `scripts/on_skill_start.sh`) rebuild the data and keep the board's `delegate-dashboard` entry in
 the project's `.claude/launch.json` (`serve_board.py --register`). In the Claude app the board is the app's preview
 (`preview_start` with that name), so the app owns its tab and can reopen it; the hooks stop any copy left running on
 its own in the background (`--release`), which would hold the port. Anywhere else the hooks start the server
@@ -541,7 +541,7 @@ Every skill and its board definition has a hidden history, separate from the pro
 ## After any change to a skill or to `workflows.json`
 
 1. Make `workflows.json` match the skill (fields below).
-2. Run `python3 -I .claude/workflow-ui/scripts/build_workflows.py`. It must print no `ERROR` lines
+2. Run `python3 -I .claude/dashboard/scripts/build_workflows.py`. It must print no `ERROR` lines
    and exit 0. It still writes the page data when there are errors, so the board stays live, but
    the change isn't done until they're gone.
 3. Open `http://127.0.0.1:8765/workflow-viewer.html?w=<workflow id>`, click **every** example button,

@@ -21,7 +21,7 @@ esac
 python3 -I "$SCRIPTS/build_board.py" >/dev/null 2>&1   # rebuild now, so the board is current before it opens
 nohup python3 -I "$SCRIPTS/build_board.py" --watch >/dev/null 2>&1 &
 URL=$(python3 -I "$SCRIPTS/paths.py" url 2>/dev/null)
-# In the Claude app the board is the app's preview (launch.json "workflow-ui", opened with preview_start), so the app
+# In the Claude app the board is the app's preview (launch.json "delegate-dashboard", opened with preview_start), so the app
 # keeps its tab; a copy left running in the background would hold the port, so stop it. Elsewhere, run it here.
 if [ "$CLAUDE_CODE_ENTRYPOINT" = "claude-desktop" ]; then
   python3 -I "$SCRIPTS/serve_board.py" --release >/dev/null 2>&1
@@ -29,7 +29,7 @@ elif ! curl -s -o /dev/null --max-time 1 "$URL"; then
   nohup python3 -I "$SCRIPTS/serve_board.py" >/dev/null 2>&1 &
 fi
 python3 -I "$SCRIPTS/serve_board.py" --register >/dev/null 2>&1   # the board's entry in .claude/launch.json, so the app can reopen it
-OPEN="in the built-in browser pane (never file://, which cannot update): if a board tab exists, front it with tabs_select, otherwise open it with preview_start name workflow-ui (in the Claude app the hooks leave the server to the app, so it keeps the tab and can reopen it), then navigate that tab to the address; if preview_start is unavailable, navigate to the URL. Then ALWAYS call mcp__ccd_view__show_pane with pane preview (load it via ToolSearch select:mcp__ccd_view__show_pane if deferred), even if you think the pane is visible: navigate and tabs_select leave a hidden pane hidden."
+OPEN="in the built-in browser pane (never file://, which cannot update): if a board tab exists, front it with tabs_select, otherwise open it with preview_start name delegate-dashboard (in the Claude app the hooks leave the server to the app, so it keeps the tab and can reopen it), then navigate that tab to the address; if preview_start is unavailable, navigate to the URL. Then ALWAYS call mcp__ccd_view__show_pane with pane preview (load it via ToolSearch select:mcp__ccd_view__show_pane if deferred), even if you think the pane is visible: navigate and tabs_select leave a hidden pane hidden."
 if [ "$KIND" = core ]; then
   # the whole args, not the 60-character cut, so a workflow named late in the request is still found
   WORDS=$(printf '%s' "$INPUT" | python3 -I -c 'import json,sys
