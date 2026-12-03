@@ -14,6 +14,7 @@ Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac
  10  memory_app.py finds the installer: the plugin's own copy (mac/) with nothing set; DELEGATE_MAC_SOURCE first
  11  pause, pause for a time and resume reach the app's dashboard as it expects; not running: nothing sent
  12  the board opens on the Memory tab for core-memory
+ 13  the strip's live numbers come from the app's /live.json, known keys only, right types; none from an older app
 
     python3 -I test_memory_status.py
 """
@@ -156,6 +157,39 @@ def main():
         ok(not r["ok"] and len(sent) == 3, "11 not running: nothing sent, and it says so")
     finally:
         dash.shutdown()
+
+    # 13: the live numbers, passed through from the app's dashboard
+    class LiveDash(http.server.BaseHTTPRequestHandler):
+        body = b""
+
+        def do_GET(self):
+            if self.path != "/live.json":
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(LiveDash.body)
+
+        def log_message(self, *a):
+            pass
+
+    ld = http.server.ThreadingHTTPServer(("127.0.0.1", 0), LiveDash)
+    threading.Thread(target=ld.serve_forever, daemon=True).start()
+    try:
+        write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True})
+        write(tmp, "dashboard.json", {"port": ld.server_address[1], "pid": me, "started": 1})
+        LiveDash.body = json.dumps({"moments": 485, "apps": 5, "last_app": "Google Chrome", "last_at": 10, "topics_ready": False,
+                                    "topics_at": 1800.5, "now": 20.0, "title": "secret window title"}).encode()
+        lv = ms.status()["live"]
+        ok(lv == {"moments": 485, "apps": 5, "last_app": "Google Chrome", "last_at": 10.0, "topics_ready": False,
+                  "topics_at": 1800.5, "now": 20.0}, "13 live numbers passed through, and nothing it doesn't know (no title)")
+        LiveDash.body = json.dumps({"moments": "485", "apps": True, "last_app": 7}).encode()
+        lv = ms.status()["live"]
+        ok(lv["moments"] is None and lv["apps"] is None and lv["last_app"] == "", "13 a wrong type is dropped")
+        LiveDash.body = b"<html>not json"
+        ok(ms.status()["live"] is None, "13 an older app without /live.json: no live numbers")
+    finally:
+        ld.shutdown()
 
     # 12
     import board_section

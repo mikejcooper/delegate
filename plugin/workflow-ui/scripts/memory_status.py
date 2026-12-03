@@ -13,7 +13,11 @@ and returns, for memory.html:
 
     {"view": "unsupported" | "not installed" | "not running" | "setting up" | "paused" | "recording",
      "version", "setup_done", "audio", "paused_until", "permissions": [{key, label, need, state}],
-     "dashboard": "http://127.0.0.1:<port>/today?embed=1" or null, "home": "~/.delegate"}
+     "dashboard": "http://127.0.0.1:<port>/today?embed=1" or null, "home": "~/.delegate",
+     "live": {moments, apps, last_app, last_at, topics_ready, topics_at, now} or null}
+
+"live" is what the strip at the top of the Memory tab shows while it learns, from the app's own dashboard
+(/live.json): counts and app names only. Fetched here, server side, so the page never calls the app itself.
 
 Only status, never what was recorded: the memory itself stays behind the app's own dashboard, which the tab embeds.
 
@@ -61,7 +65,7 @@ def status():
     base = home()
     shown = "~" + base[len(os.path.expanduser("~")):] if base.startswith(os.path.expanduser("~")) else base
     out = {"view": "", "version": "", "setup_done": False, "audio": "", "paused_until": None, "permissions": [],
-           "dashboard": None, "home": shown}
+           "dashboard": None, "home": shown, "live": None}
     if sys.platform != "darwin" and not os.environ.get("DELEGATE_HOME"):
         out["view"] = "unsupported"
         return out
@@ -95,6 +99,32 @@ def status():
         out["view"] = "not running"
     if running:
         out["dashboard"] = f"http://127.0.0.1:{port}/today?embed=1"
+        if out["view"] in ("recording", "paused"):
+            out["live"] = _live(port)
+    return out
+
+
+LIVE_KEYS = {"moments": int, "apps": int, "last_app": str, "last_at": float, "topics_ready": bool, "topics_at": float,
+             "now": float}
+
+
+def _live(port):
+    """The app's /live.json, only the known keys with the right types, or None (an older app has no such route)."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/live.json", timeout=1) as r:
+            got = json.loads(r.read(20000))
+    except Exception:   # noqa: BLE001
+        return None
+    if not isinstance(got, dict):
+        return None
+    out = {}
+    for k, typ in LIVE_KEYS.items():
+        v = got.get(k)
+        if typ is float and isinstance(v, int) and not isinstance(v, bool):
+            v = float(v)
+        out[k] = v if isinstance(v, typ) and not (typ is int and isinstance(v, bool)) else None
+    out["last_app"] = (out["last_app"] or "")[:60]
     return out
 
 

@@ -266,6 +266,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/surface.html"):
             return self.send_file(DATA_DIR / "surface.html", "text/html; charset=utf-8")
+        if path == "/live.json":                            # the board's Memory strip: counts and app names only
+            import live_status
+            return self.send_bytes(json.dumps(live_status.live()).encode(), "application/json")
         if path == "/memory-status":
             import memory_build
             f = memory_build.STATUS
