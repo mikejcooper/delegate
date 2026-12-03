@@ -1,7 +1,8 @@
 /* The top bar, the same on every board page: the logo and name on the left (a soft tile, the same grey as the
    side panel), a thin divider and the Inbox · Builder · Memory switch, then a live dot and one split button on the right.
    The button's face follows the page: "Run" (run your triggers) on the Inbox, "Build" (add a workflow) on the Builder pages;
-   ▾ opens both. While a trigger run is pulling items in, the face shows "Running 2/5" instead, and clicking it
+   ▾ opens both. A page can give its own (TopBar.page = {main: {k, t}, items: [{k, t, d, i} or {head}], sig, on(k)}): the
+   Memory tab's is "Build an agent", with Ask your memory and Open in a browser under ▾. While a trigger run is pulling items in, the face shows "Running 2/5" instead, and clicking it
    opens the Run triggers panel on the Inbox.
    Use: <header id="topbar" data-page="inbox|library|memory"></header> then <script src="topbar.js"></script>.
    It reads window.BOARD, which the Inbox and Builder already load; on a page that doesn't (data-poll), it loads
@@ -41,6 +42,7 @@ var CSS=
 '.tb-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:var(--tb-ink);text-align:left;cursor:pointer;font:inherit}'+
 '.tb-menu button:hover,.tb-menu button:focus-visible{background:var(--tb-soft);outline:none}'+
 '.tb-menu svg{color:var(--tb-mut);flex:none}.tb-menu b{display:block;font-size:13px}.tb-menu small{display:block;font-size:12px;color:var(--tb-mut)}'+
+'.tb-menu .tb-mh{padding:8px 10px 2px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tb-mut)}.tb-menu hr{border:0;border-top:1px solid var(--tb-line);margin:5px 0}'+
 '.tb-menu .lu{margin-left:auto;font-size:11px;color:var(--tb-mut);white-space:nowrap}'+
 '.tb-dot.bad{background:#d9363e}'+
 /* the live strip: docked along the bottom of the window, so it never moves the page; pages get room for it */
@@ -79,7 +81,7 @@ var IC={
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
   lib:'<rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="8" y="3" width="8" height="8" rx="1.5"/>', /* Builder: building blocks */
   mem:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', /* Memory: a clock face, the time you spent */
-  run:'<path d="M6 4l14 8-14 8z"/>',add:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M6 9l6 6 6-6"/>'};
+  run:'<path d="M6 4l14 8-14 8z"/>',ask:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',ext:'<path d="M7 17L17 7M9 7h8v8"/>',add:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M6 9l6 6 6-6"/>'};
 var ACTS={run:{t:"Run",d:"Run your workflows: pull in new items now",i:"run"},add:{t:"Build",d:"Add a new workflow",i:"add"}};
 var KEY="board.newact";
 function getLast(){try{var v=localStorage.getItem(KEY);return ACTS[v]?v:"run"}catch(e){return"run"}}
@@ -105,16 +107,21 @@ function verNow(B){var v=B&&B.version;if(v&&v!==VER){VER=v;try{localStorage.setI
 function ago(t){var s=Math.max(0,Math.round(Date.now()/1000-t));return s<60?s+" s ago":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
 function render(){
   if(!el)return;var B=window.BOARD,L=liveReq(B),last=page==="inbox"?"run":"add", /* the face follows the page: Run triggers on the Inbox, Add a workflow on the Builder */fresh=!!B&&Date.now()/1000-B.built<15,pg=progress(L||{});
-  var ver=verNow(B),sig=[ver,!!L,pg,last,open,fresh,badBuild(),B?Math.floor((Date.now()/1000-B.built)/60):-1].join("|");if(sig===SIG)return;SIG=sig;
+  var P=page==="memory"&&window.TopBar&&TopBar.page||null; /* a page's own button (the Memory tab's) */
+  var ver=verNow(B),sig=[ver,!!L,pg,last,open,fresh,P?P.sig||"p":"",badBuild(),B?Math.floor((Date.now()/1000-B.built)/60):-1].join("|");if(sig===SIG)return;SIG=sig;
   var a=ACTS[last];
   var main=L?'<button class="tb-main" type="button" data-tb="panel" title="Pulling in'+(pg?" · "+esc(pg.replace("/"," of "))+" triggers":"")+'. Open the Run workflows panel"><span class="tb-pulse" aria-hidden="true"></span>Running'+(pg?" "+esc(pg):"…")+"</button>"
+    :P?'<button class="tb-main" type="button" data-tb="p:'+esc(P.main.k)+'" aria-label="'+esc(P.main.t)+'">'+svg(IC.add)+'<span class="tb-lbl">'+esc(P.main.t)+"</span></button>"
     :'<button class="tb-main" type="button" data-tb="'+last+'" aria-label="'+esc(a.t)+'">'+svg(IC[a.i])+'<span class="tb-lbl">'+esc(a.t)+"</span></button>";
-  var menu=open?'<div class="tb-menu" role="menu">'+["run","add"].map(function(k){var x=ACTS[k];return'<button type="button" role="menuitem" data-tb="'+k+'">'+svg(IC[x.i],15)+"<span><b>"+esc(x.t)+"</b><small>"+esc(x.d)+"</small></span>"+""+"</button>"}).join("")+"</div>":"";
+  var menu=open&&P?'<div class="tb-menu" role="menu">'+P.items.map(function(x){return x.head?(x.rule?"<hr>":"")+'<div class="tb-mh" role="presentation">'+esc(x.head)+"</div>":x.rule?"<hr>":
+      '<button type="button" role="menuitem" data-tb="p:'+esc(x.k)+'">'+svg(IC[x.i]||IC.add,15)+"<span><b>"+esc(x.t)+"</b>"+(x.d?"<small>"+esc(x.d)+"</small>":"")+"</span></button>"}).join("")+"</div>"
+    :open?'<div class="tb-menu" role="menu">'+["run","add"].map(function(k){var x=ACTS[k];return'<button type="button" role="menuitem" data-tb="'+k+'">'+svg(IC[x.i],15)+"<span><b>"+esc(x.t)+"</b><small>"+esc(x.d)+"</small></span>"+""+"</button>"}).join("")+"</div>":"";
   el.innerHTML='<a class="tb-brand" href="workflows.html"><span class="tb-logo">'+svg(IC.logo,16)+'</span><span class="tb-name">Delegate</span>'+(ver?'<span class="tb-ver" title="Delegate version">v'+esc(ver)+"</span>":"")+'</a><span class="tb-div" aria-hidden="true"></span>'+
     '<div class="tb-seg" role="navigation" aria-label="Board pages"><a href="workflows.html"'+(page==="inbox"?' aria-current="page"':"")+">"+svg(IC.inbox)+'Inbox</a><a href="workflow-viewer.html"'+(page==="library"?' aria-current="page"':"")+">"+svg(IC.lib)+'Builder</a><a href="memory.html"'+(page==="memory"?' aria-current="page"':"")+">"+svg(IC.mem)+"Memory</a></div>"+
     '<div class="tb-r"><span class="tb-dot'+(badBuild()?" bad":fresh?" on":"")+'" role="img" aria-label="'+(badBuild()?"Board not updating":fresh?"Live":"Not live")+'" title="'+(badBuild()?"The board couldn't update: see the red line":B?(fresh?"Live":"Not live")+" · updated "+ago(B.built):"Loading…")+'"></span>'+
     '<span class="tb-split'+(L?" run":"")+'">'+main+'<button class="tb-more" type="button" data-tb="menu" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="More actions">'+svg(IC.chev,13)+"</button></span>"+menu+"</div>"}
 function act(k){open=false;
+  if(k.indexOf("p:")===0){SIG="";render();if(window.TopBar&&TopBar.page)TopBar.page.on(k.slice(2));return}
   if(k==="run"||k==="panel"){if(k==="run")setLast("run");SIG="";render();
     if(TopBar.onRun)TopBar.onRun();else location.href="workflows.html?panel=1";return}
   if(k==="add"){setLast("add");SIG="";render();location.href="workflow-viewer.html?w=new";return}} /* the new-workflow page in the Builder */
@@ -246,6 +253,6 @@ function init(){
   strip=document.createElement("div");strip.className="tb-act";strip.hidden=true;document.body.appendChild(strip);
   pollLive();setInterval(pollLive,1500);setInterval(drawStrip,1000);
   render();setInterval(render,1000)}
-window.TopBar={onRun:null,render:function(){SIG="";render()},liveReq:liveReq,isPull:isPull,toast:toast,copy:copy,cmd:cmd};
+window.TopBar={onRun:null,page:null,render:function(){SIG="";render()},liveReq:liveReq,isPull:isPull,toast:toast,copy:copy,cmd:cmd};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

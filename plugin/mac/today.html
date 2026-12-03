@@ -56,7 +56,11 @@ select#srcpick{height:30px;border-radius:8px;border:1px solid var(--line);backgr
 .panel code{font-size:11.5px;color:var(--mute);word-break:break-all}
 /* ?embed=1: inside Delegate's Memory tab, whose top bar already names the app and its pages */
 body.embed .brand,body.embed .nav,body.embed .instl{display:none}
-body.embed header{height:48px}
+/* the board's Memory tab has Private (pause) in its strip and Ask in its top-right button, so the header goes;
+   the data picker moves into the Memory bar, and the pipeline sits quietly under the page instead of over it */
+body.embed header{display:none}
+body.embed footer.pipe{position:static;opacity:.75;border-top:0;padding-top:4px}
+.bar select#srcpick{height:32px}
 .pchs{display:flex;flex-wrap:wrap;gap:6px}
 .pchs .tbtn{height:28px}
 .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:13px;color:var(--ink2);z-index:40;max-width:min(560px,90vw)}
@@ -713,7 +717,13 @@ function stageBar(j) {
 function ideaCard(j) {
   return `<button type="button" class="jb" data-idea="${esc(j.name)}"><b>${esc(j.name)}</b><span class="m">${THREAD(j.ps.length)} · ${fm(j.wmin)} this week</span>${stageBar(j)}${j.next ? `<span class="s">${esc(j.next)} →</span>` : ''}</button>`;
 }
-function weekBar() { return `<div class="bar"><b>Memory</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>`; }   // the picker sits on the right of every page's bar
+function weekBar() { return `<div class="bar"><b>Memory</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${EMBED ? srcPick() : ''}${weekNav()}</span></div>`; }
+// inside the board the header is hidden, so the data picker (your data or a simulation) sits in the Memory bar
+function srcPick() {
+  const sims = S.sources.filter((x) => x.id);
+  return (sims.length ? `<select id="srcpick" aria-label="Data source"><option value="">Your data</option>${sims.map((x) => `<option value="${esc(x.id)}" ${x.id === SRC ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>` : '') +
+    (SRC ? `<span class="pill" title="Made-up test data, not your real work">Simulated</span>` : '');
+}   // the picker sits on the right of every page's bar
 // moved off today? another week or month, Month view, days picked on the chart, or another day's page
 const awayFromToday = () => S.p === 'day' ? S.day !== D.today : (isMonth() || !thisPeriod() || (S.sel || []).length > 0);
 function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on every page's bar; ‹ DAY Tue 24 Nov ▾ › on a day's page
@@ -1416,11 +1426,24 @@ document.addEventListener('click', async (ev) => {
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'wpick') { S.sel = []; S.w = ev.target.value; history.pushState(null, '', urlFor()); render(); return; }
-  if (ev.target.id === 'srcpick') location.href = '/today' + (ev.target.value ? '?src=' + encodeURIComponent(ev.target.value) : '');
+  if (ev.target.id === 'srcpick') { const q = new URLSearchParams(); if (ev.target.value) q.set('src', ev.target.value); if (EMBED) q.set('embed', '1');
+    location.href = '/today' + (q.toString() ? '?' + q : ''); }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.toolsOpen) { S.toolsOpen = null; renderTools(); } });
 document.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.ar9[role=button]')) { ev.preventDefault(); ev.target.click(); } });   // rows act as buttons
 
+// inside the board: its strip pauses and resumes ({delegate: {pause: minutes or 0 for until resumed}} / {delegate: {resume: true}})
+// and its "Build an agent" button opens the agent ideas ({delegate: {go: 'ideas'}}). Only from the board's own window.
+window.addEventListener('message', async (ev) => {
+  if (!EMBED || ev.source !== window.parent || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(ev.origin)) return;
+  const d = ev.data && ev.data.delegate; if (!d || typeof d !== 'object') return;
+  if (d.go === 'ideas' && D) { go('ideas'); return; }
+  if ('pause' in d || d.resume === true) {
+    const pause = !d.resume, m = pause ? Math.max(0, Math.min(24 * 60, Math.round(+d.pause || 0))) : 0;
+    try { await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: pause, minutes: pause && m ? m : null})}); } catch (e) {}
+    load();
+  }
+});
 async function load() {
   try {
     const r = await fetch('/today-data' + (SRC ? '?src=' + encodeURIComponent(SRC) : ''), {cache: 'no-store'});
