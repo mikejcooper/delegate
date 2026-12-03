@@ -405,6 +405,8 @@ button.s8.go:hover .x{color:var(--blue)}
 .tcol .tb2{display:flex;align-items:flex-end;width:40px;height:110px;border-radius:6px;background:var(--deep);overflow:hidden}.tcol .tb2 i{display:block;width:100%;border-radius:4px 4px 0 0}
 .tcol b{font-size:12.5px;color:var(--ink2)}.tcol small{font-size:11px;color:var(--mute2)}
 .tcol:hover .tb2{outline:2px solid var(--blue)}
+.lsn{font-size:11.5px;font-weight:500;color:var(--mute2);margin-left:8px;white-space:nowrap}
+.str.bg b{font-weight:500;color:var(--ink2)}.str.bg .tm{color:var(--dim)}
 .sdh{display:flex;justify-content:space-between;margin:14px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink)}.sdh span{font-weight:500;color:var(--mute2)}
 .card .sdh:first-of-type{margin-top:0}
 .str{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line2)}
@@ -927,15 +929,22 @@ function picked(w) { const ds = (S.sel || []).filter((d) => w.W.includes(d) && D
 // time by area and topic (topics.py gives every block of an ended day one topic; days without topics yet are "Not sorted yet")
 const areaOf = (tid) => tid ? ((D.topics[tid] || {}).area || 'Unsorted') : '';
 function doneIn(days) {
-  const g = {}, parts = {}, ts = {};
+  const g = {}, parts = {}, ts = {}, ls = {}, la = {};
+  days.forEach((d) => Object.entries(D.days[d].tlisten || {}).forEach(([tid, m]) => {   // heard in the background: on top, never in g / ts
+    ls[tid] = (ls[tid] || 0) + m; const k = areaOf(tid); la[k] = (la[k] || 0) + m; }));
   days.forEach((d) => Object.entries(D.days[d].tper || {'': D.days[d].active}).forEach(([tid, m]) => {
     const k = areaOf(tid);
     g[k] = (g[k] || 0) + m;
     if (tid) { const n = (D.topics[tid] || {}).name || tid; (parts[k] = parts[k] || {}); parts[k][n] = (parts[k][n] || 0) + m;
       (ts[k] = ts[k] || {}); ts[k][tid] = (ts[k][tid] || 0) + m; }
   }));
-  return {g, parts, ts};
+  return {g, parts, ts, ls, la};
 }
+// "+3h 29m listening": time a topic's videos or calls played while you did something else (topics.py), shown beside
+// its own time and never added to it, so a day still adds up
+const LSN_TIP = 'Also playing in the background while you did other things: not counted in your time';
+const HEADPHONES = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>`;
+const lsnTag = (m) => m ? `<span class="lsn" title="${fm(m)} listening. ${LSN_TIP}">${HEADPHONES}+${fm(m)}</span>` : '';
 function bucketLine(k, x) {
   if (!k) return 'Not sorted yet: each day gets its topics once it has ended.';
   const top = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), n = top.length;
@@ -1092,16 +1101,18 @@ function pageOverview() {
   const rows = order.map((k) => {
     let sub = '';
     if (k && x.ts[k] && Object.keys(x.ts[k]).length > 1) {                                   // every area with more than one topic
-      const ps = Object.entries(x.ts[k]).sort((a, b) => b[1] - a[1]), shown = ps.slice(0, 4), rest = ps.slice(4).reduce((t, p) => t + p[1], 0);
+      // the four shown are the biggest counting what played in the background too (a topic mostly listened to stays
+      // visible); the bars and times are still their own time only
+      const ps = Object.entries(x.ts[k]).sort((a, b) => b[1] + (x.ls[b[0]] || 0) - a[1] - (x.ls[a[0]] || 0)), shown = ps.slice(0, 4), rest = ps.slice(4).reduce((t, p) => t + p[1], 0);
       if (rest) shown.push(['', rest, ps.length - 4]);
       const m2 = Math.max(...shown.map((s) => s[1]));
       sub = `<div class="sub8">${shown.map(([tid, m, more]) => tid
-        ? `<button type="button" class="s8 go" data-topic="${esc(tid)}"><span class="x" title="${esc((D.topics[tid] || {}).about || '')}">${esc((D.topics[tid] || {}).name || tid)}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${colourOf(k)};opacity:.75">${hatch(m, rT[tid])}</i></span><span class="t">${fm(m)}</span></button>`
+        ? `<button type="button" class="s8 go" data-topic="${esc(tid)}"><span class="x" title="${esc((D.topics[tid] || {}).about || '')}">${esc((D.topics[tid] || {}).name || tid)}${lsnTag(x.ls[tid])}</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${colourOf(k)};opacity:.75">${hatch(m, rT[tid])}</i></span><span class="t">${fm(m)}</span></button>`
         : `<button type="button" class="s8 go" data-go="did"><span class="x">${plural(more, 'other topic', 'other topics')} →</span><span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${colourOf(k)};opacity:.4"></i></span><span class="t">${fm(m)}</span></button>`).join('')}</div>`;
     }
     return `<div class="r8"><span class="sw" style="background:${colourOf(k || null)}"></span><span class="nm">${esc(k ? capital(k) : 'Not sorted yet')}</span>
       <span class="br"><i style="width:${Math.max(1, Math.round(100 * x.g[k] / mx))}%;background:${colourOf(k || null)}">${hatch(x.g[k], rA[k])}</i></span><span class="tm8">${fm(x.g[k])}</span>
-      <span class="sm8">${esc(bucketLine(k, x))}${rA[k] ? ` <span class="rtx">· ${fm(Math.min(rA[k], x.g[k]))} routine</span>` : ''}</span>${sub}</div>`;
+      <span class="sm8">${esc(bucketLine(k, x))}${rA[k] ? ` <span class="rtx">· ${fm(Math.min(rA[k], x.g[k]))} routine</span>` : ''}${x.la[k] ? ` <span class="lsn" style="margin-left:0" title="${LSN_TIP}">+${fm(x.la[k])} listening in the background</span>` : ''}</span>${sub}</div>`;
   }).join('');
   const tabbed = S.g === 'apps' || S.g === 'routines';      // anything else (an old ?g=topic link too) is Activity
   // Routines tab: the time on these days in each kind of agent idea, by how routine it is. A routine step inside
@@ -1231,7 +1242,7 @@ function pageDid() {
     const ts = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), m2 = Math.max(1, ...ts.map((t) => t[1]));
     const bar = k && T.big.has(k) ? `<span class="br seg">${ts.map(([tid, m]) => `<i style="flex:${m} 1 0;background:${tintOf(tid)}"></i>`).join('')}</span>`
       : `<span class="br"><i style="width:100%;background:${colourOf(k || null)}"></i></span>`;
-    const subs = ts.map(([tid, m]) => `<button type="button" class="s8 d go" data-topic="${esc(tid)}"><span class="x" title="${esc((D.topics[tid] || {}).about || '')}"><i class="tsw" style="background:${tintOf(tid)}"></i>${esc((D.topics[tid] || {}).name || tid)}</span>
+    const subs = ts.map(([tid, m]) => `<button type="button" class="s8 d go" data-topic="${esc(tid)}"><span class="x" title="${esc((D.topics[tid] || {}).about || '')}"><i class="tsw" style="background:${tintOf(tid)}"></i>${esc((D.topics[tid] || {}).name || tid)}${lsnTag(x.ls[tid])}</span>
       ${dayBars(tid)}<span class="br"><i style="width:${Math.max(1, Math.round(100 * m / m2))}%;background:${tintOf(tid)}"></i></span><span class="t">${fm(m)}</span></button>`).join('');
     return `<div class="r8"><span class="sw" style="background:${colourOf(k || null)}"></span><span class="nm">${esc(k ? capital(k) : 'Not sorted yet')}</span>
       <span class="bw" style="width:${Math.max(1, Math.round(100 * x.g[k] / mx))}%">${bar}</span><span class="tm8">${fm(x.g[k])}</span>
@@ -1254,22 +1265,28 @@ function pageTopic() {
   const tid = S.topic, t = D.topics[tid];
   if (!t) return backBar('Topic') + '<div class="card empty">This topic isn\'t in memory any more.</div>';
   const P = byId(), col = colourOf(t.area || null);
-  const days = Object.keys(D.days).sort().filter((d) => (D.days[d].tper || {})[tid]);
-  const total = days.reduce((s, d) => s + D.days[d].tper[tid], 0), mx = Math.max(1, ...days.map((d) => D.days[d].tper[tid]));
-  const stretches = days.slice().reverse().map((d) => ({d, bs: D.days[d].blocks.filter((b) => b[5] === tid)})).filter((x) => x.bs.length);
+  const own = (d) => (D.days[d].tper || {})[tid] || 0, bg = (d) => (D.days[d].tlisten || {})[tid] || 0;
+  const days = Object.keys(D.days).sort().filter((d) => own(d) || bg(d));
+  const total = days.reduce((s, d) => s + own(d), 0), heard = days.reduce((s, d) => s + bg(d), 0);
+  const mx = Math.max(1, ...days.map((d) => own(d) + bg(d)));
+  const stretches = days.slice().reverse().map((d) => ({d, bs: D.days[d].blocks.filter((b) => b[5] === tid),
+    hs: (D.days[d].heard || []).filter((h) => h[0] === tid)})).filter((x) => x.bs.length || x.hs.length);
   const threads = D.threads.filter((p) => p.topic === tid);
   const ideas = [...new Set(threads.map((p) => p.idea).filter(Boolean))];
-  const bars = days.map((d) => `<button type="button" class="tcol" data-day="${d}" title="${esc(dl(d))} · ${fm(D.days[d].tper[tid])} · open the day">
-      <span class="tb2"><i style="height:${Math.max(4, Math.round(100 * D.days[d].tper[tid] / mx))}%;background:${col}"></i></span><b>${fm(D.days[d].tper[tid])}</b><small>${esc(dl(d))}</small></button>`).join('');
+  const hatchBg = `repeating-linear-gradient(135deg,${col} 0 3px,transparent 3px 7px)`;
+  const bars = days.map((d) => `<button type="button" class="tcol" data-day="${d}" title="${esc(dl(d))} · ${fm(own(d))}${bg(d) ? ' + ' + fm(bg(d)) + ' listening in the background' : ''} · open the day">
+      <span class="tb2" style="flex-direction:column;justify-content:flex-end">${bg(d) ? `<i style="height:${Math.max(4, Math.round(100 * bg(d) / mx))}%;background:${hatchBg};border-radius:4px 4px 0 0"></i>` : ''}${own(d) ? `<i style="height:${Math.max(4, Math.round(100 * own(d) / mx))}%;background:${col};border-radius:${bg(d) ? 0 : '4px 4px 0 0'}"></i>` : ''}</span><b>${fm(own(d))}</b>${bg(d) ? `<span class="lsn" style="margin:0">+${fm(bg(d))}</span>` : ''}<small>${esc(dl(d))}</small></button>`).join('');
+  const strs = (x) => [...x.bs.map((b) => [b[0], `<div class="str"><span class="tm">${hm(b[0])}–${hm(b[1])}</span><div><b>${esc(b[2])}</b><p>${esc(b[3])}</p></div></div>`]),
+    ...x.hs.map((h) => [h[3], `<div class="str bg"><span class="tm">${hm(h[3])}–${hm(h[4])}</span><div><b>${esc(h[2])}</b><p>Playing in the background in ${esc(h[1])} while you did other things · ${fm(h[5])}</p></div></div>`])]
+    .sort((a, b) => a[0] - b[0]).map((a) => a[1]).join('');
   return `${backBar(t.name)}
   <div><div class="kick">Topic</div><h1>${esc(t.name)}</h1>
     <div class="cov"><span class="cl" style="background:none;border:1px solid ${col};color:var(--ink2)">${esc(t.area || 'Unsorted')}</span>
-      <span>${fm(total)} over ${plural(days.length, 'day', 'days')}${days.length ? ' · ' + esc(dl(days[0])) + (days.length > 1 ? ' – ' + esc(dl(days[days.length - 1])) : '') : ''}</span></div>
+      <span>${fm(total)}${heard ? ` <span title="${LSN_TIP}">+ ${fm(heard)} listening in the background</span>` : ''} over ${plural(days.length, 'day', 'days')}${days.length ? ' · ' + esc(dl(days[0])) + (days.length > 1 ? ' – ' + esc(dl(days[days.length - 1])) : '') : ''}</span></div>
     ${t.about ? `<div class="note" style="margin-top:6px">${esc(t.about)}</div>` : ''}</div>
-  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">time on this topic · click a day to open it</span></div><div class="tcols">${bars || '<div class="note">No time recorded.</div>'}</div></div>
-  <div class="card"><div class="sh"><h2>Stretches</h2><span class="c">${plural(stretches.reduce((s, x) => s + x.bs.length, 0), 'stretch', 'stretches')} of work, newest first</span></div>
-    ${stretches.map((x) => `<div class="sdh">${esc(DN[pd(x.d).getDay()] + ' ' + pd(x.d).getDate() + ' ' + MN[pd(x.d).getMonth()])}<span>${fm(D.days[x.d].tper[tid])}</span></div>`
-      + x.bs.map((b) => `<div class="str"><span class="tm">${hm(b[0])}–${hm(b[1])}</span><div><b>${esc(b[2])}</b><p>${esc(b[3])}</p></div></div>`).join('')).join('')}</div>
+  <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">time on this topic${heard ? ' · hatched: playing in the background while you did other things, not counted in your time' : ''} · click a day to open it</span></div><div class="tcols">${bars || '<div class="note">No time recorded.</div>'}</div></div>
+  <div class="card"><div class="sh"><h2>Stretches</h2><span class="c">${plural(stretches.reduce((s, x) => s + x.bs.length, 0), 'stretch', 'stretches')} of work${heard ? ', and what played in the background' : ''}, newest first</span></div>
+    ${stretches.map((x) => `<div class="sdh">${esc(DN[pd(x.d).getDay()] + ' ' + pd(x.d).getDate() + ' ' + MN[pd(x.d).getMonth()])}<span>${fm(own(x.d))}${bg(x.d) ? ' + ' + fm(bg(x.d)) + ' listening' : ''}</span></div>` + strs(x)).join('')}</div>
   ${threads.length || ideas.length ? `<div class="card"><div class="sh"><h2>Threads and agent ideas</h2><span class="c">found by look-back and the pattern agent</span></div>
     ${threads.map((p) => `<div class="ol"><b>${esc(p.title)}</b>${stateChip(p)}</div>`).join('')}
     ${ideas.length ? `<div class="chipw" style="margin-top:10px">${ideas.map((j) => `<button type="button" class="cp" data-idea="${esc(j)}">${esc(j)} →</button>`).join('')}</div>` : ''}</div>` : ''}`;

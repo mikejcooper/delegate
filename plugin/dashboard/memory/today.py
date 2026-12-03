@@ -430,7 +430,10 @@ def view(src=""):
        All four are read through memory_build's load_* functions, which fall back to the old inferred_paths.json /
        inferred_jobs.json and old keys.
        Time: each minute of a day goes to the block that started last (blocks overlap), then the day is scaled so
-       it adds up to the day's active time. A block belongs to the thread whose links cite its captures."""
+       it adds up to the day's active time. A block belongs to the thread whose links cite its captures.
+       Listening in the background (topics.json's "listened": a video or call playing while they did something
+       else) is per topic on top of that, never in it: a topic's minutes when one of its sources played and none
+       of its own blocks did (tlisten), and each source with when it played (heard)."""
     data_dir, mem = _roots(src)
     tj = M.load_threads(data_dir)
     threads, skipped = tj.get("threads", []), tj.get("skipped", [])
@@ -496,6 +499,14 @@ def view(src=""):
         for m, tid in towner.items():
             tper[tid] = tper.get(tid, 0) + k
         tper = {tid: round(v) for tid, v in tper.items()}
+        tl, heard = {}, []
+        for h in (tdays.get(day) or {}).get("listened") or []:
+            tid, spans = h.get("topic"), h.get("spans") or []
+            if not tid or not spans:
+                continue
+            tl.setdefault(tid, set()).update(m for a, z in spans for m in range(a, z) if towner.get(m) != tid)
+            heard.append([tid, h.get("app", ""), h.get("title", ""), spans[0][0], spans[-1][1], h.get("min", 0)])
+        tlisten = {tid: len(ms) for tid, ms in tl.items() if ms}
         for pid, v in per.items():
             mins[pid] = mins.get(pid, 0) + v
         first = min((b["start"] for b in md["blocks"]), default=0)
@@ -504,7 +515,7 @@ def view(src=""):
         days[day] = {"active": active, "span": [first, last], "headline": md["headline"] or dg.get("headline", ""), "blocks": blocks,
                      "parts": _parts(blocks, dg.get("parts") or {}),
                      "stage": {n: [round(m * k), c] for n, (m, c) in smin.items()},     # routine step -> [minutes, blocks]
-                     "calls": calls, "per": per, "tper": tper, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
+                     "calls": calls, "per": per, "tper": tper, "tlisten": tlisten, "heard": heard, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
 
     out_threads = []
     for p in threads:
