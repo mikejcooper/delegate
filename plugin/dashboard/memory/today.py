@@ -1,6 +1,6 @@
 """Today page: what you worked on by day / week / month, and the agent suggestions that came from that work.
 
-Served by ai_tasks_page at /today. The page (today.html) fetches /today-data, which is built here from the
+Served by the board at /today (scripts/serve_board.py, its data through memory_api.py). The page (today.html) fetches /today-data, which is built here from the
 memory files on every request: time blocks, day digests, work types and the agent items in the registry.
 No AI calls here."""
 import datetime as dt

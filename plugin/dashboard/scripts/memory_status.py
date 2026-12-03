@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 """The Memory tab's status: is Delegate for Mac (the menu-bar app that records how you work and builds your memory)
-installed, set up and recording, and where its dashboard is. Served by the board as /memory.json, read fresh on every
-request; it only reads, like the rest of the board.
+installed, set up and recording. Served by the board as /memory.json, read fresh on every request; it only reads,
+like the rest of the board. The Memory pages themselves are the board's own (dashboard/memory/).
 
 It reads what the Mac app keeps in ~/.delegate (one per user, not per project; DELEGATE_HOME overrides it for tests):
 
-    state.json        what its menu-bar icon shows: {version, state, setup_done, audio, paused_until, updated}
-    dashboard.json    where its dashboard server listens: {port, pid, started}; gone when the server stops
+    state.json        what its menu-bar icon shows: {version, state, setup_done, audio, paused_until, pid, updated};
+                      the app is running while that pid is (an app from before 0.16.1 named its server's pid in
+                      dashboard.json instead, still read)
     permissions.json  each macOS permission now ({"now": {...}}) and a log of changes
+    data/             its memory, for the live numbers only
 
 and returns, for memory.html:
 
     {"view": "unsupported" | "not installed" | "not running" | "setting up" | "paused" | "recording",
      "version", "setup_done", "audio", "paused_until", "permissions": [{key, label, need, state}],
-     "dashboard": "http://127.0.0.1:<port>/today?embed=1" or null, "home": "~/.delegate",
+     "dashboard": "/today?embed=1" (the board makes it its own full address) or null, "home": "~/.delegate",
      "live": {moments, apps, last_app, last_at, topics_ready, topics_at, now} or null}
 
-"live" is what the strip at the top of the Memory tab shows while it learns, from the app's own dashboard
-(/live.json): counts and app names only. Fetched here, server side, so the page never calls the app itself.
-
-Only status, never what was recorded: the memory itself stays behind the app's own dashboard, which the tab embeds.
+"live" is what the strip at the top of the Memory tab shows while it learns (dashboard/memory/live_status.py,
+read here from the app's data): counts and app names only.
 
     python3 -I memory_status.py        print it
 """
@@ -81,10 +81,14 @@ def status():
     out.update(version=str(st.get("version") or ""), setup_done=bool(st.get("setup_done")), audio=str(st.get("audio") or ""))
     out["permissions"] = [{"key": k, "label": label, "need": need, "state": str(now.get(k) or "unknown")}
                           for k, label, need in PERMS]
-    port = dash.get("port")
-    running = isinstance(port, int) and 0 < port < 65536 and _alive(dash.get("pid"))
-    # the app writes dashboard.json only while it runs (its server removes it on exit); without it, state.json is
+    # running while the app's own pid is (an older app: its server's, in dashboard.json); otherwise state.json is
     # whatever the app last saw before it stopped
+    pid = st.get("pid")
+    if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0:
+        running = _alive(pid)
+    else:
+        port = dash.get("port")
+        running = isinstance(port, int) and 0 < port < 65536 and _alive(dash.get("pid"))
     state = str(st.get("state") or "")
     if not running:
         out["view"] = "not running"
@@ -98,9 +102,9 @@ def status():
     else:
         out["view"] = "not running"
     if running:
-        out["dashboard"] = f"http://127.0.0.1:{port}/today?embed=1"
+        out["dashboard"] = "/today?embed=1"
         if out["view"] in ("recording", "paused"):
-            out["live"] = _live(port)
+            out["live"] = _live(os.path.join(base, "data"))
     return out
 
 
@@ -108,14 +112,16 @@ LIVE_KEYS = {"moments": int, "apps": int, "last_app": str, "last_at": float, "to
              "now": float}
 
 
-def _live(port):
-    """The app's /live.json, only the known keys with the right types, or None (an older app has no such route)."""
-    import urllib.request
+def _live(data_dir):
+    """Today's live numbers from the app's data (live_status.py), only the known keys with the right types, or None."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "memory"))
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/live.json", timeout=1) as r:
-            got = json.loads(r.read(20000))
+        import live_status
+        got = live_status.live(data_dir=data_dir)
     except Exception:   # noqa: BLE001
         return None
+    finally:
+        sys.path.pop(0)
     if not isinstance(got, dict):
         return None
     out = {}

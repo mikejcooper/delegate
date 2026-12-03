@@ -23,7 +23,7 @@ write endpoints; any POST is refused.
 The Memory tab is served here too: its pages from the plugin's dashboard/memory/, and its data and its few actions
 (pause, start an agent, a dev run, Summarise, an agent idea's decision) answered by dashboard/memory/memory_api.py,
 run with the Mac app's own Python (~/.delegate/.venv). Those actions are the one other exception to read-only: they
-change only this Mac's memory, the way the Mac app's own dashboard did, never a workflow.
+change only this Mac's memory, never a workflow.
 
 Started while another copy of the board already serves the port (the hooks start one in the background), it doesn't
 fail: it waits, and takes over the port if that copy stops. So the app's preview (launch.json) and the hooks never
@@ -37,7 +37,7 @@ import time
 import subprocess
 import urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))     # real path: an old name (a link to this folder) is the same copy
 sys.path.insert(0, HERE)
 import paths  # noqa: E402  where code and data live (in-project or plugin)
 BOARD = paths.CODE
@@ -50,7 +50,7 @@ MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memo
 MEMORY_PAGES = {"/today": "today.html", "/today.html": "today.html", "/raw": "raw.html",
                 "/raw/steps_view.js": "steps_view.js"}
 MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/dev/status")
-MEMORY_GET_PREFIX = ("/raw/", "/evidence/", "/.surface-view/")
+MEMORY_GET_PREFIX = ("/raw/",)
 MEMORY_POST = ("/memory/pause", "/memory/agent-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision")
 
 

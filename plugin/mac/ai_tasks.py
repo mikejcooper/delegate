@@ -369,11 +369,9 @@ def analyse(day_dirs, log=print):
 
 
 def run_nightly(log=print):
-    """The evening run (review.evening) → rebuild Surface."""
-    import ai_tasks_page
+    """The evening run (review.evening)."""
     import review
     total = review.evening(log)
-    ai_tasks_page.rebuild_surface()
     log(f"nightly run done · ${total:.3f}")
     return total
 

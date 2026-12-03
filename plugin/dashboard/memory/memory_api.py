@@ -36,7 +36,6 @@ def _empty():
 
 def get(path, query):
     """GET routes. None: not a Memory route."""
-    from describe import DATA_DIR
     q = parse_qs(query)
     if path == "/live.json":                            # the board's Memory strip: counts and app names only
         import live_status
@@ -101,12 +100,6 @@ def get(path, query):
             return _json(today.view((q.get("src") or [""])[0]))
         except FileNotFoundError:
             return 404, "text/plain", b""
-    m = re.fullmatch(r"/(\.surface-view|evidence)/([\w.-]+\.(?:webp|avif|png|jpg))", path)
-    if m:
-        f = DATA_DIR / m.group(1) / m.group(2)
-        if f.exists():
-            return 200, "image/" + f.suffix[1:].replace("jpg", "jpeg"), f.read_bytes()
-        return 404, "text/plain", b""
     return None
 
 

@@ -81,12 +81,12 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
      not installed / unsupported  a card: what it is, and the line to set it up
      not running                  a card: open the app
      setting up                   a card: the permissions, as the app's own setup window has them
-     paused / recording           the strip (Learning or Paused, with today's moments from the app's /live.json),
-                                  then the app's dashboard (its /today?embed=1) in a frame
-   The dashboard keeps its own pages; when it moves to another page it says so ({memory: {path, title}}) and this
+     paused / recording           the strip (Learning or Paused, with today's moments from the app's data),
+                                  then the Memory pages (memory/today.html, this server's /today?embed=1) in a frame
+   The pages keep its own pages; when it moves to another page it says so ({memory: {path, title}}) and this
    page keeps that in its address (?at=), so refresh and back stay put. Inside the board the dashboard hides its own
    header: Private ▾ in the strip pauses it ({delegate: {pause: minutes}} / {delegate: {resume: true}}, sent to the
-   frame, which asks its own app), and the top bar's button is "Build an agent" (the agent ideas, {delegate: {go:
+   frame, which writes the app's pause file), and the top bar's button is "Build an agent" (the agent ideas, {delegate: {go:
    'ideas'}}), with Ask your memory (copies a line for the terminal) and Open in a browser under ▾. */
 (function () {
   var app = document.getElementById('app'), M = null, SIG = '', frame = null, frameBase = '';

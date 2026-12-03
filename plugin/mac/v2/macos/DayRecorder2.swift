@@ -255,7 +255,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Audio starts after setup's audio step (or once setup is done), so macOS's system-audio prompt
         // shows up there with an explanation, not out of the blue; and not at all if audio was skipped.
         if Perms.required && audioWatcher == nil && audioOn && (setupDone || audioStepReached) { startAudioWatcher() }
-        if dashboard == nil && !quitting { startDashboard() }
         refreshIcon()
         saveState()
     }
@@ -345,7 +344,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         quitting = true
         if #available(macOS 14.2, *) { (audioWatcher as? AudioWatcher)?.stop() }
         if let r = recorder, r.isRunning { r.terminate(); r.waitUntilExit() }
-        if let d = dashboard, d.isRunning { d.terminate(); d.waitUntilExit() }
     }
 
     // MARK: audio
@@ -412,52 +410,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refreshIcon()
     }
 
-    // MARK: the dashboard server (ai_tasks_page.py: /today on 127.0.0.1:8971, embedded by Delegate's board)
-
-    var dashboard: Process?
-    var dashboardRestarts: [Date] = []
-
-    /// Runs whether or not recording is allowed yet: it only reads what's stored. It writes
-    /// ~/.delegate/dashboard.json once it's listening; started again (at most 5 times in 5 minutes) if it stops.
-    func startDashboard() {
-        guard !quitting, dashboard == nil else { return }
-        dashboardRestarts = dashboardRestarts.filter { $0.timeIntervalSinceNow > -300 }
-        if dashboardRestarts.count > 5 { return }
-        let script = base.appendingPathComponent("app/ai_tasks_page.py")
-        guard FileManager.default.fileExists(atPath: script.path) else { return }
-        let p = Process()
-        p.executableURL = base.appendingPathComponent(".venv/bin/python")
-        p.arguments = [script.path, "serve"]
-        p.currentDirectoryURL = base.appendingPathComponent("app")
-        p.environment = environment()
-        let logURL = logDir.appendingPathComponent("dashboard.log")
-        if !FileManager.default.fileExists(atPath: logURL.path) { FileManager.default.createFile(atPath: logURL.path, contents: nil) }
-        if let handle = try? FileHandle(forWritingTo: logURL) {
-            handle.seekToEndOfFile()
-            p.standardOutput = handle
-            p.standardError = handle
-        }
-        p.terminationHandler = { [weak self] _ in DispatchQueue.main.async {
-            guard let self = self else { return }
-            self.dashboard = nil
-            if !self.quitting { self.dashboardRestarts.append(Date()) }
-        } }
-        do {
-            try p.run()
-            dashboard = p
-            log("dashboard started")
-        } catch {
-            dashboardRestarts.append(Date())
-            log("could not start the dashboard: \(error)")
-        }
-    }
-
     // MARK: state.json, for Delegate's board (what the menu-bar icon shows, as data)
 
     var lastState = ""
 
-    /// ~/.delegate/state.json: {version, state, setup_done, audio, paused_until, updated}. state is
-    /// "needs setup" | "not running" | "paused" | "recording". Rewritten only when something in it changes.
+    /// ~/.delegate/state.json: {version, state, setup_done, audio, paused_until, pid, updated}. state is
+    /// "needs setup" | "not running" | "paused" | "recording"; pid is this app's, so the board can tell it's
+    /// still running (it serves the Memory tab itself; the app has no server). Rewritten only when something changes.
     func saveState() {
         let state = !Perms.required ? "needs setup" : recorder == nil ? "not running" : paused ? "paused" : "recording"
         var doc: [String: Any] = [
@@ -466,6 +425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             "setup_done": setupDone,
             "audio": audioOn ? "on" : "off",
             "paused_until": pausedUntil.map { Int($0.timeIntervalSince1970) as Any } ?? NSNull(),
+            "pid": Int(getpid()),
         ]
         guard let key = try? JSONSerialization.data(withJSONObject: doc, options: [.sortedKeys]),
               let keyText = String(data: key, encoding: .utf8), keyText != lastState else { return }

@@ -517,8 +517,6 @@ def live_tick(log=print):
                 review.live_review(day, new_steps, log)
                 # the headline is now part of the 30-minute day summary (auto.py), with today's topics
                 write_day_views(day)
-                import surface
-                surface.build(day)
     finally:
         LOCK.release()
 

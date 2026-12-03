@@ -3,18 +3,19 @@
 
 Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac keeps, and checks the view:
   1  nothing there: not installed
-  2  state.json says recording, but no dashboard.json (the app has quit): not running
-  3  dashboard.json names a process that has gone: not running
-  4  recording, with a live dashboard: recording, and the dashboard's embed address
+  2  state.json says recording, but names no running app: not running
+  3  state.json's pid has gone (the app has quit): not running
+  4  recording, the app running: recording, and the Memory pages' address (the board's own); an app from before
+     0.16.1 (its server's pid in dashboard.json) still counts
   5  paused until a time: paused, with that time
   6  needs setup: setting up, with each permission in the app's setup order, required ones first
   7  setup not finished but recording already (the three required permissions are on): recording
-  8  a bad port in dashboard.json is never handed to the page
+  8  a pid that isn't a number, or a bad port in an old dashboard.json, never counts as running
   9  the server answers /memory.json with it
  10  memory_app.py finds the installer: the plugin's own code (mac/) with nothing set; DELEGATE_MAC_SOURCE first
- 11  pause, pause for a time and resume reach the app's dashboard as it expects; not running: nothing sent
+ 11  pause, pause for a time and resume write the pause file as the app's menu does; not running: nothing written
  12  the board opens on the Memory tab for core-memory
- 13  the strip's live numbers come from the app's /live.json, known keys only, right types; none from an older app
+ 13  the strip's live numbers come from the app's data: today's moments and apps, the last app, nothing else
 
     python3 -I test_memory_status.py
 """
@@ -68,21 +69,25 @@ def main():
 
     write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "audio": "on", "paused_until": None})
     s = ms.status()
-    ok(s["view"] == "not running" and s["dashboard"] is None, "2 recording in state.json but no dashboard.json: not running")
+    ok(s["view"] == "not running" and s["dashboard"] is None, "2 recording in state.json but no running app named: not running")
 
-    write(tmp, "dashboard.json", {"port": 8971, "pid": gone_pid(), "started": 1})
-    ok(ms.status()["view"] == "not running", "3 dashboard.json's process has gone: not running")
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": gone_pid()})
+    ok(ms.status()["view"] == "not running", "3 state.json's pid has gone: not running")
 
-    write(tmp, "dashboard.json", {"port": 8971, "pid": me, "started": 1})
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": me})
     s = ms.status()
-    ok(s["view"] == "recording" and s["dashboard"] == "http://127.0.0.1:8971/today?embed=1" and s["version"] == "2.0.1",
-       "4 recording with a live dashboard: its embed address and version")
+    ok(s["view"] == "recording" and s["dashboard"] == "/today?embed=1" and s["version"] == "2.0.1",
+       "4 recording, the app running: the Memory pages' address and version")
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True})
+    write(tmp, "dashboard.json", {"port": 8971, "pid": me, "started": 1})
+    ok(ms.status()["view"] == "recording", "4 an older app (its server's pid in dashboard.json): running")
+    os.remove(os.path.join(tmp, "dashboard.json"))
 
-    write(tmp, "state.json", {"version": "2.0.1", "state": "paused", "setup_done": True, "paused_until": 1796247000})
+    write(tmp, "state.json", {"version": "2.0.1", "state": "paused", "setup_done": True, "paused_until": 1796247000, "pid": me})
     s = ms.status()
     ok(s["view"] == "paused" and s["paused_until"] == 1796247000, "5 paused: until that time")
 
-    write(tmp, "state.json", {"version": "2.0.1", "state": "needs setup", "setup_done": False})
+    write(tmp, "state.json", {"version": "2.0.1", "state": "needs setup", "setup_done": False, "pid": me})
     write(tmp, "permissions.json", {"now": perms, "changes": []})
     s = ms.status()
     keys = [p["key"] for p in s["permissions"]]
@@ -91,16 +96,19 @@ def main():
        and [p["need"] for p in s["permissions"]] == [True, True, True, False, False]
        and s["permissions"][1]["state"] == "off", "6 permissions in the app's order, required ones marked, states as stored")
 
-    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": False})
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": False, "pid": me})
     ok(ms.status()["view"] == "recording", "7 setup not finished but recording: recording")
 
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": str(me)})
+    ok(ms.status()["view"] == "not running", "8 a pid that isn't a number: not running")
     write(tmp, "dashboard.json", {"port": "8971/../evil", "pid": me})
     s = ms.status()
-    ok(s["dashboard"] is None and s["view"] == "not running", "8 a port that isn't a number is never handed to the page")
+    ok(s["dashboard"] is None and s["view"] == "not running", "8 an old dashboard.json with a bad port: not running")
+    os.remove(os.path.join(tmp, "dashboard.json"))
 
     # 9: the board server answers /memory.json (read fresh each time), without changing anything; it serves the Memory
     # pages itself, so the frame's address is its own
-    write(tmp, "dashboard.json", {"port": 8971, "pid": me, "started": 1})
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": me})
     import http.server
     import serve_board
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve_board.Handler)
@@ -133,65 +141,35 @@ def main():
     finally:
         memory_app._settings = real
 
-    # 11: pause and resume, against a stand-in for the app's dashboard
-    sent = []
+    # 11: pause and resume: the pause file the app watches
+    pf = os.path.join(tmp, "data", "paused")
+    os.makedirs(os.path.dirname(pf), exist_ok=True)
+    import time
+    r = memory_app.pause(None)
+    got1 = open(pf).read()
+    r2 = memory_app.pause(60)
+    got2 = int(open(pf).read())
+    r3 = memory_app.pause(False)
+    ok(all(x["ok"] for x in (r, r2, r3)) and got1 == "" and abs(got2 - (time.time() + 3600)) < 5 and not os.path.exists(pf),
+       "11 pause until resumed, pause for an hour, resume: the file as the app's menu writes it")
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": gone_pid()})
+    r = memory_app.pause(None)
+    ok(not r["ok"] and not os.path.exists(pf), "11 not running: nothing written, and it says so")
 
-    class Dash(http.server.BaseHTTPRequestHandler):
-        def do_POST(self):
-            sent.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
-            self.send_response(204)
-            self.end_headers()
-
-        def log_message(self, *a):
-            pass
-
-    dash = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Dash)
-    threading.Thread(target=dash.serve_forever, daemon=True).start()
-    try:
-        write(tmp, "dashboard.json", {"port": dash.server_address[1], "pid": me, "started": 1})
-        r = [memory_app.pause(None), memory_app.pause(60), memory_app.pause(False)]
-        ok(all(x["ok"] for x in r) and sent == [("/memory/pause", {"paused": True, "minutes": None}),
-                                                ("/memory/pause", {"paused": True, "minutes": 60}),
-                                                ("/memory/pause", {"paused": False, "minutes": None})],
-           "11 pause until resumed, pause for an hour, resume: as the dashboard expects")
-        os.remove(os.path.join(tmp, "dashboard.json"))
-        r = memory_app.pause(None)
-        ok(not r["ok"] and len(sent) == 3, "11 not running: nothing sent, and it says so")
-    finally:
-        dash.shutdown()
-
-    # 13: the live numbers, passed through from the app's dashboard
-    class LiveDash(http.server.BaseHTTPRequestHandler):
-        body = b""
-
-        def do_GET(self):
-            if self.path != "/live.json":
-                self.send_error(404)
-                return
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(LiveDash.body)
-
-        def log_message(self, *a):
-            pass
-
-    ld = http.server.ThreadingHTTPServer(("127.0.0.1", 0), LiveDash)
-    threading.Thread(target=ld.serve_forever, daemon=True).start()
-    try:
-        write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True})
-        write(tmp, "dashboard.json", {"port": ld.server_address[1], "pid": me, "started": 1})
-        LiveDash.body = json.dumps({"moments": 485, "apps": 5, "last_app": "Google Chrome", "last_at": 10, "topics_ready": False,
-                                    "topics_at": 1800.5, "now": 20.0, "title": "secret window title"}).encode()
-        lv = ms.status()["live"]
-        ok(lv == {"moments": 485, "apps": 5, "last_app": "Google Chrome", "last_at": 10.0, "topics_ready": False,
-                  "topics_at": 1800.5, "now": 20.0}, "13 live numbers passed through, and nothing it doesn't know (no title)")
-        LiveDash.body = json.dumps({"moments": "485", "apps": True, "last_app": 7}).encode()
-        lv = ms.status()["live"]
-        ok(lv["moments"] is None and lv["apps"] is None and lv["last_app"] == "", "13 a wrong type is dropped")
-        LiveDash.body = b"<html>not json"
-        ok(ms.status()["live"] is None, "13 an older app without /live.json: no live numbers")
-    finally:
-        ld.shutdown()
+    # 13: the live numbers, from the app's data
+    import sqlite3
+    write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": me})
+    ok(ms.status()["live"] is not None and ms.status()["live"]["moments"] == 0, "13 no data yet: zero moments")
+    con = sqlite3.connect(os.path.join(tmp, "data", "events.db"))
+    con.execute("create table events (id integer primary key, ts real, app text, title text)")
+    now = time.time()
+    con.executemany("insert into events (ts, app, title) values (?, ?, ?)",
+                    [(now - 60, "Mail", "secret"), (now - 30, "Google Chrome", "secret window title"), (now - 2 * 86400, "Old", "")])
+    con.commit()
+    con.close()
+    lv = ms.status()["live"]
+    ok(lv["moments"] == 2 and lv["apps"] == 2 and lv["last_app"] == "Google Chrome" and "title" not in lv
+       and set(lv) == set(ms.LIVE_KEYS), "13 today's moments and apps, the last app, and nothing else (no title)")
 
     # 12
     import board_section

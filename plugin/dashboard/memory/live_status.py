@@ -1,6 +1,7 @@
 """What the board's Memory strip shows while Delegate learns: today's moments, how many apps, the app just noted, and
-when the first topics are ready. Counts and app names only, never a title, text or anything heard. Served by the
-dashboard as /live.json; the board reads it through its own server, so no web page can.
+when the first topics are ready. Counts and app names only, never a title, text or anything heard. The board reads
+it for /memory.json (scripts/memory_status.py, with plain Python: it needs only sqlite) and memory_api serves it as
+/live.json.
 
     {"moments": 484, "apps": 5, "last_app": "Google Chrome", "last_at": 1796282000.1,
      "topics_ready": false, "topics_at": 1796283600.0, "now": 1796282010.0}
@@ -8,8 +9,7 @@ dashboard as /live.json; the board reads it through its own server, so no web pa
 import json
 import sqlite3
 import time
-
-from describe import DATA_DIR, DB_PATH
+from pathlib import Path
 
 TOPICS_EVERY = 30 * 60   # auto.py: the day summary (topics) runs every 30 min once there is something new
 
@@ -19,7 +19,12 @@ def start_of_today(now):
     return time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
 
 
-def live(now=None):
+def live(now=None, data_dir=None):
+    """data_dir: the app's data folder (default: the recorder's own, from describe.py)."""
+    if data_dir is None:
+        from describe import DATA_DIR as data_dir
+    DATA_DIR = Path(data_dir)
+    DB_PATH = DATA_DIR / "events.db"
     now = now or time.time()
     day0 = start_of_today(now)
     out = {"moments": 0, "apps": 0, "last_app": "", "last_at": None, "topics_ready": False, "topics_at": None, "now": now}

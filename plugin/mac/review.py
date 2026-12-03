@@ -50,29 +50,6 @@ def load_state():
     return json.loads(STATE.read_text()) if STATE.exists() else {}
 
 
-# ---------------------------------------------------------------------------------------------- history search
-
-
-
-
-
-# ---------------------------------------------------------------------------------------------- surface + tasks glue
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # ---------------------------------------------------------------------------------------------- live review
 
 LIVE_PROMPT = """You keep one person's work record up to date as they work. Below: the LAST BLOCK already written (if any), and \

@@ -76,20 +76,15 @@ say "Installing $NAME…"
 
 # ---- 1. code ----------------------------------------------------------------
 mkdir -p "$BASE/app" "$BASE/data" "$BASE/logs" "$APP_DIR" "$HOME/Library/LaunchAgents"
-# Every module the recorder may import (it has grown beyond recorder.py), not a hand-kept list; and what the
-# dashboard serves (its pages and scripts, Delegate's steps UI) and the memory guide its folders link to.
+# Every module the recorder may import (it has grown beyond recorder.py), not a hand-kept list, and the memory guide
+# its folders link to. The Memory tab's pages and their data code are the board's own (the plugin's dashboard/memory/),
+# run from the plugin: an app from before 0.16.1 served them, so its copies and its server's files go.
 cp "$SRC"/*.py "$BASE/app/"
-for d in vendor memory_template ideas_ui; do
-  rm -rf "$BASE/app/$d" && cp -R "$SRC/$d" "$BASE/app/$d"
-done
-# The Memory tab's pages, their data and the agent prompts live with the board (the plugin's dashboard/memory/);
-# until the board serves them itself, the app serves them, so they are copied in beside its code.
-MEM="$SRC/../dashboard/memory"
-if [ -d "$MEM" ]; then
-  cp "$MEM"/*.py "$MEM"/*.html "$MEM"/*.js "$BASE/app/"
-  rm -rf "$BASE/app/prompts" && cp -R "$MEM/prompts" "$BASE/app/prompts"
-fi
-step "Copied the recorder and its dashboard"
+rm -rf "$BASE/app/memory_template" && cp -R "$SRC/memory_template" "$BASE/app/memory_template"
+( cd "$BASE/app" && rm -rf vendor ideas_ui prompts ./*.html ./*.js \
+    ai_tasks_page.py surface.py tasks_page.py today.py raw_view.py devtools.py live_status.py memory_api.py )
+rm -f "$BASE/dashboard.json"
+step "Copied the recorder"
 
 # ---- 2. Python environment --------------------------------------------------
 if [ -n "$UV" ]; then

@@ -5,7 +5,7 @@ command either only reads or changes one thing; the installer itself is run by t
     memory_app.py status             the Memory tab's status (memory_status.py), as JSON
     memory_app.py source             where the app's installer is: {"found", "folder", "install", "uninstall", "from"}
     memory_app.py source <folder>    remembers that folder as the installer's (settings.json "memory_source")
-    memory_app.py pause [<minutes>]  pauses recording, for that long or until resumed (the app's dashboard)
+    memory_app.py pause [<minutes>]  pauses recording, for that long or until resumed (the pause file the app watches)
     memory_app.py resume             recording again
     memory_app.py open               opens the app, which shows its setup window (what's missing, or the checklist)
 
@@ -17,7 +17,6 @@ import json
 import os
 import subprocess
 import sys
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -67,23 +66,22 @@ def remember(folder):
     return {"found": True, "folder": f, "install": inst, "uninstall": uninst, "from": "settings.json"}
 
 
-def _dashboard():
-    st = memory_status.status()
-    if not st.get("dashboard"):
-        return None, st
-    return st["dashboard"].split("/today")[0], st
-
-
 def pause(minutes):
-    base, st = _dashboard()
-    if not base:
+    """Pause for `minutes`, until resumed (None), or resume (False): the pause file the app watches, as its menu's
+    Pause… writes it (the time the pause ends, in epoch seconds, or nothing)."""
+    import time
+    st = memory_status.status()
+    if st["view"] not in ("recording", "paused", "setting up"):
         return {"ok": False, "view": st["view"], "error": "Delegate for Mac isn't running"}
-    body = json.dumps({"paused": minutes is not False, "minutes": minutes or None}).encode()
-    req = urllib.request.Request(base + "/memory/pause", data=body, method="POST",
-                                 headers={"Content-Type": "application/json"})
+    f = os.path.join(memory_status.home(), "data", "paused")
     try:
-        urllib.request.urlopen(req, timeout=5).close()
-    except Exception as ex:   # noqa: BLE001
+        if minutes is False:
+            if os.path.exists(f):
+                os.remove(f)
+        else:
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write(str(int(time.time() + minutes * 60)) if minutes else "")
+    except OSError as ex:
         return {"ok": False, "view": st["view"], "error": str(ex)}
     return {"ok": True}
 

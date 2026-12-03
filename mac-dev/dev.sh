@@ -6,7 +6,6 @@
 #   sh dev.sh speech [n]    the latest n spoken lines: who, where from (tab / window), how we know
 #   sh dev.sh inspect       what it would store for the screen right now (saves nothing)
 #   sh dev.sh shots on|off  keep screenshots of real actions (default on; deleted after 21 days unless evidence)
-#   sh dev.sh surface [--analyze]  weekly Surface page from your data (--analyze finds workflows first)
 #   sh dev.sh cleanup [d]   delete screenshots older than d days (default 21), except workflow evidence
 #   sh dev.sh view [n]      HTML page: last n captures, screenshot next to the text sent to an LLM
 #   sh dev.sh steps [n]     send the last n captures to Claude Haiku as one bundle; show its step log + cost
@@ -47,14 +46,6 @@ case "$1" in
   cleanup) "$PY" "$SRC/cleanup.py" "${2:-21}" ;;
   stored) "$PY" "$SRC/stored.py" "${2:-60}" && open "$BASE/data/stored.html" ;;
   workflows) set -a; . "$BASE/env"; set +a; "$PY" "$SRC/workflows.py" ${2:-} ;;
-  surface)  # Surface, served locally so the AI Tasks buttons can save
-    shift; set -a; . "$BASE/env"; set +a
-    (cd "$SRC" && DAY_RECORDER_DATA="$BASE/data" "$PY" surface.py "$@") || exit 1
-    if ! curl -s -o /dev/null http://127.0.0.1:8971/; then
-      (cd "$SRC" && DAY_RECORDER_DATA="$BASE/data" nohup "$PY" ai_tasks_page.py serve >"$BASE/logs/surface-server.log" 2>&1 &)
-      sleep 1
-    fi
-    open http://127.0.0.1:8971/ ;;
   screen)   # the whole screen as stored for the latest capture (or capture id $2)
     "$PY" - "$BASE/data/events.db" "${2:-}" <<'PYEOF'
 import json, sqlite3, sys
@@ -69,9 +60,9 @@ for w in json.loads(row[4]):
         print("   +", l[:110])
 PYEOF
     ;;
-  ai-tasks)  # "ai-tasks run": run tonight's AI Tasks check now, then open Surface
+  ai-tasks)  # "ai-tasks run": run tonight's AI Tasks check now
     set -a; . "$BASE/env"; set +a
-    (cd "$SRC" && DAY_RECORDER_DATA="$BASE/data" "$PY" ai_tasks.py run) && "$0" surface ;;
+    (cd "$SRC" && DAY_RECORDER_DATA="$BASE/data" "$PY" ai_tasks.py run) ;;
   pause) touch "$BASE/data/paused"; echo paused ;;
   resume) rm -f "$BASE/data/paused"; echo resumed ;;
   digest) shift; "$BASE/digest" "$@" ;;

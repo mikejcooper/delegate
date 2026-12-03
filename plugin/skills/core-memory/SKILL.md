@@ -46,10 +46,10 @@ gives: where Delegate for Mac stands (not installed, not running, setting up, pa
 
 ## What it works on
 Delegate for Mac is one per Mac, not per project: its app is `/Applications/Delegate.app` (or
-`~/Applications/Delegate.app`) and its data `~/.delegate`. It keeps three status files there, which the board's
-**Memory** tab reads every few seconds (`memory.json`): `state.json` (what its menu-bar icon shows),
-`dashboard.json` (where its dashboard listens, while it runs) and `permissions.json` (each permission now). Once it
-records, the tab embeds the app's own dashboard. This is never a dispatcher run: nothing goes to the Inbox.
+`~/Applications/Delegate.app`) and its data `~/.delegate`. It keeps two status files there, which the board's
+**Memory** tab reads every few seconds (`memory.json`): `state.json` (what its menu-bar icon shows, with the app's
+pid while it runs) and `permissions.json` (each permission now). Once it records, the tab shows the memory pages,
+which the board serves itself from the app's data. This is never a dispatcher run: nothing goes to the Inbox.
 
 Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next to `paths.py`):
 
@@ -107,5 +107,5 @@ One or two lines: where it stands now and what changed. Point to the board's Mem
 ## Rules
 - Install and remove only after the user's yes, each time; deleting the recordings needs its own yes.
 - The permissions, passwords and System Settings are the user's: say what to turn on, never do it for them.
-- Only status, never the recordings: what was recorded stays behind the app's own dashboard on the Memory tab.
+- Only status, never the recordings: what was recorded stays on the Memory tab.
 - Never run the app's other scripts (`reset-setup.sh`, its pipeline): only the installer and the uninstaller.
