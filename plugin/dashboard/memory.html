@@ -189,10 +189,10 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     TopBar.page = !want ? null : {sig: want, main: {k: 'agent', t: 'Build an agent'},
       items: [{k: 'agent', t: 'Build an agent', d: 'From the routines it has spotted', i: 'add'}, {head: 'Ask your memory', rule: true}]
         .concat(ASKS.map(function (a) { return {k: 'ask:' + a[0], t: a[1], d: a[2], i: 'ask'}; }))
-        .concat([{rule: true}, {k: 'open', t: 'Open in a browser', d: 'Its dashboard, in a tab of its own', i: 'ext'}]),
+        .concat([{rule: true}, {k: 'open', t: 'Open in a browser', d: 'This page, in a tab of its own', i: 'ext'}]),
       on: function (k) {
         if (k === 'agent') { tell({go: 'ideas'}); return; }
-        if (k === 'open') { window.open(M.dashboard.replace(/\?embed=1$/, ''), '_blank', 'noopener'); return; }
+        if (k === 'open') { window.open(location.href, '_blank', 'noopener'); return; }   // this tab, at this page, in a tab of its own
         var a = ASKS.filter(function (x) { return 'ask:' + x[0] === k; })[0]; if (!a) return;
         TopBar.copy('cd ' + M.home + '/memory && claude' + (a[3] ? ' "' + a[3] + '"' : ''), null, 'Copied: paste it into your terminal, and Claude reads your memory there');
       }};

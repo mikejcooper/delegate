@@ -61,7 +61,7 @@ header{height:56px;border-bottom:1px solid var(--line2);display:flex;align-items
 .nav{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--card);border:1px solid var(--line)}
 .nav button{height:28px;padding:0 12px;border:0;border-radius:7px;background:none;font-weight:600;font-size:13px;color:var(--mute)}
 .nav button[aria-current=page]{background:var(--bluebg);color:var(--bluefg)}
-.nav button:disabled{color:var(--dim);cursor:not-allowed}
+.nav a{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:7px;font-weight:600;font-size:13px;color:var(--mute);text-decoration:none}.nav a:hover{color:var(--ink)}
 .tools{margin-left:auto;display:flex;align-items:center;gap:8px}
 select#srcpick{height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;padding:0 8px}
 .pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--pbg3);color:var(--purple);white-space:nowrap}
@@ -748,8 +748,8 @@ button.kr4:hover{background:var(--hover)}
 <header>
   <span class="brand">Delegate</span>
   <nav class="nav" aria-label="Pages">
-    <button type="button" disabled title="Coming later">Inbox</button>
-    <button type="button" disabled title="Coming later">Builder</button>
+    <a href="/workflows.html" target="_top">Inbox</a>
+    <a href="/workflow-viewer.html" target="_top">Builder</a>
     <button type="button" aria-current="page" data-page="memory">Memory</button>
   </nav>
   <div class="tools" id="tools"></div>

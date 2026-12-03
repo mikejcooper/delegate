@@ -136,6 +136,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """The bare address (what the Claude app's side pane opens from launch.json) is the Inbox, never a file list."""
         clean = self.path.split("?", 1)[0].split("#", 1)[0]
         page = memory_page(clean)
+        if page and page.endswith("today.html") and "embed=1" not in self.path.split("?", 1)[-1].split("&"):
+            # the Memory pages are a tab of the board: opened on their own, they open inside it (its top bar with
+            # Inbox and Builder), at the same page
+            from urllib.parse import quote
+            self.send_response(302)
+            self.send_header("Location", "/memory.html?at=" + quote(self.path, safe=""))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if page:
             if not os.path.isfile(page):
                 return self.send_memory(404, "text/plain", b"")
