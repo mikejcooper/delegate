@@ -60,8 +60,9 @@ $NAME would install:
   - a login item, so it opens every time your Mac starts
 
 What it notes is sent as text to Claude, through your own Claude Code, to find
-your topics and routines: up to about \$5 of Claude a day. Audio is turned into
-text on this Mac and then deleted.
+your topics and routines. There is no daily limit: a few dollars of Claude on a
+typical day, more on a busy one; the Memory tab shows what each day cost. Audio
+is turned into text on this Mac and then deleted.
 
 Then a setup window walks you through Accessibility, Input Monitoring and
 Screen Recording (and, optionally, audio). Nothing is recorded until that's done.

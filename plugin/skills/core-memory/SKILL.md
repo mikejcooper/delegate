@@ -69,7 +69,7 @@ Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next 
    and stop.
 3. **Say what it installs, and ask once.** Run `sh <install> --plan` and show its list in a few lines (the app in
    Applications, its folder `~/.delegate`, opening at login), what leaves the Mac (the text it notes goes to Claude
-   through the user's own Claude Code, up to about $5 of Claude a day) and how long screenshots are kept, as its
+   through the user's own Claude Code, with no daily limit: a few dollars of Claude on a typical day, more on a busy one, shown on the Memory tab) and how long screenshots are kept, as its
    plan says, and that it needs Apple's Command Line Tools if its plan says they are missing. Never say it keeps
    everything on the Mac: the text it notes goes to Claude. Ask "Install Delegate for Mac?" and wait. No: stop; nothing changed.
 4. **Install.** On yes, run `sh <install>` (in the background when it may take more than two minutes: building the
