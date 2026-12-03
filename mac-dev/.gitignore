@@ -1,17 +1,6 @@
 # Recordings and personal data
 data/
 
-# Python
-__pycache__/
-*.pyc
-.venv/
-venv/
-
-# macOS / build
-.DS_Store
-build/
-*.app
-
 # audio experiments: builds and recordings (your voice) stay local
 spikes/audio/build/
 spikes/audio/out/

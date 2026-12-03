@@ -1,5 +1,5 @@
 #!/bin/sh
-# Quick loop for working on the recorder. Edit the .py files here, then:
+# Quick loop for working on the recorder (v1, ~/.day-recorder). Edit the .py files in plugin/mac, then:
 #   sh dev.sh reload        restart the recorder with your changes (no rebuild, permissions kept)
 #   sh dev.sh log           follow the live log (Ctrl-C to stop)
 #   sh dev.sh events [n]    the latest n events (default 25) as a table
@@ -14,7 +14,7 @@
 #   sh dev.sh digest        build today's digest
 #   sh dev.sh link          point the installed app at this folder (done once after install.sh)
 # Only changes to macos/*.swift need `sh install.sh --yes` (permissions are kept: local signing certificate).
-SRC=$(cd "$(dirname "$0")" && pwd)
+SRC=$(cd "$(dirname "$0")/../plugin/mac" && pwd)   # the app's code (this folder is only its dev tools)
 BASE="$HOME/.day-recorder"
 PY="$BASE/.venv/bin/python"
 export DAY_RECORDER_DATA="$BASE/data"

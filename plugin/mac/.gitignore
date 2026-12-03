@@ -1,0 +1,10 @@
+# Recordings and personal data
+data/
+
+# Python
+.venv/
+venv/
+
+# macOS / build
+build/
+*.app

@@ -10,7 +10,7 @@ command either only reads or changes one thing; the installer itself is run by t
     memory_app.py open               opens the app, which shows its setup window (what's missing, or the checklist)
 
 The installer is v2/install.sh in the app's source folder: the copy that ships inside the plugin (mac/, next to
-dashboard/, kept in step by tools/sync-mac.sh), unless a developer points elsewhere with $DELEGATE_MAC_SOURCE or
+dashboard/, where its code lives), unless a developer points elsewhere with $DELEGATE_MAC_SOURCE or
 settings.json's "memory_source" (their own checkout of the app). "found" false means the plugin is missing its copy.
 """
 import json

@@ -78,10 +78,17 @@ say "Installing $NAME…"
 mkdir -p "$BASE/app" "$BASE/data" "$BASE/logs" "$APP_DIR" "$HOME/Library/LaunchAgents"
 # Every module the recorder may import (it has grown beyond recorder.py), not a hand-kept list; and what the
 # dashboard serves (its pages and scripts, Delegate's steps UI) and the memory guide its folders link to.
-cp "$SRC"/*.py "$SRC"/*.html "$SRC"/*.js "$BASE/app/"
+cp "$SRC"/*.py "$BASE/app/"
 for d in vendor memory_template ideas_ui; do
   rm -rf "$BASE/app/$d" && cp -R "$SRC/$d" "$BASE/app/$d"
 done
+# The Memory tab's pages, their data and the agent prompts live with the board (the plugin's dashboard/memory/);
+# until the board serves them itself, the app serves them, so they are copied in beside its code.
+MEM="$SRC/../dashboard/memory"
+if [ -d "$MEM" ]; then
+  cp "$MEM"/*.py "$MEM"/*.html "$MEM"/*.js "$BASE/app/"
+  rm -rf "$BASE/app/prompts" && cp -R "$MEM/prompts" "$BASE/app/prompts"
+fi
 step "Copied the recorder and its dashboard"
 
 # ---- 2. Python environment --------------------------------------------------

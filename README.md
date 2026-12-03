@@ -120,9 +120,12 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
 - `.claude-plugin/marketplace.json`: makes this repo a marketplace, so `claude plugin marketplace add mikejcooper/delegate`
   works.
 - `install.sh`: the one-message installer.
-- `plugin/mac/`: Delegate for Mac, the menu-bar app behind the dashboard's Memory tab, which `delegate set up memory`
-  installs. A copy from its own repo; `tools/sync-mac.sh` refreshes it before a release (`plugin/mac/SOURCE` names
-  the commit), so never edit it here.
+- `plugin/mac/`: Delegate for Mac, the menu-bar app that records how you work and builds the memory the dashboard's
+  Memory tab shows, which `delegate set up memory` installs. Its code lives here (it was its own repo, day-recorder,
+  until 0.16.1; its history came with it).
+- `plugin/dashboard/memory/`: the Memory tab's pages, the code that shapes their data, and the Investigate and Ask
+  you prompts.
+- `mac-dev/`: the Mac app's evals, simulations and experiments. Not part of the plugin.
 
 ## Updates
 
