@@ -11,7 +11,7 @@ Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac
   7  setup not finished but recording already (the three required permissions are on): recording
   8  a bad port in dashboard.json is never handed to the page
   9  the server answers /memory.json with it
- 10  memory_app.py finds the installer: the plugin's own copy (mac/) with nothing set; DELEGATE_MAC_SOURCE first
+ 10  memory_app.py finds the installer: the plugin's own code (mac/) with nothing set; DELEGATE_MAC_SOURCE first
  11  pause, pause for a time and resume reach the app's dashboard as it expects; not running: nothing sent
  12  the board opens on the Memory tab for core-memory
  13  the strip's live numbers come from the app's /live.json, known keys only, right types; none from an older app
@@ -127,7 +127,7 @@ def main():
         got = memory_app.source()
         ok(got["found"] and got["from"] == "the plugin" and got["install"] == os.path.join(memory_app.SHIPPED, "v2", "install.sh"),
            "10 nothing set: the plugin's own copy, as a new user has it")
-        ok(os.path.isfile(os.path.join(memory_app.SHIPPED, "SOURCE")), "10 the plugin's copy says which commit it came from")
+        ok(os.path.isfile(os.path.join(memory_app.SHIPPED, "recorder.py")), "10 the plugin holds the app's code itself")
     finally:
         memory_app._settings = real
 
