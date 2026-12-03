@@ -292,13 +292,22 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 return self.send_error(400)
             return self.send_bytes(json.dumps(today.cached_actions(s, e), ensure_ascii=False).encode(), "application/json")
+        if path == "/memory/agent-file":                    # the idea page's Open INVESTIGATION.md / ANSWERS.md
+            import today
+            from urllib.parse import parse_qs, urlparse
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                text = today.agent_file(q.get("src", [""])[0], q["idea"][0], q["f"][0])
+            except (KeyError, OSError, FileNotFoundError):
+                return self.send_error(404)
+            return self.send_bytes(text.encode(), "text/plain; charset=utf-8")
         if path == "/raw" or path.startswith("/raw/"):     # raw-data page: each capture's screen, rebuilt
             import raw_view
             from urllib.parse import parse_qs, urlparse
             q = parse_qs(urlparse(self.path).query)
             if path == "/raw":
                 return self.send_file(raw_view.PAGE, "text/html; charset=utf-8")
-            if path.startswith("/raw/vendor/") or path in ("/raw/steps_view.js", "/raw/map_view.js"):     # Delegate's steps UI (copied) + our adapter
+            if path.startswith("/raw/vendor/") or path == "/raw/steps_view.js":     # Delegate's steps UI (copied) + our adapter
                 name = path.rsplit("/", 1)[-1]
                 f = raw_view.PAGE.parent / ("vendor/delegate/" + name if "/vendor/" in path else name)
                 if "/" in name or not f.is_file():
@@ -366,6 +375,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
+        if self.path == "/memory/agent-start":              # idea page's Start Investigate agent: {"idea", "src"}
+            import today
+            try:
+                d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                return self.send_bytes(json.dumps(today.agent_start(d.get("src", ""), d["idea"])).encode(), "application/json")
+            except (KeyError, ValueError, FileNotFoundError):
+                return self.send_error(400)
         if self.path == "/dev/run":                          # Memory tab dev footer: run one pipeline step on days
             import devtools
             try:

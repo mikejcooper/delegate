@@ -161,63 +161,6 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
 .sv .c-flatn>.c-st:has(>.c-ln[data-stepkey*=":d"]){margin-left:4px;color:var(--fg)}   /* ◆ where routes split: not numbered */
 .sv .c-flatn>.c-st:has(>.c-ln[data-stepkey*=":r"]){margin-left:30px}     /* a route, folded to one line */
 .sv .c-flatn>.c-st:has(>.c-ln[data-stepkey*=":rs"]){margin-left:60px}    /* a route's own steps, once opened */            /* "back to step 4" / "ends" lines sit under their route */
-/* process map, big-map style (map_view.js) */
-.pm{--c:#fff;--c2:#fafaf8;--f:#1a1a18;--mu:#5c5c56;--bd:#e3e3de;--ln:#c9c8c1;--b:#2b55c6;--bb:#eef2fc;--bbd:#bccbef;--a:#8a4100;--ab:#fcebd7;--abd:#e0a050;
-  color:var(--f);margin:10px 0 4px;padding:14px 16px;border:1px solid var(--bd);border-radius:14px;background:var(--c2);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){.pm{--c:#262624;--c2:#1f1f1d;--f:#f1efe8;--mu:#b4b2a9;--bd:#3d3d3a;--ln:#55554f;--b:#9db8f5;--bb:#22304f;--bbd:#3d5488;--a:#fac775;--ab:#2e2416;--abd:#fac775}}
-.pm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;font-size:13px}
-.pm-head b{font-size:15px}.pm-head span{color:var(--mu)}
-.pm-seg{display:inline-flex;padding:3px;border-radius:9px;border:1px solid var(--bd);background:var(--c)}
-.pm-seg button{min-height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
-.pm-seg button.on{background:var(--bb);color:var(--b)}
-.pm-row{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:16px}
-.pm-rail{position:relative;padding-bottom:14px}
-.pm-ln{position:absolute;left:114px;top:0;bottom:0;width:2px;background:var(--ln)}
-.pm-rail.first .pm-ln{top:22px}.pm-rail.last .pm-ln{bottom:auto;height:16px}
-.pm-s{position:relative;z-index:1;box-sizing:border-box;width:230px;padding:9px 12px;background:var(--c);border:1px solid var(--bd);border-radius:11px}
-.pm-s.trig{background:var(--ab);border-color:var(--abd)}
-.pm-s.other{border-style:dashed}
-.pm-s.ask{border:1.5px solid var(--abd)}
-.pm-s.join{box-shadow:0 0 0 2px var(--bbd)}
-.pm-s.end{padding:7px 12px;border-radius:18px;text-align:center;font-size:12.5px;color:var(--mu)}
-.pm-sh{display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:18px}
-.pm-n{display:inline-flex;flex:0 0 22px;height:22px;align-items:center;justify-content:center;box-sizing:border-box;border:1.5px solid var(--ln);border-radius:50%;font-size:11px;font-weight:700;color:var(--mu)}
-.pm-s.trig .pm-n{border:0;color:var(--a);font-size:10px}
-.pm-s.other .pm-n{border-style:dashed}
-.pm-ask{display:block;margin-top:3px;font-style:normal;font-size:11.5px;font-weight:600;color:var(--a)}
-.pm-m{display:block;margin-top:4px;font-size:11.5px;color:var(--mu)}
-.pm-w{display:block;margin-top:3px;font-size:12px;line-height:16px}
-.pm-j{display:block;margin-top:5px;font-size:11.5px;color:var(--b)}
-.pm-dia{position:absolute;z-index:1;left:105px;top:4px;width:20px;height:20px;background:var(--b);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.pm-hook{position:absolute;left:125px;top:13px;right:-16px;height:2px;background:var(--b)}
-.pm-grp{margin:0 0 14px;padding:2px 0 0 14px;border-left:2px solid var(--b)}
-.pm-gh{font-size:12px;color:var(--mu);margin:2px 0 8px}
-.pm-rr{padding:8px 0 10px;border-top:1px dashed var(--bd)}
-.pm-rn{margin-bottom:6px}
-.pm-rn b{font-size:12.5px;line-height:16px;color:var(--b);margin-right:6px}
-.pm-rr.assumed .pm-rn b{color:var(--mu)}
-.pm-tag{display:inline-block;padding:0 6px;border-radius:8px;background:var(--bb);font-size:11px;color:var(--b)}
-.pm-rr.possible .pm-tag{background:transparent;border:1px dashed var(--b)}
-.pm-rr.assumed .pm-tag{background:transparent;border:1px dotted var(--mu);color:var(--mu)}
-.pm-when{display:block;margin-top:4px;font-size:11.5px;line-height:15px;color:var(--mu)}
-.pm-basis{display:block;margin-top:3px;font-size:11px;line-height:15px;font-style:italic;color:var(--mu)}
-.pm-steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0}
-.pm-c{box-sizing:border-box;min-width:96px;max-width:180px;padding:6px 9px;border-radius:9px;background:var(--bb);border:1px solid var(--bbd);font-size:12px;line-height:15px}
-.pm-rr.possible .pm-c{background:transparent;border:1.5px dashed var(--b)}
-.pm-rr.assumed .pm-c{background:transparent;border:1.5px dotted var(--mu)}
-.pm-c.other{border-style:dashed}
-.pm-c.ask{background:var(--ab);border:1.5px solid var(--abd)}
-.pm-ar{padding:0 5px;color:var(--mu);font-size:12px}
-.pm-back{padding:3px 9px;border:1px solid var(--bd);border-radius:12px;font-size:11.5px;color:var(--mu);white-space:nowrap}
-.pm-q{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--c);border:1px solid var(--bd);font-size:12.5px}
-.pm-q ul{margin:6px 0 0;padding-left:18px}
-.pm-key{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--mu)}
-.pm-key i{display:inline-block;width:16px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:3px}
-.pm-key .k-ask{background:var(--ab);border:1.5px solid var(--abd)}.pm-key .k-other{border:1px dashed var(--mu)}
-.pm-key .k-seen{background:var(--bb);border:1px solid var(--bbd)}.pm-key .k-pos{border:1.5px dashed var(--b)}.pm-key .k-ass{border:1.5px dotted var(--mu)}
-.vtog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px;vertical-align:middle;margin-left:8px}
-.vtog button{border:0;background:transparent;color:inherit;padding:3px 10px;cursor:pointer;font:inherit}
-.vtog button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
@@ -243,7 +186,6 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
 
 <script src="/raw/vendor/steps.js"></script>
 <script src="/raw/steps_view.js"></script>
-<script src="/raw/map_view.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -570,65 +512,6 @@ function ideasHTML(){
       <div><div class="title">${esc(p.title)}</div><div class="meta">${esc(p.status)} · ${esc((p.days || []).join(", "))}</div></div></div></div>`; }).join("")}</div>` : "";
     return `<div class="node block">${row}${kids}</div>`; }).join("")}</div>`;
 }
-// ---- process map: one agent idea's cases as a single flow, drawn as swimlanes (who does each step)
-const WHO = {other: ["Someone else", "#6B7280"], claude: ["Claude", "#0F766E"], you: ["You", "#B45309"]};
-const ICON = {read: "⌕", write: "✎", decide: "◇", wait: "⏱"};
-const DOES = {read: "reads", write: "writes", decide: "decides", wait: "waits"};
-function mapHTML(m, n){
-  // routes: the main route as a chain of boxes, then each other route as its own chain (where it splits off,
-  // its steps, where it goes back to), tagged seen / possible / assumed
-  if (!m.routes) return "";
-  const KIND = {seen: ["#7C3AED", "solid", "Seen"], possible: ["#7C3AED", "dashed", "Possible"], assumed: ["#9AA1AD", "dotted", "Assumed"]};
-  const arrow = `<span style="color:#9AA1AD;font-size:16px;padding:0 2px">→</span>`;
-  const box = (st, ri, si, border, style) => {
-    const other = st.who === "other";
-    return `<div class="rstep" data-r="${ri}" data-s="${si}" style="position:relative;cursor:pointer;min-width:110px;max-width:150px;padding:7px 9px;border-radius:8px;
-        border:${st.check_in ? 2 : 1.5}px ${style} ${st.check_in ? "#B45309" : border};background:${other ? "rgba(156,161,173,.12)" : "var(--bg,#fff)"}">
-      ${st.check_in ? `<span style="position:absolute;top:-9px;left:6px;background:#B45309;color:#fff;font-size:10px;font-weight:700;padding:0 6px;border-radius:8px">⏸ asks you</span>` : ""}
-      <div style="font-size:12.5px;font-weight:600;line-height:1.25">${esc(st.label)}</div>
-      <div style="font-size:10.5px;color:#6B7280;margin-top:2px">${other ? "⏱ waits" : ICON[st.does] || ""} ${esc(String(st.where || "").trim().split(/[\s·(,\/;:]/)[0].slice(0, 14))}</div></div>`;
-  };
-  const chain = (items) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 0">${items.join(arrow)}</div>`;
-  const pill = (t, c, solid) => `<div style="padding:5px 10px;border-radius:14px;font-size:12px;font-weight:600;${solid ? `background:${c};color:#fff` : `border:1.5px solid ${c};color:${c}`}">${t}</div>`;
-  const [main, ...rest] = m.routes, t = m.trigger || {};
-  const clipEnd = e => { e = String(e || "").split(/[.;]/)[0]; return e.length > 40 ? e.slice(0, 40).replace(/\s\S*$/, "") + "…" : e; };
-  const mainHTML = chain([pill("▶ " + esc(t.label || "Starts"), "#2563EB", true)]
-    .concat((main.steps || []).map((st, si) => box(st, 0, si, "#0F766E", "solid")))
-    .concat([pill("■ " + esc(clipEnd(main.ends) || "Done"), "#2563EB", false)]));
-  const order = {seen: 0, possible: 1, assumed: 2};
-  const routes = rest.map((r, q) => ({r, ri: q + 1})).sort((a, b) => (order[a.r.kind] ?? 3) - (order[b.r.kind] ?? 3) || (b.r.seen_in || []).length - (a.r.seen_in || []).length);
-  const routeHTML = ({r, ri}) => { const [c, style, word] = KIND[r.kind] || KIND.assumed;
-    const tag = r.kind === "seen" ? `${word} in ${(r.seen_in || []).length} of ${n}` : word;
-    const end = r.rejoins && r.rejoins !== "ends" ? pill("↩ back to " + esc(r.rejoins), c, false) : pill("■ ends" + (r.ends ? ": " + esc(String(r.ends).slice(0, 40)) : ""), c, false);
-    return `<div style="border-left:3px ${style} ${c};padding:4px 0 8px 12px;margin:8px 0">
-      <div style="font-size:12.5px;margin-bottom:6px"><b style="color:${c}">If ${esc(String(r.label || "").toLowerCase())}</b>
-        <span style="font-size:11px;padding:1px 7px;border-radius:9px;margin-left:4px;${r.kind === "seen" ? `background:${c};color:#fff` : `border:1px ${style} ${c};color:${c}`}">${tag}</span>
-        <span class="meta"> · splits off after <b>${esc(r.from === "start" ? "the start" : r.from || "?")}</b></span></div>
-      ${chain((r.steps || []).map((st, si) => box(st, ri, si, c, style)).concat([end]))}
-      ${r.kind !== "seen" && r.basis ? `<div class="meta" style="margin-top:4px;font-style:italic">${esc(r.basis)}</div>` : ""}</div>`; };
-  const cnt = k => rest.filter(r => r.kind === k).length;
-  return `<section class="dwin front"><h3>Process map <small>every route seen in the ${n} cases, plus ones that are possible or assumed · a judgement, not a fact</small></h3>
-    <div style="font-size:12px;font-weight:700;color:#0F766E;margin:2px 0 6px">MAIN ROUTE · followed by ${(main.seen_in || []).length} of ${n}</div>
-    ${mainHTML}
-    <div style="font-size:12px;font-weight:700;color:#7C3AED;margin:16px 0 0">OTHER ROUTES · ${cnt("seen")} seen · ${cnt("possible")} possible · ${cnt("assumed")} assumed</div>
-    ${routes.map(routeHTML).join("")}
-    ${(m.not_covered || []).length ? `<div class="meta" style="color:#B91C1C">Cases on no route: ${esc(m.not_covered.join(", "))}</div>` : ""}
-    <div id="mapDetail" style="margin-top:8px"></div>
-    <div class="meta" style="margin-top:6px">Solid = seen in cases · dashed = possible (the record points to it) · dotted grey = assumed (not in the record) · grey box = waits on someone else · <span style="color:#B45309">⏸ asks you</span> · click a box</div>
-    ${(m.gaps || []).length ? `<details style="margin-top:8px"><summary class="meta" style="cursor:pointer">${m.gaps.length} questions to ask before building</summary><ul>${m.gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul></details>` : ""}</section>`;
-}
-function wireMap(m, n){
-  document.querySelectorAll("#detail .rstep").forEach(el => el.addEventListener("click", () => {
-    const r = (m.routes || [])[+el.dataset.r], st = r && (r.steps || [])[+el.dataset.s], box = $("#mapDetail");
-    if (!st || !box) return;
-    box.innerHTML = `<div style="border-left:4px solid ${st.check_in ? "#B45309" : "#7C3AED"};padding:4px 10px">
-      <b>${esc(st.label)}</b> <span class="meta">· ${st.who === "other" ? "someone else; Claude waits" : "Claude"} ${esc(DOES[st.does] || st.does || "")} · ${esc(st.where || "")} · ~${st.minutes || "?"} min</span>
-      <div style="margin-top:3px">${esc(st.what || "")}</div>
-      <div class="meta" style="margin-top:3px">Route: ${esc(r.label)} (${esc(r.kind)})${(r.seen_in || []).length ? " · cases: " + esc(r.seen_in.join(", ")) : ""}</div></div>`;
-  }));
-}
-let ideaView = "tree";         // idea page: the big-map view (map_view.js), Delegate's steps UI, or the old drawn map
-function viewToggle(){ return `<span class="vtog">${[["tree", "Map"], ["steps", "Steps"], ["map", "Old map"]].map(([k, t]) => `<button type="button" data-jv="${k}" class="${ideaView === k ? "on" : ""}">${t}</button>`).join("")}</span>`; }
 function openJ(id){
   const j = (ideaData.ideas || [])[+id];
   if (!j) return;
@@ -641,20 +524,17 @@ function openJ(id){
       <span class="f">seen <b>${j.count}× on ${j.n_days} day(s)</b></span><span class="f">time <b>~${j.minutes_each} min each · ${j.minutes_total} min in all</b></span></div>
     ${j.pitch ? `<p style="margin:10px 0 0;font-size:15px">${esc(j.pitch)}</p>` : ""}
     <p class="meta" style="margin:8px 0 0"><b>Why:</b> ${esc(j.why.replace(/^why[^:]*:\s*/i, ""))}</p>
-    ${j.map ? `<h3 style="margin:18px 0 0">How it goes ${viewToggle()}</h3>` + (ideaView === "tree" && j.map.routes ? pmHTML(j.map, j.map.n_cases || j.count) : ideaView === "steps" && j.map.routes ? svHTML(svFromMap(j.map, j.map.n_cases || j.count), "map:" + id)
-        + `<p class="meta">◆ = where routes split · ! = asks you first · dot = assumed or possible route (hover) · click a step for its logic</p>` : mapHTML(j.map, j.map.n_cases || j.count)) : ""}
+    ${j.map ? `<h3 style="margin:18px 0 0">How it goes</h3>` + (j.map.routes ? svHTML(svFromMap(j.map, j.map.n_cases || j.count), "map:" + id)
+        + `<p class="meta">◆ = where routes split · ! = asks you first · dot = assumed or possible route (hover) · click a step for its logic</p>` : "") : ""}
     ${(() => { const ex = j.threads.map(pid => byId[pid]).find(p => p && p.prediction); return ex ? `<h3 style="margin:18px 0 0">Example: how Claude would take on one case</h3>
       <p class="meta" style="margin:2px 0 0"><span class="thread-link" data-thread="${esc(ex.id)}">${esc(ex.title)}</span> · ${esc(ex.now || "")}</p>`
-      + (ideaView !== "map" ? svHTML(svFromPrediction(ex.prediction), "pred:" + ex.id) : "") + predHTML(ex.prediction, ex, ideaView !== "map") : ""; })()}
+      + svHTML(svFromPrediction(ex.prediction), "pred:" + ex.id) + predHTML(ex.prediction, ex, true) : ""; })()}
     <section class="dwin front"><h3>Variations <small>how its threads differed</small></h3>
       ${j.variations.length ? `<ul>${j.variations.map(v => `<li>${esc(v)}</li>`).join("")}</ul>` : `<p class="meta">None yet.</p>`}</section>
     <section class="dwin front"><h3>Kinds <small>the threads' kinds grouped into this idea</small></h3><ul>${j.kinds.map(k => `<li>${esc(k)}</li>`).join("")}</ul></section>
     <section class="dwin front"><h3>Threads <small>${esc(j.rhythm)} · found by the pattern agent on ${esc(ideaData.found || "")} · a judgement, not a fact</small></h3>
       <ul>${j.threads.map(pid => { const p = byId[pid] || {title: pid}; return `<li><span class="thread-link" data-thread="${esc(pid)}">${esc(p.title)}</span> <span class="meta">${esc(p.status || "")} · ${esc((p.days || []).join(", "))}</span></li>`; }).join("")}</ul></section>`;
   $("#detail").querySelectorAll("[data-thread]").forEach(k => k.addEventListener("click", () => { pane = "threads"; paneButtons(); openP(k.dataset.thread); }));
-  PM.redraw = () => { const sc = $("#detail").scrollTop; openJ(id); $("#detail").scrollTop = sc; };
-  $("#detail").querySelectorAll("[data-jv]").forEach(b => b.addEventListener("click", () => { ideaView = b.dataset.jv; openJ(id); }));
-  if (j.map) wireMap(j.map, j.map.n_cases || j.count);
   const ex = j.threads.map(pid => byId[pid]).find(p => p && p.prediction);
   if (ex) wirePred(ex.prediction, ex);
 }

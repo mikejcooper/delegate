@@ -1,4 +1,4 @@
-"""What the AI calls cost, per day and per stage, so the automatic runs can keep under a daily cap.
+"""What the AI calls cost, per day and per stage, shown on the page (no cap: nothing is held back for it).
 
 Every call made through workflows.claude (and the thread-finding agent's own calls) is added to data/spend.jsonl:
 one line per call, {"ts", "day", "stage", "cost"}. The step notes and screen descriptions already keep their own
@@ -19,9 +19,6 @@ import time
 from describe import DATA_DIR, DB_PATH
 
 LEDGER = DATA_DIR / "spend.jsonl"
-CAP = 5.00                    # dollars a day the automatic runs stay under
-RESERVE = 0.30                # kept back for the 19:00 evening run, so every day still gets its final topics
-SOFT = 4.00                   # from here only topics and the headline keep running; the three agents wait
 
 _local = threading.local()
 _lock = threading.Lock()

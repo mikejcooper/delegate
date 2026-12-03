@@ -369,13 +369,13 @@ def _apps(data_dir, day, active):
 
 
 def _auto(data_dir, src):
-    """The automatic runs' last check (auto.py) and today's AI spend against the cap: real data only."""
+    """The automatic runs' last check (auto.py) and today's AI spend: real data only."""
     if src:
         return None
     try:
         import spend
         st = _json(data_dir / "auto_state.json", {})
-        return {"spent": spend.today_total(), "cap": spend.CAP, "by": spend.by_stage(),
+        return {"spent": spend.today_total(), "by": spend.by_stage(),
                 "notes": {k: (st.get(k) or {}).get("note", "") for k in ("day", "threads", "ideas", "maps")},
                 "at": {k: (st.get(k) or {}).get("at", "") for k in ("day", "threads", "ideas", "maps")}}
     except Exception:
@@ -532,7 +532,8 @@ def view(src=""):
                          "pitch": j.get("pitch", ""), "why": j.get("why", ""), "variations": j.get("variations", []),
                          "same": j.get("same_each_time", ""), "varies": j.get("varies", ""), "agent_name": j.get("agent_name", ""),
                          "stage": bool(j.get("stage")), "part_of": j.get("part_of") or [], "own_blocks": bool(j.get("blocks")),
-                         "tracks_over_days": bool(j.get("tracks_over_days")), "map": maps.get(j.get("name")) or None})
+                         "tracks_over_days": bool(j.get("tracks_over_days")), "map": maps.get(j.get("name")) or None,
+                         "agent": agent_info(mem, j.get("name", "")) if mapped else None})
     status = _json(M.STATUS, {}) if not src else {}
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
@@ -552,6 +553,66 @@ def view(src=""):
             # the toolbar's "Install on a Mac": one command that installs Delegate from this folder
             "install_cmd": "sh " + _tilde(Path(__file__).resolve().parent / "v2" / "install.sh").replace(" ", "\\ "),
             "memory_updated": status.get("updated"), "paused": PAUSED.exists(), "paused_until": paused_until()}
+
+
+# ---- the agent being built from an idea: its own folder in the memory folder, worked on by the Investigate and
+# Ask you agents (prompts/investigate.md, prompts/ask-you.md), which the user starts by pasting one line into Claude.
+#   memory/agents/<slug>/agent.json           the idea and its map, written when Investigate is started
+#   memory/agents/<slug>/cases.json           the threads it was learned from, written then too
+#   memory/agents/<slug>/INVESTIGATION.md     the Investigate agent's plan, findings, questions and log
+#   memory/agents/<slug>/investigation.json   what the page shows; the Ask you agent adds each answer to it
+#   memory/agents/<slug>/ANSWERS.md           the user's answers, as rules
+PROMPTS = Path(__file__).resolve().parent / "prompts"
+AGENT_FILES = ("INVESTIGATION.md", "ANSWERS.md")
+
+
+def agent_slug(name):
+    import re
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "agent"
+
+
+def agent_info(mem, name):
+    """What the idea page needs about its agent's folder: where it is, the two lines to copy, and the Investigate
+    agent's latest investigation.json (None before it has written one)."""
+    d = mem / "agents" / agent_slug(name)
+    q = name.replace('"', "'")
+    folder = _tilde(d) + "/"
+    return {"folder": folder,
+            "lines": {"investigate": f'Investigate the agent idea "{q}". Follow {_tilde(PROMPTS / "investigate.md")}, folder {folder}',
+                      "ask": f'Ask me the open questions for the agent idea "{q}". Follow {_tilde(PROMPTS / "ask-you.md")}, folder {folder}'},
+            "inv": _json(d / "investigation.json", None),
+            "files": [f for f in AGENT_FILES if (d / f).exists()]}
+
+
+def agent_start(src, name):
+    """Investigate was started: write the agent's folder (agent.json, cases.json) so the one-line prompt is enough.
+    Never touches what the agents have written."""
+    data_dir, mem = _roots(src)
+    ideas = M.load_ideas(data_dir).get("ideas", [])
+    j = next((x for x in ideas if x.get("name") == name), None)
+    m = M.load_maps(data_dir).get(name)
+    if not j or not m:
+        raise KeyError(name)
+    d = mem / "agents" / agent_slug(name)
+    d.mkdir(parents=True, exist_ok=True)
+    ids = set(j.get("threads", []))
+    threads = [p for p in M.load_threads(data_dir).get("threads", []) if p.get("id") in ids]
+    apps = sorted({str(s.get("where") or "").split("·")[0].split("(")[0].strip() for r in m.get("routes", []) for s in r.get("steps", [])} - {""})
+    run = "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
+    agent = {"idea": {k: j.get(k) for k in ("name", "agent_name", "pitch", "why", "same_each_time", "varies", "variations", "label") if j.get(k)},
+             "map": m, "apps": apps, "cases": len(threads),
+             "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)'}
+    (d / "agent.json").write_text(json.dumps(agent, indent=2, ensure_ascii=False))
+    (d / "cases.json").write_text(json.dumps({"cases": threads}, indent=2, ensure_ascii=False))
+    return {"folder": _tilde(d) + "/"}
+
+
+def agent_file(src, name, f):
+    """One of the agents' markdown files, for the page's Open buttons."""
+    if f not in AGENT_FILES:
+        raise KeyError(f)
+    _, mem = _roots(src)
+    return (mem / "agents" / agent_slug(name) / f).read_text()
 
 
 def _tilde(p):

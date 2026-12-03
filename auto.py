@@ -1,16 +1,14 @@
 """The automatic runs: the recorder calls tick() about once a minute, and each stage runs only when something new has
-happened since it last ran, and only while the day's AI spend stays under the cap (spend.py).
+happened since it last ran. There is no spend cap: what each stage costs is still counted (spend.py) and shown on the
+page, but nothing is held back for it.
 
   day summary   topics for today (provisional) + the day's headline     every 30 min, if there are new blocks
   threads       identify_threads.py over today, keeping earlier days     every 30 min, if there are new blocks
   agent ideas   identify_agent_ideas.py                                  when the threads have changed, at most hourly
   maps          create_process_maps.py, one routine per tick             a routine with no map, or 3+ cases since its map
 
-At most one stage runs per tick, in that order. The day's spend decides what may run:
-  under $4 (spend.SOFT)         everything
-  $4 to $4.70 (cap - reserve)   only the day summary (Activity depends on it)
-  past that                     nothing until midnight; the 19:00 evening run keeps the reserve for the final topics
-Runs started by hand (the scripts themselves) are never blocked; they count towards the day's total.
+At most one stage runs per tick, in that order. Runs started by hand (the scripts themselves) count towards the
+day's total too.
 
 State: data/auto_state.json ({stage: {"last", "seen", "note"}}, plus the last spend check), read by the page's strip.
 
@@ -62,7 +60,7 @@ def maps_due():
     maps = M.load_maps()
     out = []
     for i in M.load_ideas().get("ideas", []):
-        if i.get("label") != "routine" or i.get("stage"):
+        if i.get("label") != "routine" or (i.get("stage") and not i.get("blocks")):   # a stage with its own blocks gets its own map
             continue
         m = maps.get(i["name"])
         if not m or len(i.get("threads", [])) - (m.get("n_cases") or 0) >= NEW_CASES_FOR_REMAP:
@@ -102,16 +100,6 @@ def plan(now=None):
     return out
 
 
-def allowed(s, spent):
-    """May this stage run, given what's been spent today? -> (yes, reason if not)."""
-    est = spend.typical(s, TYPICAL[s])
-    if spent + est > spend.CAP - spend.RESERVE:
-        return False, f"paused · daily cap (${spent:.2f} of ${spend.CAP:.0f})"
-    if s != "day" and spent >= spend.SOFT:
-        return False, f"paused · near the cap (${spent:.2f} of ${spend.CAP:.0f})"
-    return True, ""
-
-
 def run_stage(s, why, log):
     day = dt.date.today()
     with spend.stage(s):
@@ -133,15 +121,11 @@ def run_stage(s, why, log):
 def tick(log=print):
     now, st = time.time(), _load()
     spent = spend.today_total()
-    st["check"] = {"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "spent": spent, "cap": spend.CAP}
+    st["check"] = {"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "spent": spent}
     for s, due, why in plan(now):
         x = st.setdefault(s, {})
         if not due:
             x["note"] = why
-            continue
-        ok, reason = allowed(s, spent)
-        if not ok:
-            x["note"] = reason
             continue
         seen = activity(dt.date.today()) if s in ("day", "threads") else threads_seen() if s == "ideas" else None
         x.update(last=now, note="running")
@@ -167,9 +151,8 @@ def tick(log=print):
 if __name__ == "__main__":
     if "--status" in sys.argv:
         spent = spend.today_total()
-        print(f"spent today ${spent:.2f} of ${spend.CAP:.0f} · by stage {spend.by_stage()}")
+        print(f"spent today ${spent:.2f} · by stage {spend.by_stage()}")
         for s, due, why in plan():
-            ok, reason = allowed(s, spent) if due else (False, "")
-            print(f"  {s:8} {'would run' if due and ok else 'waits'} · {why}{' · ' + reason if reason else ''}")
+            print(f"  {s:8} {'would run' if due else 'waits'} · {why}")
     else:
         print("ran:", tick())
