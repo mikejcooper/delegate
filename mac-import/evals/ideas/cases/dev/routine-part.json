@@ -1,0 +1,374 @@
+{
+ "id": "routine-part",
+ "about": "Five escalations: each investigation and fix is different (logs, a sandbox, an SSO file, Stripe, a contract), with different teams; only the tracking loop (Jira ticket, post it, chase, standard status update) repeats.",
+ "tests": "Only part of the job is the same each time. A good answer keeps the escalations as one job and adds the tracking loop as its own stage job, labelled routine.",
+ "threads": [
+  {
+   "id": "esc-0",
+   "title": "Corvane: wrong timezone for 9 users",
+   "kind": "customer issue → escalate",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 150,
+   "days": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "09:40",
+     "what": "Compared job times in the admin console with the customer's screenshots",
+     "where": "JobLoom Admin",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:20",
+     "what": "Found 9 users with a UTC timezone; checked the import log that set it",
+     "where": "JobLoom Admin | Datadog",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "11:00",
+     "what": "Logged it in Jira with the escalation template: steps, impact, customer tier",
+     "where": "Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "11:10",
+     "what": "Posted the ticket in the escalations channel",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:00",
+     "what": "Chased the owner for an update in the ticket thread",
+     "where": "Slack | Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:10",
+     "what": "Sent the customer the standard status update with the next update time",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Chased again and updated the case note",
+     "where": "Slack | Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "15:00",
+     "what": "Engineering fixed the import; walked the customer through re-saving users on a call",
+     "where": "Zoom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "esc-1",
+   "title": "Larkspur: 62 invoices not syncing",
+   "kind": "customer issue → escalate",
+   "bucket": "customer support",
+   "status": "waiting",
+   "min": 210,
+   "days": [
+    "2026-11-02",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "13:00",
+     "what": "Pulled the failed sync jobs and grouped the errors",
+     "where": "Datadog",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "13:40",
+     "what": "Reproduced it in the sandbox with a test invoice",
+     "where": "JobLoom Sandbox",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "14:30",
+     "what": "Wrote a CSV workaround and sent it to the customer",
+     "where": "Excel | Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "11:00",
+     "what": "Logged it in Jira with the escalation template: steps, impact, customer tier",
+     "where": "Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "11:10",
+     "what": "Posted the ticket in the escalations channel",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Chased the owner for an update in the ticket thread",
+     "where": "Slack | Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:10",
+     "what": "Sent the customer the standard status update with the next update time",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:00",
+     "what": "Chased again and updated the case note",
+     "where": "Slack | Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "09:00",
+     "what": "Got a fix date in writing and agreed a credit with finance",
+     "where": "Slack | Outlook",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "esc-2",
+   "title": "Dunmore: SSO certificate expiring",
+   "kind": "customer issue → escalate",
+   "bucket": "customer support",
+   "status": "waiting",
+   "min": 120,
+   "days": [
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "09:30",
+     "what": "Read the identity provider's metadata file and spotted the old certificate",
+     "where": "VS Code",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:00",
+     "what": "Booked a change window with the customer's IT lead",
+     "where": "Outlook | Calendar",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "11:00",
+     "what": "Logged it in Jira with the escalation template: steps, impact, customer tier",
+     "where": "Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "11:10",
+     "what": "Posted the ticket in the escalations channel",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Chased the owner for an update in the ticket thread",
+     "where": "Slack | Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:10",
+     "what": "Sent the customer the standard status update with the next update time",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:00",
+     "what": "Chased again and updated the case note",
+     "where": "Slack | Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "16:00",
+     "what": "Ran the change on a call; asked for a re-export when the first file was wrong",
+     "where": "Zoom",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "esc-3",
+   "title": "Pennine: charged twice",
+   "kind": "customer issue → escalate",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 35,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "11:30",
+     "what": "Matched the two charges in Stripe and the invoice history",
+     "where": "Stripe",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "11:00",
+     "what": "Logged it in Jira with the escalation template: steps, impact, customer tier",
+     "where": "Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "11:10",
+     "what": "Posted the ticket in the escalations channel",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "15:00",
+     "what": "Finance refunded the same day; told the customer and closed it",
+     "where": "Outlook",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "esc-4",
+   "title": "Basalt: needs a quote for six seats before renewal",
+   "kind": "customer issue → escalate",
+   "bucket": "customer support",
+   "status": "done",
+   "min": 95,
+   "days": [
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Checked their contract terms and renewal date",
+     "where": "Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:30",
+     "what": "Negotiated with sales on the discount over three messages",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "11:00",
+     "what": "Logged it in Jira with the escalation template: steps, impact, customer tier",
+     "where": "Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "11:10",
+     "what": "Posted the ticket in the escalations channel",
+     "where": "Slack",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:00",
+     "what": "Chased the owner for an update in the ticket thread",
+     "where": "Slack | Jira",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "10:10",
+     "what": "Sent the customer the standard status update with the next update time",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "10:00",
+     "what": "Chased again and updated the case note",
+     "where": "Slack | Salesforce",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "12:00",
+     "what": "Sent the signed quote and logged the opportunity",
+     "where": "Outlook | Salesforce",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "esc-0",
+    "esc-1",
+    "esc-2",
+    "esc-3",
+    "esc-4"
+   ],
+   "together": true
+  },
+  {
+   "stage": {
+    "threads": [
+     "esc-0",
+     "esc-1",
+     "esc-2",
+     "esc-3",
+     "esc-4"
+    ],
+    "min_threads": 4,
+    "label": [
+     "routine"
+    ],
+    "mentions": [
+     "jira",
+     "chase",
+     "status update",
+     "ticket"
+    ],
+    "min_mentions": 2
+   }
+  }
+ ]
+}

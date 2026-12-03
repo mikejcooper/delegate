@@ -1,0 +1,284 @@
+{
+ "id": "big-once",
+ "about": "Engineering: a 7.5-hour SOC 2 evidence collection seen once, a daily on-call handover, and an incident.",
+ "tests": "Lots of time and very structured steps but seen once: must not be labelled 'routine' (nor 'routine but small'). The daily handover is the real routine.",
+ "threads": [
+  {
+   "id": "soc2",
+   "title": "SOC 2 evidence collection",
+   "kind": "audit → gather evidence",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 460,
+   "days": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:00",
+     "what": "Read the auditor's request list of 40 controls",
+     "where": "Vanta | Gmail",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "13:00",
+     "what": "Exported access reviews for AWS and GitHub and screenshotted settings",
+     "where": "AWS Console | GitHub",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "10:00",
+     "what": "Collected change-management evidence: sampled 25 PRs with approvals",
+     "where": "GitHub | Google Sheets",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Gathered backup restore test logs and incident postmortems",
+     "where": "Confluence | AWS Console",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "14:00",
+     "what": "Uploaded everything to the audit portal and answered follow-up questions",
+     "where": "Vanta",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "standup-1",
+   "title": "On-call handover notes 11-02",
+   "kind": "daily → handover",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Checked overnight alerts in PagerDuty and the error dashboard",
+     "where": "PagerDuty | Grafana",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:08",
+     "what": "Posted the handover summary in #oncall",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "standup-2",
+   "title": "On-call handover notes 11-03",
+   "kind": "daily → handover",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-03"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "09:00",
+     "what": "Checked overnight alerts in PagerDuty and the error dashboard",
+     "where": "PagerDuty | Grafana",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "09:08",
+     "what": "Posted the handover summary in #oncall",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "standup-3",
+   "title": "On-call handover notes 11-04",
+   "kind": "daily → handover",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "09:00",
+     "what": "Checked overnight alerts in PagerDuty and the error dashboard",
+     "where": "PagerDuty | Grafana",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:08",
+     "what": "Posted the handover summary in #oncall",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "standup-4",
+   "title": "On-call handover notes 11-05",
+   "kind": "daily → handover",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "09:00",
+     "what": "Checked overnight alerts in PagerDuty and the error dashboard",
+     "where": "PagerDuty | Grafana",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "09:08",
+     "what": "Posted the handover summary in #oncall",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "standup-5",
+   "title": "On-call handover notes 11-06",
+   "kind": "daily → handover",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "09:00",
+     "what": "Checked overnight alerts in PagerDuty and the error dashboard",
+     "where": "PagerDuty | Grafana",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "09:08",
+     "what": "Posted the handover summary in #oncall",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "standup-6",
+   "title": "On-call handover notes 11-09",
+   "kind": "daily → handover",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 15,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "09:00",
+     "what": "Checked overnight alerts in PagerDuty and the error dashboard",
+     "where": "PagerDuty | Grafana",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:08",
+     "what": "Posted the handover summary in #oncall",
+     "where": "Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "inc-1",
+   "title": "Investigate checkout latency spike",
+   "kind": "alert → investigate",
+   "bucket": "engineering",
+   "status": "done",
+   "min": 110,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "15:00",
+     "what": "Traced a p99 latency spike to a slow database query after a deploy",
+     "where": "Grafana | Datadog | PostgreSQL",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "16:20",
+     "what": "Rolled back and wrote a short incident note",
+     "where": "GitHub Actions | Confluence",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "soc2"
+   ],
+   "label": [
+    "possible routine",
+    "no routine"
+   ]
+  },
+  {
+   "threads": [
+    "standup-1",
+    "standup-2",
+    "standup-3",
+    "standup-4",
+    "standup-5",
+    "standup-6"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "soc2",
+     "standup-1"
+    ],
+    [
+     "soc2",
+     "inc-1"
+    ]
+   ]
+  }
+ ]
+}

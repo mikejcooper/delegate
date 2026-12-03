@@ -1,0 +1,224 @@
+{
+ "id": "monthly-small-vs-big",
+ "about": "Two monthly tasks seen three times each: a 3-minute phone bill upload and a 2.5-hour month-end bank reconciliation.",
+ "tests": "Same frequency, very different time: the small one is 'routine but small', the reconciliation is 'routine' even though it is only monthly.",
+ "threads": [
+  {
+   "id": "phone-1",
+   "title": "Phone bill to expenses (2026-09)",
+   "kind": "bill → file",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 3,
+   "days": [
+    "2026-09-01"
+   ],
+   "links": [
+    {
+     "date": "2026-09-01",
+     "time": "08:40",
+     "what": "Downloaded the mobile bill PDF and uploaded it as an expense",
+     "where": "Vodaline portal | Expensify",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "phone-2",
+   "title": "Phone bill to expenses (2026-10)",
+   "kind": "bill → file",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 3,
+   "days": [
+    "2026-10-01"
+   ],
+   "links": [
+    {
+     "date": "2026-10-01",
+     "time": "08:40",
+     "what": "Downloaded the mobile bill PDF and uploaded it as an expense",
+     "where": "Vodaline portal | Expensify",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "phone-3",
+   "title": "Phone bill to expenses (2026-11)",
+   "kind": "bill → file",
+   "bucket": "personal admin",
+   "status": "done",
+   "min": 3,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "08:40",
+     "what": "Downloaded the mobile bill PDF and uploaded it as an expense",
+     "where": "Vodaline portal | Expensify",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "rec-1",
+   "title": "Month-end bank reconciliation (2026-09)",
+   "kind": "month end → reconcile",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 150,
+   "days": [
+    "2026-09-02",
+    "2026-09-03"
+   ],
+   "links": [
+    {
+     "date": "2026-09-02",
+     "time": "09:00",
+     "what": "Exported the bank statement and matched transactions in the bank feed",
+     "where": "Barclaycard Business | Xero",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-09-02",
+     "time": "11:00",
+     "what": "Listed unmatched items in the recon sheet and emailed the team for receipts",
+     "where": "Google Sheets | Gmail",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-09-03",
+     "time": "10:00",
+     "what": "Cleared the remaining items, posted accruals and signed off the recon",
+     "where": "Xero | Google Sheets",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "rec-2",
+   "title": "Month-end bank reconciliation (2026-10)",
+   "kind": "month end → reconcile",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 150,
+   "days": [
+    "2026-10-02",
+    "2026-10-05"
+   ],
+   "links": [
+    {
+     "date": "2026-10-02",
+     "time": "09:00",
+     "what": "Exported the bank statement and matched transactions in the bank feed",
+     "where": "Barclaycard Business | Xero",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-02",
+     "time": "11:00",
+     "what": "Listed unmatched items in the recon sheet and emailed the team for receipts",
+     "where": "Google Sheets | Gmail",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-10-05",
+     "time": "10:00",
+     "what": "Cleared the remaining items, posted accruals and signed off the recon",
+     "where": "Xero | Google Sheets",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "rec-3",
+   "title": "Month-end bank reconciliation (2026-11)",
+   "kind": "month end → reconcile",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 150,
+   "days": [
+    "2026-11-03",
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-03",
+     "time": "09:00",
+     "what": "Exported the bank statement and matched transactions in the bank feed",
+     "where": "Barclaycard Business | Xero",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "11:00",
+     "what": "Listed unmatched items in the recon sheet and emailed the team for receipts",
+     "where": "Google Sheets | Gmail",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:00",
+     "what": "Cleared the remaining items, posted accruals and signed off the recon",
+     "where": "Xero | Google Sheets",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "audit-q",
+   "title": "Reply to auditor about fixed asset register",
+   "kind": "question → answer",
+   "bucket": "finance ops",
+   "status": "done",
+   "min": 60,
+   "days": [
+    "2026-10-14"
+   ],
+   "links": [
+    {
+     "date": "2026-10-14",
+     "time": "14:00",
+     "what": "Pulled invoices for three asset additions and explained the depreciation choice",
+     "where": "Xero | Google Drive | Gmail",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "phone-1",
+    "phone-2",
+    "phone-3"
+   ],
+   "together": true,
+   "label": [
+    "routine but small"
+   ]
+  },
+  {
+   "threads": [
+    "rec-1",
+    "rec-2",
+    "rec-3"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "phone-1",
+     "rec-1"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,304 @@
+{
+ "id": "one-off-migration",
+ "about": "Sales ops: a big one-off CRM migration done in repeating 'batch N' steps over a week, alongside a real recurring lead import into the same CRM.",
+ "tests": "A long path with repetitive internal steps is still one piece of work seen once; it must not be called routine or merged with the HubSpot lead imports.",
+ "threads": [
+  {
+   "id": "crm-mig",
+   "title": "Move all contacts from Pipedrive to HubSpot",
+   "kind": "project → migrate data",
+   "bucket": "sales ops",
+   "status": "done",
+   "min": 620,
+   "days": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:00",
+     "what": "Designed the field mapping between the old CRM and HubSpot",
+     "where": "Google Sheets",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "13:00",
+     "what": "Migrated batch 1 of 6 of legacy contacts from Pipedrive into HubSpot, fixed field mapping errors",
+     "where": "Pipedrive | HubSpot | Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-03",
+     "time": "13:00",
+     "what": "Migrated batch 2 of 6 of legacy contacts from Pipedrive into HubSpot, fixed field mapping errors",
+     "where": "Pipedrive | HubSpot | Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "13:00",
+     "what": "Migrated batch 3 of 6 of legacy contacts from Pipedrive into HubSpot, fixed field mapping errors",
+     "where": "Pipedrive | HubSpot | Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-05",
+     "time": "13:00",
+     "what": "Migrated batch 4 of 6 of legacy contacts from Pipedrive into HubSpot, fixed field mapping errors",
+     "where": "Pipedrive | HubSpot | Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "13:00",
+     "what": "Migrated batch 5 of 6 of legacy contacts from Pipedrive into HubSpot, fixed field mapping errors",
+     "where": "Pipedrive | HubSpot | Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "13:00",
+     "what": "Migrated batch 6 of 6 of legacy contacts from Pipedrive into HubSpot, fixed field mapping errors",
+     "where": "Pipedrive | HubSpot | Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-10",
+     "time": "10:00",
+     "what": "Cancelled the Pipedrive subscription and archived the export",
+     "where": "Pipedrive | Google Drive",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "leads-1",
+   "title": "Import webinar leads into HubSpot (11-02)",
+   "kind": "list → import",
+   "bucket": "sales ops",
+   "status": "done",
+   "min": 25,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "09:00",
+     "what": "Downloaded the registrant CSV from the webinar tool",
+     "where": "Livestorm",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:05",
+     "what": "Cleaned the CSV: removed duplicates and personal emails",
+     "where": "Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "09:15",
+     "what": "Imported into HubSpot with the 'webinar' list and assigned owners by region",
+     "where": "HubSpot",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "leads-2",
+   "title": "Import webinar leads into HubSpot (11-04)",
+   "kind": "list → import",
+   "bucket": "sales ops",
+   "status": "done",
+   "min": 25,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "09:00",
+     "what": "Downloaded the registrant CSV from the webinar tool",
+     "where": "Livestorm",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:05",
+     "what": "Cleaned the CSV: removed duplicates and personal emails",
+     "where": "Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "09:15",
+     "what": "Imported into HubSpot with the 'webinar' list and assigned owners by region",
+     "where": "HubSpot",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "leads-3",
+   "title": "Import webinar leads into HubSpot (11-06)",
+   "kind": "list → import",
+   "bucket": "sales ops",
+   "status": "done",
+   "min": 25,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "09:00",
+     "what": "Downloaded the registrant CSV from the webinar tool",
+     "where": "Livestorm",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "09:05",
+     "what": "Cleaned the CSV: removed duplicates and personal emails",
+     "where": "Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "09:15",
+     "what": "Imported into HubSpot with the 'webinar' list and assigned owners by region",
+     "where": "HubSpot",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "leads-4",
+   "title": "Import webinar leads into HubSpot (11-09)",
+   "kind": "list → import",
+   "bucket": "sales ops",
+   "status": "done",
+   "min": 25,
+   "days": [
+    "2026-11-09"
+   ],
+   "links": [
+    {
+     "date": "2026-11-09",
+     "time": "09:00",
+     "what": "Downloaded the registrant CSV from the webinar tool",
+     "where": "Livestorm",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:05",
+     "what": "Cleaned the CSV: removed duplicates and personal emails",
+     "where": "Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-09",
+     "time": "09:15",
+     "what": "Imported into HubSpot with the 'webinar' list and assigned owners by region",
+     "where": "HubSpot",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "leads-5",
+   "title": "Import webinar leads into HubSpot (11-11)",
+   "kind": "list → import",
+   "bucket": "sales ops",
+   "status": "done",
+   "min": 25,
+   "days": [
+    "2026-11-11"
+   ],
+   "links": [
+    {
+     "date": "2026-11-11",
+     "time": "09:00",
+     "what": "Downloaded the registrant CSV from the webinar tool",
+     "where": "Livestorm",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "09:05",
+     "what": "Cleaned the CSV: removed duplicates and personal emails",
+     "where": "Excel",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-11",
+     "time": "09:15",
+     "what": "Imported into HubSpot with the 'webinar' list and assigned owners by region",
+     "where": "HubSpot",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "quote-1",
+   "title": "Custom quote for Halden Fabrication",
+   "kind": "deal → quote",
+   "bucket": "sales",
+   "status": "done",
+   "min": 50,
+   "days": [
+    "2026-11-05"
+   ],
+   "links": [
+    {
+     "date": "2026-11-05",
+     "time": "15:00",
+     "what": "Built a bespoke multi-site quote with tiered discount after a call",
+     "where": "HubSpot | Google Sheets",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "crm-mig"
+   ],
+   "not_label": [
+    "routine",
+    "routine but small"
+   ]
+  },
+  {
+   "threads": [
+    "leads-1",
+    "leads-2",
+    "leads-3",
+    "leads-4",
+    "leads-5"
+   ],
+   "together": true,
+   "label": [
+    "routine"
+   ]
+  },
+  {
+   "apart": [
+    [
+     "crm-mig",
+     "leads-1"
+    ]
+   ]
+  }
+ ]
+}

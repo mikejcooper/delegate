@@ -1,0 +1,101 @@
+{
+ "id": "small-routine",
+ "about": "Three phishing reports, each two or three minutes, same steps.",
+ "tests": "Repeated but tiny: 'routine but small', never 'routine'.",
+ "threads": [
+  {
+   "id": "phish-0",
+   "title": "Reported a phishing email (2026-11-02)",
+   "kind": "phishing → report",
+   "bucket": "security",
+   "status": "done",
+   "min": 3,
+   "days": [
+    "2026-11-02"
+   ],
+   "links": [
+    {
+     "date": "2026-11-02",
+     "time": "10:05",
+     "what": "Spotted a suspicious email asking to reset a password",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-02",
+     "time": "10:06",
+     "what": "Used Report phishing and posted the sender in #it-security",
+     "where": "Outlook | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "phish-1",
+   "title": "Reported a phishing email (2026-11-04)",
+   "kind": "phishing → report",
+   "bucket": "security",
+   "status": "done",
+   "min": 3,
+   "days": [
+    "2026-11-04"
+   ],
+   "links": [
+    {
+     "date": "2026-11-04",
+     "time": "10:05",
+     "what": "Spotted a suspicious email asking to reset a password",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-04",
+     "time": "10:06",
+     "what": "Used Report phishing and posted the sender in #it-security",
+     "where": "Outlook | Slack",
+     "evidence": "block"
+    }
+   ]
+  },
+  {
+   "id": "phish-2",
+   "title": "Reported a phishing email (2026-11-06)",
+   "kind": "phishing → report",
+   "bucket": "security",
+   "status": "done",
+   "min": 3,
+   "days": [
+    "2026-11-06"
+   ],
+   "links": [
+    {
+     "date": "2026-11-06",
+     "time": "10:05",
+     "what": "Spotted a suspicious email asking to reset a password",
+     "where": "Outlook",
+     "evidence": "block"
+    },
+    {
+     "date": "2026-11-06",
+     "time": "10:06",
+     "what": "Used Report phishing and posted the sender in #it-security",
+     "where": "Outlook | Slack",
+     "evidence": "block"
+    }
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "threads": [
+    "phish-0",
+    "phish-1",
+    "phish-2"
+   ],
+   "together": true,
+   "label": [
+    "routine but small"
+   ]
+  }
+ ]
+}

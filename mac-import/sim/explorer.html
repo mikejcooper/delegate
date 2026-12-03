@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim Explorer</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--line:#e3e3de;--soft:#f0f0ec;--ink:#1a1a18;--mute:#5c5c56;--faint:#8c8c85;--acc:#2b55c6;--hi:#fff4c2;--hiline:#e0b400;--key:#6b4fbf;--keybg:#f8f6fe}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--line:#33332f;--soft:#292926;--ink:#ecece8;--mute:#a8a8a0;--faint:#7c7c75;--acc:#7c9cff;--hi:#3d3416;--hiline:#c99a00;--key:#b9a4ff;--keybg:#2a2540}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px}
+header b{font-size:15px}
+.tabs{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--soft)}
+.tabs button{border:0;background:none;color:var(--mute);font:600 13px inherit;font-family:inherit;padding:5px 10px;border-radius:7px;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+label.key{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--key);cursor:pointer}
+input[type=search]{height:30px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink);font:inherit;width:200px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.col{min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.raw{height:calc(100vh - 90px);overflow:auto;position:sticky;top:70px}
+@media (max-width:900px){.raw{height:60vh;position:static}}
+.m{display:grid;grid-template-columns:58px 6px minmax(0,1fr);gap:8px;padding:5px 12px;border-top:1px solid var(--soft);cursor:pointer}
+.m:hover{background:var(--soft)}
+.m.hl{background:var(--hi);box-shadow:inset 3px 0 0 var(--hiline)}
+.m .t{color:var(--faint);font-variant-numeric:tabular-nums;font-size:12.5px}
+.m .lane{border-radius:3px}
+.m .h{display:flex;gap:6px;align-items:baseline;min-width:0}
+.m .app{font-weight:600;font-size:12.5px;white-space:nowrap}
+.m .ti{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m .tr{margin-left:auto;color:var(--faint);font-size:11.5px;white-space:nowrap}
+.m pre{grid-column:3;margin:4px 0 2px;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);background:var(--soft);border-radius:8px;padding:8px 10px}
+.m .kw{grid-column:3;font-size:12px;color:var(--key)}
+.gap{padding:4px 12px 4px 84px;font-size:12px;color:var(--faint);border-top:1px solid var(--soft)}
+.notes{display:flex;flex-direction:column;gap:14px}
+.sec{padding:14px 16px}
+.sec h2{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.item{padding:10px 0;border-top:1px solid var(--soft)}
+.item:first-of-type{border-top:0;padding-top:0}
+.item b{font-size:14px}
+.item p{margin:3px 0;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:12px;padding:1px 8px;background:var(--card);color:var(--ink);cursor:pointer;font-family:inherit}
+.chip:hover{border-color:var(--acc);color:var(--acc)}
+.cue{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--mute)}
+.conf{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-left:6px}
+.conf.high{color:#2f8f45}.conf.medium{color:#b7791f}.conf.low{color:#c0392b}
+.keybox{background:var(--keybg);border-color:transparent}
+.keybox h2{color:var(--key)}
+.seg{display:grid;grid-template-columns:96px 10px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid rgba(107,79,191,.12);font-size:13px;cursor:pointer}
+.seg .sw{border-radius:3px}
+.seg small{display:block;color:var(--mute)}
+.lead{font-size:14.5px;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <b>Sim explorer</b><span id="nm" style="color:var(--faint);font-size:13px"></span>
+  <div class="tabs" id="tabs"></div>
+  <input type="search" id="q" placeholder="Filter moments…" aria-label="Filter moments">
+  <label class="key"><input type="checkbox" id="key"> Show answer key</label>
+</header>
+<main>
+  <div class="col"><div class="panel raw" id="raw"></div></div>
+  <div class="col notes" id="notes"></div>
+</main>
+<script>
+const D = /*DATA*/null;
+const S = {day: D.days[0], key: false, q: '', hl: new Set(), open: new Set()};
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const PAL = ['#2D6FB3', '#D9480F', '#0F766E', '#7C3AED', '#65A30D', '#DB2777', '#CA8A04', '#0891B2', '#9333EA', '#EA580C', '#16A34A', '#4F46E5', '#BE123C', '#0D9488', '#A16207', '#475569'];
+const workColour = Object.fromEntries(D.world.work.map((w, i) => [w.id, PAL[i % PAL.length]]));
+const workTitle = Object.fromEntries(D.world.work.map((w) => [w.id, w.title]));
+const mins = (t) => { const [h, m, s] = t.split(':').map(Number); return h * 60 + m + (s || 0) / 60; };
+const dayLabel = (d) => new Date(d + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric'});
+
+function segAt(day, t) {
+  const x = mins(t);
+  return (D.plans[day]?.segments || []).find((s) => mins(s.start) <= x && x < mins(s.end));
+}
+
+function renderTabs() {
+  document.getElementById('nm').textContent = '· ' + D.name + ' · ' + D.world.person.name + ', ' + D.world.person.role;
+  const tabs = [...D.days.map((d) => [d, dayLabel(d)]), ['week', 'Week']];
+  document.getElementById('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.day === k ? 'on' : ''}" data-day="${k}">${esc(l)}</button>`).join('');
+}
+
+function renderRaw() {
+  const day = S.day === 'week' ? D.days[0] : S.day;
+  const caps = D.caps[day] || [];
+  const q = S.q.toLowerCase();
+  let html = `<div style="padding:10px 12px;font-size:12.5px;color:var(--faint)">${esc(dayLabel(day))} · ${caps.filter((c) => c.kind === 'capture').length} captures — click a moment to see its screen text</div>`;
+  caps.forEach((c, i) => {
+    if (c.kind !== 'capture') {
+      if (!q) html += `<div class="gap">${esc(c.t.slice(0, 5))} · ${c.kind === 'copy' ? 'copied text' : c.kind.replace('_', ' ')}</div>`;
+      return;
+    }
+    if (q && !(c.app + ' ' + c.title + ' ' + c.text).toLowerCase().includes(q)) return;
+    const seg = S.key ? segAt(day, c.t) : null;
+    const lane = seg && seg.work ? workColour[seg.work] : 'transparent';
+    const open = S.open.has(day + i);
+    html += `<div class="m ${S.hl.has(c.t.slice(0, 5)) || S.hl.has(c.t) ? 'hl' : ''}" data-i="${i}" id="m-${c.t.replace(/:/g, '')}">
+      <span class="t">${esc(c.t)}</span><span class="lane" style="background:${lane}" title="${seg && seg.work ? esc(workTitle[seg.work]) : ''}"></span>
+      <span class="h"><span class="app">${esc(c.app.replace('Microsoft ', '').replace('Google ', ''))}</span><span class="ti">${esc(c.title)}</span><span class="tr">${esc(c.trigger)}</span></span>
+      ${open ? `<pre>${esc(c.url ? c.url + '\n\n' : '')}${esc(c.text)}</pre>` : ''}
+      ${open && seg ? `<span class="kw">Answer key: ${esc(seg.work ? workTitle[seg.work] : 'no piece of work')} — ${esc(seg.doing)}${seg.why ? ' · why: ' + esc(seg.why) : ''}</span>` : ''}
+    </div>`;
+  });
+  document.getElementById('raw').innerHTML = html;
+}
+
+const evChips = (ev) => (ev || []).map((e) => `<button class="chip" data-ev="${esc(e)}">${esc(e)}</button>`).join('');
+const cueChips = (cs) => (cs || []).map((c) => `<span class="cue">${esc(c)}</span>`).join('');
+const conf = (c) => c ? `<span class="conf ${esc(c)}">${esc(c)}</span>` : '';
+
+function renderNotes() {
+  const el = document.getElementById('notes');
+  let h = '';
+  if (S.day === 'week') {
+    const w = D.week;
+    if (!w) { el.innerHTML = '<div class="panel sec">Week analysis not run yet.</div>'; return; }
+    h += `<div class="panel sec"><h2>The week</h2><p class="lead">${esc(w.week_shape)}</p></div>`;
+    h += `<div class="panel sec"><h2>Patterns across days · ${w.patterns.length}</h2>${w.patterns.map((p) => `<div class="item"><b>${esc(p.name)}</b>${conf(p.confidence)}<p>${esc(p.what)}</p><div class="chips">${cueChips(p.cues)}</div><div class="chips">${(p.days || []).map((d) => `<button class="chip" data-goto="${esc(d)}">${esc(dayLabel(d))}</button>`).join('')}${evChips(p.evidence)}</div></div>`).join('')}</div>`;
+    h += `<div class="panel sec"><h2>Carried over between days</h2>${(w.carried_over || []).map((c) => `<div class="item"><b>${esc(c.name)}</b><p>${esc(c.how_you_linked_it)}</p><div class="chips">${(c.days || []).map((d) => `<button class="chip" data-goto="${esc(d)}">${esc(dayLabel(d))}</button>`).join('')}</div></div>`).join('')}</div>`;
+    h += `<div class="panel sec"><h2>Cues that work</h2>${(w.reliable_cues || []).map((c) => `<div class="item"><b>${esc(c.cue)}</b><p>${esc(c.reveals)} · <i>${esc(c.how_reliable)}</i></p></div>`).join('')}</div>`;
+    h += `<div class="panel sec"><h2>Blind spots</h2>${(w.blind_spots || []).map((c) => `<div class="item"><b>${esc(c.what)}</b><p>Would need: ${esc(c.would_need)}</p></div>`).join('')}</div>`;
+    if (S.key) h += `<div class="panel sec keybox"><h2>Answer key · the real work</h2>${D.world.work.map((w) => `<div class="item"><b><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${workColour[w.id]};margin-right:6px"></span>${esc(w.title)}</b> <span style="color:var(--faint);font-size:12px">${esc(w.kind)}</span><p><b style="font-size:12.5px">Wants:</b> ${esc(w.what_they_want)}</p><p><b style="font-size:12.5px">Why:</b> ${esc(w.why)}</p><p><b style="font-size:12.5px">How it goes:</b> ${esc(w.how_it_goes)}</p></div>`).join('')}</div>`;
+    el.innerHTML = h;
+    return;
+  }
+  const n = D.notes[S.day];
+  if (!n) { el.innerHTML = '<div class="panel sec">This day has not been analysed yet.</div>'; return; }
+  h += `<div class="panel sec"><h2>How the day went</h2><p class="lead">${esc(n.day_shape)}</p></div>`;
+  h += `<div class="panel sec"><h2>Pieces the analyst saw · ${n.pieces.length}</h2>${n.pieces.map((p, i) => `<div class="item"><b>${esc(p.name)}</b><div class="chips">${(p.spans || []).map(([a, b]) => `<button class="chip" data-span="${esc(a)}-${esc(b)}">${esc(a)}–${esc(b)}</button>`).join('')}</div><div class="chips">${cueChips(p.cues)}</div></div>`).join('')}</div>`;
+  h += `<div class="panel sec"><h2>Patterns · ${n.patterns.length}</h2>${n.patterns.map((p) => `<div class="item"><b>${esc(p.name)}</b>${conf(p.confidence)}<p>${esc(p.what)}</p><div class="chips">${cueChips(p.cues)}</div><div class="chips">${evChips(p.evidence)}</div></div>`).join('')}</div>`;
+  h += `<div class="panel sec"><h2>Couldn't tell from the log</h2>${(n.hard_to_tell || []).map((p) => `<div class="item"><b>${esc(p.what)}</b><p>Would need: ${esc(p.would_need)}</p><div class="chips">${evChips(p.evidence)}</div></div>`).join('')}</div>`;
+  if (S.key) {
+    const plan = D.plans[S.day];
+    h += `<div class="panel sec keybox"><h2>Answer key · what really happened</h2><p style="margin:0 0 8px">${esc(plan.summary)}</p>${plan.segments.map((s) => `<div class="seg" data-span="${esc(s.start)}-${esc(s.end)}"><span style="color:var(--faint)">${esc(s.start)}–${esc(s.end)}</span><span class="sw" style="background:${s.work ? workColour[s.work] : 'transparent'};${s.away ? 'opacity:.3' : ''}"></span><span>${s.away ? '<i>Away</i> · ' : ''}${esc(s.work ? workTitle[s.work] + ' · ' : '')}${esc(s.doing)}<small>Why: ${esc(s.why)}</small></span></div>`).join('')}</div>`;
+  }
+  el.innerHTML = h;
+}
+
+function render() { renderTabs(); renderRaw(); renderNotes(); }
+
+function highlight(times, scroll) {
+  S.hl = new Set(times);
+  renderRaw();
+  if (scroll) {
+    const first = document.querySelector('.m.hl');
+    if (first) first.scrollIntoView({block: 'center', behavior: 'smooth'});
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-day]');
+  if (b) { S.day = b.dataset.day; S.hl.clear(); render(); document.getElementById('raw').scrollTop = 0; return; }
+  const g = e.target.closest('[data-goto]');
+  if (g) { S.day = g.dataset.goto; S.hl.clear(); render(); return; }
+  const ev = e.target.closest('[data-ev]');
+  if (ev) {
+    let v = ev.dataset.ev.trim();
+    const m = v.match(/^(\d{4}-\d{2}-\d{2})\s+(.*)$/);
+    if (m) { if (D.days.includes(m[1])) { S.day = m[1]; renderTabs(); renderNotes(); } v = m[2]; }
+    if (S.day === 'week') return;
+    const day = S.day, x = mins(v.length === 5 ? v + ':00' : v);
+    const caps = D.caps[day].filter((c) => c.kind === 'capture');
+    const near = caps.reduce((a, c) => Math.abs(mins(c.t) - x) < Math.abs(mins(a.t) - x) ? c : a, caps[0]);
+    highlight([near.t], true);
+    return;
+  }
+  const sp = e.target.closest('[data-span]');
+  if (sp && S.day !== 'week') {
+    const [a, b] = sp.dataset.span.split('-');
+    const times = D.caps[S.day].filter((c) => c.kind === 'capture' && mins(c.t) >= mins(a + ':00') && mins(c.t) < mins(b + ':00')).map((c) => c.t);
+    highlight(times, true);
+    return;
+  }
+  const row = e.target.closest('.m');
+  if (row) { const k = (S.day === 'week' ? D.days[0] : S.day) + row.dataset.i; S.open.has(k) ? S.open.delete(k) : S.open.add(k); renderRaw(); }
+});
+document.getElementById('key').addEventListener('change', (e) => { S.key = e.target.checked; render(); });
+document.getElementById('q').addEventListener('input', (e) => { S.q = e.target.value; renderRaw(); });
+render();
+</script>
+</body>
+</html>
