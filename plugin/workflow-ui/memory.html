@@ -16,35 +16,38 @@ button{font:inherit}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--btnbd);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;font-size:13px;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
 .pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.pri:hover{border-color:var(--pri);filter:brightness(1.08)}
-/* the strip under the top bar, the one live thing on the page, dark like the dashboard under it: Learning (a slow
+/* the strip under the top bar, the one live thing on the page, light or dark like the dashboard under it: Learning (a slow
    breathing dot, today's moments, the app just noted, and until the day's first topics, when they come) or Paused;
    then Private ▾, which says where it's kept and holds Pause and Resume */
-.ms{position:relative;display:flex;align-items:center;gap:10px 14px;min-height:44px;padding:6px 20px;background:#232a37;border-bottom:1px solid #34405a;font-size:13px;color:#c3c8d4;white-space:nowrap}
+:root{--ms-bg:#F5F8FF;--ms-bd:#DCE5FB;--ms-tx:#3A3935;--ms-ink:#1C1C1A;--ms-mut:#65635D;--ms-pill:#FFFFFF;--ms-pilltx:#3A3935;--ms-hov:#E8EEFC;--ms-blue:#1D4ED8;--ms-amber:#B7791F;--ms-green:#1F8A4C;--ms-pbg:#FFF8EC;--ms-pbd:#F0DDB8;--ms-phov:#FBEBD0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ms-bg:#232a37;--ms-bd:#34405a;--ms-tx:#c3c8d4;--ms-ink:#ecebe6;--ms-mut:#a3a8b4;--ms-pill:#1f2430;--ms-pilltx:#d7dbe4;--ms-hov:#2c3546;--ms-blue:#9db8f5;--ms-amber:#fac775;--ms-green:#8fd1a8;--ms-pbg:#2b2720;--ms-pbd:#4a3f2c;--ms-phov:#3a3326}}
+:root[data-theme=dark]{--ms-bg:#232a37;--ms-bd:#34405a;--ms-tx:#c3c8d4;--ms-ink:#ecebe6;--ms-mut:#a3a8b4;--ms-pill:#1f2430;--ms-pilltx:#d7dbe4;--ms-hov:#2c3546;--ms-blue:#9db8f5;--ms-amber:#fac775;--ms-green:#8fd1a8;--ms-pbg:#2b2720;--ms-pbd:#4a3f2c;--ms-phov:#3a3326}
+.ms{position:relative;display:flex;align-items:center;gap:10px 14px;min-height:44px;padding:6px 20px;background:var(--ms-bg);border-bottom:1px solid var(--ms-bd);font-size:13px;color:var(--ms-tx);white-space:nowrap}
 .ms .lv{display:flex;align-items:center;gap:10px 14px;min-width:0;overflow:hidden}
-.ms.pause{background:#2b2720;border-bottom-color:#4a3f2c}
-.ms .dot{width:8px;height:8px;border-radius:50%;background:#9db8f5;flex:none}
-.ms .dot.on{animation:breathe 3.2s ease-in-out infinite}.ms .dot.pau{background:#fac775}
+.ms.pause{background:var(--ms-pbg);border-bottom-color:var(--ms-pbd)}
+.ms .dot{width:8px;height:8px;border-radius:50%;background:var(--ms-blue);flex:none}
+.ms .dot.on{animation:breathe 3.2s ease-in-out infinite}.ms .dot.pau{background:var(--ms-amber)}
 @keyframes breathe{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
 @keyframes pillin{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:none}}
-.ms b{font-weight:600;color:#ecebe6}.ms .mut{color:#a3a8b4}.ms .num{font-variant-numeric:tabular-nums}
-.ms .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid #34405a;border-radius:999px;background:#1f2430;color:#d7dbe4}
+.ms b{font-weight:600;color:var(--ms-ink)}.ms .mut{color:var(--ms-mut)}.ms .num{font-variant-numeric:tabular-nums}
+.ms .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--ms-bd);border-radius:999px;background:var(--ms-pill);color:var(--ms-pilltx)}
 .ms .pill.new{animation:pillin .8s ease-out}
 .ms .prog{display:inline-flex;align-items:center;gap:8px}
-.ms .bar{width:110px;height:4px;border-radius:2px;background:#34405a;overflow:hidden}.ms .bar i{display:block;height:100%;background:#9db8f5;transition:width 1.5s}
+.ms .bar{width:110px;height:4px;border-radius:2px;background:var(--ms-bd);overflow:hidden}.ms .bar i{display:block;height:100%;background:var(--ms-blue);transition:width 1.5s}
 .ms .end{margin-left:auto;position:relative;flex:none}
-.ms .pv{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid #34405a;border-radius:8px;background:transparent;color:#d7dbe4;font-size:12.5px;cursor:pointer}
-.ms .pv:hover,.ms .pv[aria-expanded=true]{background:#2c3546}.ms.pause .pv{border-color:#4a3f2c}.ms.pause .pv:hover,.ms.pause .pv[aria-expanded=true]{background:#3a3326}
-.ms .pv i{width:7px;height:7px;border-radius:50%;background:#8fd1a8}.ms.pause .pv i{background:#fac775}
-.ms .pp{position:absolute;right:0;top:38px;z-index:10;width:300px;padding:14px;border-radius:12px;background:#262624;border:1px solid #3d3d3a;box-shadow:0 12px 30px rgba(0,0,0,.45);white-space:normal;color:#dcdad2;line-height:1.45;display:flex;flex-direction:column;gap:10px}
-.ms .pp .mut{color:#a3a29c;font-size:12.5px}
+.ms .pv{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font-size:12.5px;cursor:pointer}
+.ms .pv:hover,.ms .pv[aria-expanded=true]{background:var(--ms-hov)}.ms.pause .pv{border-color:var(--ms-pbd)}.ms.pause .pv:hover,.ms.pause .pv[aria-expanded=true]{background:var(--ms-phov)}
+.ms .pv i{width:7px;height:7px;border-radius:50%;background:var(--ms-green)}.ms.pause .pv i{background:var(--ms-amber)}
+.ms .pp{position:absolute;right:0;top:38px;z-index:10;width:300px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.18);white-space:normal;color:var(--ink2);line-height:1.45;display:flex;flex-direction:column;gap:10px}
+.ms .pp .mut{color:var(--mut);font-size:12.5px}
 .ms .pp .chs{display:flex;flex-wrap:wrap;gap:6px}
-.ms .pp button{min-height:30px;padding:0 11px;border:1px solid #3d3d3a;border-radius:8px;background:transparent;color:#ecebe6;cursor:pointer;font-size:12.5px}
-.ms .pp button:hover{background:#34342f}
-.ms .pp code{display:block;padding:6px 8px;border-radius:6px;background:#1f1f1d;color:#c9c8c2;font:12px ui-monospace,Menlo,monospace}
+.ms .pp button{min-height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;font-size:12.5px}
+.ms .pp button:hover{background:var(--soft)}
+.ms .pp code{display:block;padding:6px 8px;border-radius:6px;background:var(--soft);color:var(--ink2);font:12px ui-monospace,Menlo,monospace}
 @media (prefers-reduced-motion:reduce){.ms .dot.on,.ms .pill.new{animation:none}}
 @media (max-width:900px){.ms .prog,.ms .ver{display:none}}
 /* the embedded dashboard fills what's left of the window */
-.mf{display:block;width:100%;height:calc(100vh - 101px);border:0;background:#1c1c1a}
+.mf{display:block;width:100%;height:calc(100vh - 101px);border:0;background:var(--bg)}
 body.tb-has-act .mf{height:calc(100vh - 149px)}
 /* before the dashboard is there: one card saying what to do next */
 .mc{max-width:640px;margin:48px auto;padding:28px 30px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
