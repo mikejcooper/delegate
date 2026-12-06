@@ -4,7 +4,7 @@ page, but nothing is held back for it.
 
   day summary   the day's headline (review.day_digest)                    every 30 min, if there are new blocks
   agents        discover_agents.py (all blocks with their thread tags)     when the blocks or threads have changed,
-                                                                         at most every 3 hours
+                                                                         at most twice a day
   maps          create_process_maps.py, right after the agent finder,     each agent with no map, or 3+ cases since its map
                 for every agent that needs one, each with its Examples
                 (idea_examples.py, Haiku, ~$0.01)
@@ -28,8 +28,8 @@ import review
 import spend
 
 STATE = M.DATA_DIR / "auto_state.json"
-EVERY = {"day": 30 * 60, "threads": 30 * 60, "agents": 3 * 60 * 60}
-TYPICAL = {"day": 0.05, "threads": 0.10, "agents": 0.70, "maps": 0.12}   # until a stage has runs of its own to go by
+EVERY = {"day": 30 * 60, "threads": 30 * 60, "agents": 12 * 60 * 60}
+TYPICAL = {"day": 0.05, "threads": 0.10, "agents": 2.00, "maps": 0.12}   # until a stage has runs of its own to go by
 NEW_CASES_FOR_REMAP = 3
 
 
