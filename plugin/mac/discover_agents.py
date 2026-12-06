@@ -47,7 +47,7 @@ KINDS = ("matter", "thread", "workflow")
 CONFIDENCE = ("high", "medium", "low")
 STAKES = {"high": 180, "some": 45, "none": 0}   # minutes a week a suggestion's stakes count for when ranking
 
-PROMPT = """Below is a log of one person's work over several days. Each line is one block of work. Blocks that belong to the same piece of work share a "thread: …" label, and "now: …" shows where that piece stands.
+PROMPT = """Below is a log of one person's work over several days. Each line is one block of work: what they did, then "about: …", what it was about (what the pages, emails and videos said, and what was heard). Blocks that belong to the same piece of work share a "thread: …" label, and "now: …" shows where that piece stands.
 
 Suggest every way an AI agent could help this person. Anything counts: a piece of work it could carry on, something they do more than once, something it could watch, remind them of, prepare, look up, draft or check. Small or large, sure or unsure. This is a list of suggestions for the person to pick from, so err on the side of including things. Don't filter.
 
@@ -74,9 +74,13 @@ Reply with ONLY JSON, in that order:
 
 
 def _line(b, threads):
+    # Both of the block's descriptions go in whole: what the person did, and what it was about (what the pages, emails
+    # and videos said, and what was heard). About 300k tokens a week, about $1 a run. To improve later: a short summary
+    # field written with each block (say 200 characters, both parts in one) would keep the meaning at a third of the size.
     when = f"{b.get('start', '')}–{b['end']}" if b.get("end") else b.get("start", "")
-    s = (f"[b{b['first']}] {b['_day']} {when} · {(b.get('explainer') or '')[:220]} · "
-         f"in: {(b.get('where') or '-')[:80]}")
+    about = (b.get("content_description") or "").strip()
+    s = (f"[b{b['first']}] {b['_day']} {when} · {(b.get('explainer') or '').strip()}"
+         + (f" · about: {about}" if about else "") + f" · in: {(b.get('where') or '-')[:80]}")
     if b.get("thread") in threads:
         s += f" · thread: {b['thread']}" + (f" · now: {b['thread_now'][:160]}" if b.get("thread_now") else "")
     return s

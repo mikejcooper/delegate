@@ -609,7 +609,7 @@ def view(src=""):
                           "capped": a.get("capped", ""), "score": a.get("score"),
                           "waiting": a.get("waiting", ""),
                           "rank": a.get("rank"), "parts": a.get("parts") or [], "why_here": a.get("why_here", ""),
-                          "agent_needs": a.get("agent_needs", ""), "did": a.get("did", ""),
+                          "agent_needs": a.get("agent_needs", ""), "did": a.get("did", ""), "goal": a.get("goal", ""), "keep_watch": a.get("keep_watch") or [],
                           "open": opened, "variations": [], "judgement": "", "judgement_why": "",
                           "stage": False, "part_of": [], "own_blocks": True, "topics": [],
                           "map": maps.get(aid) or None,
@@ -620,7 +620,7 @@ def view(src=""):
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
     return {"today": dt.date.today().isoformat() if not src else last, "src": src, "days": days, "threads": out_threads,
-            "ideas": out_ideas, "other_min": mins.get("", 0),
+            "ideas": out_ideas, "patterns": aj.get("patterns") or [], "other_min": mins.get("", 0),
             "topics": {k: {"name": v.get("name", ""), "area": v.get("area", ""), "about": v.get("about", "")}
                        for k, v in topics.get("topics", {}).items()},
             "areas": [a.get("name", "") for a in topics.get("areas", [])],
