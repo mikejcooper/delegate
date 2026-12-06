@@ -41,56 +41,36 @@ MODEL = "sonnet"
 AGENTS_JSON = M.DATA_DIR / "inferred_agents.json"
 IDS_JSON = M.DATA_DIR / "agent_ids.json"
 MATCH = 0.4               # this share of the evidence in common (of both sets together) keeps an earlier agent's id
-MAX_CHARS = 720_000       # about 175k tokens of blocks: past it, the oldest days are left out
+DAYS = 7                  # the last week of recorded days: a busy day must not push out the start of the week
+MAX_CHARS = 1_400_000     # about 350k tokens of blocks, a safety cap: past it, the oldest days are left out
 KINDS = ("matter", "thread", "workflow")
 CONFIDENCE = ("high", "medium", "low")
 STAKES = {"high": 180, "some": 45, "none": 0}   # minutes a week a suggestion's stakes count for when ranking
 
-PROMPT = """Below is one person's recorded work over several days: every block of it in time order, one line each: its number, day, start and end time, what happened, the apps it happened in, and, when it is part of a longer piece of work, that piece's label ("thread: …", the same label on every block of it, across days) and, when the block changed where that piece stands, "now: …" (open, waiting on someone, or done).
+PROMPT = """Below is a log of one person's work over several days. Each line is one block of work. Blocks that belong to the same piece of work share a "thread: …" label, and "now: …" shows where that piece stands.
 
-Find the agents worth building for this person. An agent can be larger or smaller. Some take on a job likely to come round again: the same kind of start, steps and result each time, even when the subjects differ ("repeats"). Others take on a piece of work already in progress and carry it on from where it stands: keeping track, chasing, watching for a reply or a date, preparing the next step ("in progress"). Several pieces of work with the same other party and the same stakes can be one agent. A job seen only once still counts as "repeats" if it clearly has a shape that will come round again; reflect that in your confidence.
+Suggest every way an AI agent could help this person. Anything counts: a piece of work it could carry on, something they do more than once, something it could watch, remind them of, prepare, look up, draft or check. Small or large, sure or unsure. This is a list of suggestions for the person to pick from, so err on the side of including things. Don't filter.
 
-Time: size an agent by the time the work took from the person. Read the blocks around each one: a request typed, then nothing until the reply, means they sat and waited; that time was idle, but it was still theirs, and an agent that runs the work in the background gives it back. A request, then other work in between, then the reply means they went off and used that time: the wait stops counting.
+Keep work for the same other party and the same stakes together as one suggestion, and list its parts inside it (the case file, the claim response, the call prep, the shortlist), unless a part has its own hard date.
 
-Handing over: almost every step involves some judgement. What matters is where the answer lives. If it could be found somewhere else (the emails and documents, earlier cases, a rule the person follows, a website, what they said last time), an agent can make that call. If it lives only in the person's head (their taste, what they want, what they know of the people involved, a choice written down nowhere), the step stays with them. Size handover by the steps whose answers live outside their head. When in-head calls run through every step, it is the person thinking with a tool's help, not an agent. When they sit at a few clear points (a yes or no, a choice between drafts), the agent does the rest and stops at those points. Long time on something is not a reason on its own; time that could be handed over is.
+For each suggestion, before placing it, work out from its blocks:
+- did: what the person actually did, in a few words
+- seen: how many separate times it shows up in the log
+- starts_from: "arrives" (an email, message, link or date) or "person" (the person's own idea)
+- agent_needs: what the agent would need, and whether it is in the emails, files and pages ("in reach") or only in the person's head ("in your head")
+- person_keeps: the calls that stay with the person
+- stakes: money, a date or someone waiting, with any sum or date; or "none"
 
-What starts it: an agent needs something that arrives ready to work on (an email, a message, a link, a form, a file, a date). Check this against how each case really began. When the cases began from the person's own idea, hunch or question, say so: then the person still has to start every run.
+Then order the list, best first, using these: stakes, "in reach", "arrives" and seen more than once count most. Put first the ones that score well on most of these:
+- stakes: money, a legal or hard deadline, or someone waiting on the person;
+- the agent could really do it: what it needs is in the emails, files, pages and past cases, not only in the person's head (their taste, what they want, a choice written down nowhere);
+- it starts from something that arrives (an email, a message, a link, a date), not the person's own idea each time;
+- it is real work left or work that comes round again, seen in the log more than once;
+- it would give back real time.
+Put last the ones that are mostly the person's own judgement or curiosity, one-offs, or that a reminder or alert would cover.
 
-Stakes: some work takes little time but matters a lot: money owed or claimed, a deadline, someone waiting on the person. Say so; a short piece of work with real stakes is worth suggesting.
-
-Simpler: when a calendar reminder, an existing alert service, a saved search or a filter would do the job, say which. That is not an agent.
-
-Only suggest an agent when you can make the case for it from what the work shows. Most of the work will be in no agent; that is fine.
-
-Confidence "high" means ready to build, and needs all of: real work left or seen again (a "repeats" job in at least two separate cases), at least half of the person's own time could be handed over, it starts from something that arrives or a date, and nothing simpler would do. Otherwise "medium" or "low".
-
-Suggestions fall into two groups: agents you are confident in and that are ready to build, and patterns you have noticed but want to keep watching. List the high-confidence ones first.
-
-For each agent:
-- kind: "repeats" or "in progress"
-- name: what it does, starting with a verb, 3 to 6 words
-- title: what it takes off the person's plate, as they would say it: at most 5 plain everyday words, none of your own labels or jargon
-- subtitle: when it starts, in at most 8 words, beginning "Whenever …"; one that runs on a date or a schedule says that instead ("Each …, until …", "Every morning …")
-- goes_in: what arrives to start each run, in 2 to 4 words
-- you_get: what the person gets back each time, in 2 to 4 words
-- trigger: what sets it off
-- steps: the high-level steps the person worked through, joined with arrows (e.g. "Enquiry arrives → check stock → draft quote → send for sign-off"); for work in progress, end with where it stands now
-- does: what the agent would do and what it hands back, in one or two sentences
-- person_keeps: the calls whose answers live only in the person's head, that stay with them in each run; empty if none
-- handover: of the person's own time in its blocks, about how much went on steps whose answers live outside their head, so an agent could do them: a number from 0 to 1
-- starts_from: "arrives" when each case began with something that arrived (a message, a link, a file, a date), or "person" when it began from the person's own idea or question
-- stakes: what is at risk if it slips, in a few words with any sum or date ("£12,934 claim due 14 Dec"); empty if nothing beyond time
-- stakes_level: "high" (money, a legal or hard deadline, or someone blocked), "some", or "none"
-- simpler: a simpler thing that would do this instead (a reminder, an alert, a filter), in a few words; empty if none
-- case: why it's worth building and the best reason it might not be, in two or three sentences
-- confidence: "high" (ready to build), "medium" or "low"
-- watch_for: if not high, what you'd need to see to be sure; empty if high
-- your_share: of the time in its blocks, about how much was the person's own: typing, reading, deciding, and waits they sat through; not waits they used for other work: a number from 0 to 1
-- waiting: how the waits went, in a few words ("sat and waited", "went off to …", or "little waiting")
-- evidence: the thread labels and [b…] block numbers it's based on
-
-Reply with ONLY JSON:
-{"agents": [{"kind": "repeats | in progress", "name": "", "title": "", "subtitle": "", "goes_in": "", "you_get": "", "trigger": "", "steps": "", "does": "", "person_keeps": "", "case": "", "confidence": "high | medium | low", "watch_for": "", "your_share": 1.0, "waiting": "", "handover": 0.5, "starts_from": "arrives | person", "stakes": "", "stakes_level": "high | some | none", "simpler": "", "evidence": {"threads": [], "blocks": []}}]}"""
+Reply with ONLY JSON, in that order:
+{"agents": [{"kind": "repeats | in progress", "name": "what it does, starting with a verb", "title": "what it takes off their plate, in at most 5 plain words", "subtitle": "when it runs, in at most 8 words, beginning \"Whenever …\" (or \"Each …\" for a date or schedule)", "does": "what the agent would do, in one sentence", "parts": ["its parts, if it groups several"], "did": "", "seen": 1, "starts_from": "arrives | person", "agent_needs": "", "person_keeps": "", "stakes": "", "stakes_level": "high | some | none", "your_share": "of the time in its blocks, how much was the person's own, 0 to 1", "handover": "of that time, how much the agent could do, 0 to 1", "why_here": "in a few words, why it sits at this place in the order", "evidence": {"threads": [], "blocks": []}}]}"""
 
 
 def _line(b, threads):
@@ -104,10 +84,11 @@ def _line(b, threads):
 
 def gather():
     """-> (blocks oldest first, each with "_day"; the thread records by id; the days sent). Leaves out the oldest
-    days when the lines would pass MAX_CHARS."""
+    days past the last DAYS, and more when the lines would pass MAX_CHARS."""
     threads = {p["id"]: p for p in M.load_threads().get("threads", []) if isinstance(p, dict) and p.get("id")}
     by_day = {str(d): [dict(b, _day=str(d)) for b in review.read_blocks(d) if b.get("first")] for d in M.all_days()}
     days = sorted(d for d, bs in by_day.items() if bs)
+    days = days[-DAYS:]
     while len(days) > 1 and sum(len(_line(b, threads)) + 1 for d in days for b in by_day[d]) > MAX_CHARS:
         days = days[1:]
     blocks = sorted((b for d in days for b in by_day[d]), key=lambda b: (b["_day"], b.get("start", "")))
@@ -255,7 +236,13 @@ def decide(blocks, threads, days, model=MODEL, prompt=PROMPT):
     text, _, _, cost = claude(model, prompt, body, effort="high")   # never the CLI default: it changed under us (6 Dec)
     ev = Evidence(blocks)
     agents = []
-    for a in _parse(text):
+    for rank, a in enumerate(_parse(text), 1):
+        a["rank"] = rank                                   # the model's own order, best first
+        if a.get("confidence") not in CONFIDENCE:          # from its reasoning: stakes, in reach, arrives
+            reach = "in reach" in (a.get("agent_needs") or "").lower()
+            stakes = a.get("stakes_level") in ("high", "some")
+            a["confidence"] = ("high" if reach and stakes and a.get("starts_from") == "arrives"
+                               else "medium" if reach or stakes else "low")
         if a.get("kind") == "repeats":                     # the prompt's two kinds -> the page's three
             a["kind"] = "workflow"
         elif a.get("kind") == "in progress":
@@ -289,7 +276,7 @@ def run(model=MODEL, log=lambda *a: print(*a, flush=True)):
     keep_ids(agents, reg)
     for a in agents:
         a.pop("_ev", None)
-    agents.sort(key=lambda a: (CONFIDENCE.index(a["confidence"]), -a["score"]))   # sure first, then what it could save and what's at stake
+    agents.sort(key=lambda a: a.get("rank", 99))   # the model's order, best first
     IDS_JSON.write_text(json.dumps(reg, indent=1, ensure_ascii=False))
     AGENTS_JSON.write_text(json.dumps({"found": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "model": model,
                                        "days": [days[0], days[-1]], "n_days": len(days), "cost": round(cost, 4),

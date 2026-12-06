@@ -1699,7 +1699,7 @@ function pageOpen() {
 // Agents: every agent the agent finder found, as the same cards as the overview (ideaCardFull, its area on the card).
 // Above the list: which ones (all, agents, quick helpers, or the ones it isn't sure of yet: "Still watching"), an area,
 // and the order (your time, times seen, easiest to build, name). "All" lists agents, then quick helpers, then the
-// ones still being watched; its chart counts the first two only (the watched ones aren't sure yet).
+// ones still being watched; its chart counts what the list shows. Within each, surer ones come first, then the order.
 // the week's chart on the Agents page: a bar per day of your whole time (grey), with the time in the agents shown below
 // stacked at its foot in their area colours (each agent's own minutes that day; a day's total never above its active
 // time). Hovering a day lists its agents; one opens its card in the list below.
@@ -1724,15 +1724,17 @@ function ideasChart(xs) {
     <div class="chart" ${gcols}><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
     <div class="xl xa" ${gcols}>${xl}</div></div>`;
 }
-const IDEA_SORTS = [['time', 'Could save most'], ['seen', 'Seen most'], ['build', 'Easiest to build'], ['name', 'Name']];
+const IDEA_SORTS = [['rank', 'Best first'], ['time', 'Could save most'], ['seen', 'Seen most'], ['build', 'Easiest to build'], ['name', 'Name']];
 function pageIdeas() {
   const all = D.ideas.map((j) => ({j, a: ideaArea(j), wk: saveWk(j) ?? yourWk(j), n: (j.threads || []).length, b: buildSize(j)}));
   const sure = all.filter((x) => ready(x.j)), unsure = all.filter((x) => !ready(x.j));
   const areas = [...new Set(all.map((x) => x.a))].sort((p, q) => all.filter((x) => x.a === q).length - all.filter((x) => x.a === p).length);
   const ar = areas.includes(S.ar) ? S.ar : '', inArea = (xs) => ar ? xs.filter((x) => x.a === ar) : xs;
-  const so = IDEA_SORTS.some(([k]) => k === S.so) ? S.so : 'time';
-  const by = {time: (p, q) => q.wk - p.wk, seen: (p, q) => q.n - p.n || q.wk - p.wk,
+  const so = IDEA_SORTS.some(([k]) => k === S.so) ? S.so : 'rank';
+  const sure1 = (x) => ['high', 'medium', 'low'].indexOf(x.j.confidence) >>> 0;   // surer first, whatever the order
+  const by0 = {rank: (p, q) => (p.j.rank ?? 99) - (q.j.rank ?? 99) || q.wk - p.wk, time: (p, q) => q.wk - p.wk, seen: (p, q) => q.n - p.n || q.wk - p.wk,
     build: (p, q) => (p.b ? p.b.lv : 9) - (q.b ? q.b.lv : 9) || q.wk - p.wk, name: (p, q) => nm(p.j).localeCompare(nm(q.j))}[so];
+  const by = (p, q) => sure1(p) - sure1(q) || by0(p, q);
   const big = inArea(sure.filter((x) => isBig(x.j))).sort(by), help = inArea(sure.filter((x) => !isBig(x.j))).sort(by), watch = inArea(unsure).sort(by);
   const tabs = [['', 'All', big.length + help.length + watch.length], ['agents', 'Agents', big.length], ['helpers', 'Quick helpers', help.length], ['watching', 'Still watching', watch.length]];
   const af = tabs.some(([k]) => k === S.af) ? S.af : '';
@@ -1745,7 +1747,7 @@ function pageIdeas() {
     : (big.length ? head('Agents to build', big.length) + list(big) : '') + (help.length ? head('Quick helpers', help.length) + list(help) : '')
       + (watch.length ? head('Still watching', watch.length, 'seen, but not sure yet') + list(watch) : '') || none;
   const nb = sure.filter((x) => isBig(x.j)).length, nh = sure.length - nb;
-  const inChart = af === 'agents' ? big : af === 'helpers' ? help : af === 'watching' ? watch : big.concat(help);
+  const inChart = af === 'agents' ? big : af === 'helpers' ? help : af === 'watching' ? watch : big.concat(help, watch);   // what the list shows
   return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>Agents you could have</b><span style="margin-left:auto">${weekNav()}</span></div>
   <div><div class="kick">Agents you could have</div><h1>${plural(nb, 'agent', 'agents')} to build <span>and ${plural(nh, 'quick helper', 'quick helpers')}, across ${plural(new Set(sure.map((x) => x.a)).size, 'area', 'areas')}</span></h1></div>
   ${all.length ? `<div class="aetb"><div class="aeseg">${tabs.map(([k, t, n]) => `<button type="button" class="${af === k ? 'on' : ''}" data-af="${k}">${t}<small>${n}</small></button>`).join('')}</div>

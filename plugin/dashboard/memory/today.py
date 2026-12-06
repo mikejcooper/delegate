@@ -608,6 +608,8 @@ def view(src=""):
                           "stakes_level": a.get("stakes_level", ""), "simpler": a.get("simpler", ""),
                           "capped": a.get("capped", ""), "score": a.get("score"),
                           "waiting": a.get("waiting", ""),
+                          "rank": a.get("rank"), "parts": a.get("parts") or [], "why_here": a.get("why_here", ""),
+                          "agent_needs": a.get("agent_needs", ""), "did": a.get("did", ""),
                           "open": opened, "variations": [], "judgement": "", "judgement_why": "",
                           "stage": False, "part_of": [], "own_blocks": True, "topics": [],
                           "map": maps.get(aid) or None,
