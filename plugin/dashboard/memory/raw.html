@@ -177,7 +177,7 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px
 </header>
 <main>
   <div class="side">
-    <div class="panes" role="tablist"><button role="tab" data-pane="raw" aria-selected="false">Raw</button><button role="tab" data-pane="day" aria-selected="true">Day</button><button role="tab" data-pane="threads" aria-selected="false">Threads</button><button role="tab" data-pane="ideas" aria-selected="false">Agent ideas</button><button role="tab" data-pane="speech" aria-selected="false">Speech</button></div>
+    <div class="panes" role="tablist"><button role="tab" data-pane="raw" aria-selected="false">Raw</button><button role="tab" data-pane="day" aria-selected="true">Day</button><button role="tab" data-pane="agents" aria-selected="false">Agents</button><button role="tab" data-pane="threads" aria-selected="false">Threads</button><button role="tab" data-pane="ideas" aria-selected="false">Ideas (old)</button><button role="tab" data-pane="speech" aria-selected="false">Speech</button></div>
     <div id="list" role="listbox" aria-label="Events"></div>
   </div>
   <div id="detail"><div class="empty">Pick a capture on the left.</div></div>
@@ -193,9 +193,10 @@ const LABEL = {ax:"stored · accessibility", ocr_only:"stored · OCR only", ax_h
 const KIND_COLOR = {click:"var(--accent)", capture:"var(--accent)", switch:"var(--ocr)", shortcut:"var(--dup)", copy:"var(--hid)", idle_start:"var(--muted)", idle_end:"var(--muted)"};
 const TERMS = new Set(["iTerm2","Terminal","Warp","Ghostty","kitty","Alacritty","WezTerm"]);
 let events = [], hsteps = [], blocks = [], cur = null, view = "rebuilt";
-let pane = "day";       // left panel: "raw", "day" (blocks › steps › captures), "threads", "ideas" or "speech"
+let pane = "day";       // left panel: "raw", "day" (blocks › steps › captures), "agents", "threads", "ideas" or "speech"
 let threadData = {threads: []}, curP = null, openedP = new Set();   // the look-back agent's threads
-let ideaData = {ideas: []}, curJ = null, openedJ = new Set();      // the pattern agent's agent ideas
+let ideaData = {ideas: []}, curJ = null, openedJ = new Set();      // the pattern agent's agent ideas (the old way)
+let agentData = {agents: []}, curA = null;                         // agent discovery's agents (discover_agents.py)
 const show = {ax:true, ocr_only:true, ax_hidden:false, ocr_dup:false};
 const store = {get(k, d){ try { const v = localStorage.getItem("raw:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
                set(k, v){ try { localStorage.setItem("raw:" + k, JSON.stringify(v)); } catch {} }};
@@ -225,15 +226,19 @@ async function loadDays(){
   if (want && ds.some(d => d.day === want)) $("#day").value = want;
   await loadDay();
 }
-async function loadDay(){
+async function loadDay(quiet){
   [events, hsteps, blocks] = await Promise.all([getJSON("/raw/list?day=" + $("#day").value), getJSON("/raw/hsteps?day=" + $("#day").value),
                                          getJSON("/raw/blocks?day=" + $("#day").value)]);
   try { threadData = await getJSON("/raw/threads?day=" + $("#day").value); } catch { threadData = {threads: []}; }
   try { ideaData = await getJSON("/raw/ideas"); } catch { ideaData = {ideas: []}; }
+  try { agentData = await getJSON("/raw/agents"); } catch { agentData = {agents: []}; }
   const apps = [...new Set(events.filter(e => e.kind === "capture").map(e => e.app))].sort();
   const keep = $("#app").value;
   $("#app").innerHTML = `<option value="">All apps</option>` + apps.map(a => `<option ${a===keep?"selected":""}>${esc(a)}</option>`).join("");
   renderList();
+  if (quiet) return;                                     // the caller opens what it wants (e.g. a block from an agent)
+  const wantA = new URLSearchParams(location.search).get("agent");
+  if (wantA && (agentData.agents || []).some(a => a.id === wantA)) { pane = "agents"; paneButtons(); return openA(wantA); }
   const wantP = new URLSearchParams(location.search).get("thread") || new URLSearchParams(location.search).get("path");   // ?path= in old links
   if (wantP && threadData.threads.some(x => x.id === wantP)) { pane = "threads"; paneButtons(); return openP(wantP); }
   const wantB = +new URLSearchParams(location.search).get("block");
@@ -395,6 +400,11 @@ function blocksOnlyTree(){
     kids: hsteps.filter(h => h.first >= bl.first && h.first <= bl.last).map(h => ({type: "step", ref: h, key: h.first, kids: []}))}));
 }
 function renderList(){
+  if (pane === "agents") {
+    $("#list").innerHTML = agentsHTML();
+    const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
+    return;
+  }
   if (pane === "ideas") {
     $("#list").innerHTML = ideasHTML();
     const el = $("#list .row.sel"); if (el) el.scrollIntoView({block: "nearest"});
@@ -439,6 +449,7 @@ $("#list").addEventListener("click", e => {
     return;
   }
   if (type === "plink") { openEvidence(row.dataset.ev); return; }
+  if (type === "agent") { openA(row.dataset.key); return; }
   if (type === "idea") {
     const id = row.dataset.key;
     if (e.target.closest(".tw")) { openedJ.has(id) ? openedJ.delete(id) : openedJ.add(id); renderList(); }
@@ -465,8 +476,14 @@ function openB(first){
   renderList();
   const mine = hsteps.filter(h => h.first >= bl.first && h.first <= bl.last);
   const f = (k, v) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`;
+  const using = agentsUsing($("#day").value, bl.first);
   $("#detail").innerHTML = `
-    <div class="rec"><h2>${esc(bl.title || "Block")}</h2><span class="f"><b>${esc(bl.start)}–${esc(bl.end)}</b></span><span class="f">captures <b>#${bl.first}–#${bl.last}</b></span></div>
+    <div class="chain meta" style="margin:0 0 8px">Raw captures <b>#${bl.first}–#${bl.last}</b> › <b>${mine.length} step(s)</b> › <b>this block</b> › ${using.length
+      ? `used by ${using.map(a => `<span class="agent-link" data-agent="${esc(a.id)}" style="cursor:pointer;text-decoration:underline">${esc(a.name)}</span>`).join(", ")}`
+      : "in no agent"}</div>
+    <div class="rec"><h2>${esc(bl.title || "Block")}</h2><span class="f"><b>${esc(bl.start)}–${esc(bl.end)}</b></span><span class="f">captures <b>#${bl.first}–#${bl.last}</b></span>
+      ${bl.thread ? `<span class="f">thread <b>${esc(bl.thread)}</b></span>` : `<span class="f">in no thread</span>`}${bl.topic ? `<span class="f">topic <b>${esc(bl.topic)}</b></span>` : ""}</div>
+    ${bl.thread_now ? `<p class="meta" style="margin:6px 0 0"><b>now:</b> ${esc(bl.thread_now)}</p>` : ""}
     <section class="dwin front"><h3>The block <small>one line in blocks.tsv · blocks.md has it with its steps</small></h3>
       <dl class="kv">${f("title", bl.title)}${f("action_description", bl.action_description)}${f("content_description", bl.content_description)}${f("where", (bl.where || "").split(" | ").join("\n"))}${f("objects", (bl.objects || "").split("; ").join("\n"))}</dl></section>
     ${bl.audio ? `<section class="dwin"><h3>Heard during this block <small>part of it = joined into this block; heard alongside = unrelated, kept apart</small></h3>
@@ -481,6 +498,59 @@ function openB(first){
         : `<p class="dnone">No steps written for this block yet.</p>`}
     </section>`;
   $("#detail").querySelectorAll(".kid[data-h]").forEach(k => k.addEventListener("click", () => openH(+k.dataset.h)));
+  $("#detail").querySelectorAll("[data-agent]").forEach(k => k.addEventListener("click", () => { pane = "agents"; paneButtons(); openA(k.dataset.agent); }));
+}
+// ---- agents (agent discovery: discover_agents.py reads every block with its thread tags)
+// The chain, bottom up: raw captures › steps (steps.tsv) › blocks (blocks.tsv, tagged with thread and now) › agents.
+const KIND = {matter: ["Matter", "#7C3AED", "several open threads, one live file"], thread: ["Thread", "#0F766E", "carries one open piece of work"],
+              workflow: ["Workflow", "#2D6FB3", "runs a way of working next time"]};
+const kindBadge = k => `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;color:#fff;background:${(KIND[k] || [, "#9AA1AD"])[1]}">${esc((KIND[k] || [k])[0])}</span>`;
+const fmtMin = m => m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
+function agentsUsing(day, first){       // the agents that cite this block as evidence
+  return (agentData.agents || []).filter(a => (a.evidence_blocks || []).some(([d, f]) => d === day && f === first));
+}
+function agentsHTML(){
+  const as = agentData.agents || [];
+  if (!as.length) return `<div class="empty">No agents yet. Run <code>python discover_agents.py</code>: it reads the blocks with their thread tags.</div>`;
+  const head = `<div class="meta" style="padding:8px 14px">Found ${esc(agentData.found || "")} by ${esc(agentData.model || "")} from every block over ${agentData.n_days || "?"} day(s): ${esc((agentData.days || []).join(" – "))} · $${(agentData.cost || 0).toFixed(2)} · a judgement; the numbers are counted from its blocks</div>`;
+  return head + `<div class="tree">${as.map(a => { const f = a.facts || {};
+    return `<div class="node block"><div class="row${curA === a.id ? " sel" : ""}" data-type="agent" data-key="${esc(a.id)}"
+      style="border-left:4px solid ${(KIND[a.kind] || [, "#9AA1AD"])[1]};border-radius:2px 6px 6px 2px;padding-left:4px">
+      <span class="tw leaf"></span><div><div class="title">${kindBadge(a.kind)} ${esc(a.name)}</div>
+      <div class="meta">${f.blocks} blocks · ${f.days} day(s) · ${fmtMin(f.minutes || 0)} (${fmtMin(f.min_per_week || 0)} a week${f.your_min_per_week != null && f.your_min_per_week < f.min_per_week ? `, ${fmtMin(f.your_min_per_week)} your own` : ""})${(f.open || []).length ? ` · ${f.open.length} open` : ""}${a.kept != null ? "" : " · new"}</div></div></div></div>`; }).join("")}</div>`;
+}
+function openA(id){
+  const a = (agentData.agents || []).find(x => x.id === id);
+  if (!a) return;
+  curA = id;
+  history.replaceState(null, "", `?${SRC ? "src=" + encodeURIComponent(SRC) + "&" : ""}day=${$("#day").value}&agent=${encodeURIComponent(id)}`);
+  renderList();
+  const f = a.facts || {}, rows = a.rows || [];
+  const byDay = {}; rows.forEach(r => (byDay[r.day] = byDay[r.day] || []).push(r));
+  const kv = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+  const blockRow = r => `<div class="kid" data-day="${esc(r.day)}" data-first="${r.first}"><span class="t">${esc(r.start)}</span><span><b>${esc(r.title)}</b> <span class="meta">· ${r.minutes}m${r.thread ? ` · thread: ${esc(r.thread)}` : ""}</span>${r.now ? `<div class="meta" style="color:var(--fg)">now: ${esc(r.now)}</div>` : ""}</span></div>`;
+  $("#detail").innerHTML = `
+    <div class="chain meta" style="margin:0 0 8px">Raw captures › steps › <b>${f.blocks} blocks</b> › <b>this agent</b> <span>· open a block to go down the chain</span></div>
+    <div class="rec"><h2>${esc(a.name)}</h2>${kindBadge(a.kind)}
+      <span class="f">${esc((KIND[a.kind] || [, , ""])[2])}</span>
+      <span class="f">id <b>${esc(a.id)}</b>${a.kept != null ? ` · kept (${Math.round(a.kept * 100)}% the same evidence)` : " · new this run"}</span></div>
+    <section class="dwin front"><h3>The agent <small>written by ${esc(agentData.model || "the model")} on ${esc(agentData.found || "")} · a judgement, not a fact</small></h3>
+      <dl class="kv">${kv("confidence", a.confidence)}${kv("trigger", a.trigger || a.starts_when)}${kv("steps", a.steps)}${kv("does", a.does)}${kv("hands back", a.hands_back)}${kv("you keep", a.person_keeps)}</dl></section>
+    <section class="dwin front"><h3>Why it fits <small>the model's case for it</small></h3>
+      <p style="margin:4px 0">${esc(a.case || a.why || "")}</p>${a.against ? `<p class="meta" style="margin:6px 0 0"><b>Against:</b> ${esc(a.against)}</p>` : ""}${a.watch_for ? `<p class="meta" style="margin:6px 0 0"><b>Watch for:</b> ${esc(a.watch_for)}</p>` : ""}</section>
+    <section class="dwin"><h3>What its blocks show <small>counted by code from the blocks it cites, not by the model</small></h3>
+      <dl class="kv"><dt>blocks</dt><dd>${f.blocks}${f.partly_blocks ? ` (+${f.partly_blocks} that follow it only in part)` : ""}</dd><dt>threads</dt><dd>${f.threads}</dd>
+        <dt>days</dt><dd>${f.days} · ${esc(f.first)} to ${esc(f.last)}</dd><dt>time</dt><dd>${fmtMin(f.minutes || 0)} in all · ${fmtMin(f.min_per_week || 0)} a week${f.your_min_per_week != null ? ` · ${fmtMin(f.your_min_per_week)} your own (${Math.round((f.your_share ?? 1) * 100)}%)` : ""}${a.waiting ? ` · waits: ${esc(a.waiting)}` : ""}</dd></dl>
+      ${(f.open || []).length ? `<h3 style="margin:10px 0 4px;font-size:13px">Open threads in it</h3>${f.open.map(o => `<div class="kid"><span class="t">${esc(o.status)}</span><span><b>${esc(o.title || o.thread)}</b>${o.now ? `<div class="meta">${esc(o.now)}</div>` : ""}</span></div>`).join("")}` : ""}</section>
+    <section class="dwin"><h3>Its blocks <small>the evidence, day by day · click one to open it with its steps and captures</small></h3>
+      ${Object.keys(byDay).sort().map(d => `<div class="meta" style="margin:10px 0 2px"><b>${esc(d)}</b> · ${byDay[d].length} block(s)</div>${byDay[d].map(blockRow).join("")}`).join("") || `<p class="dnone">No blocks.</p>`}
+      ${(a.partly_rows || []).length ? `<div class="meta" style="margin:14px 0 2px"><b>Follow it only in part</b></div>${a.partly_rows.map(blockRow).join("")}` : ""}</section>`;
+  $("#detail").querySelectorAll(".kid[data-first]").forEach(k => k.addEventListener("click", () => goBlock(k.dataset.day, +k.dataset.first)));
+}
+async function goBlock(day, first){     // open a block on any day: switch day first if needed
+  pane = "day"; paneButtons();
+  if ($("#day").value !== day) { $("#day").value = day; await loadDay(true); }
+  openB(first);
 }
 // ---- threads (the look-back agent's judgements)
 const BUCKET_PALETTE = ["#2D6FB3", "#D9480F", "#0F766E", "#7C3AED", "#65A30D", "#DB2777", "#CA8A04", "#0891B2",
@@ -497,7 +567,7 @@ const ideaBucketColour = b => bucketColour(b);
 function badge(s){ return `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;color:#fff;background:${SUGGESTION_COLOUR[s] || "#9AA1AD"}">${esc(LABEL_TEXT[s] || s || "?")}</span>`; }
 function ideasHTML(){
   const js = ideaData.ideas || [];
-  if (!js.length) return `<div class="empty">No agent ideas yet. Run <code>python identify_agent_ideas.py</code> in the day-recorder folder (after identify_threads.py).</div>`;
+  if (!js.length) return `<div class="empty">No agent ideas yet. Run <code>python identify_agent_ideas_deprecated.py</code>; threads come from the blocks' tags.</div>`;
   const head = `<div class="meta" style="padding:8px 14px">Found ${esc(ideaData.found || "")} from the threads over ${ideaData.n_days || "?"} day(s): ${esc((ideaData.days || []).join(" – "))}</div>`;
   const byId = Object.fromEntries((threadData.threads || []).map(p => [p.id, p]));
   return head + `<div class="tree">${js.map((j, i) => {
@@ -564,7 +634,7 @@ function threadRow(x, grouped){
 }
 function threadsHTML(){
   const ps = threadData.threads || [];
-  if (!ps.length) return `<div class="empty">No threads yet. Run <code>python identify_threads.py</code> in the day-recorder folder.</div>`;
+  if (!ps.length) return `<div class="empty">No threads yet. They come from the blocks' tags as the day is recorded.</div>`;
   const day = $("#day").value, started = x => (x.days || [""])[0] <= day;     // open/waiting/done: only threads begun by the day picked
   const count = f => f === "all" ? ps.length : ps.filter(x => threadState(x) === f && started(x)).length;
   const chips = `<div style="display:flex;gap:6px;padding:8px 14px 0;flex-wrap:wrap">${["all", "open", "waiting", "done"].map(f =>
@@ -769,7 +839,10 @@ function openH(first){
     }
   }
   const f = (k, v) => `<dt>${k}</dt><dd>${esc(v || "—")}</dd>`;
+  const up = blocks.find(b => h.first >= b.first && h.first <= b.last);
   $("#detail").innerHTML = `
+    <div class="chain meta" style="margin:0 0 8px">Raw captures <b>${esc(h.captures)}</b> › <b>this step</b> › ${up
+      ? `block <span class="block-link" data-b="${up.first}" style="cursor:pointer;text-decoration:underline">${esc(up.title || up.start)}</span>` : "in no block yet"}</div>
     <div class="rec"><h2>Step · ${esc(h.time)}</h2>
       <span class="f">captures <b>${esc(h.captures)}</b></span></div>
     <section class="dwin front"><h3>What the model wrote for this step <small>one line in steps.tsv</small></h3>
@@ -777,6 +850,7 @@ function openH(first){
     <section class="dwin"><h3>Inside it <small>joined steps and single captures the model was given · click one to open it</small></h3>${rows.join("")}</section>`;
   $("#detail").querySelectorAll(".kid[data-step]").forEach(k => k.addEventListener("click", () => openStep(+k.dataset.step, +k.dataset.last)));
   $("#detail").querySelectorAll(".kid[data-id]").forEach(k => k.addEventListener("click", () => open(+k.dataset.id)));
+  $("#detail").querySelectorAll("[data-b]").forEach(k => k.addEventListener("click", () => openB(+k.dataset.b)));
 }
 
 async function open(id){

@@ -13,8 +13,8 @@ import json
 import sys
 import time
 
-import identify_threads
 import memory_build as M
+import review
 from workflows import claude, reply_json
 
 MODEL = "sonnet"
@@ -77,7 +77,7 @@ def case_so_far(p, asof):
         first = (l.get("ids") or [None])[0]
         if first and first not in seen:
             seen.add(first)
-            out.append("    " + identify_threads.read_block({"first": first}).replace("\n", "\n    "))
+            out.append("    " + review.read_block({"first": first}).replace("\n", "\n    "))
     return "\n".join(out)
 
 

@@ -140,6 +140,15 @@ def _roots(src=""):
     return SIM_ROOT / src / "data", SIM_ROOT / src / "memory"
 
 
+def _link(ln, franges):
+    """A thread's link for its page: when, what, why, where, and the capture range of the block(s) behind it."""
+    ids = [int(i) for i in ln.get("ids") or [] if str(i).isdigit()]
+    rng = [r for i in ids for r in franges.get(ln.get("date"), []) if r[0] <= i <= r[1]]
+    return {"d": ln.get("date", ""), "t": ln.get("time", ""), "what": ln.get("what", ""), "why": ln.get("reason", ""),
+            "where": ln.get("where", ""), "step": "step" in str(ln.get("evidence", "")),
+            "lo": min((r[0] for r in rng), default=min(ids, default=0)), "hi": max((r[1] for r in rng), default=max(ids, default=0))}
+
+
 def _read_day_md(f):
     """One memory day file (memory/days/<date>.md): its header, headline and the "Blocks at a glance" lines.
     Each block line: "HH:MM–HH:MM  Title — what was done · #first–#last"."""
@@ -342,6 +351,28 @@ def _app_name(app, url):
     return host or app
 
 
+# the apps an agent's work happens in, from where its map's steps say they happen ("Outlook, Slack", "Notion case
+# page", "Claude Code session"): the three named on the most steps. Websites count too (X, LinkedIn); a generic
+# place ("email", "agent brief") does not.
+# Claude chat and Claude Code are one app here, so one icon.
+IDEA_APPS = [(r"\bclaude\b", "Claude"), (r"\boutlook\b", "Outlook"),
+             (r"\bslack\b", "Slack"), (r"\bnotion\b", "Notion"), (r"\bchrome\b", "Chrome"), (r"\bterminal\b", "Terminal"),
+             (r"\blinkedin\b", "LinkedIn"), (r"\bx\b", "X"), (r"\bairbnb\b", "Airbnb"), (r"\bdocusign\b", "DocuSign"),
+             (r"\bcalendar\b", "Calendar"), (r"\bfigma\b", "Figma"), (r"\bgithub\b", "GitHub"), (r"\bgmail\b", "Gmail"),
+             (r"\bgoogle (?:search|reviews|docs|sheets)\b", "Google"), (r"\bwhatsapp\b", "WhatsApp")]
+
+
+def _idea_apps(m, most=3):
+    n = {}
+    for r in (m or {}).get("routes", []):
+        for st in r.get("steps", []):
+            w = str(st.get("where") or "").lower()
+            for pat, name in IDEA_APPS:
+                if re.search(pat, w):
+                    n[name] = n.get(name, 0) + 1
+    return [k for k, _ in sorted(n.items(), key=lambda x: -x[1])][:most]
+
+
 def _apps(data_dir, day, active):
     """Minutes per app (and per website) on a day: the time from each capture to the next (at most 5 minutes) goes
     to its app, then the day is scaled to its active time, like the rest of the page."""
@@ -376,8 +407,8 @@ def _auto(data_dir, src):
         import spend
         st = _json(data_dir / "auto_state.json", {})
         return {"spent": spend.today_total(), "by": spend.by_stage(),
-                "notes": {k: (st.get(k) or {}).get("note", "") for k in ("day", "threads", "ideas", "maps")},
-                "at": {k: (st.get(k) or {}).get("at", "") for k in ("day", "threads", "ideas", "maps")}}
+                "notes": {k: (st.get(k) or {}).get("note", "") for k in ("day", "threads", "agents", "maps")},
+                "at": {k: (st.get(k) or {}).get("at", "") for k in ("day", "threads", "agents", "maps")}}
     except Exception:
         return None
 
@@ -424,8 +455,9 @@ def view(src=""):
          memory/days/<date>.md        active time, headline, "Blocks at a glance"
          data/days/<date>/blocks.tsv  where each block happened (to spot calls and meetings)
          data/inferred_threads.json   threads (the look-back agent's), with status, waiting on, now
-         data/inferred_ideas.json     agent ideas (the pattern agent's kinds of work), each listing its threads
-         data/inferred_maps.json      which ideas have a process map
+         data/inferred_agents.json    the agents worth building (mac/discover_agents.py), each with the blocks and
+                                      threads it was found from; served as "ideas", keyed by the agent's id
+         data/inferred_maps.json      which agents have a process map (by id)
          data/inferred_predictions.json  a likely next step per thread, used only if made after its last day
        All four are read through memory_build's load_* functions, which fall back to the old inferred_paths.json /
        inferred_jobs.json and old keys.
@@ -437,14 +469,24 @@ def view(src=""):
     data_dir, mem = _roots(src)
     tj = M.load_threads(data_dir)
     threads, skipped = tj.get("threads", []), tj.get("skipped", [])
-    ij = M.load_ideas(data_dir)
-    ideas = ij.get("ideas", [])
+    aj = _json(data_dir / "inferred_agents.json", {})        # the agent finder (mac/discover_agents.py)
+    agents = [a for a in aj.get("agents", []) if a.get("id")]
     maps = M.load_maps(data_dir)
+    exs = _json(data_dir / "idea_examples.json", {})        # each time it was done, stage by stage (mac/idea_examples.py)
     preds = M.load_predictions(data_dir)
-    idea_of = {i: j.get("name", "") for j in ideas if not j.get("stage") for i in j.get("threads", [])}   # stage ideas share threads
-    # a stage idea (a routine step inside bigger work) names its own steps' blocks; its time is those blocks' time
-    stage_ids = [(j.get("name", ""), set(j.get("blocks") or [])) for j in ideas if j.get("stage") and j.get("blocks")]
-    topics = _json(data_dir / "topics.json", {})       # topics.py: every block of an ended day -> one topic -> one area
+    # each block -> the agents whose evidence it is, workflow agents first (a block's "agent" is the first one)
+    kind_of = {a["id"]: a.get("kind", "") for a in agents}
+    ev_of = {}
+    for a in sorted(agents, key=lambda a: a.get("kind") != "workflow"):
+        for d, f in a.get("evidence_blocks") or []:
+            ev_of.setdefault((d, f), []).append(a["id"])
+    # each thread -> the agent it is in: the matter or thread agent that carries it on, else a workflow agent
+    order = {"matter": 0, "thread": 1, "workflow": 2}
+    idea_of = {}
+    for a in sorted(agents, key=lambda a: order.get(a.get("kind"), 3)):
+        for t in (a.get("evidence") or {}).get("threads") or []:
+            idea_of.setdefault(t, a["id"])
+    topics = _json(data_dir / "topics.json", {})       # tags.py: every tagged block -> one topic -> one area
     tdays = topics.get("days", {})
     cites = {}
     for p in threads:
@@ -461,31 +503,31 @@ def view(src=""):
         return ""
 
     days, mins = {}, {}
+    franges = {}                                         # day -> [(first, last) capture of each block]: a link's block
     ptopic = {}                                          # thread -> {topic: blocks}, from its linked blocks
     for f in sorted((mem / "days").glob("????-??-??.md")):
         day = f.stem
         md = _read_day_md(f)
         extras = _block_extras(data_dir, day)
-        blocks, owner, towner, calls, smin = [], {}, {}, [], {}
+        blocks, owner, towner, kowner, calls, smin = [], {}, {}, {}, [], {}
+        franges[day] = [(b["first"], b["last"] or b["first"]) for b in md["blocks"] if b["first"] is not None]
         assigned = (tdays.get(day) or {}).get("assigned", {})
         for b in sorted(md["blocks"], key=lambda b: b["start"]):
             pid = thread_of(day, b)
             tid = assigned.get(str(b["first"]), "") if b["first"] is not None else ""
             if pid and tid:
                 ptopic.setdefault(pid, {})[tid] = ptopic.setdefault(pid, {}).get(tid, 0) + 1
-            stg = ""
-            if b["first"] is not None:
-                for name, ids in stage_ids:
-                    if any(b["first"] <= i <= (b["last"] or b["first"]) for i in ids):
-                        stg = name
-                        x = smin.setdefault(name, [0, 0])
-                        x[0] += max(1, b["end"] - b["start"])
-                        x[1] += 1
-                        break
+            ags = ev_of.get((day, b["first"]), []) if b["first"] is not None else []
+            for aid in ags:                              # every agent it is evidence for: [minutes, blocks]
+                x = smin.setdefault(aid, [0, 0])
+                x[0] += max(1, b["end"] - b["start"])
+                x[1] += 1
+            stg = ags[0] if ags else ""
             blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid, stg])
             for m in range(b["start"], max(b["start"] + 1, b["end"])):
                 owner[m] = pid
                 towner[m] = tid
+                kowner[m] = kind_of.get(stg, "")
             where, audio = extras.get(f"{b['start'] // 60:02d}:{b['start'] % 60:02d}", ("", ""))
             if CALL_RE.search(where) or "on the call" in audio:
                 calls.append([b["start"], b["end"], b["title"], where.split(" | ")[0]])
@@ -499,6 +541,10 @@ def view(src=""):
         for m, tid in towner.items():
             tper[tid] = tper.get(tid, 0) + k
         tper = {tid: round(v) for tid, v in tper.items()}
+        kper = {}
+        for m, kd in kowner.items():
+            kper[kd] = kper.get(kd, 0) + k
+        kper = {kd: round(v) for kd, v in kper.items()}
         tl, heard = {}, []
         for h in (tdays.get(day) or {}).get("listened") or []:
             tid, spans = h.get("topic"), h.get("spans") or []
@@ -514,7 +560,8 @@ def view(src=""):
         dg = _json(data_dir / "days" / day / "digest.json", {})
         days[day] = {"active": active, "span": [first, last], "headline": md["headline"] or dg.get("headline", ""), "blocks": blocks,
                      "parts": _parts(blocks, dg.get("parts") or {}),
-                     "stage": {n: [round(m * k), c] for n, (m, c) in smin.items()},     # routine step -> [minutes, blocks]
+                     "stage": {n: [round(m * k), c] for n, (m, c) in smin.items()},     # agent id -> [minutes, blocks]
+                     "kind": kper,                                  # agent kind -> minutes, each minute once
                      "calls": calls, "per": per, "tper": tper, "tlisten": tlisten, "heard": heard, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
 
     out_threads = []
@@ -529,22 +576,44 @@ def view(src=""):
                        "now": p.get("now", ""), "bucket": p.get("bucket") or "", "kind": p.get("kind", ""),
                        "idea": idea_of.get(p["id"], ""), "days": sorted(p.get("days", [])), "min": mins.get(p["id"], 0),
                        "topic": max(ptopic[p["id"]], key=ptopic[p["id"]].get) if p["id"] in ptopic else "",
-                       "next": likely.get("label", "") if likely and fresh else ""})
+                       "next": likely.get("label", "") if likely and fresh else "",
+                       "topics": ptopic.get(p["id"], {}), "links": [_link(ln, franges) for ln in p.get("links", [])]})
     by_id = {x["id"]: x for x in out_threads}
-    out_ideas = []
-    for j in ideas:
-        ps = [by_id[i] for i in j.get("threads", []) if i in by_id]
-        label = j.get("label", "")
-        mapped = j.get("name") in maps
-        out_ideas.append({"name": j.get("name", ""), "label": label, "bucket": j.get("bucket") or (ps[0]["bucket"] if ps else ""),
-                          "threads": [x["id"] for x in ps], "min": sum(x["min"] for x in ps), "mapped": mapped,
-                         "stage": 1 if mapped else 0,
-                         "next": "Investigate" if mapped else "Map it" if label == "routine" else "Wait for more cases" if label == "possible routine" else "",
-                         "pitch": j.get("pitch", ""), "why": j.get("why", ""), "variations": j.get("variations", []),
-                         "same": j.get("same_each_time", ""), "varies": j.get("varies", ""), "agent_name": j.get("agent_name", ""),
-                         "stage": bool(j.get("stage")), "part_of": j.get("part_of") or [], "own_blocks": bool(j.get("blocks")),
-                         "tracks_over_days": bool(j.get("tracks_over_days")), "map": maps.get(j.get("name")) or None,
-                         "agent": agent_info(mem, j.get("name", "")) if mapped else None})
+    out_ideas = []                                       # the agents, in the shape the page's "ideas" had
+    for a in agents:
+        aid, ev = a["id"], a.get("evidence") or {}
+        ps = [by_id[i] for i in ev.get("threads") or [] if i in by_id]
+        mapped = aid in maps
+        f = a.get("facts") or {}
+        opened = []
+        for o in f.get("open") or []:
+            x = by_id.get(o["thread"]) or {}
+            opened.append({"thread": o["thread"], "title": x.get("title") or o.get("title", ""), "state": x.get("state", ""),
+                           "now": x.get("now") or o.get("now", ""), "waiting_on": x.get("waiting_on", "")})
+        out_ideas.append({"name": aid, "id": aid, "agent_name": a.get("name", ""), "title": a.get("title", ""), "subtitle": a.get("subtitle", ""), "goes_in": a.get("goes_in", ""), "you_get": a.get("you_get", ""), "label": a.get("kind", ""),
+                          "kind": a.get("kind", ""), "bucket": ps[0]["bucket"] if ps else "",
+                          "threads": [x["id"] for x in ps], "loose": len(ev.get("blocks") or []),
+                          "min": sum((d.get("stage") or {}).get(aid, [0])[0] for d in days.values()),
+                          "mapped": mapped, "next": "Investigate" if mapped else "Map it",
+                          "pitch": a.get("does", ""), "same": a.get("does", ""), "varies": a.get("person_keeps", ""),
+                          "why": a.get("case") or a.get("why", ""), "case": a.get("case", ""),
+                          "against": a.get("against", ""), "confidence": a.get("confidence", ""),
+                          "watch_for": a.get("watch_for", ""), "trigger": a.get("trigger") or a.get("starts_when", ""),
+                          "steps": a.get("steps", ""), "does": a.get("does", ""),
+                          "hands_back": a.get("hands_back", ""), "person_keeps": a.get("person_keeps", ""),
+                          "facts": {k: f.get(k) for k in ("blocks", "threads", "days", "minutes", "min_per_week",
+                                                          "your_share", "your_min_per_week", "handover",
+                                                          "could_save_per_week", "first", "last", "partly_blocks")},
+                          "starts_from": a.get("starts_from", ""), "stakes": a.get("stakes", ""),
+                          "stakes_level": a.get("stakes_level", ""), "simpler": a.get("simpler", ""),
+                          "capped": a.get("capped", ""), "score": a.get("score"),
+                          "waiting": a.get("waiting", ""),
+                          "open": opened, "variations": [], "judgement": "", "judgement_why": "",
+                          "stage": False, "part_of": [], "own_blocks": True, "topics": [],
+                          "map": maps.get(aid) or None,
+                          "apps": _idea_apps(maps.get(aid)),
+                          "examples": (exs.get(aid) or {}).get("examples") if mapped else None,
+                          "agent": agent_info(mem, aid) if mapped else None})
     status = _json(M.STATUS, {}) if not src else {}
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
@@ -554,8 +623,8 @@ def view(src=""):
                        for k, v in topics.get("topics", {}).items()},
             "areas": [a.get("name", "") for a in topics.get("areas", [])],
             "skipped": [{"date": x.get("date", ""), "time": x.get("time", ""), "title": x.get("title", ""), "why": x.get("why", "")} for x in skipped],
-            "runs": {"lookback": tj.get("found"), "ideas": ij.get("found"), "maps": sum(1 for j in out_ideas if j["mapped"]),
-                     "suggested": sum(1 for j in out_ideas if j["label"] == "routine")},
+            "runs": {"lookback": tj.get("found"), "ideas": aj.get("found"), "maps": sum(1 for j in out_ideas if j["mapped"]),
+                     "suggested": len(out_ideas)},
             "auto": _auto(data_dir, src),
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
             # how to run an agent by hand on this data (the idea page's "Copy the command")
@@ -597,21 +666,21 @@ def agent_info(mem, name):
 
 def agent_start(src, name):
     """Investigate was started: write the agent's folder (agent.json, cases.json) so the one-line prompt is enough.
-    Never touches what the agents have written."""
+    name is the agent's id (inferred_agents.json). Never touches what the agents have written."""
     data_dir, mem = _roots(src)
-    ideas = M.load_ideas(data_dir).get("ideas", [])
-    j = next((x for x in ideas if x.get("name") == name), None)
+    a = next((x for x in _json(data_dir / "inferred_agents.json", {}).get("agents", []) if x.get("id") == name), None)
     m = M.load_maps(data_dir).get(name)
-    if not j or not m:
+    if not a or not m:
         raise KeyError(name)
     d = mem / "agents" / agent_slug(name)
     d.mkdir(parents=True, exist_ok=True)
-    ids = set(j.get("threads", []))
+    ids = set((a.get("evidence") or {}).get("threads") or [])
     threads = [p for p in M.load_threads(data_dir).get("threads", []) if p.get("id") in ids]
     apps = sorted({str(s.get("where") or "").split("·")[0].split("(")[0].strip() for r in m.get("routes", []) for s in r.get("steps", [])} - {""})
     run = "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
-    agent = {"idea": {k: j.get(k) for k in ("name", "agent_name", "pitch", "why", "same_each_time", "varies", "variations", "label") if j.get(k)},
-             "map": m, "apps": apps, "cases": len(threads),
+    agent = {"idea": {k: a.get(k) for k in ("id", "kind", "name", "confidence", "trigger", "steps", "does",
+                                             "person_keeps", "case", "watch_for", "facts") if a.get(k)},
+             "map": m, "apps": apps, "cases": len(threads), "blocks": a.get("evidence_blocks") or [],
              "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)'}
     (d / "agent.json").write_text(json.dumps(agent, indent=2, ensure_ascii=False))
     (d / "cases.json").write_text(json.dumps({"cases": threads}, indent=2, ensure_ascii=False))

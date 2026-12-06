@@ -81,6 +81,9 @@ def covered_logs(con, first_id, last_id):
 STEP_COLS = ("time", "where", "action_description", "content_description", "objects", "captures")
 
 
+TRAILING_CAPS = re.compile(r"\[#?\d+(?:\s*[-–,]\s*#?\d+)*\]\s*$")   # "[#1-#9]" or "[48679-48682]" at the end of a field
+
+
 def canonical_steps(con, cap_ids):
     """Haiku's notes for the day, one set per batch (no duplicates from re-runs), as
     (time, where, action_description, content_description, objects, captures). Older notes are read into the same
@@ -98,9 +101,9 @@ def canonical_steps(con, cap_ids):
             if parts and re.match(r"^\[?#", parts[-1]):
                 caps = re.sub(r"[\[\]#\s]", "", parts[-1]).replace("–", "-")
                 parts = parts[:-1]
-            elif parts and re.search(r"\[#\d+(?:\s*[-–]\s*#?\d+)?\]\s*$", parts[-1]):
-                # the model left out the " | " before the capture numbers
-                m = re.search(r"\[#\d+(?:\s*[-–]\s*#?\d+)?\]\s*$", parts[-1])
+            elif parts and TRAILING_CAPS.search(parts[-1]):
+                # the model left out the " | " before the capture numbers (with or without the "#")
+                m = TRAILING_CAPS.search(parts[-1])
                 caps = re.sub(r"[\[\]#\s]", "", m.group(0)).replace("–", "-")
                 parts[-1] = parts[-1][:m.start()].strip()
             nums = [int(x) for x in re.findall(r"\d+", caps)]
@@ -239,7 +242,12 @@ def read_steps_tsv(path):
                         "objects": f[3], "captures": f[4]})
         else:
             f += [""] * (6 - len(f))
-            out.append(dict(zip(STEP_COLS, f[:6])))
+            st = dict(zip(STEP_COLS, f[:6]))
+            m = None if re.search(r"\d", st["captures"]) else TRAILING_CAPS.search(st["objects"])
+            if m:          # written before the fix above: the capture numbers ended up at the end of objects
+                st["captures"] = re.sub(r"[\[\]#\s]", "", m.group(0)).replace("–", "-")
+                st["objects"] = st["objects"][:m.start()].strip().rstrip(";").strip()
+            out.append(st)
     return out
 
 
@@ -284,8 +292,8 @@ MEMORY_DIR = (DATA_DIR.parent / "memory") if os.environ.get("DAY_RECORDER_DATA")
 DAYS_DATA = DATA_DIR / "days"                                # machine files per day: steps.tsv, blocks.tsv, digest.json
 
 
-# ---- the discovery agents' results (judgements, never facts): the look-back agent's threads (identify_threads.py), the
-# pattern agent's agent ideas (identify_agent_ideas.py), process maps (create_process_maps.py) and predictions (predict_thread.py).
+# ---- the discovery agents' results (judgements, never facts): the threads (tags.py, from each block's tags), the
+# pattern agent's agent ideas (identify_agent_ideas_deprecated.py), process maps (create_process_maps.py) and predictions (predict_thread.py).
 # Threads were called "paths" and ideas "jobs" until Dec 2026. Writers write the new names; every reader goes through
 # the load_* functions below, which read the new file and fall back to the old one, turning old keys into new ones.
 THREADS_JSON = DATA_DIR / "inferred_threads.json"            # {"threads": [...], "skipped": [...], "runs": [...]}

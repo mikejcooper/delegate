@@ -1,12 +1,15 @@
-"""Process maps: for one agent idea, turn its threads (cases) into one flow: what sets it off, the usual steps, where
-it branches and what decided it, waits, and how it ends. Each step names the threads it was seen in, so it can be
-checked.
+"""Process maps: for one agent (data/inferred_agents.json, from discover_agents.py), turn its cases into one flow: what
+sets it off, the usual steps, where it branches and what decided it, waits, and how it ends. Each route names the
+cases it was seen in, so it can be checked.
 
-Reads the idea (data/inferred_ideas.json), its threads (data/inferred_threads.json; both through memory_build's
-loaders, which fall back to the old inferred_jobs.json / inferred_paths.json) and the steps behind their blocks.
-Writes data/inferred_maps.json ({idea name: map}), kept apart from ideas so re-running identify_agent_ideas.py doesn't wipe the maps.
+  workflow agent       its cases (the threads it cites, and each block it cites on its own) as one way of working
+  thread/matter agent  how the agent would carry the open work on from where it stands, each time it runs (OPEN_PROMPT)
 
-    python create_process_maps.py "<idea name or number>" [--model opus|sonnet]
+Both give the same shape (trigger, routes, stages, decisions, gaps), so the Memory page draws them the same way.
+Writes data/inferred_maps.json ({agent id: map}), then the agent's Examples (idea_examples.py). An old agent idea
+(inferred_ideas.json) can still be mapped by its name.
+
+    python create_process_maps.py "<agent id, or old idea name or number>" [--model opus|sonnet]
     python create_process_maps.py --stages        add stages, decision questions and step results to saved maps made before them
 """
 import datetime as dt
@@ -14,8 +17,8 @@ import json
 import sys
 import time
 
-import identify_threads
 import memory_build as M
+import review
 from workflows import claude, reply_json
 
 MODEL = "sonnet"
@@ -70,6 +73,45 @@ Reply with ONLY JSON:
  "stages": [{"title": "", "first": "", "achieves": ""}],
  "decisions": [{"at": "", "question": ""}],
  "gaps": [""]}"""
+
+_ROUTE_RULES = PROMPT[PROMPT.index('    "kind": "seen"'):].replace(
+    "Every case must be on at least one seen route.",
+    "A case is on a seen route only where the record shows the person really did that in it; a case can be on none.")
+
+OPEN_PROMPT = """Below is an AGENT someone could build to carry on open work for a person: one open piece of work (a \
+THREAD), or a MATTER (several open threads that are one ongoing matter: the same other party, the same stakes). With \
+it, every CASE behind it (a thread: its links, and the recorded blocks behind them), including where each stands now.
+
+Draw the agent's PROCESS MAP as ROUTES: how the agent would carry this work on from where it stands, each time it \
+runs, so someone could build it. It is not a map of how the work went so far: that is only the evidence.
+- trigger: what sets the agent off each time (a reply arriving, a date coming up, a new document, a set time to \
+check) ("label" 2-4 words, "what", "where": the app or page it would notice it in)
+- routes: the first is the MAIN route: what the agent does each time it runs, from what set it off to what it hands \
+back (e.g. read what came in, update where each open item stands, work out what is due and who is waiting on whom, \
+prepare the next step, hand the person a brief). About 3-8 steps, in general words. Its "seen_in" lists every case \
+where the person did this themselves. Then every other route: the ways the work can go next (the other party \
+replies, agrees or refuses, a date passes with no reply, a new item opens, an item is settled):
+""" + _ROUTE_RULES
+
+
+def as_agent(agent_id):
+    """The agent (inferred_agents.json) with this id, or None."""
+    import discover_agents
+    return next((a for a in discover_agents.load().get("agents", []) if a.get("id") == agent_id), None)
+
+
+def agent_cases(a, byid):
+    """-> [(case id, text)]: each thread it cites, then each block it cites on its own."""
+    ev = a.get("evidence") or {}
+    out = [(t, case_text(byid[t])) for t in ev.get("threads") or [] if t in byid]
+    in_threads = {(l.get("ids") or [None])[0] for t, _ in out for l in byid[t].get("links", [])}
+    for x in ev.get("blocks") or []:
+        n = int("".join(c for c in str(x) if c.isdigit()) or 0)
+        if n and n not in in_threads:
+            out.append((f"b{n}", f"CASE b{n} · one block\n    "
+                        + review.read_block({"first": n}, steps=False).replace("\n", "\n    ")))
+    return out
+
 
 STAGES_PROMPT = """Below is the MAIN ROUTE of a process: its steps in order. Group them, in order, into 2-5 STAGES a \
 non-technical reader would recognise: "title" (3-5 everyday words, e.g. "Make sure it's really them"), "first": the \
@@ -175,7 +217,8 @@ def add_stages(m, model=MODEL):
 
 
 def case_text(p, only=None):
-    """One case: its links, then the steps of each block it links (each block once).
+    """One case: its links, then each block it links, in full (each block once). Blocks are about one thing each and
+    say what was done, what was on screen and how it ended, so the steps aren't sent.
     only: block first ids to keep (a stage idea maps only the blocks where the stage happened)."""
     out, seen = [f"CASE {p['id']} · {p.get('title', '')} · status: {p.get('status', '')}"], set()
     for l in p.get("links", []):
@@ -185,7 +228,7 @@ def case_text(p, only=None):
         first = (l.get("ids") or [None])[0]
         if first and first not in seen:
             seen.add(first)
-            out.append("    " + identify_threads.read_block({"first": first}).replace("\n", "\n    "))
+            out.append("    " + review.read_block({"first": first}, steps=False).replace("\n", "\n    "))
     return "\n".join(out)
 
 
@@ -194,8 +237,12 @@ def uncovered(m, ids):
     return [i for i in ids if i not in on]
 
 
-def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush=True)):
-    """exclude: thread ids to leave out (e.g. the case a prediction will be tested on); key: save under another name."""
+def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush=True), examples=True):
+    """exclude: thread ids to leave out (e.g. the case a prediction will be tested on); key: save under another name.
+    The idea's Examples (idea_examples.py, Haiku) are made right after its map, from the map's stages."""
+    agent = as_agent(which)
+    if agent:
+        return run_agent(agent, model, key=key, log=log, examples=examples)
     ideas = M.load_ideas()["ideas"]
     idea = ideas[int(which)] if str(which).isdigit() else next(j for j in ideas if j["name"] == which)
     byid = {p["id"]: p for p in M.load_threads()["threads"]}
@@ -239,6 +286,65 @@ def run(which, model=MODEL, exclude=(), key=None, log=lambda *a: print(*a, flush
     kinds = [r.get("kind") for r in m.get("routes", [])]
     log(f"done · {len(kinds)} route(s): " + ", ".join(f"{kinds.count(k)} {k}" for k in ("seen", "possible", "assumed"))
         + f" · {len(m['not_covered'])} case(s) not covered · ${cost:.3f} · {time.time() - t0:.0f}s")
+    if key is None and examples:                              # the map and its examples go together: redo them now
+        import idea_examples
+        idea_examples.build(idea["name"], log=log)
+    return m
+
+
+def run_agent(a, model=MODEL, key=None, log=lambda *a: print(*a, flush=True), examples=True):
+    """A map for an agent (discover_agents.py), saved under its id. A workflow agent's map is the way of working its
+    cases share (PROMPT); a thread or matter agent's is how it would carry the open work on (OPEN_PROMPT)."""
+    byid = {p["id"]: p for p in M.load_threads()["threads"]}
+    cases = agent_cases(a, byid)
+    ids = [c for c, _ in cases]
+    f = a.get("facts") or {}
+    head = (f"KIND OF WORK: {a['name']} · {len(cases)} case(s)\n" if a["kind"] == "workflow" else
+            f"AGENT ({a['kind']}): {a['name']}\n")
+    body = head + (f"starts when: {a.get('trigger') or a.get('starts_when', '')}\n"
+                   + (f"steps the person worked through: {a['steps']}\n" if a.get("steps") else "")
+                   + f"does: {a.get('does', '')}\nthe person keeps: {a.get('person_keeps', '') or '-'}\n")
+    for o in f.get("open") or []:
+        body += f"open: {o['thread']} · {o.get('title', '')} · {o.get('status', '')} · now: {o.get('now', '')}\n"
+    body += "\n"
+    for i, (_, c) in enumerate(cases):
+        if len(body) + len(c) > MAX_CHARS:
+            body += f"\n({len(cases) - i} more case(s) left out for length)"
+            break
+        body += c + "\n\n"
+    prompt = PROMPT if a["kind"] == "workflow" else OPEN_PROMPT
+    log(f"mapping agent {a['id']} ({a['kind']}) · {len(cases)} case(s) · {len(body):,} chars · model {model}")
+    t0 = time.time()
+    text, _, _, cost = claude(model, prompt, body)
+    m = reply_json(text)
+    missing = uncovered(m, ids) if a["kind"] == "workflow" else []
+    if missing:
+        log(f"  {len(missing)} case(s) on no seen route, sent back once: {', '.join(missing)}")
+        text, _, _, c2 = claude(model, prompt, body + "\n\nYOUR LAST ANSWER:\n" + json.dumps(m, ensure_ascii=False)
+                                + "\n\nThese cases are on no seen route. Add or change routes so each is on one, and "
+                                  "reply with the whole map again: " + ", ".join(missing))
+        cost += c2
+        m = reply_json(text)
+    for r in m.get("routes", []):
+        r["seen_in"] = [i for i in r.get("seen_in") or [] if i in ids]
+        if r.get("kind") == "seen" and not r["seen_in"]:
+            r["kind"] = "possible"
+    m["not_covered"] = uncovered(m, ids)
+    clean_stages(m)
+    clean_decisions(m)
+    n_cases = (f.get("threads") or 0) + (f.get("loose") or 0) if "loose" in f else len(cases)   # as auto.maps_due counts them
+    m.update(idea=a["name"], agent=a["id"], agent_kind=a["kind"], n_cases=n_cases,
+             evidence=a.get("evidence_blocks") or [], found=dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+             model=model, cost=round(cost, 4))
+    maps = M.load_maps()
+    maps[key or a["id"]] = m
+    MAPS_JSON.write_text(json.dumps(maps, indent=1, ensure_ascii=False))
+    kinds = [r.get("kind") for r in m.get("routes", [])]
+    log(f"done · {len(kinds)} route(s): " + ", ".join(f"{kinds.count(k)} {k}" for k in ("seen", "possible", "assumed"))
+        + f" · {len(m['not_covered'])} case(s) not covered · ${cost:.3f} · {time.time() - t0:.0f}s")
+    if key is None and examples:
+        import idea_examples
+        idea_examples.build(a["id"], log=log)
     return m
 
 

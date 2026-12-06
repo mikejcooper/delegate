@@ -65,6 +65,88 @@ def memory_page(clean):
     return None
 
 
+# an installed app's own icon, for the Memory page's agent cards (/app-icon?n=Slack): drawn once from the app on this
+# Mac with macOS's own tools and kept in the user's cache. None when the app isn't installed (a website, say); the
+# page then shows a letter instead.
+APP_BUNDLES = {"Outlook": "Microsoft Outlook", "Chrome": "Google Chrome", "Claude Code": "Claude", "Excel": "Microsoft Excel",
+               "Word": "Microsoft Word", "Teams": "Microsoft Teams", "Zoom": "zoom.us"}
+ICON_JS = """ObjC.import('AppKit');
+function run(argv) {
+  const img = $.NSWorkspace.sharedWorkspace.iconForFile(argv[0]);
+  img.size = $.NSMakeSize(64, 64);
+  $.NSBitmapImageRep.imageRepWithData(img.TIFFRepresentation)
+    .representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).writeToFileAtomically(argv[1], true);
+}"""
+
+
+# a website's icon (X, LinkedIn, Airbnb …) comes from the ones Chrome already keeps for sites the user visited, read
+# from its icon store on this Mac (read-only, nothing sent anywhere): the icon most of that site's pages use.
+SITE_DOMAINS = {"X": ["x.com", "twitter.com"], "LinkedIn": ["linkedin.com"], "Airbnb": ["airbnb.com", "airbnb.co.uk"],
+                "Google": ["google.com/search"], "DocuSign": ["docusign.com", "docusign.net"], "Gmail": ["mail.google.com"],
+                "GitHub": ["github.com"], "Figma": ["figma.com"], "WhatsApp": ["web.whatsapp.com"]}
+
+
+def site_icon(name):
+    import glob
+    import sqlite3
+    doms = SITE_DOMAINS.get(name)
+    if not doms:
+        return None
+    votes, best = {}, {}
+    for f in glob.glob(os.path.expanduser("~/Library/Application Support/Google/Chrome/*/Favicons")):
+        try:
+            con = sqlite3.connect(f"file:{f}?mode=ro&immutable=1", uri=True, timeout=2)
+            for d in doms:
+                for w, data in con.execute(
+                        "select b.width, b.image_data from icon_mapping m join favicon_bitmaps b on b.icon_id = m.icon_id "
+                        "where (m.page_url like ? or m.page_url like ?) and b.width <= 64",
+                        (f"%://{d}" + ("%" if "/" in d else "/%"), f"%://www.{d}" + ("%" if "/" in d else "/%"))):
+                    if not data or data[:4] != b"\x89PNG":
+                        continue
+                    key = bytes(data)
+                    votes[key] = votes.get(key, 0) + 1
+                    best[key] = w
+            con.close()
+        except sqlite3.Error:
+            continue
+    if not votes:
+        return None
+    return max(votes, key=lambda k: (votes[k], best[k]))
+
+
+def app_icon(name):
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9 .]{1,40}", name or ""):
+        return None
+    cache = os.path.join(os.path.expanduser("~/Library/Caches/delegate"), "app-icons")
+    out = os.path.join(cache, name.replace(" ", "_") + ".png")
+    if not os.path.isfile(out):
+        app = APP_BUNDLES.get(name, name) + ".app"
+        found = next((os.path.join(d, app) for d in ("/Applications", "/System/Applications",
+                                                     "/System/Applications/Utilities", os.path.expanduser("~/Applications"))
+                      if os.path.isdir(os.path.join(d, app))), None)
+        if not found:
+            png = site_icon(name)
+            if not png:
+                return None
+            os.makedirs(cache, exist_ok=True)
+            with open(out, "wb") as fh:
+                fh.write(png)
+            return png
+        os.makedirs(cache, exist_ok=True)
+        try:
+            subprocess.run(["osascript", "-l", "JavaScript", "-e", ICON_JS, found, out + ".big.png"], timeout=10,
+                           capture_output=True, check=True)
+            subprocess.run(["sips", "-Z", "64", out + ".big.png", "--out", out], timeout=10, capture_output=True, check=True)
+        except (subprocess.SubprocessError, OSError):
+            return None
+        finally:
+            if os.path.exists(out + ".big.png"):
+                os.remove(out + ".big.png")
+    with open(out, "rb") as fh:
+        return fh.read()
+
+
 def memory_call(method, path, body=b""):
     """One Memory request through memory_api.py with the Mac app's Python: (status, type, bytes)."""
     import base64
@@ -152,6 +234,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "text/css; charset=utf-8" if page.endswith(".css") else "text/javascript; charset=utf-8"
             with open(page, "rb") as fh:
                 return self.send_memory(200, ctype, fh.read())
+        if clean == "/app-icon":
+            from urllib.parse import parse_qs
+            png = app_icon((parse_qs(self.path.split("?", 1)[-1]).get("n") or [""])[0])
+            if not png:
+                return self.send_memory(404, "text/plain", b"")
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Content-Length", str(len(png)))
+            self.end_headers()
+            self.wfile.write(png)
+            return
         if clean in MEMORY_GET or clean.startswith(MEMORY_GET_PREFIX):
             return self.send_memory(*memory_call("GET", self.path))
         if self.path.split("?", 1)[0].split("#", 1)[0] in ("", "/", "/index.html"):

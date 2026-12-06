@@ -73,6 +73,8 @@ def get(path, query):
                 return _json(raw_view.days())
             if path == "/raw/list" and "day" in q:
                 return _json(raw_view.day_list(q["day"][0]))
+            if path == "/raw/agents":
+                return _json(raw_view.agents())
             if path in ("/raw/ideas", "/raw/jobs"):        # (old name too)
                 return _json(raw_view.ideas())
             if path in ("/raw/threads", "/raw/paths") and "day" in q:
@@ -86,7 +88,7 @@ def get(path, query):
                 return _json(c) if c else (404, "text/plain", b"")
             m = re.fullmatch(r"/raw/shot/(\d+)\.jpg", path)
             if m:
-                b = raw_view.shot_jpeg(int(m.group(1)))
+                b = raw_view.shot_jpeg(int(m.group(1)), marked="plain" not in q)
                 return (200, "image/jpeg", b) if b else (404, "text/plain", b"")
         finally:
             ctx.__exit__(None, None, None)

@@ -216,7 +216,8 @@ def blocks(day):
     return [{"first": b["first"], "last": b["last"], "start": b["start"], "end": b["end"], "what": b["explainer"],
              "title": b.get("title", ""), "action_description": b["explainer"], "content_description": b.get("description", ""),
              "where": b.get("where", ""), "objects": b.get("objects", ""), "audio": b.get("audio", ""),
-             "area": b["area"], "activity": b["activity"], "colour": colours.get(b["area"]) or "#9AA1AD"}
+             "area": b["area"], "activity": b["activity"], "colour": colours.get(b["area"]) or "#9AA1AD",
+             "topic": b.get("topic", ""), "thread": b.get("thread", ""), "thread_now": b.get("thread_now", "")}
             for b in review.read_blocks(d) if b.get("first") and b.get("last")]
 
 
@@ -245,6 +246,37 @@ def ideas():
     for j in out.get("ideas", []):
         if j.get("name") in maps:
             j["map"] = maps[j["name"]]
+    return out
+
+
+def agents():
+    """Agent discovery's agents (discover_agents.py: data/inferred_agents.json), each with its evidence blocks as
+    rows the page can list and open: {day, first, start, title, thread, now}, oldest first."""
+    import memory_build
+    import review
+    try:
+        out = json.loads((memory_build.DATA_DIR / "inferred_agents.json").read_text())
+    except (OSError, ValueError):
+        return {"found": None, "agents": []}
+    cache = {}
+
+    def block(day, first):
+        if day not in cache:
+            try:
+                cache[day] = {b["first"]: b for b in review.read_blocks(dt.date.fromisoformat(day)) if b.get("first")}
+            except (OSError, ValueError):
+                cache[day] = {}
+        return cache[day].get(first)
+
+    for a in out.get("agents", []):
+        for key, field in (("evidence_blocks", "rows"), ("partly_blocks", "partly_rows")):
+            rows = []
+            for day, first in a.get(key) or []:
+                b = block(day, first) or {}
+                rows.append({"day": day, "first": first, "start": b.get("start", ""), "end": b.get("end", ""),
+                             "title": b.get("title", "") or "(block no longer there)", "thread": b.get("thread", ""),
+                             "now": b.get("thread_now", ""), "minutes": round(review.block_minutes(b)) if b else 0})
+            a[field] = rows
     return out
 
 
@@ -395,10 +427,12 @@ def fed(con, cid):
     return out
 
 
-def shot_jpeg(cid):
+def shot_jpeg(cid, marked=True):
+    """A capture's screen as JPEG, with the red circle where the pointer was (marked=False: without, for pages
+    that draw their own marker)."""
     if not shots.exists(SHOTS, cid):
         return None
-    img = shots.read(SHOTS, cid, marked=True)
+    img = shots.read(SHOTS, cid, marked=marked)
     buf = io.BytesIO()
     img.convert("RGB").save(buf, "JPEG", quality=78)
     return buf.getvalue()
