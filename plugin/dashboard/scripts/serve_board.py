@@ -49,9 +49,11 @@ PORT = paths.PORT
 MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memory_api.py
 MEMORY_PAGES = {"/today": "today.html", "/today.html": "today.html", "/raw": "raw.html",
                 "/raw/steps_view.js": "steps_view.js"}
-MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/dev/status")
+MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/memory/built",
+              "/memory/ready", "/dev/status")
 MEMORY_GET_PREFIX = ("/raw/",)
-MEMORY_POST = ("/memory/pause", "/memory/agent-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision")
+MEMORY_POST = ("/memory/pause", "/memory/agent-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision",
+               "/memory/suggestion")
 
 
 def memory_page(clean):
@@ -155,7 +157,8 @@ def memory_call(method, path, body=b""):
     py = os.path.join(home, ".venv", "bin", "python")
     if not os.path.isfile(py):
         return 503, "text/plain", b"Delegate for Mac isn't installed"
-    env = {"DAY_RECORDER_DATA": os.path.join(home, "data"), "HOME": os.path.expanduser("~")}
+    env = {"DAY_RECORDER_DATA": os.path.join(home, "data"), "HOME": os.path.expanduser("~"),
+           "CLAUDE_PROJECT_DIR": paths.PROJECT}      # this board's folder: its workflows, to tell an agent idea's built one
     try:                                       # what the app itself runs with: PATH and the claude command
         with open(os.path.join(home, "env"), encoding="utf-8") as fh:
             for line in fh:

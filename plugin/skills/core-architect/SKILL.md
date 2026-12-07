@@ -1,6 +1,6 @@
 ---
 name: core-architect
-description: Architecture guardian for skills. Use whenever a skill is created, edited, renamed or deleted, when a skill misbehaves, routes to the wrong skill, or isn't triggering, or when the user asks how to change the setup (e.g. "how do I add a trigger"), or asks for a new workflow ("delegate add workflow: <what they want, in their words>"), which it splits into where the work comes from and what to do with each item, drafts on the board at once as a minimal version and takes through creating it ("delegate create workflow …"), connections, one try on real data and publish, or wants a skill, markdown file or code project from elsewhere brought in ("delegate import <path>"), wants a workflow, trigger or connection put back to an earlier version ("delegate restore workflow …: v2") or its draft made current ("delegate publish workflow|trigger|connection …"), or wants the plain-words examples on a workflow or trigger page written ("delegate add examples workflow …"). Answers in a line or two, does the wiring, and holds and checks the design rules. Consult before changing anything in .claude/skills/. Older phrasings ("Add a workflow: …", "publish workflow …") still work.
+description: Architecture guardian for skills. Use whenever a skill is created, edited, renamed or deleted, when a skill misbehaves, routes to the wrong skill, or isn't triggering, or when the user asks how to change the setup (e.g. "how do I add a trigger"), or asks for a new workflow ("delegate add workflow: <what they want, in their words>"), which it splits into where the work comes from and what to do with each item, drafts on the board at once as a minimal version and takes through creating it ("delegate create workflow …"), connections, one try on real data and publish, or wants a skill, markdown file or code project from elsewhere brought in ("delegate import <path>"), wants a workflow, trigger or connection put back to an earlier version ("delegate restore workflow …: v2") or its draft made current ("delegate publish workflow|trigger|connection …"), or wants the plain-words examples on a workflow or trigger page written ("delegate add examples workflow …"), or builds an agent idea from its folder ("delegate build agent …: folder …"). Answers in a line or two, does the wiring, and holds and checks the design rules. Consult before changing anything in .claude/skills/. Older phrasings ("Add a workflow: …", "publish workflow …") still work.
 ---
 
 # Skill design review
@@ -106,6 +106,7 @@ In the user layer an org skill can't be changed. When a plan would need that (e.
 | The user asks how to add, change or remove something in the setup, asks for any other new skill or a new link between skills, or asks to restore a workflow, trigger or connection to an earlier version | **Ask mode** |
 | An existing skill is edited, renamed or deleted, with no new skill or link | **Change mode** |
 | A new workflow moves on: "create the new workflow …", the board's **Create it** | **Create mode**, at that step |
+| An agent idea is built from its folder: "delegate build agent "<name>": folder <folder>" (the Agents page's **Build it**, once Investigate has written `build.json`) | **Build from an agent** |
 | The user wants a draft made current: "validate workflow …" (the draft bar's **Validate**), "publish workflow … without validating" (the draft bar's **Publish now**), "publish workflow …", "publish trigger …", "publish connection …", "that's done", "save a version of …", the board's **Publish** button | **Publish mode** |
 | The user wants a draft thrown away: "discard the draft …", the board's **Discard** button | **Discard a draft** (Common requests) |
 | A skill doesn't trigger or the wrong one is chosen | **Debug mode** |
@@ -210,7 +211,9 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
    `workflows.json` where there is no data folder (in-project).
 2. **Draft, at once, before reading anything else:** write `<paths.py drafts>/<stem>.json` as `{"short": "<working
    name>", "steps": [], "draft": {"kind": "new", "status": "drafting", "started": "<now, from the clock>",
-   "request": "<their words>"}}` and run `build_workflows.py`. The Builder's new-workflow page opens it by itself;
+   "request": "<their words>"}}` and run `build_workflows.py`. A request that ends "(from agent idea <id>)" (the Agents
+   page's **Build it**) also gets `"from_agent": "<id>"` in `draft`, kept in every later version of the draft, and
+   that part left out of `request`: the workflow's page then draws its steps the way the agent page does. The Builder's new-workflow page opens it by itself;
    with no page open, open `workflow-viewer.html?w=draft-<stem>` in the browser pane.
 3. **Split the request (rule 30)**, before writing any step. Read it whole, never by its "When" / "Do" lines:
    the trigger gets only the **source** (a connection), the **window**, what one **item** is and the **kind** of
@@ -265,6 +268,8 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
    **Try it on something else** → another source. Name the other items' runs, which its **View the try** links open.
 7. **Publish** (the **Publish v1** button, once a path has a recording; or "publish workflow <name> without a
    try", the Try step's **Publish now**, when the user would rather not try it yet): Publish mode, which names it first.
+   A workflow that only reads and shows (no step sends, posts, saves or updates) needs no try first: offer
+   **Publish now** as the recommended choice at step 6; its first run is its try.
    Without a try every path stays a gap ("no real example yet") until a real run takes it; a path covered only by a
    sample has no real example until one does. Say which in the report.
    Say the `naming` in one line and ask with the question tool: "Use these names" or "Change them". Then `python3 -I
@@ -274,6 +279,27 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
    earlier runs to check against, do Publish mode steps 3–5 instead. Then run Checks 2 to 19 (the build is the first).
 8. **After v1:** say it is live and what that means in one line (it runs on its phrase or the Inbox's Run, not on
    its own; sends still wait for a yes), and suggest the next small change, from what was left for later.
+
+## Build from an agent
+Investigate and Ask you have already done the design: the agent's folder holds `build.json` (its shape is in
+`agent_build.py`'s docstring, next to `paths.py`): the job in one line, the trigger, what data is kept and what is
+read each run, the systems and their ways in, the steps, examples, rules and names. Don't redesign it, don't read
+`rules.md` or the templates, and don't ask again what it already answers (the names, the way in, the schedule).
+1. `python3 -I <paths.py folder>/new_workflow.py from-agent <folder>`. One call writes the draft, copies the kept
+   data into the workflow's `work` folder, creates it, and, when it only reads and shows, publishes v1 and prints
+   the schedule's plan. Open the `page` it prints in the browser pane.
+2. An `error` names what's missing:
+   - **No connection skill** for a system: write `connection-<system>` from `connection-template.md` with the way in
+     `build.json` gives, then run step 1 again.
+   - **A kept file isn't there** (the agent's `data/<file>`): read it once from where `data` says, write it there,
+     then run step 1 again.
+   - Anything in `build.json` itself: say what in one line; it's Investigate's to fix ("investigate again").
+3. `schedule` in the result: for each of its `tasks`, `create_scheduled_task` (as **Schedule a workflow** says).
+4. `next` says it stops for a try (it sends, posts, saves or updates): say so and offer **Try for real** / **Try as a
+   test** (Create mode step 6), then publish (step 7). A connection that isn't `ok` yet: **A system that isn't
+   connected** step 4 before the try or the first scheduled run.
+5. Report in two or three lines: it is live (or waits for its try), when it next runs, what it keeps and how to
+   refresh it, and that its page shows it the way the agent page did.
 
 ## A system that isn't connected
 Whenever a new workflow or a change reaches an outside system (a site, an app, an account), as soon as you spot it:

@@ -1276,6 +1276,11 @@ BUILD_ERRORS = []   # this build's ERROR lines, for build_status
 
 
 def main():
+    try:   # one read-only pass: the history's status is worked out once, not once per workflow
+        import skill_history
+        skill_history.memo_on()
+    except Exception:
+        pass
     with open(DEFS, encoding="utf-8") as fh:
         defs = json.load(fh)
     merge_errs = []

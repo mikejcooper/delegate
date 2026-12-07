@@ -8,6 +8,9 @@ page, but nothing is held back for it.
   maps          create_process_maps.py, right after the agent finder,     each agent with no map, or 3+ cases since its map
                 for every agent that needs one, each with its Examples
                 (idea_examples.py, Haiku, ~$0.01)
+  updates       suggest_updates.py, right after the maps: for each agent  each built agent with new blocks since its
+                that became a workflow, what you still did by hand next   last check (Sonnet, ~$0.03 each)
+                to it, as suggested updates on its Builder Memory tab
 
 At most one stage runs per tick, in that order. Runs started by hand (the scripts themselves) count towards the
 day's total too.
@@ -115,6 +118,18 @@ def run_stage(s, why, log):
             import discover_agents
             discover_agents.run(log=log)
             draw_maps(log)
+            suggest_updates(log)
+
+
+def suggest_updates(log):
+    """Right after the agent finder (which links your new blocks to agents): for each agent that became a workflow,
+    what you still did by hand next to it, as suggested updates on its Memory tab in the Builder."""
+    import suggest_updates as SU
+    with spend.stage("updates"):
+        try:
+            SU.run_all(log=log)
+        except Exception as e:
+            log(f"auto suggested updates failed: {e}")
 
 
 def draw_maps(log):

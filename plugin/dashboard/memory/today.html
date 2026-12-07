@@ -65,6 +65,8 @@ header{height:56px;border-bottom:1px solid var(--line2);display:flex;align-items
 .nav a{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:7px;font-weight:600;font-size:13px;color:var(--mute);text-decoration:none}.nav a:hover{color:var(--ink)}
 .tools{margin-left:auto;display:flex;align-items:center;gap:8px}
 select#srcpick{height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;padding:0 8px}
+.akbuilt{margin-left:8px;padding:2px 8px;border-radius:999px;background:#E7F4EC;color:#2F7D4F;font-size:11.5px;font-weight:600;white-space:nowrap;text-decoration:none}.akbuilt:hover{text-decoration:underline}
+:root[data-theme=dark] .akbuilt{background:#1f3a2a;color:#8fd3a8}
 .pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--pbg3);color:var(--purple);white-space:nowrap}
 .tbtn{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
 .tbtn i{width:7px;height:7px;border-radius:50%;background:var(--green)}
@@ -290,6 +292,45 @@ button.wfr:hover{background:var(--selb)}
 .jn-q{margin:2px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.45;color:var(--ink2)}
 .jn-x{margin-left:auto;display:flex;align-items:center;gap:12px;padding-left:20px;border-left:1px solid var(--line2);flex:none;font-size:12.5px;line-height:1.4;color:var(--mute)}
 .jn-x>span{max-width:200px}.jn-x>span:empty{display:none}.jn-x b{color:var(--ink)}
+/* the journey card, one stage at a time: the tabs and where it stands, then one or two lines and one button */
+.jn-t{padding-left:4px}
+.jn-t button.cur,.jn-t button.run{color:var(--pfg)}
+.jn-t button.cur i{border:0;background:var(--card);box-shadow:0 0 0 2px var(--purple)}
+.jn-t button.run i{border:0;background:var(--purple);box-shadow:0 0 0 4px var(--pbg2)}
+.jn-t button.wait{color:var(--need)}.jn-t button.wait i{border:0;background:var(--need);box-shadow:0 0 0 4px var(--needb)}
+.jn-t button.wait.on{background:var(--needb);color:var(--need)}
+.jn-st{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.jn-st.ok{color:var(--ok);font-weight:600}.jn-st.wait{color:var(--need);font-weight:600}
+.jn-b{padding-top:14px}
+.jn-m{flex:1;gap:10px}
+.jn-x{gap:14px;max-width:440px}.jn-x>span{max-width:220px}.jn-x .iv-b2,.jn-x .jbtn{flex:none;white-space:nowrap}.jn-x b{display:block;font-size:14px;margin-bottom:2px}
+.jn-lead{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink)}.jn-lead b{font-weight:600}
+.jn-sm{font-size:12.5px;line-height:1.45;color:var(--mute2)}
+.jn-lk{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.jn-lk:empty{display:none}
+.jn-tag{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--needb);color:var(--need);font-size:12px;font-weight:600}
+.jn-tag button{border:0;padding:0;background:none;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.jn-pg{height:6px;border-radius:999px;background:var(--line2);overflow:hidden}.jn-pg i{display:block;height:100%;background:var(--purple)}
+.jn-ps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px}
+.jn-ps div{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--mute)}.jn-ps div.now{color:var(--ink);font-weight:600}.jn-ps div.did{color:var(--ink2)}
+.jn-dot{display:block;flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--none);box-sizing:border-box;margin:0 2px}
+.jn-dot.now{border:0;background:var(--purple);box-shadow:0 0 0 3px var(--pbg2)}.jn-dot.you{border-color:var(--need)}
+.jn-tick{flex:none;color:var(--ok)}
+.jn-op{display:flex;gap:8px;flex-wrap:wrap}
+.jn-op span{padding:6px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.jn-op span.us{border-color:var(--pbd3);background:var(--pbg);color:var(--pfg);font-weight:600}
+.jn-ch{margin:0;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.jn-ch li{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;background:var(--deep)}.jn-ch b{color:var(--purple)}
+.jn-kf{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:4px;font-size:13.5px;line-height:1.45;color:var(--ink)}.jn-kf b{font-weight:600}
+/* the agent's name with its kind and confidence beside it */
+.ih{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ih h1{margin:2px 0 0}.ih .kt,.ih .cf{margin:4px 0 0;align-self:center}
+/* Why this agent: three facts, its open work, and the rest one click away */
+.awhy{display:flex;flex-direction:column;gap:14px}
+.aw-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.aw-x{display:flex;flex-direction:column;gap:2px}.aw-x b{font-size:15px;font-weight:600}.aw-x small{font-size:12.5px;color:var(--mute2);line-height:1.4}
+.awhy .aw-or{flex-wrap:nowrap;align-items:center;gap:10px;padding:9px 12px}.awhy .aw-or>span:not(.chip){flex-basis:auto;font-size:13px;color:var(--mute)}.awhy .aw-or .chip{margin-left:auto}
+.awhy .aw-d{margin:0;padding:12px 14px;border-radius:10px;background:var(--deep);font-size:13.5px;line-height:1.45}
+.awhy .aw-f{margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.awhy .aw-f button{border:0;padding:0;background:none;font:inherit;font-weight:600;color:var(--purple);cursor:pointer;white-space:nowrap}
 .jbtn{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:0;border-radius:10px;background:var(--purple);color:var(--card);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 .card.agt{padding:0;overflow:hidden;border:1.5px solid var(--pbd)}
 .agt-h{display:flex;flex-direction:column;gap:10px;padding:16px 22px 10px}
@@ -1376,13 +1417,14 @@ function watchRows(j) {
   const tag = (x) => x.from === 'your goal' ? '<i class="kw-n">New</i>' : '<i class="kw-w">From your work</i>';
   return `${j.goal ? `<div class="r"><span>Goal</span><span>${esc(j.goal)}</span></div>` : ''}${w.length ? `<div class="r"><span>Also keeps watch</span><span><ul class="kw">${w.map((x) => `<li>${tag(x)}<b>${esc(x.title)}</b><span>${esc(x.does)}</span><small>${esc(x.runs)}</small></li>`).join('')}</ul></span></div>` : ''}`;
 }
+const builtOf = (j) => (j.agent && j.agent.build && j.agent.build.built) || null;   // built into a workflow (today.py agent_info)
 function ideaCardFull(j, withTopic) {
-  const big = isBig(j), k = helperKey(j), key = 'ai:' + j.name, open = !!S.open[key];
+  const bw = builtOf(j), big = isBig(j), k = helperKey(j), key = 'ai:' + j.name, open = !!S.open[key];
   const rows = [['What it does', doSteps(j.does) || j.does], ['You get', j.you_get, '', 'g'], ['You decide', j.person_keeps]].filter((r) => r[1]);
   const next = big || !k ? '' : `<span>${/[A-Z][a-z]{2}$/.test(k) ? 'Next ' : ''}<b>${esc(k)}</b></span>`;   // a helper's next date, on the meters line
   const line = whenDoes(j);
   return `<article class="ak${big ? '' : ' hl'}${open ? ' on' : ''}">
-    <div class="akm" data-tog="${esc(key)}"><div class="akb">${(j.apps || []).length || withTopic ? `<div class="aka">${(j.apps || []).map(appIcon).join('')}${withTopic ? topicChip(j) : ''}</div>` : ''}<div class="akt"><b>${esc(nm(j))}</b></div>
+    <div class="akm" data-tog="${esc(key)}"><div class="akb">${(j.apps || []).length || withTopic ? `<div class="aka">${(j.apps || []).map(appIcon).join('')}${withTopic ? topicChip(j) : ''}</div>` : ''}<div class="akt"><b>${esc(nm(j))}</b>${bw ? `<a class="akbuilt" href="/workflow-viewer.html?w=${encodeURIComponent(bw.workflow || '')}&tab=memory" target="_top" title="Open it in the Builder, on its Memory tab">Built · ${esc(bw.workflow || '')} ›</a>` : ''}</div>
       ${line ? `<p>${esc(line)}</p>` : ''}${meters(j).replace(/<\/span>$/, next + '</span>')}</div>
       <button type="button" class="cv" data-tog="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Hide details' : 'Show details'}">${CHEV}</button></div>
     ${open ? `<div class="akx">
@@ -1762,7 +1804,8 @@ function patternCard(p) {
 }
 function pageIdeas() {
   const all = D.ideas.map((j) => ({j, a: ideaArea(j), wk: saveWk(j) ?? yourWk(j), n: (j.threads || []).length, b: buildSize(j)}));
-  const sure = all.filter((x) => ready(x.j)), unsure = all.filter((x) => !ready(x.j));
+  const done = all.filter((x) => builtOf(x.j)), todo = all.filter((x) => !builtOf(x.j));   // built ones leave the lists: Built
+  const sure = todo.filter((x) => ready(x.j)), unsure = todo.filter((x) => !ready(x.j));
   const areas = [...new Set(all.map((x) => x.a))].sort((p, q) => all.filter((x) => x.a === q).length - all.filter((x) => x.a === p).length);
   const ar = areas.includes(S.ar) ? S.ar : '', inArea = (xs) => ar ? xs.filter((x) => x.a === ar) : xs;
   const so = IDEA_SORTS.some(([k]) => k === S.so) ? S.so : 'rank';
@@ -1772,19 +1815,20 @@ function pageIdeas() {
   const by = (p, q) => sure1(p) - sure1(q) || by0(p, q);
   const big = inArea(sure.filter((x) => isBig(x.j))).sort(by), help = inArea(sure.filter((x) => !isBig(x.j))).sort(by), watch = inArea(unsure).sort(by);
   const pats = D.patterns || [];
-  const tabs = [['', 'All', big.length + help.length + watch.length + pats.length], ['agents', 'Agents', big.length], ['ways', 'Ways you work', pats.length], ['helpers', 'Quick helpers', help.length], ['watching', 'Still watching', watch.length]].filter(([k, , n]) => k !== 'ways' || n);
+  const tabs = [['', 'All', big.length + help.length + watch.length + pats.length], ['agents', 'Agents', big.length], ['ways', 'Ways you work', pats.length], ['helpers', 'Quick helpers', help.length], ['watching', 'Still watching', watch.length], ['built', 'Built', done.length]].filter(([k, , n]) => (k !== 'ways' && k !== 'built') || n);
   const af = tabs.some(([k]) => k === S.af) ? S.af : '';
   const W = week(), inWk = (j) => ideaIn(j, W).m > 0;
   const list = (xs) => `<div class="ag2">${xs.map(({j}) => ideaCardFull(j, true).replace('<article class="ak', `<article id="ak-${esc(j.name)}" class="ak${inWk(j) ? '' : ' nw'}`)).join('')}</div>`;
   const head = (t, n, sub) => `<div class="agl">${t} · ${n}${sub ? ` <span>${sub}</span>` : ''}</div>`;
   const none = '<div class="card note">None here.</div>';
   const ways = `<div class="ag2">${pats.map(patternCard).join('')}</div>`;
-  const body = af === 'ways' ? ways : af === 'agents' ? (big.length ? list(big) : none) : af === 'helpers' ? (help.length ? list(help) : none)
+  const builtL = inArea(done).sort(by);
+  const body = af === 'built' ? (builtL.length ? head('Built', builtL.length, 'live in the Builder: its Memory tab has how it was built and what Memory suggests') + list(builtL) : none) : af === 'ways' ? ways : af === 'agents' ? (big.length ? list(big) : none) : af === 'helpers' ? (help.length ? list(help) : none)
     : af === 'watching' ? (watch.length ? head('Still watching', watch.length, 'seen, but not sure yet: they show here until they come up enough') + list(watch) : none)
     : (big.length ? head('Agents to build', big.length) + list(big) : '') + (pats.length ? head('Ways you work', pats.length, 'the same habit in several pieces of work, and one agent for all of it') + ways : '') + (help.length ? head('Quick helpers', help.length) + list(help) : '')
       + (watch.length ? head('Still watching', watch.length, 'seen, but not sure yet') + list(watch) : '') || none;
   const nb = sure.filter((x) => isBig(x.j)).length, nh = sure.length - nb;
-  const inChart = af === 'ways' ? big.concat(help, watch) : af === 'agents' ? big : af === 'helpers' ? help : af === 'watching' ? watch : big.concat(help, watch);   // what the list shows
+  const inChart = af === 'ways' ? big.concat(help, watch) : af === 'agents' ? big : af === 'helpers' ? help : af === 'watching' ? watch : af === 'built' ? builtL : big.concat(help, watch);   // what the list shows
   return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>Agents you could have</b><span style="margin-left:auto">${weekNav()}</span></div>
   <div><div class="kick">Agents you could have</div><h1>${plural(nb, 'agent', 'agents')} to build <span>and ${plural(nh, 'quick helper', 'quick helpers')}, across ${plural(new Set(sure.map((x) => x.a)).size, 'area', 'areas')}</span></h1></div>
   ${all.length ? `<div class="aetb"><div class="aeseg">${tabs.map(([k, t, n]) => `<button type="button" class="${af === k ? 'on' : ''}" data-af="${k}">${t}<small>${n}</small></button>`).join('')}</div>
@@ -1877,29 +1921,47 @@ function pageDay() {
 }
 
 // The line Delegate's chat takes to draft a workflow from this idea (core-architect's "add workflow").
+// with Investigate's build.json in the agent's folder, Build it is one line: the script builds and publishes it
+// from that file (new_workflow.py from-agent); without one, the older description for Create mode
 function buildCmd(j) {
+  const A = j.agent || {};
+  if (A.build && A.folder) return 'delegate build agent "' + (j.title || j.agent_name || j.name).replace(/"/g, "'") + '": folder ' + A.folder;
   const name = (j.agent_name || j.name).replace(/\s+/g, ' ').trim();
   const what = firstSentence(j.same || j.pitch || '').replace(/\s+/g, ' ').trim().replace(/[.:]$/, '');
-  return 'delegate add workflow: ' + name + (what && what.toLowerCase() !== name.toLowerCase() ? ': ' + what : '');
+  // the idea it comes from, so the workflow's page draws its steps the way this page does (draft.from_agent)
+  return 'delegate add workflow: ' + name + (what && what.toLowerCase() !== name.toLowerCase() ? ': ' + what : '') + ' (from agent idea ' + j.name + ')';
 }
 // why the agent finder suggested it: what it would do, why, the best reason against, the facts counted from its blocks,
 // and (a matter or thread agent) the open items it would hold
 function whyCard(j) {
-  const f = j.facts || {}, op = j.open || [];
+  const f = j.facts || {}, op = j.open || f.open || [], K = 'why:' + j.name, more = !!S.open[K];
+  const wk = f.your_min_per_week != null ? f.your_min_per_week : f.min_per_week, ho = j.handover != null ? j.handover : f.handover;
+  const fact = (k, v, sub) => v ? `<div class="aw-x"><span class="aw-k">${k}</span><b>${esc(v)}</b>${more && sub ? `<small>${esc(sub)}</small>` : ''}</div>` : '';
+  const grid = [fact('Your time', wk ? fm(wk) + ' a week' : '', [f.minutes ? fm(f.minutes) + ' in all' : '', f.days ? 'over ' + plural(f.days, 'day', 'days') : '',
+      f.your_min_per_week != null && f.your_min_per_week < f.min_per_week ? fm(f.min_per_week) + ' a week with waiting' : ''].filter(Boolean).join(', ')),
+    fact('Handed over', ho != null ? 'About ' + Math.round(ho * 100) + '%' : '', !ready(j) ? j.watch_for : ''),
+    fact('You keep', j.person_keeps || '', '')].join('');
   const facts = [f.blocks ? plural(f.blocks, 'block', 'blocks') : '', f.threads ? plural(f.threads, 'thread', 'threads') : '', f.days ? plural(f.days, 'day', 'days') : '',
-    f.minutes ? fm(f.minutes) + ' in all' : '',
-    f.your_min_per_week != null && f.your_min_per_week < f.min_per_week ? 'about ' + fm(f.your_min_per_week) + ' of your own time a week (' + fm(f.min_per_week) + ' with waiting)' : f.min_per_week ? 'about ' + fm(f.min_per_week) + ' a week' : '',
-    j.waiting && !/^little waiting/i.test(j.waiting) ? 'waits: ' + j.waiting : '', f.first ? (f.first === f.last ? 'on ' + dl(f.first) : dl(f.first) + ' to ' + dl(f.last)) : ''].filter(Boolean).join(' · ');
+    f.minutes ? fm(f.minutes) + ' in all' : '', j.waiting && !/^little waiting/i.test(j.waiting) ? 'waits: ' + j.waiting : '',
+    f.first ? (f.first === f.last ? 'on ' + dl(f.first) : dl(f.first) + ' to ' + dl(f.last)) : ''].filter(Boolean).join(' · ');
+  const from = [f.blocks ? plural(f.blocks, 'block', 'blocks') : '', f.threads ? plural(f.threads, 'thread', 'threads') : ''].filter(Boolean).join(' in ')
+    + (f.first ? (f.first === f.last ? ', on ' + dl(f.first) : ', ' + dl(f.first) + ' to ' + dl(f.last)) : '');
   const steps = String(j.steps || '').split(/\s*(?:→|->)\s*/).filter(Boolean);
-  const dl2 = [['Starts when', j.trigger], ['Does', j.does], ['Hands back', j.hands_back], ['You keep', j.person_keeps]].filter((x) => x[1]);
-  const conf = ready(j) ? `<span class="cf cf-high">Ready to build</span>` : confTag(j);
-  return `<section class="card awhy" aria-label="Why this agent"><div class="sh"><h2>Why this agent</h2>${kindTag(j)}${conf}<span class="c">${esc(LABEL_LINE[j.kind] || '')}</span></div>
-    ${j.why ? `<p class="aw-y">${esc(j.why)}</p>` : ''}${j.against ? `<p class="aw-n"><b>Against:</b> ${esc(j.against)}</p>` : ''}
-    ${!ready(j) && j.watch_for ? `<p class="aw-w"><b>Watching for:</b> ${esc(j.watch_for)}</p>` : ''}
-    ${steps.length ? `<div class="aw-s"><span class="aw-k">What you did</span><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
-    ${dl2.length ? `<dl class="aw-d">${dl2.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-    ${op.length ? `<div class="aw-o"><span class="aw-k">Open now · ${op.length}</span>${op.map((o) => `<button type="button" class="aw-or" data-thread="${esc(o.thread)}"><b>${esc(o.title || o.thread)}</b>${o.state ? stateChip(o) : ''}${o.now ? `<span>${esc(o.now)}</span>` : ''}</button>`).join('')}</div>` : ''}
-    ${facts ? `<div class="aw-f">Counted from its blocks: ${esc(facts)}</div>` : ''}</section>`;
+  const rows = [[LABEL[j.kind] || j.kind, LABEL_LINE[j.kind]], [ready(j) ? 'Ready' : cap(j.confidence || '') + ' confidence', !ready(j) && j.watch_for ? 'Watching for: ' + j.watch_for : ''],
+    ['Why', j.why], ['Against', j.against], ['What you did', steps.join(' → ')], ['Starts when', j.trigger], ['Hands back', j.hands_back], ['Counted from', facts]].filter((x) => x[0] && x[1]);
+  return `<section class="card awhy" aria-label="Why this agent">
+    ${grid ? `<div class="aw-g">${grid}</div>` : ''}
+    ${op.map((o) => `<button type="button" class="aw-or" data-thread="${esc(o.thread)}"><b>${esc(o.title || o.thread)}</b>${o.now ? `<span>${esc(o.now)}</span>` : ''}${o.state ? stateChip(o) : ''}</button>`).join('')}
+    ${more ? `<dl class="aw-d">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+    <div class="aw-f"><span>${from ? 'From ' + esc(from) : ''}</span><button type="button" data-tog="${esc(K)}" aria-expanded="${more}">${more ? 'Hide ‹' : 'Why this agent ›'}</button></div></section>`;
+}
+const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : '';
+// the agent's name with its kind and confidence beside it, then what it does
+function ideaHead(j, lead) {
+  const conf = ready(j) ? '<span class="cf cf-high">Ready to build</span>' : `<span class="cf" title="${esc(j.watch_for ? 'Watching for: ' + j.watch_for : '')}">${esc(cap(j.confidence || ''))} confidence</span>`;
+  return `<div><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Memory</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span></nav>
+    <div class="ih"><h1>${esc(nm(j))}</h1>${kindTag(j)}${conf}</div>
+    ${lead ? `<p class="ilead">${esc(lead)}</p>` : ''}${j.judgement ? `<p class="ijg">${jgTag(j, true)}</p>` : ''}</div>`;
 }
 function pageIdea() {
   const j = D.ideas.find((x) => x.name === S.idea);
@@ -1914,14 +1976,13 @@ function pageIdea() {
     ${j.variations.length ? `<div class="vchips">${j.variations.map((v) => `<span title="${esc(v)}">${esc(v.split(' (')[0])}</span>`).join('')}</div>` : ''}</div>`;
   if (m) {                       // mapped: what it does, the journey bar (Observe open), then the agent itself
     const id = 'idea:' + j.name, st = svState(id), level = st.level || (st.level = svLevel()), lv = level === 'overview' ? 'overview' : 'full';
-    const lead = firstSentence(j.pitch || '') || j.same || '';
+    const lead = firstSentence(j.pitch || '') || j.same || '', B = (j.agent || {}).build || {};
     const [main, ...rest] = m.routes || [], nst = (m.stages || []).length, ns = (main && main.steps || []).length;
     const line = [nst > 1 ? plural(nst, 'stage', 'stages') : '', plural(ns, 'step', 'steps'), rest.length ? plural(rest.length, 'other way', 'other ways') : ''].filter(Boolean).join(' · ');
     return `
-  <div><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Memory</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span></nav><h1>${esc(nm(j))}</h1>
-    ${lead ? `<p class="ilead">${esc(lead)}</p>` : ''}${j.judgement ? `<p class="ijg">${jgTag(j, true)}</p>` : ''}</div>
+  ${ideaHead(j, B.does || lead)}
+  ${ideaJourney(j, m, ps, wm, cmd)}
   ${whyCard(j)}
-  ${ideaJourney(j, m, ps, wm)}
   ${S.open.ideathreads ? threads : ''}
   <section class="card agt" aria-label="The agent"><div class="agt-h">
     <div class="agt-r"><h2>The agent</h2><span class="agt-l">${esc(line)}</span>
@@ -1935,10 +1996,9 @@ function pageIdea() {
   const lead = firstSentence(j.pitch || '') || j.same || '';
   const how = `<div class="note">Once it's drawn, this shows its steps the way a Delegate workflow does: what sets it off, its stages, where it can go different ways, and what it hands back. ${j.kind === 'workflow' ? 'Drawing it reads its cases' : 'For open work, the steps are how the agent would carry it on from here; drawing them reads its threads'}: one Sonnet call, about $0.15. It is drawn on its own soon after the agent is found.</div>`;
   return `
-  <div><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Memory</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span></nav><h1>${esc(nm(j))}</h1>
-    ${lead ? `<p class="ilead">${esc(lead)}</p>` : ''}${j.judgement ? `<p class="ijg">${jgTag(j, true)}</p>` : ''}</div>
-  ${whyCard(j)}
+  ${ideaHead(j, lead)}
   ${ideaJourney(j, null, ps, wm, cmd)}
+  ${whyCard(j)}
   ${S.open.ideathreads ? threads : ''}
   <section class="card agt" aria-label="The agent"><div class="agt-h"><div class="agt-r"><h2>The agent</h2><span class="agt-l">not drawn yet</span></div></div>
     <div class="agt-w">${how}</div>${agtFoot(n)}</section>`;
@@ -2072,107 +2132,127 @@ function agtFoot(n, j) {
 // (prompts/investigate.md) and writes the agent's folder (agent.json, cases.json) at the same time.
 const IV_MK = {ok: ['ok', '✓'], changed: ['ch', '~'], you: ['you', '?'], blocked: ['bl', '!'], checking: ['nw', ''], '': ['td', '']};
 function ivFile(j, f) { return `<a class="iv-b2" href="/memory/agent-file?idea=${encodeURIComponent(j.name)}${SRC ? '&src=' + encodeURIComponent(SRC) : ''}&f=${f}" target="_blank" rel="noopener">Open ${f}</a>`; }
-function ivCopy(j, k, label, cls) {
+function ivCopy(j, k, label, cls, again) {
   const A = j.agent || {}, line = (A.lines || {})[k] || '';
-  return `<button type="button" class="${cls || 'jbtn'}" data-copy="${esc(line)}" data-chat="1" data-agent="${k}" data-toast="Copied. <b>Paste it into a new Claude chat</b>: it runs there, and this page follows along." title="Copies a one-line prompt for Claude">${label}</button>`;
+  return `<button type="button" class="${cls || 'jbtn'}" data-copy="${esc(line)}" data-chat="1" data-agent="${k}"${again ? ' data-again="1"' : ''} data-toast="Copied. <b>Paste it into a new Claude chat</b>: it runs there, and this page follows along." title="Copies a one-line prompt for Claude">${label}</button>`;
 }
-function invBody(j, m, n, apps, I, ist, qs) {
-  const A = j.agent || {}, main = (m.routes || [])[0] || {}, ns = (main.steps || []).length, nw = Math.max(0, (m.routes || []).length - 1);
-  const folder = esc((A.folder || '') + 'INVESTIGATION.md');
-  if (!I) return `<div class="jn-m iv-m"><p class="jn-s iv-s">The Investigate agent checks <b>the agent below</b> against <b>your ${plural(n, 'case', 'cases')}</b> and the real systems${apps.length ? ', <b>' + apps.map(esc).join('</b> and <b>') + '</b>' : ''}, read-only. First it asks you where to look, then it writes a plan, works through it, and changes the plan as it learns.</p>
-      <div class="iv-sc"><div><b>${ns}</b>steps to check</div><div><b>${nw}</b>other ways</div><div><b>${(m.gaps || []).length}</b>questions in the map</div><div><b>${n}</b>cases you handled</div></div></div>
-    <div class="iv-x">${ivCopy(j, 'investigate', 'Start Investigate agent')}<span>Copies a prompt for Claude. Paste it in a new chat: it runs there on its own, about 30 to 60 min.</span><span>Read-only: it opens and reads, never saves, sends or resets.</span><span>Its notes go to<br><code>${folder}</code></span></div>`;
-  const ck = I.checks || {}, srcs = (I.sources || []).filter((x) => x.use !== false), steps = I.steps || [];
-  const stale = ist !== 'done' && I.updated && Date.now() - Date.parse(I.updated) > 15 * 60000;
-  const mk = (x) => { const [c, g] = IV_MK[x.mark || ''] || IV_MK['']; return `<span class="iv-mk ${c}">${g}</span>`; };
-  const src = (t) => t ? `<span class="iv-src">${esc(t)}</span>` : '';
-  if (ist === 'asking') return `<div class="jn-m iv-m"><div class="iv-now wait"><i></i><span><b>Waiting for you in the chat:</b> where to look</span></div>
-      ${(I.sources || []).length ? `<span class="iv-k">Places it found · ${(I.sources || []).length}</span><div class="iv-pl">${I.sources.map((x) => `<div class="iv-pr"><span class="iv-mk ${x.use === false ? 'td' : 'ok'}">${x.use === false ? '' : '✓'}</span><span>${esc(x.name)}${x.why ? ` <small>· ${esc(x.why)}</small>` : ''}</span><span class="iv-c">${esc(x.via || '')}</span></div>`).join('')}</div>` : ''}</div>
-    <div class="iv-x"><span>Answer in the chat where you started it. Ticked places are what it suggests.</span>${ivCopy(j, 'investigate', 'Copy the prompt again', 'iv-b2')}</div>`;
-  if (ist !== 'done') {
-    const pct = ck.total ? Math.round(100 * (ck.done || 0) / ck.total) : 0, chg = (I.plan_changes || []).slice(-1)[0];
-    return `<div class="jn-m iv-m"><div class="iv-now${stale ? ' wait' : ''}"><i></i><span>${stale ? `<b>No update for a while.</b> Last: ${esc(I.now || '')}` : `<b>Now:</b> ${esc(I.now || 'planning')}`}</span></div>
-      ${ck.total ? `<div class="iv-bar"><div><i style="width:${pct}%"></i></div><span>${ck.done || 0} of ${ck.total} checks</span></div>` : ''}
-      ${srcs.length ? `<div class="iv-li"><span class="iv-k">Looking in</span>${srcs.map((x) => src(x.name)).join('')}</div>` : ''}
-      ${steps.length ? `<span class="iv-k">The plan, by step</span><div class="iv-pl">${steps.map((x) => `<div class="iv-pr">${mk(x)}<span>${esc(x.label)}</span><span class="iv-c">${x.total ? `${x.done || 0} of ${x.total}` : ''}</span></div>`).join('')}</div>` : ''}
-      ${chg ? `<span class="iv-chg">Plan changed${chg.at ? ' at ' + esc(chg.at) : ''}: ${esc(chg.text)}</span>` : ''}</div>
-    <div class="iv-x">${(I.latest || []).length ? `<span class="iv-k">Latest findings</span><div class="iv-fd">${I.latest.slice(0, 3).map((f) => `<div class="iv-f"><span>${esc(f.text)}</span>${src(f.source)}</div>`).join('')}</div>` : '<span>Findings show here as it checks.</span>'}
-      ${(A.files || []).includes('INVESTIGATION.md') ? ivFile(j, 'INVESTIGATION.md') : ''}
-      <span>${stale ? 'Stopped, or the chat was closed? ' : 'Stopped? '}${ivCopy(j, 'investigate', 'Copy the resume prompt', 'iv-ln')}: it carries on from the first open check.</span></div>`;
+function invBody(j, m, n, apps, I, ist, qs, next, stale) {
+  const A = j.agent || {}, main = (m.routes || [])[0] || {}, ns = (main.steps || []).length;
+  const notes = (A.files || []).includes('INVESTIGATION.md') ? ivFile(j, 'INVESTIGATION.md') : '';
+  if (!I) return `<div class="jn-m"><p class="jn-lead">Checks this is the right agent, what it reads and what starts it, then asks you once.</p>
+      <span class="jn-sm">${[plural(ns, 'step', 'steps') + ' drawn', plural(n, 'case', 'cases'), apps.length ? 'looks in ' + apps.map(esc).join(' and ') : '', 'read-only'].filter(Boolean).join(' · ')}</span>${stale}</div>
+    ${next('About 5 min', 'Runs in a new chat, with one question card.', ivCopy(j, 'investigate', 'Start Investigate'))}`;
+  const ck = I.checks || {}, steps = I.steps || [];
+  const late = ist !== 'done' && I.updated && Date.now() - Date.parse(I.updated) > 15 * 60000;
+  if (ist === 'asking') {
+    const q = qs.find((x) => !(x.answer || x.rule));
+    return `<div class="jn-m"><p class="jn-lead"><b>Answer its question card in the chat</b></p>
+      ${q ? `<span class="jn-sm">${esc(q.q)}</span>${opts(q)}` : ''}</div>
+    ${next('Card closed?', 'Paste the prompt again: it carries on.', ivCopy(j, 'investigate', 'Copy the prompt', 'iv-b2'))}`;
   }
-  const c = (k) => steps.filter((x) => x.mark === k).length, need = qs.filter((q) => !q.usual).length;
-  return `<div class="jn-m iv-m"><span class="iv-k">Key findings</span>
-      <div class="iv-fd">${(I.key_findings || []).map((f) => `<div class="iv-f"><span>${f.step ? `<b>${esc(f.step)}:</b> ` : ''}${esc(f.text)}</span>${src(f.source)}</div>`).join('') || '<span class="iv-c">None written.</span>'}</div>
-      <div class="iv-sc"><div><b>✓ ${c('ok')}</b>steps hold</div><div><b>~ ${c('changed')}</b>changed</div><div><b>? ${c('you')}</b>need you</div><div><b>${(I.counts || {}).sources || (I.sources || []).length}</b>sources read</div></div></div>
-    <div class="iv-x">${qs.length ? `<span class="iv-k">For you</span><span class="iv-big"><b>${plural(qs.length, 'question', 'questions')}</b> it couldn't settle by looking</span>
-      <div class="iv-pl"><div class="iv-pr"><span class="iv-mk you">${need}</span><span>need your answer</span><span></span></div><div class="iv-pr"><span class="iv-mk ok">${qs.length - need}</span><span>have a usual answer</span><span></span></div></div>
-      <button type="button" class="jbtn" data-jtab="ask">Next: Ask you ›</button>` : '<span>Nothing left to ask you.</span><button type="button" class="jbtn" data-jtab="build">Next: Build ›</button>'}
-      ${(A.files || []).includes('INVESTIGATION.md') ? ivFile(j, 'INVESTIGATION.md') : ''}</div>`;
+  if (ist !== 'done') {
+    const pct = ck.total ? Math.round(100 * (ck.done || 0) / ck.total) : 0, cur = steps.findIndex((x) => x.mark === 'checking' || !x.mark), last = (I.latest || [])[0];
+    return `<div class="jn-m"><p class="jn-lead">${late ? `<b>No update for a while.</b> Last: ${esc(I.now || '')}` : `<b>Now:</b> ${esc(I.now || 'planning')}`}</p>
+      ${ck.total ? `<div class="jn-pg" title="${ck.done || 0} of ${ck.total} checks"><i style="width:${pct}%"></i></div>` : ''}
+      ${steps.length ? `<div class="jn-ps">${steps.map((x, i) => `<div class="${i === cur ? 'now' : x.mark && x.mark !== 'checking' ? 'did' : ''}">${stepMark(x, i === cur)}${esc(x.label)}</div>`).join('')}</div>` : ''}
+      <span class="jn-sm">${late ? 'Stopped, or the chat was closed? ' : 'Stopped? '}${ivCopy(j, 'investigate', 'Copy the resume prompt', 'iv-ln')}</span></div>
+    ${next(last ? 'Latest' : 'Findings', last ? esc(last.text) : 'They show here as it checks.', notes)}`;
+  }
+  const c = (k) => steps.filter((x) => x.mark === k).length, left = qs.filter((q) => !(q.answer || q.rule)).length;
+  const kf = (I.key_findings || []).slice(0, 3);
+  return `<div class="jn-m">${kf.length ? `<ul class="jn-kf">${kf.map((f) => `<li>${f.step ? `<b>${esc(f.step)}:</b> ` : ''}${esc(f.text)}</li>`).join('')}</ul>` : '<p class="jn-lead">Done: nothing written as a key finding.</p>'}
+      <span class="jn-sm">${[c('ok') ? c('ok') + ' steps hold' : '', c('changed') ? c('changed') + ' changed' : '', c('you') ? c('you') + ' need you' : '', plural((I.counts || {}).sources || (I.sources || []).length, 'source', 'sources') + ' read'].filter(Boolean).join(' · ')}</span>
+      <span class="jn-lk">${notes}${ivCopy(j, 'investigate', 'Investigate again', 'iv-ln', true)}</span></div>
+    ${left ? next(plural(left, 'question', 'questions') + ' left', 'Only you can settle them.', '<button type="button" class="jbtn" data-jtab="ask">Next: Ask you</button>')
+      : next('Nothing left to ask', 'Ready to build.', '<button type="button" class="jbtn" data-jtab="build">Next: Build</button>')}`;
+}
+// a step of Investigate's plan: ticked, changed, needs you, or the one it is on
+function stepMark(x, now) {
+  if (now) return '<i class="jn-dot now"></i>';
+  if (x.mark === 'ok' || x.mark === 'changed') return '<svg class="jn-tick" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.3l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (x.mark === 'you' || x.mark === 'blocked') return '<i class="jn-dot you"></i>';
+  return '<i class="jn-dot"></i>';
+}
+// a question's answers to pick from, the usual one marked
+function opts(q) {
+  const a = (q.answers || []).map((x) => x.text || x).filter(Boolean);
+  if (!a.length) return q.usual ? `<div class="jn-op"><span class="us">${esc(q.usual)} · usual</span></div>` : '';
+  return `<div class="jn-op">${a.slice(0, 4).map((t) => `<span class="${t === q.usual ? 'us' : ''}" title="${esc(t)}">${esc(t)}${t === q.usual ? ' · usual' : ''}</span>`).join('')}</div>`;
 }
 // Ask you's tab, once Investigate is done: its questions (the ones with no usual answer first), each filled in as the
 // Ask you agent records answers; the button copies prompts/ask-you.md's line. All answered: Your rules, then Build.
-function askBody(j, I, qs, qa) {
-  const A = j.agent || {};
-  if (!qs.length) return `<div class="jn-m iv-m"><p class="jn-s iv-s">Investigate settled everything by looking: nothing to ask you.</p></div><div class="iv-x"><button type="button" class="jbtn" data-jtab="build">Next: Build ›</button></div>`;
-  const row = (q) => `<div class="iv-pr iv-q"><span class="iv-d${q.usual ? '' : ' you'}">◆</span><span>${esc(q.q)}${q.step ? ` <small>· ${esc(q.step)}</small>` : ''}${q.answer || q.rule ? `<em>${q.by === 'usual' ? 'usual: ' : 'you: '}${esc(q.rule || q.answer)}</em>` : ''}</span><span class="iv-c">${q.answer || q.rule ? '✓' : q.usual ? 'usual: ' + esc(q.usual) + (q.seen ? ' · ' + esc(q.seen) : '') : '<span class="you">needs you</span>'}</span></div>`;
-  const need = qs.filter((q) => !q.usual), usual = qs.filter((q) => q.usual);
+function askBody(j, I, qs, qa, next) {
+  const A = j.agent || {}, ans = (A.files || []).includes('ANSWERS.md') ? ivFile(j, 'ANSWERS.md') : '';
+  if (!qs.length) return `<div class="jn-m"><p class="jn-lead">Investigate settled everything by looking: nothing to ask you.</p></div>
+    ${next('Ready to build', '', '<button type="button" class="jbtn" data-jtab="build">Next: Build</button>')}`;
   if (qa >= qs.length) {
     const mine = qs.filter((q) => q.by !== 'usual'), us = qs.length - mine.length;
-    return `<div class="jn-m iv-m"><span class="iv-k">Your rules · ${qs.length}</span><div class="iv-fd">${mine.map((q) => `<div class="iv-f"><span>${esc(q.rule || q.answer)}</span><span class="iv-src">you${q.step ? ' · ' + esc(q.step) : ''}</span></div>`).join('')}
-      ${us ? `<div class="iv-f"><span class="iv-c">+ ${plural(us, 'usual answer', 'usual answers')} from your cases</span><span class="iv-src">usual</span></div>` : ''}</div></div>
-    <div class="iv-x"><button type="button" class="jbtn" data-jtab="build">Next: Build ›</button>${(A.files || []).includes('ANSWERS.md') ? ivFile(j, 'ANSWERS.md') : ''}</div>`;
+    return `<div class="jn-m"><ul class="jn-kf">${mine.map((q) => `<li>${esc(q.rule || q.answer)}</li>`).join('')}</ul>
+      ${us ? `<span class="jn-sm">+ ${plural(us, 'usual answer', 'usual answers')} from your cases</span>` : ''}<span class="jn-lk">${ans}</span></div>
+    ${next('All answered', 'They are its rules now.', '<button type="button" class="jbtn" data-jtab="build">Next: Build</button>')}`;
   }
-  return `<div class="jn-m iv-m"><p class="jn-s iv-s">Investigate left <b>${plural(qs.length, 'question', 'questions')}</b> only you can settle${qa ? ` (<b>${qa} answered</b>)` : ''}. Claude asks them in the chat, most important first, with what you did in your cases to pick from.</p>
-      ${need.length ? `<span class="iv-k">Need your answer · ${need.length}</span><div class="iv-pl">${need.map(row).join('')}</div>` : ''}
-      ${usual.length ? `<span class="iv-k">Have a usual answer · ${usual.length}</span><div class="iv-pl">${usual.map(row).join('')}</div>` : ''}</div>
-    <div class="iv-x">${ivCopy(j, 'ask', qa ? 'Carry on in Claude' : 'Answer in Claude')}<span>Copies a prompt. Paste it in a new chat: Claude asks a few at a time, each with the answers from your cases to pick from.</span><span>Stop whenever you like: answers save as you go, and the same prompt picks up where you left off.</span>${(A.files || []).includes('ANSWERS.md') ? ivFile(j, 'ANSWERS.md') : ''}</div>`;
+  const open = qs.filter((q) => !(q.answer || q.rule)).sort((a, b) => !!a.usual - !!b.usual), q = open[0], more = open.length - 1;
+  return `<div class="jn-m"><p class="jn-lead"><b>${esc(q.q)}</b></p>${opts(q)}
+      <span class="jn-sm">${more ? plural(more, 'more question', 'more questions') + ' after this' : 'The last one'}${qa ? ' · ' + qa + ' answered' : ''}</span><span class="jn-lk">${ans}</span></div>
+    ${next('About a minute', 'Asked in the chat; your answers become its rules.', ivCopy(j, 'ask', qa ? 'Carry on in chat' : 'Answer in chat'))}`;
+}
+// Build's tab: what Investigate handed over (build.json): the job, its steps, when it runs; or, before that, the
+// old way (Delegate drafts it from the agent's map)
+function buildBody(j, build, bbtn, next) {
+  const B = (j.agent || {}).build;
+  if (!B) return `<div class="jn-m"><p class="jn-lead">Delegate drafts it as a workflow from the agent below.</p><span class="jn-sm">Run Investigate first and it builds from what that settles instead.</span></div>
+      ${build ? next('About a minute', '', bbtn) : next('Not yet', 'once its steps are drawn')}`;
+  const steps = B.steps || [], dr = B.dropped || [];
+  return `<div class="jn-m">${steps.length ? `<ol class="jn-ch">${steps.map((s, i) => `<li><b>${i + 1}</b>${esc(s)}</li>`).join('')}</ol>` : `<p class="jn-lead">${esc(B.does || 'Ready to build from what Investigate settled.')}</p>`}
+      <span class="jn-sm">${[B.when ? esc(B.when) : '', B.keeps ? esc(B.keeps) : '', dr.length ? `<span title="${esc('Left out: ' + dr.join(', '))}">${plural(dr.length, 'drawn step', 'drawn steps')} left out</span>` : ''].filter(Boolean).join(' · ')}</span></div>
+      ${B.built ? next(`Live · ${esc(B.built.workflow || '')} ${esc(B.built.version || '')}`, esc(B.when || ''), `<a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(B.built.workflow || '')}" target="_top">Open in the Builder</a>`)
+        : B.open ? next('Not yet', `${plural(B.open, 'question', 'questions')} still open`)
+        : next('About a minute', 'Built, published and scheduled in one go.', bbtn)}`;
 }
 function ideaJourney(j, m, ps, wm, cmd) {
   const n = ps.length, M = m || {}, main = (M.routes || [])[0] || {}, same = (main.seen_in || []).length, ns = (main.steps || []).length;
   const gaps = M.gaps || [], open = !!S.open.ideathreads, build = !!m;
   const apps = [...new Set((main.steps || []).map((s) => svApp(s.where)).filter(Boolean))].slice(0, 2);
   const noun = j.kind && j.kind !== 'workflow' ? (n === 1 ? 'thread' : 'threads') : n === 1 ? 'case like this' : 'cases like this';
-  const tab = (S.jt = S.jt || {})[j.name] || 'observe', shut = !(S.jo = S.jo || {})[j.name];
-  const next = (txt, sub, btn) => `<div class="jn-x"><span><b>${txt}</b>${sub ? '<br>' + sub : ''}</span>${btn || ''}</div>`;
+  const next = (txt, sub, btn) => `<div class="jn-x"><span><b>${txt}</b>${sub ? sub : ''}</span>${btn || ''}</div>`;
   // Investigate and Ask you: what the agents have written in the idea's folder (investigation.json)
-  const A = j.agent || {}, I = A.inv || null, ist = I ? I.status || 'planning' : '';
+  const A = j.agent || {}, I = A.inv || null, ist = I ? I.status || 'planning' : '', built = !!(A.build && A.build.built);
   const qs = (I && I.questions) || [], qa = qs.filter((q) => q.answer || q.rule).length;
-  const invSt = !m ? '' : ist === 'done' ? 'done' : ist ? 'run' : 'next';
-  const askSt = invSt !== 'done' ? '' : qa < qs.length ? 'next' : 'done';
-  const T = [['observe', 'Observe', m ? 'done' : 'now'], ['investigate', invSt === 'run' ? 'Investigating' : 'Investigate', invSt], ['ask', 'Ask you', askSt], ['build', 'Build', askSt === 'done' ? 'next' : '']];
-  // no map yet: what Observe saw so far, and what it waits on (drawing the map, or more cases)
-  const wait = ['Next: draw its steps', 'reads its ' + THREAD(n) + ', about $0.15'];
+  const invSt = !m ? '' : ist === 'done' ? 'done' : ist === 'asking' ? 'wait' : ist ? 'run' : 'cur';
+  const askSt = invSt !== 'done' ? '' : qa < qs.length ? 'cur' : 'done';
+  const bSt = built ? 'done' : askSt === 'done' ? 'cur' : '';
+  const T = [['observe', 'Observe', m ? 'done' : 'cur'], ['investigate', 'Investigate', invSt], ['ask', 'Ask you', askSt], ['build', 'Build', bSt]];
+  const now = (T.find((x) => x[2] && x[2] !== 'done') || T[3])[0];
+  const tab = (S.jt = S.jt || {})[j.name] || now;
+  const ck = (I && I.checks) || {};
+  // the line on the right of the tabs: where it stands
+  const status = !m ? ['', 'Watching: its steps aren\'t drawn yet'] : built ? ['ok', 'All four done'] : invSt === 'cur' ? ['', 'Next: check it in your systems']
+    : invSt === 'wait' ? ['wait', 'Waiting on you'] : invSt === 'run' ? ['', ck.total ? `${ck.done || 0} of ${ck.total} checks` : 'Planning its checks']
+    : askSt === 'cur' ? ['', plural(qs.length - qa, 'question', 'questions') + ' left'] : ['', 'Ready to build'];
+  const TICK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.3l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const stale = m && j.map_stale && cmd ? `<span class="jn-tag" title="Its steps were ${esc(j.map_stale)}, so they may not fit this agent any more. Investigate goes by the agent's name if you don't redraw them.">Steps drawn for an older name<button type="button" data-copy="${esc(cmd)}" title="Copies a command for your terminal: one Sonnet call">Redraw · $0.15</button></span>` : '';
   const obs = m ? `You handled <b>${n} ${esc(noun)}</b> ${esc(perLow())}, and <b>${same} went the same ${ns} steps</b>.${wm ? ` That's ${fm(wm)} of your time.` : ''}`
     : j.kind === 'workflow' ? `You handled <b>${n} ${esc(noun)}</b> ${esc(perLow())}, and they look like <b>the same steps</b> each time.${wm ? ` That's ${fm(wm)} of your time.` : ''}`
-    : `You handled <b>${n} ${esc(noun)}</b> ${esc(perLow())}${wm ? `, ${fm(wm)} of your time` : ''}. ${esc(j.why || '')}`;
-  const obsNext = m ? next('Next: Investigate', 'checks each step in its systems, read-only', '<button type="button" class="jbtn" data-jtab="investigate">Start investigating</button>')
-    : next(wait[0], esc(wait[1]), cmd ? `<button type="button" class="jbtn" data-copy="${esc(cmd)}" title="Copies a command for your terminal">Copy the command</button>` : '');
-  const bbtn = build ? `<button type="button" class="jbtn" data-copy="${esc(buildCmd(j))}" data-chat="1" title="Copies a line for the Claude chat: Delegate drafts it as a workflow in the Builder">Build it in Delegate</button>` : '';
+    : `You handled <b>${n} ${esc(noun)}</b> ${esc(perLow())}${wm ? `, ${fm(wm)} of your time` : ''}.`;
+  const obsNext = m ? next('Next: Investigate', 'Checks each step in its systems, read-only.', '<button type="button" class="jbtn" data-jtab="investigate">Start investigating</button>')
+    : next('Next: draw its steps', 'Reads its ' + esc(THREAD(n)) + ', about $0.15.', cmd ? `<button type="button" class="jbtn" data-copy="${esc(cmd)}" title="Copies a command for your terminal">Copy the command</button>` : '');
+  const bbtn = build ? `<button type="button" class="jbtn" data-copy="${esc(buildCmd(j))}" data-chat="1" title="Copies a line for the Claude chat: Delegate builds it in the Builder">Build it</button>` : '';
   const body = {
-    observe: `<div class="jn-m"><p class="jn-s">${obs}</p>
+    observe: `<div class="jn-m"><p class="jn-lead">${obs}</p>
       <div class="jn-f">${squares(ps, false)}<span>${THREAD(n)}</span><button type="button" data-tog="ideathreads" aria-expanded="${open}">${open ? 'Hide them' : 'See them'} ›</button></div></div>
       ${obsNext}`,
-    investigate: m ? invBody(j, m, n, apps, I, ist, qs) : `<div class="jn-m"><p class="jn-s">Claude checks each step in its systems, read-only: the rules behind it, the data it needs, and what these cases didn't show.</p></div>
-      ${next('Not yet', 'it starts once the map is drawn')}`,
-    ask: invSt === 'done' ? askBody(j, I, qs, qa) : `<div class="jn-m"><p class="jn-s">${gaps.length ? `<b>${plural(gaps.length, 'question', 'questions')}</b> the cases didn't settle. Investigate answers some first; you settle the rest.` : 'Anything the cases and Investigate didn\'t settle.'}</p>
-      ${gaps.length ? `<ol class="jn-q">${gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : ''}</div>
-      ${next('After Investigate', 'your answers become <b>Your rules</b>')}`,
-    build: `<div class="jn-m"><p class="jn-s">Delegate drafts it as a workflow from the agent below. Claude takes the cases on; anything risky waits for your yes.</p></div>
-      ${build ? next('', '', bbtn) : next('Not yet', 'once its steps are drawn')}`,
+    investigate: m ? invBody(j, m, n, apps, I, ist, qs, next, stale) : `<div class="jn-m"><p class="jn-lead">Checks each step in its systems, read-only: the rules behind it, the data it needs, and what these cases didn't show.</p></div>
+      ${next('Not yet', 'It starts once the steps are drawn.')}`,
+    ask: invSt === 'done' ? askBody(j, I, qs, qa, next) : `<div class="jn-m"><p class="jn-lead">${gaps.length ? `<b>${plural(gaps.length, 'question', 'questions')}</b> the cases didn't settle.` : 'Anything the cases and Investigate didn\'t settle.'}</p>
+      <span class="jn-sm">Investigate answers some first; you settle the rest.</span></div>
+      ${next('After Investigate', 'Your answers become its rules.')}`,
+    build: buildBody(j, build, bbtn, next),
   }[tab];
-  // closed (the default): one line, the chevron on the left opens it, and so does any step; the next step on the right
-  const ck = (I && I.checks) || {};
-  const nx = !m ? `<span class="jn-nx">${esc(wait[0])}</span>`
-    : invSt === 'next' ? '<span class="jn-nx">Next: Investigate</span><button type="button" class="jn-go" data-jtab="investigate">Start ›</button>'
-    : invSt === 'run' ? `<span class="jn-nx"><i class="iv-live${ist === 'asking' ? ' wait' : ''}"></i>${ist === 'asking' ? 'Investigate is waiting for you in the chat' : ck.total ? `Investigating · ${ck.done || 0} of ${ck.total} checks` : 'Investigating · planning'}</span><button type="button" class="jn-go" data-jtab="investigate">See ›</button>`
-    : askSt === 'next' ? `<span class="jn-nx">Next: Ask you · ${plural(qs.length - qa, 'question', 'questions')}</span><button type="button" class="jn-go" data-jtab="ask">Start ›</button>`
-    : '<span class="jn-nx">Next: Build</span><button type="button" class="jn-go" data-jtab="build">Start ›</button>';
-  return `<section class="card jn${shut ? ' shut' : ''}" aria-label="Getting it ready"><div class="jn-r">
-    <button type="button" class="jn-tg" data-jopen="1" aria-expanded="${!shut}" aria-label="${shut ? 'Show' : 'Hide'} getting it ready"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  return `<section class="card jn" aria-label="Getting it ready">
     <div class="jn-t" role="tablist" aria-label="Getting it ready">${T.map(([k, l, st], i) =>
-    `${i ? `<span class="jn-l${i === 1 && m ? ' on' : ''}"></span>` : ''}<button type="button" role="tab" data-jtab="${k}" aria-selected="${!shut && tab === k}" class="${st}${!shut && tab === k ? ' on' : ''}"><i></i>${l}${st === 'done' ? '<span class="jn-ck">✓</span>' : st === 'next' ? '<small>next</small>' : st === 'now' ? '<small>watching</small>' : st === 'run' ? `<small>${ist === 'asking' ? 'waiting on you' : 'running'}</small>` : ''}</button>`).join('')}</div>
-    ${shut ? nx : ''}</div>
-    ${shut ? '' : `<div class="jn-b" role="tabpanel">${body}</div>`}</section>`;
+    `${i ? `<span class="jn-l${T[i - 1][2] === 'done' && st ? ' on' : ''}"></span>` : ''}<button type="button" role="tab" data-jtab="${k}" aria-selected="${tab === k}" class="${st}${tab === k ? ' on' : ''}"><i></i>${l}</button>`).join('')}
+      <span class="jn-st ${status[0]}">${status[0] === 'ok' ? TICK : ''}${esc(status[1])}</span></div>
+    <div class="jn-b" role="tabpanel">${body}</div></section>`;
 }
 
 // ---------------------------------------------------------------- shell
@@ -2220,8 +2300,24 @@ function renderPipe() {
     <span class="mute" style="margin-left:auto;font-size:12px">${A ? 'runs on its own when there is new activity' : 'amber = run by hand, older than today'}</span>`;
 }
 window.svOnLevel = () => render();      // the Detail control changes more than the steps view: the whole page redraws
+// An agent's address is its current name (agentSlug of its title, as its folder is named), not its id: the id is made
+// once, from the finder's first name, and stays through renames. A link with the id, or an earlier name's address
+// the page still knows, opens it too.
+const agentSlug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'agent';
+const ideaSlug = (j) => agentSlug(j.title || j.agent_name || j.name);
+function resolveIdea() {
+  if (!S.idea || D.ideas.some((j) => j.name === S.idea)) return;
+  const j = D.ideas.find((x) => ideaSlug(x) === S.idea || agentSlug(x.agent_name) === S.idea);
+  if (j) S.idea = j.name;
+}
+function tidyIdeaUrl() {     // opened by its id or an older name: show the current name in the address bar
+  if (S.p !== 'idea' || !S.idea) return;
+  const u = urlFor();
+  if (new URLSearchParams(location.search).get('idea') !== new URLSearchParams(u.split('?')[1] || '').get('idea')) history.replaceState(null, '', u);
+}
 function render() {
   if (!D) return;
+  resolveIdea(); tidyIdeaUrl();
   renderTools(); renderPipe();
   const app = document.getElementById('app');
   app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'open' ? pageOpen() : S.p === 'ideas' ? pageIdeas() : S.p === 'day' && S.day ? pageDay() : S.p === 'idea' && S.idea ? pageIdea() : S.p === 'topic' && S.topic ? pageTopic() : S.p === 'thread' && S.thread ? pageThread() : pageOverview();
@@ -2233,7 +2329,7 @@ function urlFor() {
   if (SRC) q.set('src', SRC);
   if (S.p) q.set('p', S.p);
   if (S.p === 'day' && S.day) q.set('day', S.day);
-  if (S.p === 'idea' && S.idea) q.set('idea', S.idea);
+  if (S.p === 'idea' && S.idea) { const j = D && D.ideas.find((x) => x.name === S.idea); q.set('idea', j ? ideaSlug(j) : S.idea); }
   if (S.p === 'topic' && S.topic) q.set('t', S.topic);
   if (S.p === 'thread' && S.thread) q.set('th', S.thread);
   if (S.range) q.set('range', S.range);
@@ -2263,7 +2359,7 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.tool) { S.toolsOpen = S.toolsOpen === t.dataset.tool ? null : t.dataset.tool; renderTools(); return; }
   if (t.dataset.agent === 'investigate') {          // Start (or resume) Investigate: write the agent's folder for it
     (S.started = S.started || {})[S.idea] = Date.now();
-    fetch('/memory/agent-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({idea: S.idea, src: SRC || ''})}).catch(() => {});
+    fetch('/memory/agent-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({idea: S.idea, src: SRC || '', again: !!t.dataset.again})}).catch(() => {});
   }
   if (t.dataset.copy != null && t.dataset.chat && EMBED && window.parent !== window) {
     // inside Delegate's board: the board copies the line itself (its own note, and a copy that works where a frame can't)
@@ -2283,7 +2379,7 @@ document.addEventListener('click', async (ev) => {
       if (ok) setTimeout(() => { S.copied = false; renderTools(); }, 2000);
       return;
     }
-    if (t.dataset.chat) toast(ok ? t.dataset.toast || 'Copied. <b>Paste it into the Claude chat</b> and Delegate drafts it as a workflow.'
+    if (t.dataset.chat) toast(ok ? t.dataset.toast || 'Copied. <b>Paste it into the Claude chat</b> and Delegate builds it.'
       : 'Couldn’t copy here. The line is: <b>' + esc(t.dataset.copy) + '</b>');
     S.toolsOpen = null; renderTools(); return;
   }

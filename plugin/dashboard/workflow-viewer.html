@@ -698,6 +698,11 @@ details.runinfo.pb{padding:0 20px;gap:0}details.runinfo>summary{min-height:48px;
 .nwnote{font-size:13px;color:var(--mut)}
 .nwone{align-self:center;width:100%;max-width:720px;box-sizing:border-box;margin-top:12px;display:flex;flex-direction:column;gap:20px;padding:26px 28px 24px;background:var(--card);border:1px solid var(--bd);border-radius:16px}
 .nwone>b{font-size:18px;color:var(--fg)}
+.nwmem{margin-top:-10px;border:1px solid var(--bd);border-radius:12px;background:var(--soft)}
+.nwmem-h{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;background:none;font:inherit;color:var(--fg);text-align:left;cursor:pointer}
+.nwmem-i{font-size:16px}.nwmem-t{flex:1;display:flex;flex-direction:column;gap:2px}.nwmem-t b{font-size:14px}.nwmem-t span{font-size:12.5px;color:var(--mut)}.nwmem-c{color:var(--mut);font-size:16px}
+.nwmem-a{flex:none;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none}.nwmem-a:hover{text-decoration:underline}.nwmem-f{padding:10px 14px;border-top:1px solid var(--bd)}
+.nwmem-r{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--bd)}.nwmem-r>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nwmem-r>span span{font-size:12.5px;color:var(--mut)}
 .nwtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .nwtile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 14px 16px;border:2px solid var(--bd);border-radius:12px;background:var(--soft);color:var(--mut);font:inherit;text-align:left;cursor:pointer}
 .nwtile b{font-size:14px;color:var(--fg)}.nwtile span{font-size:12.5px;line-height:1.45}
@@ -893,6 +898,87 @@ body.tb-has-act .selbar{bottom:60px}
   .stbar .stt,.stbar.slim .stt{flex-basis:calc(100% - 40px)}.stbar.slim{flex-wrap:wrap} /* the banner: its words across, its buttons on the next line */}
 #navscrim[hidden]{display:none}
 .stbar .stb{white-space:nowrap} /* a button's label never wraps, at any width */
+/* the Memory tab (memTab): what Memory and the run reviewer suggest for this workflow, then how it was built from its
+   agent idea, as one timeline; the Overview strip (memStrip) when an update waits */
+.mt{--purple:#6E4FD6;--prail:#DCD3F7;--pbg2:#EEE9FB;--pfg:#3b2a8c;--pbd3:#CFC3F3;display:flex;flex-direction:column;gap:16px;margin:14px 0 24px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mt{--purple:#c9b8f5;--prail:#4a3f75;--pbg2:#2e2a4a;--pfg:#e6e0fb;--pbd3:#5b4a8f}}
+:root[data-theme=dark] .mt{--purple:#c9b8f5;--prail:#4a3f75;--pbg2:#2e2a4a;--pfg:#e6e0fb;--pbd3:#5b4a8f}
+.mt-c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.mt-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.mt-h h2{margin:0;font-size:16px}.mt-h span{color:var(--mut);font-size:13px}
+.mt-sg{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}.mt-sg:first-of-type{border-top:0}
+.mt-sg>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mt-sg b{font-weight:600}.mt-sg>div>span{font-size:13px;color:var(--mut)}
+.mt-from{flex:none;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--pbg2);color:var(--pfg)}.mt-from.run{background:var(--pill,#eae8e3);color:var(--mut)}
+.mt-b{flex:none;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--bd2);background:var(--card);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.mt-b.p{background:var(--fg);color:var(--card);border-color:var(--fg)}.mt-n{font-size:12.5px;color:var(--mut)}
+.mt-tl{display:flex;flex-direction:column}
+.mt-r{position:relative;display:grid;grid-template-columns:12px 150px minmax(0,1fr);column-gap:16px;padding-bottom:22px}.mt-r:last-child{padding-bottom:0}
+.mt-r>i{width:12px;height:12px;border-radius:50%;background:var(--purple);margin-top:4px}.mt-r.now>i{background:var(--card);border:2px solid var(--purple);box-sizing:border-box}
+.mt-r:not(:last-child)::before{content:"";position:absolute;left:5px;top:20px;bottom:-2px;width:2px;background:var(--prail)}
+.mt-r>div:nth-child(2){display:flex;flex-direction:column;gap:2px}.mt-r>div:nth-child(2) span{font-size:12.5px;color:var(--mut)}
+.mt-r>div:last-child{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mt-ch{display:flex;flex-wrap:wrap;gap:6px}.mt-ch span{display:inline-flex;align-items:center;gap:7px;min-height:26px;padding:2px 10px;border-radius:7px;background:var(--soft);border:1px solid var(--bd);font-size:12.5px}
+.mt-ch b{color:var(--purple)}.mt-ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13.5px;line-height:1.45}
+.mt-qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.mt-qa div{padding:8px 12px;border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;gap:2px}
+.mt-qa span{font-size:12px;color:var(--mut)}.mt-qa b{font-size:13.5px;font-weight:600}
+.mt-more{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--mut);cursor:pointer;text-align:left}
+.mt-f{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.mt-strip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:11px 16px;border-radius:12px;border:1px solid var(--pbd3);background:var(--pbg2);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.mt-strip>i{width:9px;height:9px;border-radius:50%;background:var(--purple);flex:none}.mt-strip>span{flex:1;min-width:0}.mt-strip em{font-style:normal;color:var(--mut)}.mt-strip>b{font-size:13px;color:var(--pfg)}
+@media (max-width:640px){.mt-r{grid-template-columns:12px minmax(0,1fr)}.mt-r>div:last-child{grid-column:2}.mt-sg{flex-wrap:wrap}}
+/* a workflow built from an agent idea (its board definition has "from_agent"): its steps in the Agents page's own
+   tree (memory/today.html, "The agent"): what goes in, numbered steps on a purple rail, ◆ where it can go different
+   ways, what comes out; Summary shows the stages, All every step. Its tokens are set only inside .agw */
+.agw{--ink:var(--fg);--ink2:#3A3935;--mute:var(--mut);--mute2:#7d7b74;--dim:#a8a59c;--line2:#ECEAE4;--deep:#F1EFEA;--card2:#F6F5F2;--faint:#8a8a83;
+  --purple:#6E4FD6;--purple2:#8a74d4;--pfg:#3b2a8c;--pbg:#F7F4FE;--pbg2:#EEE9FB;--phover:#F7F4FE;--pbd:#D8CEF6;--pbd2:#E2DAF8;--pbd3:#CFC3F3}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .agw{--ink2:#d6d3c9;--mute2:#8a887f;--dim:#6b6a63;--line2:#33332f;--deep:#161614;--card2:#1f1f1d;--faint:#8a887f;
+  --purple:#c9b8f5;--pfg:#e6e0fb;--pbg:#1f1d2a;--pbg2:#2e2a4a;--phover:#262433;--pbd:#4a3f75;--pbd2:#3a3358;--pbd3:#5b4a8f}}
+:root[data-theme=dark] .agw{--ink2:#d6d3c9;--mute2:#8a887f;--dim:#6b6a63;--line2:#33332f;--deep:#161614;--card2:#1f1f1d;--faint:#8a887f;
+  --purple:#c9b8f5;--pfg:#e6e0fb;--pbg:#1f1d2a;--pbg2:#2e2a4a;--phover:#262433;--pbd:#4a3f75;--pbd2:#3a3358;--pbd3:#5b4a8f}
+.agw .c-ii{vertical-align:1px}.is-r:hover .c-ii,.is-k:hover .c-ii,.sv-io:hover .c-ii{opacity:.8}
+.agw{margin:18px 0;padding:0;overflow:hidden;border:1.5px solid var(--pbd);border-radius:14px;background:var(--card);color:var(--ink)}
+.agw-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 22px 10px}.agw-h h2{margin:0;font-size:17px;color:var(--ink)}
+.agw-l{font-size:12.5px;color:var(--mute)}.agw-a{font-size:12.5px;color:var(--purple);text-decoration:none;font-weight:600}.agw-a:hover{text-decoration:underline}
+.agw-c{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.agw-dk{font-size:12.5px;font-weight:500;color:var(--mute)}
+.agw .sv-lvl{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--deep);border:1px solid var(--line2)}
+.agw .sv-lvl button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:5px 11px;border-radius:7px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
+.agw .sv-lvl button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.agw .sv-bars{display:inline-flex;align-items:flex-end;gap:2px;height:11px}.agw .sv-bars b{display:block;width:3px;border-radius:1px;background:currentColor;opacity:.25}
+.agw .sv-bars b:nth-child(1){height:5px}.agw .sv-bars b:nth-child(2){height:8px}.agw .sv-bars b:nth-child(3){height:11px}.agw .sv-bars b.f{opacity:.9}
+.agw .sv-io{display:grid;grid-template-columns:92px minmax(0,1fr) auto 12px;gap:2px 12px;align-items:center;width:calc(100% - 28px);box-sizing:border-box;padding:10px 14px;border-radius:10px;font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer}
+.agw .sv-in{margin:12px 14px 6px;background:var(--pbg2);border:1px solid var(--pbd)}.agw .sv-in .sv-iok{color:var(--purple)}.agw .sv-in b{color:var(--pfg)}
+.agw .sv-out{margin:6px 14px 14px;background:var(--okb);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.agw .sv-iok{font-size:10.5px;letter-spacing:.08em;font-weight:700}.agw .sv-out .sv-iok{color:var(--ok)}
+.agw .sv-io b{font-weight:600}.agw .sv-iow{font-size:12px;color:var(--faint);white-space:nowrap}
+.agw .is-more{grid-column:2/-1;margin-top:4px;color:var(--mute);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:4px}
+.agw .is-end{display:flex;align-items:baseline;gap:8px}.agw .is-end i{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;align-self:center}.agw .is-end em{margin-left:auto;font-style:normal;color:var(--faint);font-size:12px;white-space:nowrap}
+.agw .is-l{position:relative;padding:4px 0}
+.agw .is-l:before{content:'';position:absolute;left:31px;top:24px;bottom:24px;width:1.5px;background:var(--pbd3)}
+.agw .is-r{display:grid;grid-template-columns:22px minmax(0,1fr) auto 12px;gap:12px;align-items:center;width:100%;padding:11px 22px 11px 20px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.agw .is-r:hover,.agw .is-g.open>.is-r{background:var(--phover)}
+.agw .is-n,.agw .is-kn{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;border:1.5px solid var(--purple2);color:var(--purple);background:var(--card);position:relative;z-index:1;box-sizing:border-box}
+.agw .is-g.open .is-n{background:var(--purple);border-color:var(--purple);color:var(--card)}
+.agw .is-t{min-width:0}.agw .is-t>b{display:block;font-size:14.5px;font-weight:600;color:var(--ink)}
+.agw .is-s{display:block;font-size:11px;color:var(--dim);margin-top:2px;letter-spacing:.01em;font-weight:400}
+.agw .is-q{color:var(--purple2);font-weight:500}
+.agw .is-o{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.agw .is-c{color:var(--mute);font-size:12px;transition:transform .15s}.agw .is-g.open>.is-r .is-c,.agw .sv-io[aria-expanded=true] .is-c{transform:rotate(90deg)}
+.agw .is-sep{height:1px;background:var(--line2);margin:4px 22px 4px 56px}
+.agw .is-b{padding:4px 22px 14px 54px;display:flex;flex-direction:column;gap:8px;background:var(--phover)}
+.agw .is-k{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}.agw .is-k .is-kn{width:20px;height:20px;font-size:10.5px}
+.agw .is-d{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.agw .is-m{font-size:12px;color:var(--mute2)}.agw .is-m b{font-weight:600;color:var(--ink2)}
+.agw .is-qb{border-left:1.5px solid var(--pbd2);padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+.agw .is-qt{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink)}.agw .is-qt i{font-style:normal;color:var(--purple);font-size:10px}
+.agw .is-an{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;font-size:13px;color:var(--ink)}
+.agw .is-an b{font-weight:600}.agw .is-br{color:var(--dim)}.agw .is-to{color:var(--mute)}
+.agw .is-ct{font-size:11px;color:var(--mute2);background:var(--deep);border-radius:999px;padding:1px 8px;white-space:nowrap}.agw .is-ct.gs{background:var(--needb);color:var(--need)}
+.agw .is-ch{grid-column:2/-1;display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.agw .is-ch span{background:var(--card);border:1px solid var(--line2);border-radius:6px;padding:2px 7px}.agw .is-ch em{font-style:normal;color:var(--dim)}
+.agw .is-ch .e{background:none;border:0;padding:0;color:var(--mute2)}
+.agw .is-tgl{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line2);border-radius:9px;background:var(--card);font:inherit;font-size:12.5px;font-weight:500;color:var(--mute);cursor:pointer;white-space:nowrap}.agw .is-tgl:hover{color:var(--ink);border-color:var(--pbd)}
+.agw .is-tc{display:inline-block;color:var(--purple);transition:transform .15s}.agw .is-tc.on{transform:rotate(90deg)}
+.agw-f{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:11px 24px;border-top:1px solid var(--line2);background:var(--card2);font-size:12.5px;color:var(--mute)}
+.agw-f span{display:inline-flex;align-items:center;gap:6px}.agw-f i{width:9px;height:9px;border-radius:50%;background:var(--purple)}
 </style></head><body>
 <header id="topbar" data-page="library"></header>
 <script src="topbar.js"></script>
@@ -1569,7 +1655,11 @@ function srcRowWf(v,runMode,ex,isTest){var es=(v.entries||[]).filter(function(k)
    an acronym or a word with a capital inside (NYT, ClickUp) or a known system (Outlook, Gmail, Slack …) */
 function trigTitle(en){var nm=String(en.name||"its source").replace(/\s*\(.*\)$/,""),w=nm.split(/\s/)[0];
   var name=/[A-Z]/.test(w.slice(1))||/^(Outlook|Gmail|Google|Slack|Notion|Airtable|Revolut|Salesforce|TechCrunch|GitHub|Microsoft|Azure|Apple|Amazon|LinkedIn|Twitter|X|Hacker)$/.test(w);
-  return"Check the "+(name?nm:nm.charAt(0).toLowerCase()+nm.slice(1))}
+  var low=name?nm:nm.charAt(0).toLowerCase()+nm.slice(1);
+  /* a name that already has its own determiner or possessive ("tomorrow's advent card", "the news", "your inbox")
+     takes no "the": "Check tomorrow's advent card", never "Check the tomorrow's advent card" */
+  if(!name&&(/^(the|a|an|your|my|our|their|his|her|its|this|that|these|those|each|every|all|today|tomorrow|yesterday)\b/i.test(w)||/'s$|’s$/i.test(w)))return"Check "+low;
+  return"Check the "+low}
 function trigPlanRows(own,notRun){return(own||[]).filter(function(x){return x.n!=="↳"&&x.kind!=="fan"}).map(function(x){if(x.kind!=="row")return x;var p=x._p||{},opened=!!UI.why[x.key];
   var st={key:x.key,title:x.title,what:p.what||"",tip:p.tip||"",why:p.why,type:p.type||"",alts:p.alts},o=null;
   if(opened){o=stepInspector(st,{runMode:false});
@@ -1743,7 +1833,7 @@ function schedOf(v){var e0=v&&(v.entries||[]).filter(function(k){return(W.entrie
 function schedLine(v){var sc=schedOf(v);if(!sc)return"";var nx=RunPath.nextRun(sc);return RunPath.schedText(sc)+(sc.paused?" · paused":nx?" · next "+RunPath.whenNext(nx):"")}
 function examplesOf(v){var ek=dEntry(v.id);return(ek?((W.entries||{})[ek]||{}).examples:v.examples||(v.draft&&v.draft.examples))||[]}
 function tabsHtml(v,runs){var t=UI.tab||"overview",ex=examplesOf(v),b=function(id,l,n){return'<button role="tab" type="button" data-ptab="'+id+'" aria-selected="'+(t===id)+'">'+l+(n!=null?'<span class="ptn">'+n+"</span>":"")+"</button>"};
-  return'<div class="ptabs" role="tablist" aria-label="This page">'+b("overview","Overview")+b("runs","Past runs",runs.length)+(usesOf(v).some(function(u){return!u.builtin})?b("connections","Connections"+(connsOk(v)?"":'<span class="crdot" aria-label="needs you"></span>')):"")+b("helper","Helper")+(v.share&&!v.debug?b("share","Share"):"")+(t==="versions"&&hasHist(v)?b("versions","Versions",(v.history||[]).length):"")+"</div>"}
+  return'<div class="ptabs" role="tablist" aria-label="This page">'+b("overview","Overview")+b("runs","Past runs",runs.length)+(memHasTab(v)?b("memory","Memory",memSugs(v).length||null):"")+(usesOf(v).some(function(u){return!u.builtin})?b("connections","Connections"+(connsOk(v)?"":'<span class="crdot" aria-label="needs you"></span>')):"")+b("helper","Helper")+(v.share&&!v.debug?b("share","Share"):"")+(t==="versions"&&hasHist(v)?b("versions","Versions",(v.history||[]).length):"")+"</div>"}
 function headHtml(v){
   var ek=dEntry(UI.view);
   if(ek&&(W.entries||{})[ek])return trigHead(ek);
@@ -2115,6 +2205,106 @@ function newHead(v){var d=v.draft||{},t=d.trigger||{},id=v.id,n=d.needs||{},req=
     summary:busy?(d.request?"\u201c"+String(d.request).trim()+"\u201d":"Claude is drafting it from your message."):summaryOf(v),desc:v.desc,rows:busy?"":rows,
     examples:!busy&&UI.exCtx?exBlock(v,UI.exCtx,(v.simulated||[]).map(function(x){return Object.assign({kind:"inf"},x)})):""})}
 function oldHead(v){return'<div class="hd">'+(!isD(UI.view)?'<div class="eyebrow"><span class="cdot cat-'+esc(cat(catKey(v)).tone)+'"></span>'+catPath(catKey(v)).map(function(k){return esc(cat(k).name)}).join(" › ")+"</div>":"")+"<h2>"+esc(isD(UI.view)?v.name:shortOf(v))+"</h2>"+(v.skill?'<div class="skn"><code>'+esc(v.skill)+"</code></div>":"")+'<p class="desc">'+esc(v.desc||(v.draft&&v.draft.request?"From your message: “"+v.draft.request+"”":""))+"</p>"+contractLine(v)+(v.draft?(v.draft.kind==="new"?"":draftHtml(v)):dEntry(UI.view)?'<p style="margin-top:6px"><button class="lnk" data-view="disp">← All triggers</button></p>':"")+"</div>"}
+/* a workflow built from an agent idea ("from_agent" on its board definition): its steps drawn as the Agents page draws
+   "The agent" (memory/today.html ideaSteps), so the two read alike: GOES IN, the numbered steps on a rail (Summary: its
+   stages; All: every step), ◆ where a step can go different ways, COMES OUT. A workflow written by hand keeps the
+   Builder's own steps view. State in UI.ag: lv (overview|full), open rows, shut (All with every row closed) */
+function agPlural(n,a,b){return n+" "+(n===1?a:b)}
+function agLow(t){t=String(t||"");return/^[A-Z]{2}/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1)}
+function agName(n,t){n=String(n||"");var i=agTip(t);if(!i)return esc(n);var k=n.lastIndexOf(" ");return esc(n.slice(0,k+1))+'<span style="white-space:nowrap">'+esc(n.slice(k+1))+i+"</span>"} /* the name with its ⓘ kept on the last word's line */
+function agTip(t){t=String(t||"").trim();return t?'<span class="c-ii" data-tip="'+esc(t)+'" tabindex="0" aria-label="'+esc(t)+'">i</span>':""} /* the ⓘ every step has (steps.js tipHtml, its tooltip) */
+function agentSteps(v){
+  var A=UI.ag||(UI.ag={lv:"overview",open:{}}),K=v.id+":",E=(W.entries||{})[trigEntry(v,null).ek]||{};
+  var steps=v.steps.filter(function(s){return!s.on}),labs=steps.map(function(s){return s.title});
+  var stages=[];(v.stages||[]).forEach(function(S){var a=-1;steps.forEach(function(s,i){if(a<0&&s.stage===S.key)a=i});if(a>=0)stages.push({key:S.key,title:S.title,achieves:S.makes||S.note||"",a:a})});
+  stages.forEach(function(S,i){S.b=i+1<stages.length?stages[i+1].a:steps.length});
+  var lv=A.lv==="full"?"full":"overview",all=lv==="full"&&!A.shut;
+  var isOpen=function(k){return(K+k)in A.open?!!A.open[K+k]:/^m\d+$/.test(k)&&all};
+  var starts={};stages.forEach(function(S){starts[S.a]=1});
+  var branch=function(d,j){return v.steps.filter(function(s){return s.on&&s.on.step===d.key&&[].concat(s.on.alt).indexOf(j)>=0})};
+  var ways=function(s){return s.type==="dec"&&s.alts?s.alts.length:0};
+  var asks=function(s){return s.type==="ask"||(s.alts||[]).some(function(a){return a.k==="ask"})};
+  var row=function(k,num,name,sub,so,body,tip){var open=isOpen(k);
+    return'<div class="is-g'+(open?" open":"")+'"><button type="button" class="is-r" data-agrow="'+esc(K+k)+'" aria-expanded="'+open+'"><span class="is-n">'+num+'</span><span class="is-t"><b>'+agName(name,tip)+'</b><span class="is-s">'+sub+'</span></span><span class="is-o">'+esc(so||"")+'</span><span class="is-c" aria-hidden="true">›</span></button>'+(open?body():"")+"</div>"};
+  var stepSub=function(s){var w=ways(s);return esc(s.tag||"Step")+(asks(s)?" · with your yes":"")+(w?' · <span class="is-q">◆ '+agPlural(w,"way","ways")+"</span>":"")};
+  var stepBody=function(s,i){return function(){var nx=steps[i+1],q="";
+    if(ways(s))q='<div class="is-qb"><div class="is-qt"><i aria-hidden="true">◆</i>'+esc(s.title)+"</div>"+s.alts.map(function(a,j){var bs=branch(s,j),last=j===s.alts.length-1;
+      var end=a.ends?"ends":nx?"then <b>"+(i+2)+" "+esc(nx.title)+"</b>":"ends";
+      return'<div class="is-an"><span class="is-br">'+(last?"└":"├")+"</span><span><b>"+esc(a.when||"")+'</b> <span class="is-to">→ '+esc(agLow(a.then||""))+"</span></span>"+(a.k==="ask"?'<span class="is-ct gs">asks you</span>':"<span></span>")+
+        '<div class="is-ch">'+bs.map(function(b){return"<span>"+esc(b.title)+"</span><em>→</em>"}).join("")+'<span class="e">'+end+"</span></div></div>"}).join("")+"</div>";
+    var meta="<b>Claude</b>"+(asks(s)?", with your yes":"")+(s.makes?" · makes "+esc(s.makes):"");
+    return'<div class="is-b"><p class="is-d">'+esc(s.what||s.tip||"")+'</p><span class="is-m">'+meta+"</span>"+q+"</div>"}};
+  var list;
+  if(lv==="overview"&&stages.length>1)list=stages.map(function(S,i){var own=steps.slice(S.a,S.b),nw=own.reduce(function(t,s){return t+(ways(s)?1:0)},0);
+    return row("s"+i,i+1,S.title,agPlural(own.length,"step","steps")+(nw?' · <span class="is-q">◆ '+agPlural(nw,"choice","choices")+"</span>":""),S.achieves,function(){
+      return'<div class="is-b is-tree">'+own.map(function(s,x){return'<div class="is-k"><span class="is-kn">'+(S.a+x+1)+'</span><span class="is-t"><b>'+agName(s.title,s.what||s.tip)+'</b><span class="is-s">'+stepSub(s)+'</span></span><span class="is-o">'+esc(s.makes||"")+"</span></div>"}).join("")+"</div>"},S.note||own.map(function(s){return s.title}).join(" → "))}).join("");
+  else list=steps.map(function(s,i){return(i&&starts[i]?'<div class="is-sep"></div>':"")+row("m"+i,i+1,s.title,stepSub(s),s.makes,stepBody(s,i),s.what||s.tip)}).join("");
+  /* what goes in: the trigger (its name, when it runs, what it takes); what comes out: each path's result, then where
+     the trigger stops with nothing to hand on */
+  var oin=isOpen("in"),oout=isOpen("out"),sch=E.schedule&&E.schedule.text||"";
+  var ends=(v.simulated||[]).filter(function(p){return p.out&&p.out[1]}).map(function(p){return{text:p.out[1],when:String(p.label||"").replace(/^If:\s*/,"")}})
+    .concat((E.simulated||[]).filter(function(p){return p.out&&p.out[0]==="stop"&&p.out[1]}).map(function(p){return{text:p.out[1],when:String(p.label||"").replace(/^If:\s*/,"")}}));
+  var inMore=[E.desc,E.takes?"Takes "+agLow(E.takes)+".":""].filter(Boolean);
+  var inBox='<button type="button" class="sv-io sv-in" data-agrow="'+esc(K+"in")+'" aria-expanded="'+oin+'"><span class="sv-iok">GOES IN</span><b>'+agName(E.name||"Starts",E.desc||E.takes)+'</b><span class="sv-iow">'+esc(sch)+'</span><span class="is-c" aria-hidden="true">›</span>'+(oin&&inMore.length?'<span class="is-more">'+inMore.map(function(t){return"<span>"+esc(t)+"</span>"}).join("")+"</span>":"")+"</button>";
+  var outBox=ends.length?'<button type="button" class="sv-io sv-out" data-agrow="'+esc(K+"out")+'" aria-expanded="'+oout+'"><span class="sv-iok">COMES OUT</span><b>'+esc(ends[0].text)+'</b><span class="sv-iow">'+(ends.length>1&&!oout?"+"+agPlural(ends.length-1,"other ending","other endings"):esc(ends[0].when))+'</span><span class="is-c" aria-hidden="true">›</span>'+
+    (oout?'<span class="is-more">'+(ends.length>1?ends.slice(1).map(function(e){return'<span class="is-end"><i></i><span>'+esc(e.text)+"</span><em>"+esc(e.when)+"</em></span>"}).join(""):"It always ends this way.")+"</span>":"")+"</button>":"";
+  var line=[stages.length>1?agPlural(stages.length,"stage","stages"):"",agPlural(steps.length,"step","steps"),(function(n){return n?agPlural(n,"choice","choices"):""})(steps.filter(function(s){return ways(s)}).length)].filter(Boolean).join(" · ");
+  var seg='<span class="agw-dk">Detail</span><span class="sv-lvl" role="radiogroup" aria-label="How much detail to show">'+[["overview","Summary",1],["full","All",3]].map(function(o){return'<button type="button" role="radio" data-aglv="'+o[0]+'" aria-checked="'+(o[0]===lv)+'" class="'+(o[0]===lv?"on":"")+'"><i class="sv-bars" aria-hidden="true">'+[0,1,2].map(function(b){return'<b class="'+(b<o[2]?"f":"")+'"></b>'}).join("")+"</i>"+o[1]+"</button>"}).join("")+"</span>";
+  var shut=lv==="full"?'<button type="button" class="is-tgl" data-agshut="1" aria-pressed="'+!A.shut+'"><span class="is-tc'+(A.shut?"":" on")+'" aria-hidden="true">›</span>'+(A.shut?"Open all":"Close all")+"</button>":"";
+  var idea="/today?p=idea&idea="+encodeURIComponent(v.from_agent);
+  return'<section class="agw" aria-label="Workflow steps"><div class="agw-h"><h2>Workflow steps</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c">'+seg+shut+"</span></div>"+
+    inBox+'<div class="is-l">'+list+"</div>"+outBox+
+    '<div class="agw-f"><span><i></i>Built from an agent idea</span><a class="agw-a" href="'+esc(idea)+'" target="_blank" rel="noopener">Open the agent ›</a></div></section>'}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-agrow],[data-aglv],[data-agshut]");if(!b||!b.closest(".agw"))return;
+  var A=UI.ag||(UI.ag={lv:"overview",open:{}});ev.preventDefault();
+  if(b.dataset.aglv){A.lv=b.dataset.aglv;A.open={};A.shut=false}
+  else if(b.dataset.agshut){A.shut=!A.shut;A.open={}}
+  else{var k=b.dataset.agrow,was=b.getAttribute("aria-expanded")==="true";A.open[k]=!was}
+  render()});
+/* Memory, inside the Builder: memOn once Delegate for Mac is set up (/memory.json); a workflow built from an agent idea
+   (from_agent) gets how it was built from its agent's folder (/memory/built, today.py built_story). Updates waiting:
+   the run reviewer's open warnings on its runs (from a run) and Memory's own (from your work, the folder's
+   suggestions.json). Let's fix and Dismiss copy a line for the chat, as on the Inbox */
+function memInit(){if(UI.memOn!=null)return;UI.memOn=false;fetch("/memory.json").then(function(r){return r.ok?r.json():null}).then(function(j){UI.memOn=!!(j&&j.setup_done);render()}).catch(function(){})}
+function memBuilt(v){if(!v||!v.from_agent)return null;var M=UI.memb||(UI.memb={}),k=v.from_agent;
+  if(!(k in M)){M[k]="…";fetch("/memory/built?agent="+encodeURIComponent(k)).then(function(r){return r.ok?r.json():{}}).then(function(j){M[k]=j&&j.agent?j:{};render()}).catch(function(){M[k]={};render()})}
+  return M[k]==="…"?null:M[k]}
+function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
+  /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
+  (S.items||[]).filter(function(s){return s.status==="open"&&s.severity!=="info"&&(s.workflow===v.id||s.workflow_short===v.id)}).forEach(function(s){var k=s.title;if(!g[k]){g[k]={from:"run",s:s,ids:[]};run.push(g[k])}g[k].ids.push(s.id)});
+  var mb=memBuilt(v),mine=((mb&&mb.suggestions)||[]).map(function(s){return{from:"work",s:s}});return mine.concat(run)}
+function memHasTab(v){return!!(UI.memOn||v.from_agent)}
+function memDay(t){if(!t)return"";var d=new Date(/T/.test(t)?t:t+"T12:00");return isNaN(d)?"":d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}
+function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
+  return'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+L.length+" suggested update"+(L.length>1?"s":"")+"</b> <em>· "+L.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>'}
+function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
+  h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
+  h+=L.length?L.map(function(x){var s=x.s,fix=x.from==="run"?"fix warning "+s.id+": "+s.title:"delegate change workflow "+n+": "+s.title+(s.detail?" ("+s.detail+")":"");
+    return'<div class="mt-sg"><span class="mt-from'+(x.from==="run"?" run":"")+'">'+(x.from==="run"?"from a run":"from your work")+"</span><div><b>"+esc(s.title)+"</b><span>"+esc(s.detail||s.step||"")+(x.ids&&x.ids.length>1?" · on "+x.ids.length+" runs":"")+"</span></div>"+
+      (x.from==="run"?'<button type="button" class="mt-b" data-copy="'+esc("dismiss warning "+x.ids.join(" "))+'">Dismiss</button>':'<button type="button" class="mt-b" data-memdis="'+esc(s.id)+'" title="Memory won’t suggest this again">Dismiss</button>')+'<button type="button" class="mt-b p" data-copy="'+esc(fix)+'">Let’s fix</button></div>'}).join("")+'<span class="mt-n">'+(L.some(function(x){return x.from==="work"})?"Let’s fix copies a line for the Claude chat. Dismissing one of Memory’s own takes it away here and it won’t come back.":"Each button copies a line for the Claude chat.")+"</span>"
+    :'<p class="mt-n" style="margin:0">Nothing to suggest right now.</p>';
+  h+="</section>";
+  if(!v.from_agent){h+='<section class="mt-c"><div class="mt-h"><h2>How it was built</h2></div><span style="color:var(--mut)">Built from your words, not from an idea Memory found.'+(UI.memOn?" Memory watches how you work next to it; anything it notices shows above as a suggestion.":"")+"</span></section></div>";return h}
+  if(!mb)return h+'<section class="mt-c"><p class="mt-n" style="margin:0">Loading how it was built…</p></section></div>';
+  if(!mb.agent)return h+'<section class="mt-c"><div class="mt-h"><h2>How it was built</h2></div><span style="color:var(--mut)">Built from an agent idea whose folder isn’t on this Mac any more.</span></section></div>';
+  var o=mb.observed||{},iv=mb.investigated||{},bt=mb.built||{},hs=v.history||[],chips=function(a,num){return'<div class="mt-ch">'+a.map(function(t,i){return"<span>"+(num?"<b>"+(i+1)+"</b>":"")+esc(t)+"</span>"}).join("")+"</div>"};
+  var row=function(t,w,sum,body,now){return'<div class="mt-r'+(now?" now":"")+'"><i aria-hidden="true"></i><div><b>'+t+"</b><span>"+esc(w)+"</span></div><div><span>"+sum+"</span>"+(body||"")+"</div></div>"};
+  var mins=o.min_per_week?(o.min_per_week>=60?Math.floor(o.min_per_week/60)+"h "+(o.min_per_week%60)+"m":o.min_per_week+"m")+" a week":"";
+  var tl=row("Observed",[memDay(o.first),memDay(o.last)].filter(Boolean).join(" – "),esc([o.blocks?o.blocks+" blocks of your time":"",mins].filter(Boolean).join(", about ")+(o.cases&&o.cases.length?", from "+o.cases.length+" case"+(o.cases.length>1?"s":"")+".":".")),o.cases&&o.cases.length?chips(o.cases):"");
+  tl+=row("Investigated",memDay(iv.started),"Read "+(iv.sources||[]).length+" source"+((iv.sources||[]).length===1?"":"s")+(iv.found&&iv.found.length?" and found "+iv.found.length+" things that shaped it.":"."),
+    chips(iv.sources||[])+(iv.found&&iv.found.length?'<ul class="mt-ul">'+iv.found.map(function(t){return"<li>"+esc(t)+"</li>"}).join("")+"</ul>":""));
+  var qs=mb.asked||[];if(qs.length)tl+=row("Asked you",memDay(iv.updated),qs.length+" question"+(qs.length>1?"s":"")+", "+(qs.every(function(q){return q.a})?"all answered.":"some still open."),'<div class="mt-qa">'+qs.map(function(q){return"<div><span>"+esc(q.q)+"</span><b>"+esc(q.a||"Not answered")+"</b></div>"}).join("")+"</div>");
+  var dk=v.id+":drop",dopen=!!(UI.memDrop&&UI.memDrop[dk]),dr=bt.dropped||[];
+  tl+=row("Built",memDay(bt.at)+(hs[0]?" · "+hs[0].v:""),esc((bt.steps||[]).length+" steps"+(bt.when?", "+bt.when:"")+"."),chips(bt.steps||[],true)+(dr.length?'<button type="button" class="mt-more" data-memdrop="'+esc(dk)+'" aria-expanded="'+dopen+'">'+dr.length+" step"+(dr.length>1?"s":"")+" from the first drawing left out "+(dopen?"‹":"›")+"</button>"+(dopen?chips(dr):""):""));
+  var last=hs.length>1?hs[hs.length-1]:null;
+  tl+=row("Since then",last?last.v+(last.t?" · "+memDay(new Date(last.t*1000).toISOString()):""):"Now",last?esc(last.text||last.note||"Changed in the Builder.")+(hs.length>2?' <span class="mt-n">('+(hs.length-1)+" versions since)</span>":""):"No changes since it was built.",L.length?'<span class="mt-n">'+L.length+" suggested update"+(L.length>1?"s":"")+" waiting, above</span>":"",true);
+  h+='<section class="mt-c" aria-label="How it was built"><div class="mt-h"><h2>How it was built</h2><span>From the agent idea <i>'+esc(mb.agent)+'</i></span></div><div class="mt-tl">'+tl+"</div></section>";
+  if(mb.files&&mb.files.length)h+='<div class="mt-f">Files behind it: '+mb.files.map(function(f){return'<a href="/memory/agent-file?idea='+encodeURIComponent(v.from_agent)+"&f="+encodeURIComponent(f)+'" target="_blank" rel="noopener">'+esc(f)+"</a>"}).join("")+'<a href="'+esc("/memory.html?at="+encodeURIComponent("/today?p=idea&idea="+encodeURIComponent(v.from_agent)+"&embed=1"))+'" target="_blank" rel="noopener">The agent in Memory ›</a></div>';
+  return h+"</div>"}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-memdis]");if(!b)return;var v=viewDef(UI.view);if(!v||!v.from_agent)return;b.disabled=true;
+  fetch("/memory/suggestion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent:v.from_agent,id:b.dataset.memdis,status:"dismissed"})})
+    .then(function(r){if(!r.ok)throw 0;var mb=(UI.memb||{})[v.from_agent],id=b.dataset.memdis;if(mb&&mb.suggestions)mb.suggestions=mb.suggestions.filter(function(x){return x.id!==id});render()}).catch(function(){b.disabled=false})});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-memdrop]");if(!b)return;var M=UI.memDrop||(UI.memDrop={});M[b.dataset.memdrop]=!M[b.dataset.memdrop];render()});
 function render(){renderPage();syncUrl(UI.navPush);UI.navPush=false;followScroll()}
 /* a try going on now: its steps section comes into view when the page moves to it, and the live "Now" row stays in
    view as steps are logged (only when it has gone off screen, so reading further up isn't pulled away often) */
@@ -2221,8 +2411,10 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="runs"){h+=runsHtml(runs,paths,null,true);var p0=pending(UI.view);if(p0)h+='<span class="note">'+p0+" more Delegate run"+(p0===1?"":"s")+" didn't finish and "+(p0===1?"isn't":"aren't")+" shown.</span>";app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="versions"){h+=histHtml(v);if(UI.verRuns&&(v.history||[]).length)h+=verPanel(v,UI.verRuns);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="connections"){h+=connTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
+  if(!runMode&&tab==="memory"){h+=memTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
+  if(tabbed&&tab==="overview")h+=memStrip(v);
   h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);
   var stg=v.stages&&v.stages.length?v.stages:null,stOf=function(k){return(stg||[]).filter(function(x){return x.key===k})[0]||{key:k,title:k,notes:[]}};
   /* a step with "on":{"step":k,"alt":j} belongs to branch j of decision k: hidden when this example took another branch;
@@ -2338,10 +2530,11 @@ function renderPage(){UI.openRun="";
   if(runMode&&rr&&v.edited&&v.iteration&&/\+draft$/.test(runVersion(rr)||"")&&(runIter(rr)||0)<v.iteration)h+='<div class="sincebar moved"><b>The draft has changed since this run</b> (iteration '+v.iteration+' now). '+stCopy("Run again on this item","rerun workflow "+rr.wf,"again:"+rr.wf)+"</div>";
   if(noItem){var nSeen=RunPath.seenSteps(rr).length,nn=((W.entries||{})[trigEntry(v,null).ek]||{}).noun||"item";
     h+='<div class="sincebar noitem"><b>No item reached these steps.</b> '+esc(nSeen?(nSeen===1?"The one "+nn+" it kept was already handled in an earlier run.":"The "+nSeen+" "+nn+"s it kept were already handled in earlier runs."):"The trigger kept nothing this time.")+"</div>"}
-  h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div><div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
+  var agView=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0; /* built from an agent idea: the Agents page's tree */
+  if(agView)h+=agentSteps(v);else h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div><div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
     (oneRow&&runMode&&notRun.length&&stg?'<button class="c-skip" type="button" data-notrun="1" aria-pressed="'+!!UI.showNotRun+'"><span aria-hidden="true">⋯</span>'+(UI.showNotRun?"Hide the "+notRun.length+" it didn’t run":notRun.length+(unit?unit+(notRun.length===1?"":"s"):"")+" skipped"+(skipWhy?": only "+esc(skipWhy):"")+" · show")+"</button>":"")+
     "</div></section>";
-  if(!runMode&&(paths.length||R.rows.length))h+=outcomeHtml(v,ex,items);
+  if(!runMode&&!agView&&(paths.length||R.rows.length))h+=outcomeHtml(v,ex,items); /* an agent's view says what comes out itself */
   if(runMode&&UI.runInfo)h+=UI.runInfo;
   if(!runMode&&!UI.tabsHtml&&!v.draft)h+=runsHtml(runs,paths,null); /* an open run doesn't list the others: Back or ✕ returns to them */
   var p=pending(UI.view);if(p&&!UI.tabsHtml)h+='<span class="note">'+p+" more Delegate run"+(p===1?"":"s")+" didn't finish and "+(p===1?"isn't":"aren't")+" shown.</span>";
@@ -2518,11 +2711,20 @@ function nwExRow(tab,e){var body,cmd;
   else{cmd=NWSTART+nwSentence(e);
     body='<b class="w">When</b> '+esc(e[1])+' <span class="ta">'+esc(e[0])+'</span>, <b class="t">then</b> '+esc(e[3])+' <span class="tb">'+esc(e[2])+"</span>"}
   return'<div class="nwexr"><div class="nwexb">'+body+'</div><button class="pbtn" type="button" data-copy="'+esc(cmd)+'" data-ck="nw" title="Copies “'+esc(cmd)+'”">Copy</button></div>'}
+/* + Build's From your memory: one plain row under the three ways in, only while Memory has ideas ready to build
+   (/memory/ready); it opens them, each with the agent page's Build it line */
+function nwMem(){var R=UI.ready;if(R==null){UI.ready=[];fetch("/memory/ready").then(function(r){return r.ok?r.json():{}}).then(function(j){UI.ready=(j&&j.ideas)||[];if(UI.view==="new")render()}).catch(function(){})}
+  R=UI.ready||[];if(!R.length&&!UI.memOn)return"";var open=!!UI.nwMemOpen&&R.length>0,all="/memory.html?at="+encodeURIComponent("/today?p=ideas&embed=1");
+  var link='<a class="nwmem-a" href="'+all+'">See the agents Memory suggests ›</a>';
+  return'<div class="nwmem">'+(R.length?'<button type="button" class="nwmem-h" data-nwmem="1" aria-expanded="'+open+'"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>'+R.length+" idea"+(R.length>1?"s":"")+" ready to build, from how you work.</span></span><span class=\"nwmem-c\">"+ico(open?NWI.up:NWI.down,null,14)+"</span></button>"
+      :'<div class="nwmem-h"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>Nothing ready to build yet. Memory suggests agents from how you work.</span></span>'+link+"</div>")+
+    (open?R.map(function(i){var line='delegate build agent "'+String(i.name).replace(/"/g,"'")+'": folder '+i.folder;return'<div class="nwmem-r"><span><b>'+esc(i.name)+"</b><span>"+esc(i.does||i.when||"")+'</span></span><button type="button" class="pbtn" data-copy="'+esc(line)+'">Build it</button></div>'}).join(""):"")+(R.length?'<div class="nwmem-f">'+link+"</div>":"")+"</div>"}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-nwmem]");if(!b)return;UI.nwMemOpen=!UI.nwMemOpen;render()});
 function newHtml(){var tab=UI.nwTab||"simple",open=!!UI.nwOpen,cur=NWMODES.filter(function(m){return m[0]===tab})[0]||NWMODES[0];
   var h='<div class="hd2"><div class="hrow"><div><div class="eyebrow">New<span class="ktag k-workflow">Workflow</span></div><h2>Untitled workflow</h2></div></div></div>';
   h+='<section class="nwone" aria-labelledby="nwq"><b id="nwq">How do you want to start?</b>'+
     '<div class="nwtiles" role="radiogroup" aria-labelledby="nwq">'+NWMODES.map(function(m){var on=m[0]===cur[0];
-      return'<button type="button" role="radio" class="nwtile'+(on?" on":"")+'" data-nwtab="'+m[0]+'" aria-checked="'+on+'">'+ico(NWI[m[0]],null,20)+"<b>"+m[1]+"</b><span>"+m[2]+"</span></button>"}).join("")+"</div>"+
+      return'<button type="button" role="radio" class="nwtile'+(on?" on":"")+'" data-nwtab="'+m[0]+'" aria-checked="'+on+'">'+ico(NWI[m[0]],null,20)+"<b>"+m[1]+"</b><span>"+m[2]+"</span></button>"}).join("")+"</div>"+nwMem()+
     '<div class="nwcomp"><div class="nwcl"><code>'+esc(cur[3].trim())+"</code> <span>"+esc(cur[4])+"</span></div>"+
       '<button class="nwbig" type="button" data-copy="'+esc(cur[3])+'" data-ck="nw" title="Copies “'+esc(cur[3].trim())+'”">'+ico(NWI.copy,null,15)+"Copy template</button></div>"+
     '<div class="nwfoot"><span>Paste it in the chat and finish it. Nothing runs until you publish.</span>'+
@@ -2715,6 +2917,6 @@ document.addEventListener("keydown",function(ev){var tg=ev.target,typing=tg&&(tg
 document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&UI.menu){UI.menu=null;render();return}if(ev.key==="Escape"&&UI.verRuns){UI.verRuns=null;render();return}});
 document.addEventListener("input",function(ev){if(!ev.target)return;if(ev.target.id==="nwpath")UI.nwPath=ev.target.value;if(ev.target.id==="nwdesc"){UI.nwDesc=ev.target.value;if(UI.copied==="newwf"){UI.copied=null}}});
 document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target&&ev.target.id==="nwpath"){var b=document.querySelector("[data-impcopy]");if(b)b.click()}});
-pollDefs();poll();
+pollDefs();poll();memInit();
 </script>
 </body></html>

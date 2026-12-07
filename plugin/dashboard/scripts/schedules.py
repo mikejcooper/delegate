@@ -56,21 +56,27 @@ def save(data):
         json.dump(data, fh, indent=1, ensure_ascii=False)
         fh.write("\n")
     os.replace(tmp, paths.SCHEDULES)
+    if os.environ.get("DELEGATE_BUILD_LATER"):   # the caller builds the board once at its end
+        return
     subprocess.run([sys.executable, "-I", os.path.join(paths.SCRIPTS, "build_workflows.py")],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def trigger_of(name):
-    """(trigger entry, workflow skill) for a workflow name, skill name or trigger id."""
+    """(trigger entry, workflow skill) for a workflow name, skill name, the board's short name or trigger id: one
+    that names exactly one workflow (advent-reminder, personal-advent-reminder, workflow-personal-advent-reminder)."""
     n = name.strip()
-    for e in entries.load():
+    inside = [e for e in entries.load() if e.get("inside")]
+    for e in inside:
         wf = e.get("workflow") or ""
-        if not e.get("inside"):
-            continue
-        if n in (e["id"], wf, wf.replace("workflow-", "", 1)) or wf.endswith("-" + n) and n.count("-") >= 2:
+        if n in (e["id"], wf, wf.replace("workflow-", "", 1)):
             return e, wf
-    out({"error": f"no workflow with its own trigger is called {name!r}: use the name the board copies, e.g. "
-                  "property-broker-alert"}, 1)
+    hits = [e for e in inside if (e.get("workflow") or "").endswith("-" + n)]
+    if len(hits) == 1:
+        return hits[0], hits[0]["workflow"]
+    names = [(e.get("workflow") or "").replace("workflow-", "", 1) for e in (hits or inside)]
+    out({"error": f"no single workflow with its own trigger is called {name!r}"
+                  + (f": it could be {', '.join(names)}" if hits else f"; these have one: {', '.join(names)}")}, 1)
 
 
 def once_text(when, now=None):

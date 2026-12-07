@@ -83,7 +83,10 @@ THREAD), or a MATTER (several open threads that are one ongoing matter: the same
 it, every CASE behind it (a thread: its links, and the recorded blocks behind them), including where each stands now.
 
 Draw the agent's PROCESS MAP as ROUTES: how the agent would carry this work on from where it stands, each time it \
-runs, so someone could build it. It is not a map of how the work went so far: that is only the evidence.
+runs, so someone could build it. It is not a map of how the work went so far: that is only the evidence. When the \
+work is finished or was a one-off (nothing is left open, or the person built something once), don't draw carrying it \
+on: draw the agent's own job that repeats, as AGENT names it (the reminder, the watcher, the brief it hands over), \
+from what sets it off each time to what it hands back. Steps the person did once to set things up are not the agent's.
 - trigger: what sets the agent off each time (a reply arriving, a date coming up, a new document, a set time to \
 check) ("label" 2-4 words, "what", "where": the app or page it would notice it in)
 - routes: the first is the MAIN route: what the agent does each time it runs, from what set it off to what it hands \

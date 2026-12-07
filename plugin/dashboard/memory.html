@@ -208,6 +208,9 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     if (typeof d.copy === 'string') {
       if (/^delegate add workflow: \S/.test(d.copy) && d.copy.length <= 600 && d.copy.indexOf('\n') < 0 && window.TopBar)
         TopBar.copy(d.copy, null, 'Copied: Delegate drafts it as a workflow');
+      // an agent's Build it, once Investigate has written its build.json: only the line naming its own folder
+      else if (/^delegate build agent "[^"\n]{1,200}": folder ~\/[\w.\/-]+\/$/.test(d.copy) && window.TopBar)
+        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat, and Delegate builds it');
       // an agent idea's Investigate / Ask you: only the app's own one-line prompt for its agent's folder
       else if (/^(Investigate the agent idea|Ask me the open questions for the agent idea) "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/(investigate|ask-you)\.md, folder ~\/[\w.\/-]+\/$/.test(d.copy) && window.TopBar)
         TopBar.copy(d.copy, null, 'Copied: paste it into a new Claude chat, and this page follows along');

@@ -93,6 +93,18 @@ def get(path, query):
         finally:
             ctx.__exit__(None, None, None)
         return 404, "text/plain", b""
+    if path == "/memory/built":                         # the Builder's Memory tab: how a workflow's agent was built
+        import today
+        try:
+            return _json(today.built_story((q.get("src") or [""])[0], q["agent"][0]) or {})
+        except (KeyError, FileNotFoundError):
+            return 404, "text/plain", b""
+    if path == "/memory/ready":                         # + Build's From your memory: ideas ready to build
+        import today
+        try:
+            return _json({"ideas": today.ready_to_build((q.get("src") or [""])[0])})
+        except FileNotFoundError:
+            return _json({"ideas": []})
     if path == "/dev/status":                           # Memory tab dev footer: the running pipeline job
         import devtools
         return _json(devtools.status())
@@ -121,7 +133,14 @@ def post(path, body):
     if path == "/memory/agent-start":                   # the idea page's Start investigating: {"idea", "src"}
         import today
         try:
-            return _json(today.agent_start(d.get("src", ""), d["idea"]))
+            return _json(today.agent_start(d.get("src", ""), d["idea"], bool(d.get("again"))))
+        except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
+    if path == "/memory/suggestion":                    # the Builder's Memory tab: Dismiss one of Memory's suggestions
+        import today
+        try:
+            return _json(today.set_suggestion(d.get("src", ""), d["agent"], d["id"], d.get("status", "dismissed"),
+                                              str(d.get("why") or "")))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
     if path == "/dev/run":                              # Memory tab dev footer: run one pipeline step on days

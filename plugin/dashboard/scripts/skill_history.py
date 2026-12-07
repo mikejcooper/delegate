@@ -81,6 +81,29 @@ def git(*args, check=True, text=True):
     return r.stdout
 
 
+# ---------- a read-only pass (a board build) ----------
+MEMO = None   # a dict while a read-only pass is on: status and the HEAD reads are worked out once, not once per skill
+
+
+def memo_on():
+    """Cache status() and the board reads for the rest of this process. Only for a pass that writes nothing to the
+    history (build_workflows.py): it asked status() once per workflow, which was most of every build's time."""
+    global MEMO
+    MEMO = {}
+
+
+def _memo(fn):
+    def wrap(*a):
+        if MEMO is None:
+            return fn(*a)
+        k = (fn.__name__, a)
+        if k not in MEMO:
+            MEMO[k] = fn(*a)
+        return MEMO[k]
+    wrap.__name__, wrap.__doc__ = fn.__name__, fn.__doc__
+    return wrap
+
+
 def ready():
     return os.path.isfile(os.path.join(GIT_DIR, "HEAD"))
 
@@ -98,6 +121,7 @@ def init():
         fh.write("__pycache__/\n*.pyc\n.DS_Store\nnode_modules/\n")
 
 
+@_memo
 def has_head():
     return git("rev-parse", "-q", "--verify", "HEAD", check=False).strip() != ""
 
@@ -268,6 +292,7 @@ def save(via="outside", message="", notes=None, quiet=False, review=None, only=N
     return out
 
 
+@_memo
 def status():
     init()
     files = changed_paths()
@@ -323,6 +348,7 @@ def tree_of(commit, rel):
     return git("rev-parse", "-q", "--verify", f"{commit}:{rel}", check=False).strip() or None
 
 
+@_memo
 def board_rel_at(commit):
     """Where a version keeps its board files: BOARD_REL, or the data folder's old name for a version saved before
     0.16.0 (.workflow-manager-data/config/board)."""
@@ -350,6 +376,7 @@ def _plain(entry):
     return e
 
 
+@_memo
 def board_entries(commit):
     """{skill: its board definition} at a commit."""
     out = {}
@@ -554,6 +581,8 @@ def _now():
 def _build_soon():
     """Rebuild the Workflow Viewer's data in the background (about 3 seconds), so the page, which polls every few
     seconds, shows the change within moments while the caller carries straight on."""
+    if os.environ.get("DELEGATE_BUILD_LATER"):   # the caller builds the board once at its end
+        return
     try:
         subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "build_workflows.py")], cwd=PROJECT,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -999,6 +1028,7 @@ def is_draft(skill):
     return json.dumps(now, sort_keys=True) != json.dumps(board_entries("HEAD").get(skill), sort_keys=True)
 
 
+@_memo
 def board_entries_now():
     """{skill: its board definition} in the working folder (what board_entries reads from a commit)."""
     out = {}

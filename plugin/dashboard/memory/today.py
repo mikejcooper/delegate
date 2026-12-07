@@ -584,6 +584,7 @@ def view(src=""):
         aid, ev = a["id"], a.get("evidence") or {}
         ps = [by_id[i] for i in ev.get("threads") or [] if i in by_id]
         mapped = aid in maps
+        stale = map_stale(maps.get(aid), a)
         f = a.get("facts") or {}
         opened = []
         for o in f.get("open") or []:
@@ -612,10 +613,10 @@ def view(src=""):
                           "agent_needs": a.get("agent_needs", ""), "did": a.get("did", ""), "goal": a.get("goal", ""), "keep_watch": a.get("keep_watch") or [],
                           "open": opened, "variations": [], "judgement": "", "judgement_why": "",
                           "stage": False, "part_of": [], "own_blocks": True, "topics": [],
-                          "map": maps.get(aid) or None,
+                          "map": maps.get(aid) or None, "map_stale": stale,
                           "apps": _idea_apps(maps.get(aid)),
                           "examples": (exs.get(aid) or {}).get("examples") if mapped else None,
-                          "agent": agent_info(mem, aid) if mapped else None})
+                          "agent": agent_info(mem, aid, a.get("title") or a.get("name") or "") if mapped else None})
     status = _json(M.STATUS, {}) if not src else {}
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
@@ -648,42 +649,241 @@ PROMPTS = Path(__file__).resolve().parent / "prompts"
 AGENT_FILES = ("INVESTIGATION.md", "ANSWERS.md")
 
 
+def map_stale(m, a):
+    """Why an idea's map no longer fits it ("" when it does): the finder renamed the agent, or its cases changed,
+    since the map was drawn. Maps are kept by agent id across finder runs, so nothing else notices."""
+    if not m or not a:
+        return ""
+    if m.get("idea") and a.get("name") and m["idea"].strip() != a["name"].strip():
+        return f"drawn for \u201c{m['idea']}\u201d"
+    key = lambda xs: {json.dumps(x, sort_keys=True) for x in xs or []}   # blocks can be lists or objects
+    old, new = key(m.get("evidence")), key(a.get("evidence_blocks"))
+    if old and new and old != new:
+        return f"its cases changed ({len(new - old)} new, {len(old - new)} gone)"
+    return ""
+
+
 def agent_slug(name):
     import re
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "agent"
 
 
-def agent_info(mem, name):
+def agent_dir(mem, aid, title=""):
+    """The agent's folder, named after its current name (its title), so it reads like the page. The id stays the
+    same through the finder's renames; the folder follows the name: one found under an older name (its agent.json
+    has this id, or it is named after the id) is moved, and a link is left at the old name, so a chat still
+    writing there (Investigate running) lands in the same folder. Another agent already has the name: the id's
+    first word is added."""
+    root = mem / "agents"
+    want = root / agent_slug(title or aid)
+    if want.exists() and _owner(want) not in ("", aid):
+        want = root / (agent_slug(title or aid)[:50] + "-" + agent_slug(aid)[:9].strip("-"))
+    if want.is_dir():
+        return want
+    old = next((d for d in ([root / agent_slug(aid)] + (sorted(root.iterdir()) if root.is_dir() else []))
+                if d.is_dir() and not d.is_symlink() and d != want and (d.name == agent_slug(aid) or _owner(d) == aid)), None)
+    if old:
+        try:
+            old.rename(want)
+            old.symlink_to(want.name)
+        except OSError:
+            return old
+    return want
+
+
+def _owner(d):
+    """The agent id a folder belongs to (its agent.json), or "" when it has none."""
+    try:
+        return json.loads((d / "agent.json").read_text()).get("id") or ""
+    except (OSError, ValueError):
+        return ""
+
+
+def _title(data_dir, aid):
+    a = next((x for x in _json(data_dir / "inferred_agents.json", {}).get("agents", []) if x.get("id") == aid), None) or {}
+    return a.get("title") or a.get("name") or ""
+
+
+def _still_built(built):
+    """build.json's "built", only while that workflow's skill is still there: a workflow deleted since is ready to
+    build again, not a link to nothing in the Builder."""
+    if not built or not built.get("skill"):
+        return built
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+        import paths
+    except Exception:
+        return built
+    dirs = [getattr(paths, k, None) for k in ("USER_SKILLS", "SKILLS")]
+    return built if any(d and (Path(d) / built["skill"] / "SKILL.md").exists() for d in dirs) else None
+
+
+def _built_from(aid):
+    """A workflow built from this agent some other way (the Builder's "add workflow … (from agent idea …)", or by
+    hand): its board definition names the agent in from_agent. Only while its skill is still there."""
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+        import paths
+        defs = Path(paths.BOARD_DEFS or "")
+    except Exception:
+        return None
+    if not aid or not defs.is_dir():
+        return None
+    for f in sorted(defs.glob("*.json")):
+        try:
+            ws = (json.loads(f.read_text()).get("workflows") or [])
+        except Exception:
+            continue
+        for w in ws:
+            if isinstance(w, dict) and w.get("from_agent") == aid:
+                b = _still_built({"workflow": w.get("id") or f.stem, "skill": f.stem, "version": "",
+                                  "name": w.get("name") or "", "desc": w.get("desc") or "",
+                                  "steps": [x.get("title") for x in w.get("steps") or [] if isinstance(x, dict) and x.get("title") and not x.get("on")]})
+                if b:
+                    return b
+    return None
+
+
+def built_story(src, aid):
+    """The Builder's Memory tab for a workflow built from an agent idea (its board definition's from_agent): how it
+    was built, read from the agent's folder (agent.json, investigation.json, build.json), and the updates Memory
+    suggests for it (suggestions.json in the folder: {"items": [{"id", "title", "detail", "step", "status"}]}, open
+    ones only). None when the folder isn't there."""
+    data_dir, mem = _roots(src)
+    d = agent_dir(mem, aid, _title(data_dir, aid))
+    if not (d / "agent.json").exists():
+        return None
+    a = _json(d / "agent.json", {})
+    idea, inv, b = a.get("idea") or {}, _json(d / "investigation.json", {}), _json(d / "build.json", {})
+    f = idea.get("facts") or {}
+    cases = [c.get("title") for c in _json(d / "cases.json", {}).get("cases", []) if c.get("title")]
+    built_at = dt.datetime.fromtimestamp((d / "build.json").stat().st_mtime).isoformat(timespec="minutes") \
+        if (d / "build.json").exists() else ""
+    _mark_built(d, aid)
+    sg = [s for s in _json(d / "suggestions.json", {}).get("items", []) if s.get("status", "open") == "open"]
+    return {
+        "agent": idea.get("title") or idea.get("name") or aid, "folder": _tilde(d) + "/",
+        "files": [x for x in AGENT_FILES if (d / x).exists()],
+        "observed": {"first": f.get("first") or "", "last": f.get("last") or "", "blocks": f.get("blocks") or 0,
+                     "min_per_week": f.get("your_min_per_week") or f.get("min_per_week") or 0, "cases": cases},
+        "investigated": {"started": inv.get("started") or "", "updated": inv.get("updated") or "",
+                         "sources": [s.get("name") for s in inv.get("sources") or [] if s.get("use", True) and s.get("name")],
+                         "found": [k.get("text") for k in inv.get("key_findings") or [] if k.get("text")]},
+        "asked": [{"q": q.get("q"), "a": q.get("answer") or "", "by": q.get("by") or ""}
+                  for q in inv.get("questions") or [] if q.get("q")],
+        "built": {"at": built_at, "when": (b.get("trigger") or {}).get("when") or "",
+                  "steps": [x for x in [(b.get("trigger") or {}).get("get_title")] + [s.get("title") for s in b.get("steps") or []] if x],
+                  "dropped": (b.get("design") or {}).get("dropped") or []},
+        "suggestions": sg}
+
+
+def _mark_built(d, aid):
+    """built.json in the agent's folder: which workflow it became and that workflow's steps now, so the Mac app's
+    suggest stage (mac/suggest_updates.py), which can't see the board, knows what to compare your work with.
+    Removed once the workflow is gone."""
+    w, f = _built_from(aid), d / "built.json"
+    try:
+        if not w:
+            f.unlink(missing_ok=True)
+            return
+        old = _json(f, {})
+        new = {**w, "agent": aid, "since": old.get("since") or (dt.datetime.fromtimestamp((d / "build.json").stat().st_mtime)
+                                                                 if (d / "build.json").exists() else dt.datetime.now()).isoformat(timespec="minutes")}
+        if {k: old.get(k) for k in new} != new:
+            f.write_text(json.dumps(new, indent=1, ensure_ascii=False))
+    except OSError:
+        pass
+
+
+def set_suggestion(src, aid, sid, status, why=""):
+    """Dismiss (or mark fixed) one of Memory's suggestions for a built agent: its status and why stay in
+    suggestions.json, so the suggest stage won't raise the same thing again."""
+    if status not in ("dismissed", "fixed", "open"):
+        raise ValueError(status)
+    data_dir, mem = _roots(src)
+    f = agent_dir(mem, aid, _title(data_dir, aid)) / "suggestions.json"
+    S = _json(f, {})
+    hit = next((x for x in S.get("items", []) if x.get("id") == sid), None)
+    if not hit:
+        raise KeyError(sid)
+    hit.update(status=status, why=why[:300], at=dt.datetime.now().isoformat(timespec="minutes"))
+    f.write_text(json.dumps(S, indent=1, ensure_ascii=False))
+    return hit
+
+
+def ready_to_build(src=""):
+    """Agent ideas Investigate has finished (build.json written) that aren't built: + Build's From your memory."""
+    data_dir, mem = _roots(src)
+    root = mem / "agents"
+    out = []
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        if d.is_symlink() or not (d / "build.json").exists():
+            continue
+        b, aid = _json(d / "build.json", {}), _owner(d)
+        if not aid or _still_built(b.get("built")) or _built_from(aid):
+            continue
+        out.append({"id": aid, "name": _title(data_dir, aid) or b.get("agent") or aid, "folder": _tilde(d) + "/",
+                    "does": (b.get("design") or {}).get("does") or "", "when": (b.get("trigger") or {}).get("when") or ""})
+    return out
+
+
+def agent_info(mem, name, title=""):
     """What the idea page needs about its agent's folder: where it is, the two lines to copy, and the Investigate
     agent's latest investigation.json (None before it has written one)."""
-    d = mem / "agents" / agent_slug(name)
+    d = agent_dir(mem, name, title)
     q = name.replace('"', "'")
     folder = _tilde(d) + "/"
     return {"folder": folder,
             "lines": {"investigate": f'Investigate the agent idea "{q}". Follow {_tilde(PROMPTS / "investigate.md")}, folder {folder}',
                       "ask": f'Ask me the open questions for the agent idea "{q}". Follow {_tilde(PROMPTS / "ask-you.md")}, folder {folder}'},
             "inv": _json(d / "investigation.json", None),
+            # Investigate's handover to the build (build.json): there once it has written one; "built" once built
+            "build": (lambda b: b and {"open": len(b.get("open") or []), "built": _still_built(b.get("built")) or _built_from(name),
+                                       "does": (b.get("design") or {}).get("does") or "",
+                                       "when": (b.get("trigger") or {}).get("when") or "",
+                                       "steps": [s.get("title") for s in b.get("steps") or [] if s.get("title")],
+                                       "dropped": (b.get("design") or {}).get("dropped") or []})(_json(d / "build.json", None) or ({} if _built_from(name) else None)),
             "files": [f for f in AGENT_FILES if (d / f).exists()]}
 
 
-def agent_start(src, name):
+def agent_start(src, name, again=False):
     """Investigate was started: write the agent's folder (agent.json, cases.json) so the one-line prompt is enough.
-    name is the agent's id (inferred_agents.json). Never touches what the agents have written."""
+    name is the agent's id (inferred_agents.json). Never touches what the agents have written, except on again
+    (Investigate again): their files then move to earlier/<time>/ in the folder, so the new run starts clean."""
     data_dir, mem = _roots(src)
     a = next((x for x in _json(data_dir / "inferred_agents.json", {}).get("agents", []) if x.get("id") == name), None)
     m = M.load_maps(data_dir).get(name)
     if not a or not m:
         raise KeyError(name)
-    d = mem / "agents" / agent_slug(name)
+    d = agent_dir(mem, name, a.get("title") or a.get("name") or "")
     d.mkdir(parents=True, exist_ok=True)
+    if again:
+        import shutil, time
+        old = [d / f for f in ("investigation.json", "INVESTIGATION.md", "ANSWERS.md", "build.json", "data") if (d / f).exists()]
+        if old:
+            keep = d / "earlier" / time.strftime("%Y%m%d-%H%M%S")
+            keep.mkdir(parents=True, exist_ok=True)
+            for f in old:
+                shutil.move(str(f), str(keep / f.name))
     ids = set((a.get("evidence") or {}).get("threads") or [])
     threads = [p for p in M.load_threads(data_dir).get("threads", []) if p.get("id") in ids]
     apps = sorted({str(s.get("where") or "").split("·")[0].split("(")[0].strip() for r in m.get("routes", []) for s in r.get("steps", [])} - {""})
-    run = "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
-    agent = {"idea": {k: a.get(k) for k in ("id", "kind", "name", "confidence", "trigger", "steps", "does",
-                                             "person_keeps", "case", "watch_for", "facts") if a.get(k)},
+    # search.py sits with the app's own code (memory_build's folder), not next to this page
+    run = "cd " + _tilde(Path(M.__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
+    # id and folder both written out: the folder's name drops the id's trailing hyphen, so neither is guessed from
+    # the other. Every field the finder wrote about the job (does: the same each time; person_keeps: what varies and
+    # stays with the person; starts_from, agent_needs, keep_watch: what starts it, what it reads, what it watches)
+    agent = {"id": name, "folder": _tilde(d) + "/", **({"map_stale": map_stale(m, a)} if map_stale(m, a) else {}),
+             "idea": {k: a.get(k) for k in ("id", "kind", "name", "title", "subtitle", "does", "parts", "goal", "gap",
+                                             "did", "seen", "starts_from", "agent_needs", "person_keeps", "stakes",
+                                             "handover", "keep_watch", "confidence", "facts") if a.get(k)},
              "map": m, "apps": apps, "cases": len(threads), "blocks": a.get("evidence_blocks") or [],
              "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)'}
+    spec = Path(__file__).resolve().parents[1] / "scripts" / "agent_build.py"   # build.json's shape, in its docstring
+    if spec.is_file():
+        agent["build_spec"] = _tilde(spec)
     (d / "agent.json").write_text(json.dumps(agent, indent=2, ensure_ascii=False))
     (d / "cases.json").write_text(json.dumps({"cases": threads}, indent=2, ensure_ascii=False))
     return {"folder": _tilde(d) + "/"}
@@ -693,8 +893,8 @@ def agent_file(src, name, f):
     """One of the agents' markdown files, for the page's Open buttons."""
     if f not in AGENT_FILES:
         raise KeyError(f)
-    _, mem = _roots(src)
-    return (mem / "agents" / agent_slug(name) / f).read_text()
+    data_dir, mem = _roots(src)
+    return (agent_dir(mem, name, _title(data_dir, name)) / f).read_text()
 
 
 def _tilde(p):

@@ -63,6 +63,9 @@ TABLE = [
 
     ("Build", "delegate add workflow: <what you want>", r"add\s+(?:a\s+)?workflow\s*:\s*(?P<detail>.+)",
      "core-architect", "Add a workflow: {detail}"),
+    ("Build", 'delegate build agent "<name>": folder <folder>',
+     r"build\s+agent\s+(?P<name>\"[^\"]*\"|\S+)\s*:\s*folder\s+(?P<detail>\S+)", "core-architect",
+     "build agent {name}: folder {detail}"),
     ("Build", "delegate create workflow <name>", r"create\s+(?:the\s+new\s+)?workflow\s+" + N, "core-architect",
      "create the new workflow {name}"),
     ("Build", "delegate change workflow <name>: <what to change>", r"change\s+" + KIND + r"\s+" + N + D,
