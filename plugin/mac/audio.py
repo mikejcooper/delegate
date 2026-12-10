@@ -356,6 +356,8 @@ if __name__ == "__main__":
                 "failed": "text failed, audio kept", "unavailable": "no text (needs macOS 26), audio kept",
                 None: "turning into text…" if m.get("ended_ts") else "recording…"}.get(m.get("transcript"))
         print(f"{when}  {m.get('kind', ''):10} {m.get('app', '?'):20} {length:8} {text}")
+        for e in m.get("errors", []):
+            print(f"    ! {e}")
         t = read_meta(meta_path.parent / "transcript.json") or {}
         for line in t.get("lines", [])[:20]:
             print(f"    {line['start']:6.1f}s {line['who']:5} {line['text']}")

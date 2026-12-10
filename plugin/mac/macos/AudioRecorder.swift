@@ -31,6 +31,14 @@ private let HANGOVER_S = 15.0   // a session ends this long after its app stops 
 private let MIN_S = 2.0         // shorter sessions (alert sounds, blips) are thrown away
 private let SILENT = Float(0.001)  // a track whose loudest sample is below this (-60 dBFS) is thrown away
 private let MIC_START_S = 8.0   // a mic that doesn't start within this is given up on (some devices hang)
+private let MIC_RETRY_S = 5.0   // a mic that couldn't be switched to the app's device is retried after this...
+private let MIC_RETRY_MAX_S = 120.0   // ...doubling each time, up to this
+private let OUT_SETTLE_S = 6.0  // after the output device changes, wait this long before re-hooking the app's sound
+private let STUCK_S = 10.0     // a tick that couldn't run for this long: macOS's audio service was stuck
+/// Every Core Audio call, and all session state, lives on this queue, never the main thread: Core Audio
+/// calls can hang for minutes (seen when AirPods connect: coreaudiod stuck), and the app must not.
+private let audioQueue = DispatchQueue(label: "dayrecorder.audio.watch", qos: .userInitiated)
+private let MIC_DEAD_WARN = 0.25      // a call whose mic gave no sound at all for this share of it (and 2+ min) is flagged
 private let TICK_S = 0.25      // how often apps are checked: sound before the first check is lost
 private let BITRATE = 48_000    // AAC, mono, per track
 private let ROTATE_S = 60.0     // start a new file after a minute, at the next pause in the sound...
@@ -109,6 +117,24 @@ private func deviceDescription(_ d: AudioObjectID) -> String {
     default: kind = "transport \(t)"
     }
     return "\(deviceName(d)) (\(kind), uid \(deviceUID(d)), id \(d))"
+}
+
+/// The device an engine's input really records now (0 if unknown).
+private func currentDevice(_ engine: AVAudioEngine) -> AudioDeviceID {
+    guard let unit = engine.inputNode.audioUnit else { return 0 }
+    var got = AudioDeviceID(0)
+    var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+    return AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &got, &size) == noErr ? got : 0
+}
+
+/// "Microsoft Teams on MacBook Pro Microphone; Vowen on Microsoft Teams Audio": every app using a mic now,
+/// and the default input. For the mic log (a dead mic: is something else holding it?).
+private func micUsers() -> String {
+    let users = audioProcesses().filter(\.input).map { p -> String in
+        let d = inputDevice(of: [p]).map(deviceName) ?? "?"
+        return "\(p.owner.name) on \(d)"
+    }
+    return "default input \(deviceName(defaultInput)); using a mic: " + (users.isEmpty ? "none" : users.joined(separator: "; "))
 }
 
 /// Text another thread fills in, read under a lock (what we learned about a device before it hung).
@@ -421,6 +447,18 @@ private final class Session {
     private var micDevice = AudioObjectID(0)
     private var micFailedOn: AudioObjectID?
     private var micStarting: UUID?   // a mic start in progress (off the main thread)
+    private var micRetryAt: Date?    // restart the mic then: it couldn't switch to the app's mic, or went dead
+    private var micRetryGap = MIC_RETRY_S
+    private var micSelectFailures = 0
+    private var micDeadS = 0.0       // seconds of mic files with no sound at all (dropped as silent)
+    private var micDeadRestarts = 0
+    private var micLog: [String] = []   // what happened to the mic, with seconds from the start (meta.json "mic_log")
+    private var tapRetryAt: Date?    // the app's sound couldn't be tapped: try again then
+    private var tapFailures = 0
+    private var clockSeen = ""       // the output device, and since when it has been that
+    private var clockSeenAt = Date.distantPast
+    private var stuckS = 0.0          // seconds macOS's audio service didn't answer during this session
+    private var micUsed = false      // the app used a mic at some point (even if it gave no sound)
     private var tap: ProcessTap?
     private var tapped: [AudioObjectID] = []
     private var tapClock = ""
@@ -443,23 +481,44 @@ private final class Session {
         writeMeta(ended: nil)
     }
 
+    fileprivate func logMic(_ what: String) {
+        let line = "\(Int(Date().timeIntervalSince(started)))s \(what)"
+        if micLog.count < 200 { micLog.append(line) }
+        NSLog("Day Recorder: audio mic (\(appName)) \(what)")
+    }
+
     private func fileName(_ base: String, _ n: Int) -> String { n == 0 ? "\(base).caf" : "\(base)-\(n + 1).caf" }
 
     /// Record `device` while the app uses a mic (nil: it stopped using one). Restarts on a device
-    /// change, or when the engine stopped (device unplugged).
+    /// change, when the engine stopped (device unplugged), when it couldn't be switched to `device`
+    /// (it then records the default input: retried with a growing gap), and after a whole file with
+    /// no sound at all (a dead mic: a live one always hears some room noise).
     /// Setting up the engine talks to the device, and some devices never answer (seen: AVAudioEngine stuck
     /// in GetHWFormat / GetSubDevices for good). So it's done off the main thread with a watchdog: a device
     /// that doesn't start within MIC_START_S is given up on, and everything else keeps running.
     func recordMic(_ device: AudioObjectID?) {
         guard let device else { stopMic(); return }
-        if device == micDevice && (micEngine?.isRunning ?? false) { return }
+        if device == micDevice, let engine = micEngine, engine.isRunning {
+            // macOS moves a running engine to the new default input when it changes (AirPods connecting),
+            // without saying so: it then records the AirPods while the app uses the built-in mic, and gets
+            // nothing (2026-12-10). Check the device it really records, every tick, and move it back.
+            let actual = currentDevice(engine)
+            if actual != 0 && actual != device && micSelectFailures == 0 {
+                logMic("moved to \(deviceName(actual)) by macOS; switching back to \(deviceName(device))")
+            } else {
+                guard let at = micRetryAt, Date() >= at else { return }
+                logMic("restarting")
+            }
+        }
         if device == micFailedOn || micStarting != nil { return }   // failed on this device, or starting now
+        micRetryAt = nil
         stopMic()
         micDevice = device
         let attempt = UUID()
         micStarting = attempt
         let url = dir.appendingPathComponent(fileName("mic", mic.count))
         let described = Shared("device id \(device)")   // filled in off the main thread, before the step that can hang
+        let actual = Shared("?"), users = Shared("?")   // the device it really records, and who else uses a mic
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             described.value = deviceDescription(device)
             let name = deviceName(device)
@@ -483,31 +542,53 @@ private final class Session {
                     t?.append(buf, host: when.hostTime)
                 }
                 try engine.start()
+                if let unit = input.audioUnit {
+                    var got = AudioDeviceID(0)
+                    var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+                    if AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &got, &size) == noErr {
+                        actual.value = deviceName(got)
+                    }
+                }
+                users.value = micUsers()
                 result = .success(track)
             } catch {
                 result = .failure(error)
             }
-            DispatchQueue.main.async {
+            audioQueue.async {
                 guard let self, self.micStarting == attempt else {   // gave up on it meanwhile: undo
                     if case .success(let t) = result { engine.stop(); t.close(); try? FileManager.default.removeItem(at: t.url) }
                     return
                 }
                 self.micStarting = nil
-                if let note { self.errors.append(note) }
+                if let note {
+                    // Recording anyway (the default input), but not the mic the app uses: try again later.
+                    self.micSelectFailures += 1
+                    if self.micSelectFailures <= 3 { self.errors.append(note) }
+                    self.micRetryAt = Date().addingTimeInterval(self.micRetryGap)
+                    self.micRetryGap = min(self.micRetryGap * 2, MIC_RETRY_MAX_S)
+                    NSLog("Day Recorder: audio \(note); retrying in \(Int(self.micRetryGap / 2))s")
+                } else {
+                    self.micRetryGap = MIC_RETRY_S
+                    self.micSelectFailures = 0
+                }
                 switch result {
                 case .success(let track):
+                    self.logMic("started \(track.name): wanted \(described.value), recording \(actual.value)"
+                                + (note.map { " [\($0)]" } ?? "") + "; \(users.value)")
                     self.mic.append(track)
                     self.lock.lock(); self.micNow = track; self.lock.unlock()
                     self.micEngine = engine
                     self.micFailedOn = nil
+                    self.micUsed = true
                 case .failure(let error):
                     self.micFailedOn = device
                     self.errors.append("mic on \(name): \(error)")
+                    self.logMic("failed on \(described.value): \(error)")
                     NSLog("Day Recorder: audio mic failed: \(error)")
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + MIC_START_S) { [weak self] in
+        audioQueue.asyncAfter(deadline: .now() + MIC_START_S) { [weak self] in
             guard let self, self.micStarting == attempt else { return }
             self.micStarting = nil
             self.micFailedOn = device
@@ -532,7 +613,17 @@ private final class Session {
     func recordOut(_ procs: [AudioProc]) {
         let objs = procs.map(\.obj).sorted()
         let clock = deviceUID(defaultOutput)
+        // The output just changed (AirPods connecting): wait until it has stayed the same for OUT_SETTLE_S.
+        // Rebuilding the tap's aggregate device on a Bluetooth device mid-connection hung macOS's audio
+        // service for minutes (2026-12-10). The old tap keeps running meanwhile.
+        if clock != clockSeen { clockSeen = clock; clockSeenAt = Date() }
+        if let at = tapRetryAt {
+            guard Date() >= at else { return }
+            tapRetryAt = nil
+            tapped = []   // try again
+        }
         guard !objs.isEmpty, objs != tapped || clock != tapClock else { return }
+        if tap != nil || tapFailures > 0, Date().timeIntervalSince(clockSeenAt) < OUT_SETTLE_S { return }
         stopTap()
         procs.forEach { pids.insert($0.pid) }
         tapped = objs
@@ -548,10 +639,27 @@ private final class Session {
             out.append(file)
             lock.lock(); outNow = file; lock.unlock()
             tap = t
+            tapFailures = 0
         } catch {
-            errors.append("tap: \(error)")
-            NSLog("Day Recorder: audio tap failed: \(error)")
+            // Back off: each try talks to macOS's audio service, which may be struggling.
+            let wait = [5.0, 30, 120][min(tapFailures, 2)]
+            tapFailures += 1
+            if tapFailures <= 3 { errors.append("tap: \(error)") }
+            logMic("app sound: \(error); trying again in \(Int(wait))s")
+            tapRetryAt = Date().addingTimeInterval(wait)
         }
+    }
+
+    /// macOS's audio service didn't answer for `seconds` (nothing could be recorded meanwhile): note it,
+    /// and start the mic and the app's sound again, as both may have been left dead.
+    fileprivate func recoverFromStall(_ seconds: Double) {
+        let note = "audio: macOS's audio service was stuck for \(Int(seconds))s; nothing was recorded then"
+        if errors.filter({ $0.hasPrefix("audio: macOS") }).count < 5 { errors.append(note) }
+        stuckS += seconds
+        logMic("audio service stuck for \(Int(seconds))s; restarting mic and app sound")
+        if micEngine != nil { micRetryAt = Date() }
+        tapped = []
+        tapRetryAt = nil
     }
 
     private func stopTap() {
@@ -579,6 +687,16 @@ private final class Session {
             if isMic { micNow = next } else { outNow = next }
             lock.unlock()
             current.close()
+            if isMic && current.peak < SILENT {
+                // A whole file with no sound at all: the mic is dead (wrong device, taken over, muted
+                // in hardware). Restart it; harmless if it's really silent.
+                micDeadS += age
+                micDeadRestarts += 1
+                if micRetryAt == nil { micRetryAt = Date() }
+                logMic("\(current.name) gave no sound for \(Int(age))s"
+                       + (current.firstHost == 0 ? " (no audio at all came in)" : " (audio came in, all silent)")
+                       + "; \(micUsers()); restarting it")
+            }
             writeMeta(ended: nil)   // the files so far, for recorder.py
             if current.firstHost != 0 && current.peak >= SILENT {
                 Transcripts.shared.addPiece(dir, file: current.name, track: isMic ? "mic" : "out",
@@ -595,6 +713,12 @@ private final class Session {
         micStarting = nil   // a mic still starting is undone when it finishes
         stopTap()
         stopMic()
+        if let last = mic.last, last.peak < SILENT { micDeadS += ended.timeIntervalSince(last.created) }
+        let length = ended.timeIntervalSince(started)
+        if !mic.isEmpty && !out.isEmpty && micDeadS >= 120 && micDeadS >= MIC_DEAD_WARN * length {
+            errors.append("mic: no sound at all for \(Int(micDeadS / 60)) of \(Int(length / 60)) min "
+                          + "(restarted \(micDeadRestarts) times): your side of this call may be missing")
+        }
         for t in mic + out where t.peak < SILENT { try? FileManager.default.removeItem(at: t.url) }
         mic.removeAll { $0.peak < SILENT }
         out.removeAll { $0.peak < SILENT }
@@ -608,7 +732,11 @@ private final class Session {
 
     /// call: the app used the mic and played sound; recording: mic only (e.g. recording a Loom);
     /// playback: sound only (a video, a Loom, music).
-    private var kind: String { !mic.isEmpty && !out.isEmpty ? "call" : !mic.isEmpty ? "recording" : "playback" }
+    /// (A mic that was used but gave no sound, so its files were thrown away, still makes it a call or recording.)
+    private var kind: String {
+        let usedMic = !mic.isEmpty || micUsed
+        return usedMic && !out.isEmpty ? "call" : usedMic ? "recording" : "playback"
+    }
 
     private func writeMeta(ended: Date?) {
         func list(_ tracks: [TrackFile]) -> [[String: Any]] {
@@ -621,8 +749,9 @@ private final class Session {
         var meta: [String: Any] = [
             "app": appName, "bundle": family, "pids": pids.sorted(),
             "started_ts": started.timeIntervalSince1970,
-            "mic": list(mic), "out": list(out), "errors": errors,
+            "mic": list(mic), "out": list(out), "errors": errors, "mic_log": micLog,
         ]
+        if stuckS > 0 { meta["stuck_s"] = Int(stuckS) }
         if let ended {
             meta["kind"] = kind
             meta["ended_ts"] = ended.timeIntervalSince1970
@@ -645,14 +774,21 @@ final class AudioWatcher {
     private let only: Set<String>?   // tests: record only these apps (family or executable name)
     private var sessions: [String: Session] = [:]   // by app family
     private var quietSince: [String: Date] = [:]
-    private var timer: Timer?
+    private var timer: DispatchSourceTimer?
+    private var watchdog: DispatchSourceTimer?
+    private let stateLock = NSLock()
+    private var currentNow: [(app: String, started: Date)] = []   // `current`, for other threads
+    private var tickStarted: Date?     // the tick running now (the watchdog reads it)
+    private var lastTick = Date()      // when the last tick started: a long gap means the queue was stuck
+    private var stuckLogged = 0.0      // the watchdog's last "stuck for" note, in seconds
     private let me = getpid()
     private let myExe = exeName(getpid())
     private var nowURL: URL { root.deletingLastPathComponent().appendingPathComponent("audio-now.json") }
     private var lastNowWrite = Date.distantPast
+    private var lastDevices = ""   // default input / output: a change is noted in each session's mic log
 
     /// e.g. ["Google Chrome", "Loom"]: apps being recorded now, with when each started.
-    var current: [(app: String, started: Date)] { sessions.values.map { ($0.appName, $0.started) }.sorted { $0.started < $1.started } }
+    var current: [(app: String, started: Date)] { stateLock.lock(); defer { stateLock.unlock() }; return currentNow }
 
     init(root: URL, only: Set<String>? = nil, allowed: @escaping () -> Bool) {
         self.root = root
@@ -661,23 +797,76 @@ final class AudioWatcher {
     }
 
     func start() {
-        ProcessTap.warmUp()
-        finishInterrupted()
-        Transcripts.shared.addUnfinished(in: root)
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
         }
-        let t = Timer(timeInterval: TICK_S, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(t, forMode: .common)
+        audioQueue.async { [self] in
+            ProcessTap.warmUp()
+            finishInterrupted()
+            Transcripts.shared.addUnfinished(in: root)
+            lastTick = Date()
+        }
+        let t = DispatchSource.makeTimerSource(queue: audioQueue)
+        t.schedule(deadline: .now() + TICK_S, repeating: TICK_S)
+        t.setEventHandler { [weak self] in self?.tickTimed() }
+        t.resume()
         timer = t
+        // Says so in the log while a tick is stuck in Core Audio (nothing else can, the queue is busy).
+        let w = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        w.schedule(deadline: .now() + STUCK_S, repeating: STUCK_S)
+        w.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.stateLock.lock(); let since = self.tickStarted; self.stateLock.unlock()
+            guard let since, Date().timeIntervalSince(since) >= STUCK_S else { self.stuckLogged = 0; return }
+            let s = Date().timeIntervalSince(since)
+            if s - self.stuckLogged >= 30 || self.stuckLogged == 0 {
+                self.stuckLogged = s
+                NSLog("Day Recorder: audio stuck for \(Int(s))s waiting on macOS's audio service")
+            }
+        }
+        w.resume()
+        watchdog = w
     }
 
-    /// End every session (Quit, Pause).
+    /// End every session (Quit, Pause). Waits at most a few seconds: the queue may be stuck in Core Audio.
     func stop() {
+        let done = DispatchSemaphore(value: 0)
+        audioQueue.async { [self] in
+            endAll()
+            done.signal()
+        }
+        if done.wait(timeout: .now() + 5) == .timedOut {
+            NSLog("Day Recorder: audio stop timed out (macOS's audio service is stuck); sessions end when it answers")
+        }
+    }
+
+    private func endAll() {   // on audioQueue
         sessions.values.forEach { $0.stop() }
         sessions.removeAll()
         quietSince.removeAll()
         writeNow([:])
+        publish()
+    }
+
+    private func publish() {
+        let list = sessions.values.map { ($0.appName, $0.started) }.sorted { $0.1 < $1.1 }
+        stateLock.lock(); currentNow = list.map { (app: $0.0, started: $0.1) }; stateLock.unlock()
+    }
+
+    /// One tick, timed: a gap since the last one means the queue was stuck (in Core Audio), and every
+    /// session is told, so it restarts its mic and app sound and notes the gap.
+    private func tickTimed() {
+        let now = Date()
+        let gap = now.timeIntervalSince(lastTick)
+        lastTick = now
+        if gap >= STUCK_S {
+            NSLog("Day Recorder: audio was stuck for \(Int(gap))s; recovering")
+            sessions.values.forEach { $0.recoverFromStall(gap) }
+        }
+        stateLock.lock(); tickStarted = now; stateLock.unlock()
+        tick()
+        stateLock.lock(); tickStarted = nil; stateLock.unlock()
+        publish()
     }
 
     /// Sessions cut off by a crash or a forced quit have no ended_ts: end them at their last write.
@@ -735,7 +924,7 @@ final class AudioWatcher {
     }
 
     private func tick() {
-        guard allowed() else { stop(); return }
+        guard allowed() else { endAll(); return }
         let procs = audioProcesses().filter {
             $0.pid != me && $0.exe != myExe && !IGNORED_FAMILIES.contains($0.family) && !IGNORED_EXES.contains($0.exe)
                 && (only == nil || only!.contains($0.family) || only!.contains($0.exe))
@@ -755,6 +944,11 @@ final class AudioWatcher {
             sessions[family] = Session(family: family, appName: name, root: root)
         }
 
+        let devices = "default input \(deviceName(defaultInput)), output \(deviceName(defaultOutput))"
+        if devices != lastDevices {
+            if !lastDevices.isEmpty { sessions.values.forEach { $0.logMic("now \(devices)") } }
+            lastDevices = devices
+        }
         for (family, s) in sessions {
             let ps = byFamily[family] ?? []
             let active = ps.contains { $0.input || $0.output }
@@ -907,6 +1101,12 @@ final class Transcripts {
         if !unreadable.isEmpty {
             meta["unreadable"] = unreadable
             meta["errors"] = ((meta["errors"] as? [String]) ?? []) + errorsSeen
+        }
+        // A call where they spoke at length and you hardly at all: most likely your mic wasn't heard.
+        if kind == "call" && appLines.count >= 40 && micLines.count * 20 < appLines.count {
+            meta["one_sided"] = true
+            meta["errors"] = ((meta["errors"] as? [String]) ?? []) + [
+                "transcript: \(micLines.count) of your lines against \(appLines.count) of theirs: your side may be missing"]
         }
         meta["transcript"] = "done"
         meta["audio_deleted"] = true
