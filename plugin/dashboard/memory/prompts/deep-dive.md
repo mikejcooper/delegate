@@ -60,6 +60,7 @@ no agent: see its own section). Everything you write goes in that folder.
   "note": "<the user's note from the page, kept as it is>",
   "notes": [{"kind": "wants" | "not", "text": "<one line, the user's point>"}],
   "plan": [{"t": "Read the matter", "d": "<where, one line>", "st": "todo" | "now" | "done" | "blocked"},
+           (a case tracker: "Read every open case" in place of "Read the matter")
            {"t": "Decide what to build", ...}, {"t": "Map the steps", ...}, {"t": "Check access", ...}],
   "work": [{"title": "<a piece of work from \"seen\", as titled there>", "now": "<where it stands now: one short sentence, the detail goes in found>",
             "source": "<what shows it: app and page, or memory with the day and what was on screen>", "checked": true,
@@ -140,6 +141,79 @@ with these differences:
   that workflow on the board, to try before it's published. Something
   removed or outside Delegate: it becomes a Delegate workflow, so write
   build.json in build_spec's shape as for any agent.
+
+## A case tracker (agent.json's idea has "shape": "case")
+The finder saw case work: items of one type (customer cases, disputes,
+property sales) that stay open for days and wait on other people. A
+tracker keeps every case of its type moving. It never solves one: each
+kind of case is solved by its own agent ("case_kind", listed in the
+idea's case.kinds) or by you. Everything above still applies, with these
+differences:
+- **The goal is about every case.** Never narrow it to one case, even when
+  most of the evidence is one case. Rewrite it only to change what the
+  tracker keeps track of.
+- **Read the cases, not only the work.** The idea's case.list is the
+  finder's rough read of each case. Take each open one in turn (closed
+  ones only to learn how cases close) and confirm, in the apps, where it
+  stands now: who it is waiting on, what they owe, by when, and anything
+  you promised. Look for open cases of this type the finder missed (the
+  same senders, folders, labels or ticket queue). Write "cases" (below);
+  the "seen" pieces of work still each get a "work" entry, as usual, with
+  "agent" saying which case they belong to.
+- **Decide the case file, not the solving.** From what you read: what
+  tells one case from another ("case.key"), the kinds of open item a case
+  collects (each owed by someone, with a date when there is one), what
+  closes a case, and where cases come from and where their news arrives
+  (an inbox, a queue, a thread, a solicitor's emails). Write them in
+  "case" (below). Solving steps (pricing a quote, drafting a legal reply)
+  are not the tracker's: each goes to the kind's own agent, or is left
+  with you, and each is a decision in "assumed" (tag "Kinds").
+- **Stream or handful.** Check the idea's case.flow against what you
+  read: how often new cases of this type started. A handful (a few long
+  cases, new ones rare) gets a weekly check-in, below, instead of the two
+  things; correct "flow" in "case" if the finder got it wrong, and say so
+  in "assumed" (tag "Flow").
+- **A stream: the map has two things,** each with its own trigger (**One agent,
+  several things**): "On case news": a message, reply or update on a
+  case arrives; it finds the case by its key (or opens a new one), updates
+  its open items and dates, and hands back what changed. "Each morning":
+  goes through every open case; it hands back the morning list (what is
+  due, what is late, who to chase) and drafts the chases and the updates
+  you promised, for your yes. Closing a case is a step on the morning
+  route: a case that met its close rule, or went quiet past a date you
+  set, is put to you to close.
+- **A handful: the map is one thing, a weekly check-in.** Trigger: each
+  week (Monday morning unless the cases' dates say otherwise). Steps:
+  reread each open case where it lives (its thread, its DM, its
+  portal), from the case list it keeps in its own settings (key, where
+  to look, the last state seen); say what moved since last week and what
+  is due in the next two weeks; draft the chases, one per person owed
+  across all cases (one message to Raph covering everything he owes,
+  not one per case); put to you any case that looks finished, to close;
+  and add a case when a new demand of this type turns up in the same
+  places. It keeps no case file between runs beyond that list, so
+  Delegate can build it today: write build.json in build_spec's shape,
+  as for any agent, and never the "Case file" need below.
+- **A stream: say what Delegate can't run yet.** A tracker needs a case file kept
+  between runs and the morning check over all open cases; Delegate
+  workflows today run once per item and keep nothing between runs. Say
+  so in one line in "suggest.why" and in the chat, add {"app": "Case
+  file", "ok": false} to "suggest.needs", and write no build.json.
+  Everything else (the cases, the case file, the map) is still worth
+  having: it is the design, ready for when it can.
+
+In deep_dive.json, a tracker adds (with "flow" in "case": "stream" | "handful"):
+  "cases": [{"key": "<the case's key>", "what": "<under 8 words>",
+             "kind": "<one of case.kinds, or new>", "status": "open" | "closed",
+             "waiting_on": "<who>", "owed": "<what, under 6 words>",
+             "due": "<YYYY-MM-DD or empty>", "since": "<YYYY-MM-DD or empty>",
+             "you_promised": "<what you said you'd do, or empty>",
+             "source": "<where you confirmed it>", "checked": true,
+             "new": false}],
+  "case": {"key": "", "flow": "stream | handful", "items": ["<who: what>"], "ends": "",
+           "sources": ["<where cases and their news come from>"]}
+"new": true for a case the finder missed. "checked": false when you
+couldn't open the app to confirm it; say what you went on.
 
 ## Started with "(look into)": a goal or pattern with no agent
 The finder saw this and decided it isn't an agent (its label: Your call,

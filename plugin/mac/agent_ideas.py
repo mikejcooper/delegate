@@ -161,6 +161,73 @@ For each agent:
 - stops: for a specific agent, what ends its matter, without "when"
   (e.g. "the agreement is signed"); else "".
 
+CASES
+Some work is a case: one item (a customer problem, a dispute, a
+property purchase, a candidate, a claim) that stays open across days,
+gets touched many times, and waits on other people, with things owed
+by someone by a date. Cases of one type differ (a refund is not a bug
+report), so no agent can claim to handle them all. Split case work in
+two:
+- One tracker per case type (shape "case"): it only keeps cases
+  moving, never solves one. It tracks who owes what by when, chases
+  others, reminds you of what you promised, closes stale cases, and
+  does the routines across all cases (a morning list, end-of-day notes,
+  a weekly review). Its options are only that bookkeeping. Name it
+  "Keep <type> moving" (e.g. "Keep customer cases moving").
+- Work that solves one kind of case (a refund, a reset, a plan change,
+  replying to a demand) is its own agent (shape "job"), as usual, with
+  "case_type" set to the tracker's case type and "case_kind" to the
+  kind it handles, in 1-4 words ("Refunds and credits"). This holds for
+  any work that comes in and closes the way the type's cases do (a
+  ticket, a thread, a file), even when it is done in one sitting and
+  waits on no one: a quick kind is still a kind of that case.
+A single case counts when it runs over several days and waits on others
+(a long dispute, a sale in progress): it gets a tracker, kind
+"specific", rather than being called a one-off.
+How cases arrive decides what the tracker is ("case.flow"):
+- "stream": new cases keep arriving, about one a week or more (a
+  support queue, a pipeline of candidates). The tracker files each new
+  case as it comes in and keeps them all moving. Name it "Keep <type>
+  moving".
+- "handful": a few long cases and new ones are rare (a dispute or two, a
+  sale). There is little to file; the work is getting these to the end
+  without a date slipping. The tracker is a check-in: once a week it
+  rereads each open case where it lives, says what moved, what is due
+  and who to chase, and drafts the chases. Name it "Check in on <type>"
+  (e.g. "Check in on disputes"); its options are that weekly check-in,
+  smallest first, never filing each message.
+For the tracker give "case":
+- type: the kind of case, plural, in 1-3 words ("Customer cases",
+  "Disputes", "Property sales").
+- key: what tells one case from another ("the ticket number").
+- items: 2-5 kinds of open item a case collects, each "<who owes it>:
+  <what>" ("engineering: a fix date").
+- stages: the stages in order, only if these cases go through the same
+  ones in a line; else [].
+- ends: what closes a case, without "when".
+- cases: how many cases of this type the lists show in all, a number.
+- new_per_week: how many new cases of this type started in a week, on
+  average over the weeks shown, a number (0.5 is one every two weeks).
+  A case is new only when the lists show it starting (a first demand, a
+  ticket opened, an offer made). One already under way when the lists
+  begin is not new, however late it first appears.
+- flow: "stream" or "handful", as above.
+- open: how many are still open at the end, a number (0 if unknown).
+- kinds: the kinds of case seen, by what the case is about, most first,
+  each {"name": "<1-4 words>", "cases": <how many>}; the kinds with
+  their own agent use that agent's case_kind as name. A state any case
+  can be in (stale, pending, escalated, reopened) is not a kind: the
+  tracker handles it. Each case counts in one kind.
+- list: the cases seen, open first, at most 12, each {"key": "<the
+  key's value, e.g. a customer and ticket>", "what": "<under 8 words>",
+  "kind": "<one of kinds>", "status": "open | closed", "waiting_on":
+  "<who the case waits on at the end, e.g. engineering, you>", "owed":
+  "<what they owe, under 6 words>", "since": "<the day it came up, as
+  YYYY-MM-DD, or empty>"}. Only cases the lists show; never invent one.
+List in "absorbs" every earlier idea the tracker takes in, exactly as
+named; they get no agent of their own. Keep earlier ideas that solve
+one kind of case as they are, with case_type and case_kind added.
+
 WHAT ALREADY EXISTS
 After the weekly lists comes what already exists: earlier agent ideas,
 workflows already built (with how often and when they last ran), and
@@ -227,7 +294,10 @@ Reply with ONLY JSON:
 {"agents": [{"name": "", "status": "same | improves | new", "same_as": "", "improves": "", "already": "", "missing": "",
   "kind": "general | specific", "why_specific": "", "topic": "", "keywords": [], "apps": [],
   "options": [{"do": "", "when": ""}], "covers": [{"tags": ["W1 #3"], "asked": [""], "evidence": ""}], "stops": "",
-  "stakes": {"kind": "", "level": "", "why": ""}, "summary": ""}],
+  "stakes": {"kind": "", "level": "", "why": ""}, "summary": "",
+  "shape": "case | job", "absorbs": [""], "case_type": "", "case_kind": "",
+  "case": {"type": "", "key": "", "items": [""], "stages": [""], "ends": "", "cases": 0, "new_per_week": 0, "flow": "stream | handful", "open": 0, "kinds": [{"name": "", "cases": 0}],
+    "list": [{"key": "", "what": "", "kind": "", "status": "open | closed", "waiting_on": "", "owed": "", "since": ""}]}}],
  "coverage": [{"goal": "", "tags": ["W1 #3", "W2 P1"], "agent": "the agent's name, or empty", "why": "why no agent, or empty"}],
  "outside": [{"name": "", "what": "", "evidence": ["W1 #3"]}]}
 """
@@ -376,6 +446,8 @@ def build(model, known, parts, tag_days, cost, t0, log):
     for r_ in cov:
         r_["agent"] = renamed.get(r_.pop("_agent"), r_.get("agent"))
     cost += assign(agents, model, log)
+    ct, c_ = case_topics(agents, model, log)
+    cost += c_
     carry(agents, kn, log)
     outside(out.get("outside") or [], known[-1])
     names = {a["name"].strip().lower() for a in agents}
@@ -386,7 +458,7 @@ def build(model, known, parts, tag_days, cost, t0, log):
                                     "days": [known[0], known[-1]], "n_days": len(known), "cost": round(cost, 4),
                                     "missing": missing, "agents": agents, "no_agent": no_agent,
                                     "other_patterns": other_patterns(parts, tag_days, agents, no_agent),
-                                    "outside": out.get("outside") or [],
+                                    "outside": out.get("outside") or [], "case_topics": ct,
                                     "known": {k: len(v) for k, v in kn.items()}},
                                    indent=1, ensure_ascii=False))
     counts = ", ".join(f"{sum(x.get('status') == k for x in agents)} {k}" for k in ("new", "same", "improves"))
@@ -435,6 +507,53 @@ screen>, "saved": <min the agent would save>}, ...},
  "why": "<what it would take over, under 12 words>"}
 Leave out days with none of this job.
 """
+
+
+CASE_TOPICS_PROMPT = """Below are the kinds of case work a person does (each a case type, with
+the kinds of case seen, the cases themselves, and the agents for some
+kinds), and the topics their work time was sorted into.
+For each topic that is case work of one of these types, say which:
+- type: the case type, as listed.
+- kind: the kind of case it is, as listed; or "across" when it is work
+  over many cases at once (going through the queue, notes, reviews,
+  handover, planning).
+- case: the case's key, as listed, when the topic is one case; else "".
+Leave out topics that are not case work of these types.
+
+Reply with JSON only: {"<topic id>": {"type": "", "kind": "", "case": ""}}
+"""
+
+
+def case_topics(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
+    """Each topic that is case work: its case type, kind (or "across") and case, so the page can split a case area's
+    time by kind of case. -> ({topic id: {type, kind, case}}, cost)."""
+    tr = [a for a in agents if a.get("shape") == "case" and (a.get("case") or {}).get("type")]
+    tp = M.DATA_DIR / "topics.json"
+    if not tr or not tp.exists():
+        return {}, 0.0
+    topics = (json.loads(tp.read_text()).get("topics") or {})
+    ts = "\n".join(f"- {k}: {v.get('name', '')} ({v.get('area', '')}): {v.get('about', '')}" for k, v in topics.items())
+    cs = []
+    for a in tr:
+        c = a["case"]
+        spec = {x.get("case_kind", ""): x["name"] for x in agents if x.get("case_type") == c["type"] and x.get("case_kind")}
+        cs.append(f"## {c['type']}\nkinds: " + "; ".join(f"{k.get('name', '')}" + (f" (agent: {spec[k.get('name')]})" if k.get("name") in spec else "")
+                                                       for k in c.get("kinds") or [])
+                  + "\ncases: " + "; ".join(f"{x.get('key', '')} ({x.get('kind', '')}): {x.get('what', '')}" for x in c.get("list") or []))
+    text, _, _, cost = claude(model, SYSTEM, CASE_TOPICS_PROMPT + "\nCASE TYPES:\n" + "\n\n".join(cs) + "\n\nTOPICS:\n" + ts, effort="low")
+    got = reply_json(text) or {}
+    out = {k: {"type": str(v.get("type", "")), "kind": str(v.get("kind", "")), "case": str(v.get("case", ""))}
+           for k, v in (got.items() if isinstance(got, dict) else []) if k in topics and isinstance(v, dict) and v.get("type")}
+    log(f"  the cases' time: {len(out)} of {len(topics)} topics are case work · ${cost:.2f}")
+    return out, cost
+
+
+def recases(model=MODEL):
+    """The cases' time alone, over the last run's agents."""
+    d = json.loads(OUT_JSON.read_text())
+    d["case_topics"], c = case_topics(d["agents"], model)
+    d["cost"] = round(d.get("cost", 0) + c, 4)
+    OUT_JSON.write_text(json.dumps(d, indent=1, ensure_ascii=False))
 
 
 def _hm(t):
@@ -558,6 +677,9 @@ def known_list():
             ideas[n.lower()] = {"name": n, "summary": idea.get("summary", ""), "deep": (f.parent / "deep_dive.json").exists(),
                                 "built": (f.parent / "build.json").exists(), "idea": idea}
     for x in (load().get("agents") or []) if OUT_JSON.exists() else []:   # the ideas on the page now
+        old = ideas.get((x.get("name") or "").lower())
+        if old and x.get("improves") and not old["idea"].get("improves"):   # its folder predates the link: keep it
+            old["idea"] = dict(old["idea"], **{k: x.get(k, "") for k in ("improves", "already", "missing")})
         if x.get("name") and x["name"].lower() not in ideas:
             ideas[x["name"].lower()] = {"name": x["name"], "summary": x.get("summary", ""), "deep": False, "built": False, "idea": x}
     wfs = []
@@ -601,6 +723,7 @@ def settle(agents, kn):
     """After the set: each agent's status, an earlier idea's name kept exactly, what it improves, and whether that has
     stopped running. -> {name as the set wrote it, lower case: the name kept}."""
     ideas = {i["name"].lower(): i["name"] for i in kn["ideas"]}
+    was_imp = {i["name"].lower(): (i["idea"] or {}).get("improves") for i in kn["ideas"] if (i["idea"] or {}).get("improves")}
     targets = {w["skill"].lower(): ("workflow", w) for w in kn["workflows"]}
     targets.update({o["name"].lower(): ("outside", o) for o in kn["outside"]})
     targets.update({n: ("idea", {"name": v}) for n, v in ideas.items()})
@@ -610,9 +733,25 @@ def settle(agents, kn):
         was = a["name"].strip().lower()
         st = str(a.get("status", "new")).lower()
         same = ideas.get(str(a.get("same_as", "")).strip().lower()) or ideas.get(was)
+        if a.get("shape") == "case" and a.get("absorbs") and str(a.get("same_as", "")).strip().lower() in {x.strip().lower() for x in a["absorbs"]}:
+            same = ideas.get(was)   # a case agent named for its case type keeps that name; the ideas it took in go
+        if a.get("shape") == "case" and not same:   # it took in an earlier tracker of the same case type: that is this
+            ctype = str((a.get("case") or {}).get("type", "")).strip().lower()   # tracker renamed; it keeps the earlier
+            for x in a.get("absorbs") or []:                                       # name, and its deep dive stays linked
+                old = next((i for i in kn["ideas"] if i["name"].lower() == x.strip().lower()), None)
+                if old and (old["idea"] or {}).get("shape") == "case" and str(((old["idea"] or {}).get("case") or {}).get("type", "")).strip().lower() == ctype:
+                    same = old["name"]
+                    a["absorbs"] = [y for y in a["absorbs"] if y.strip().lower() != x.strip().lower()]
+                    break
         t = targets.get(str(a.get("improves", "")).strip().lower())
         if same:   # an earlier idea keeps its name; it may still improve something built
             a["name"], a["same_as"] = same, same
+            if not t and was_imp.get(same.lower()):   # the set left out what it changes: it still changes the same thing
+                t = targets.get(str(was_imp[same.lower()]).strip().lower())
+                if t:
+                    a["improves"] = was_imp[same.lower()]
+                    for k in ("already", "missing"):
+                        a[k] = a.get(k) or next((i["idea"].get(k, "") for i in kn["ideas"] if i["name"] == same), "")
             st = "improves" if t and t[0] != "idea" else "same"
         elif st == "same":
             st = "new"   # names an idea that isn't on the list
@@ -636,7 +775,7 @@ def settle(agents, kn):
 
 def carry(agents, kn, log):
     """Step 2b: an idea someone has worked on (a deep dive) that this run left out comes back as it was, marked."""
-    have = {a["name"].lower() for a in agents}
+    have = {a["name"].lower() for a in agents} | {x.strip().lower() for a in agents for x in a.get("absorbs") or []}
     back = [i for i in kn["ideas"] if i["deep"] and i["name"].lower() not in have and i["idea"]]
     for i in back:
         a = dict(i["idea"], name=i["name"], status="same", same_as=i["name"], carried=True, covers=[])
@@ -677,4 +816,4 @@ def rebuild(model=MODEL, log=lambda *a: print(*a, flush=True)):
 
 
 if __name__ == "__main__":
-    (reassign if "--time" in sys.argv else rebuild if "--set" in sys.argv else run)("opus" if "opus" in sys.argv else MODEL)
+    (reassign if "--time" in sys.argv else recases if "--cases" in sys.argv else rebuild if "--set" in sys.argv else run)("opus" if "opus" in sys.argv else MODEL)
