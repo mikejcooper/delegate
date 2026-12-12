@@ -160,9 +160,11 @@ ACTIVITY = os.path.join(LIVE, "activity.json")      # what Claude is doing right
 BUILD_STATUS = os.path.join(LIVE, "build-status.json")   # whether the last board builds worked (build_status.py)
 RELOAD = os.path.join(LIVE, "reload.json")          # whether this session runs an older copy than installed (reload_check.py)
 UPDATE = os.path.join(LIVE, "update.json")          # a git clone's last update check and pull (git_update.py)
+SHARE_PAGE = os.path.join(LIVE, "share-memory.json")   # the Share page's state: what was asked, the zip made (memory_share.py --page)
+MEMORY_SHARE = os.path.join(ROOT, "mac", "memory_share.py")   # the memory export (core-sharer Share memory)
 SERVED = {"/board-data.js": BOARD_JS, "/workflows-data.js": WORKFLOWS_JS, "/views.json": VIEWS,
           "/activity.json": ACTIVITY, "/build-status.json": BUILD_STATUS,
-          "/reload.json": RELOAD, "/update.json": UPDATE}   # generated files, served by name
+          "/reload.json": RELOAD, "/update.json": UPDATE, "/share-memory.json": SHARE_PAGE}   # generated files, served by name
 # Pages a workflow makes for the user to look at (the demo's briefing): served by the board at /pages/<file>, so
 # the board can link to them and the Claude app can show them in its side pane.
 PAGES = os.path.join(HISTORY, "pages") if PLUGIN else os.path.join(CODE, "pages")
@@ -188,7 +190,8 @@ def as_dict():
             "config": CONFIG, "history": HISTORY, "system": SYSTEM, "settings": SETTINGS, "schedules": SCHEDULES, "board_defs": BOARD_DEFS,
             "requests": REQUESTS, "runs": RUNS, "shots": SHOTS, "done_list": DONE_LIST, "user_skills": USER_SKILLS,
             "org_skills": SKILLS, "rules": RULES, "build_board": os.path.join(SCRIPTS, "build_board.py"),
-            "views": VIEWS, "drafts": DRAFTS, "tests": TESTS, "fakes": FAKES, "test_mode": TEST_MODE, "connections": CONNECTIONS, "categories": CATEGORIES, "pages": PAGES, "pages_url": PAGES_URL, "work": WORK, "port": PORT, "url": URL}
+            "views": VIEWS, "drafts": DRAFTS, "tests": TESTS, "fakes": FAKES, "test_mode": TEST_MODE, "connections": CONNECTIONS, "categories": CATEGORIES, "pages": PAGES, "pages_url": PAGES_URL, "work": WORK, "port": PORT, "url": URL,
+            "share_page": SHARE_PAGE, "memory_share": MEMORY_SHARE}
 
 
 if __name__ == "__main__":

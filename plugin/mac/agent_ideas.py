@@ -1,0 +1,680 @@
+"""Agent ideas: the agents worth building, from the last two weeks of work, in three calls.
+
+  0 what exists    code: the known list, so a run builds on the last instead of starting again: earlier ideas
+                   (memory/agent-ideas/<slug>/, and which have a deep dive), the workflows already built in each
+                   folder with the plugin (data/known_workflows/*.json, from the board's known_workflows.py) and
+                   automations outside Delegate seen on earlier runs (data/known_outside.json).
+  1 week by week   one call per week of blocks (both weeks at once): Part 1 the goals the person was working towards,
+                   each with the days it shows up; Part 2 the patterns no single day shows. Plain text.
+  2 the set        one call over both weekly lists and the known list: the agents, each with its "I could" options,
+                   the goals and patterns it covers, whether it is the same as an earlier idea (its name kept),
+                   improves something already built or running, or is new, and its stakes and summary; every goal
+                   and pattern accounted for once; and automations seen outside Delegate. JSON.
+  2b the checks    code: an idea with a deep dive the set left out comes back as it was ("carried"); an
+                   improvement to a workflow that has stopped running says since when; new outside automations
+                   join the known list.
+  3 the time       one call matching the work's topics to the agents, then one call per agent over its blocks as a
+                   timeline (gaps and what filled them included): per day, the hands-on time, the time waiting at the
+                   screen, and the time the agent would save (never time away or on other work).
+
+Code adds what is counted, never asked: each agent's days (from the Days lines of the goals and patterns it covers),
+its goals by name, and a check that every goal and pattern tag is accounted for.
+
+Writes data/agent_ideas.json:
+  {"found", "model", "days": [first, last], "n_days", "cost", "missing": [tags the set left out],
+   "agents": [{name, kind, why_specific, topic, keywords, apps, options: [{do, when}], covers: [{tags, asked,
+               evidence}], stops, goals: [names], days: [dates], n_days, topics: [ids], minutes, hands, wait, saved: {date: min},
+               save_why, stakes: {kind, level, why}, summary,
+               status: "same" | "improves" | "new", same_as, improves, missing, target: {kind, name, runs, last_run,
+               schedule, stopped}, carried}],
+   "no_agent": [{goal, tags, why, days}], "other_patterns": [{tag, pattern, doing, days, goal}],
+   "outside": [{name, what, evidence}], "known": {ideas, workflows, outside}}
+
+    python agent_ideas.py [opus] [--set|--time]   --set: the set step alone, over the weekly lists kept from the last run
+                                          --time: the time step alone, on the last run's agents
+"""
+import datetime as dt
+import json
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import memory_build as M
+import review
+from workflows import claude, reply_json
+
+MODEL = "sonnet"
+OUT_JSON = M.DATA_DIR / "agent_ideas.json"
+WEEKS_TXT = M.DATA_DIR / "agent_ideas_weeks.json"   # the weekly lists of the last run, for --set
+KNOWN_WF = M.DATA_DIR / "known_workflows"           # <project>.json each: the workflows built there (board side)
+KNOWN_OUT = M.DATA_DIR / "known_outside.json"       # automations outside Delegate seen on earlier runs
+IDEAS_DIR = M.MEMORY_DIR / "agent-ideas"            # <slug>/agent.json (the idea), deep_dive.json once worked on
+STOPPED_DAYS = 3          # a workflow with no run this many days before the last recorded day has stopped
+DAYS = 14                 # the last two weeks of recorded days, one call per week
+WEEK = 7
+SYSTEM = "Follow the instructions in the message."
+
+WEEK_PROMPT = """Review the attached activity log of one week's computer work. Write two
+parts.
+
+PART 1. GOALS
+List the goals this person was working towards: what they were trying to
+reach, and what they did about it.
+
+A goal is either:
+- something with an end: a decision, a purchase, a trip, a deal, a dispute
+- or ongoing: work they keep doing for different items
+
+Start each goal with a heading "## <number>. <goal>", then give:
+- **Goal:** what they are trying to reach, in under 10 words.
+- **Level:** goal, or recurring goal (the same kind of goal done for
+  different items). Say "may recur" if it only looks likely.
+- **Part of:** a bigger goal it belongs to, if any.
+- **Days:** the days it shows up, as day and month (e.g. 3, 4 Dec).
+- **Apps:** the apps or websites it happened in, from the log's "in:".
+- **What they did:** in a few words, with 2–4 dated timestamps.
+- **Open questions:** what they were trying to find out, worded as the
+  question they were asking themselves, not as the decision it leads to.
+  One line each, with what they found so far.
+- **Where it stands:** done, or what is still undecided or waiting on
+  someone, in one line, as of the last day it shows up.
+- **Stakes:** a sum of money or someone else's deadline, if any; else none.
+
+PART 2. PATTERNS ACROSS DAYS
+Then list only the patterns no single day shows on its own:
+- work that continues across days, even if it looks different each day
+- the same small thing done on several days, however brief
+- the same order of steps repeated across days or matters
+- the same time of day or day of week
+
+Start each with "**Pattern:**" and give:
+- **Pattern:** what keeps happening, in one line.
+- **Days:** the days it shows up, as day and month.
+- **Evidence:** 3–5 block ids, from different days.
+- **What they seem to be doing:** one line.
+
+Rules:
+- Only what the log shows; say what you assumed.
+- Write the text to the person as "you" ("You built a cost tracker",
+  "waiting for your approval"), never "they", "the user" or their name.
+  Keep the field names (**What they did:** and the rest) exactly as above.
+- Word open questions as they typed or searched them, where the log shows it.
+- If what they were looking for changed over the week (wider, narrower,
+  somewhere else), name the goal by where it ended up and say how it changed.
+- One goal per matter: same other person and stakes is one goal, across
+  all days.
+- Personal goals count. Leave out idle browsing, leisure with nothing
+  being worked towards, and test or sample data. Leave out a goal under
+  about 15 minutes in total unless money or a deadline is at stake, or it
+  comes back on two or more days.
+- Plain words, no introduction or summary.
+"""
+
+SET_PROMPT = """Below are lists of goals and patterns, one list per week, each made from
+that week's log alone. The weeks are in order. Each goal has a tag like
+[W1 #3] and each pattern a tag like [W1 P2]. Use the patterns as evidence
+like any goal; they may show work no goal has. The same matter may appear
+in both weeks: join it.
+Work out the set of agents worth building for this person, and show
+that every goal is accounted for.
+
+An agent runs again and again without being asked (on an event, a time,
+or a step the person always takes) and hands something back for them to
+check or approve. One-off research or tasks are not agents. But a goal
+done once can set up something that repeats after the log ends (an item
+to open or do each day, sessions each week, payments each month, a run
+of dates): suggest the agent for what repeats next, not for what was
+done.
+
+AGENTS
+One agent per job. Merge suggestions that start from the same kind of
+thing (a company spotted, a bill arriving) and read the same sources:
+one agent can hand back more than one thing, as its options. Keep them
+apart when they start from different things (a prompt changed, the
+recording stopping, a bill due), even in the same area; never merge
+just because the topic is the same.
+
+Name each agent by its job, not by one matter, so it would take a similar
+matter next month unchanged. The goals it serves now are its current
+matters. Give a single matter its own agent only when it needs history
+no general agent would have (a long dispute, a big deal), and say why.
+
+For each agent:
+- name: its job, in under 6 words.
+- kind: "general" (any matter) or "specific" (one matter); for specific,
+  why_specific: the history it needs, in one line.
+- topic: the area of life or work it belongs to, in 1–3 words (e.g.
+  Money & bills). Reuse the same topic for agents in the same area.
+- keywords: 2–4 short words or names a person would scan for.
+- apps: 1–4 apps or websites it would work in, from the goals' Apps
+  lines, as their plain names (Outlook, Slack, Chrome, LinkedIn).
+- options: 2–4 things it could do, smallest first; each later one does
+  more (a wider scope, more steps, or acting for them after their yes).
+  "do": a verb first, under 8 words; no "I could", no "also", no
+  examples or figures. "when": when it runs, in 1–3 lower-case words
+  except names (e.g. "on new invoice", "after your yes"). Base every
+  option on what they did.
+- covers: the goals and patterns it serves, each with the open
+  questions it answers as worded ("asked"), or the evidence if there is
+  no question.
+- stops: for a specific agent, what ends its matter, without "when"
+  (e.g. "the agreement is signed"); else "".
+
+WHAT ALREADY EXISTS
+After the weekly lists comes what already exists: earlier agent ideas,
+workflows already built (with how often and when they last ran), and
+automations seen running outside them. For each agent give a status:
+- "same": it does the job of an earlier idea. Use that idea's name,
+  exactly as listed, as "name" and as "same_as", even if you would word
+  it differently. Two earlier ideas doing the same job: keep one.
+- "improves": the work is around something already built or running:
+  steps done by hand before or after it, fixing or redoing what it made,
+  rerunning or changing it, or doing its work by hand while it has
+  stopped running. Set "improves" to its name exactly as listed,
+  "already" to what it already does, in one line, from its listing, and
+  "missing" to what it should do that it doesn't, in one line. Its
+  options are only the changes to it, smallest first: never something
+  it already does. Its summary says the change ("Also briefs …"), not
+  the whole job.
+- "new": nothing listed covers the job.
+Whatever the status, when the agent is also an earlier idea, set
+"same_as" and "name" to that idea's name exactly.
+A workflow that already does the whole job, with nothing missing, gets
+no agent: in coverage give why "already built: <its name>".
+
+STAKES
+For each agent, its value beyond the time it saves, from the Stakes
+lines of the goals it covers:
+- kind: "money", "risk" (a dispute, a deadline, a penalty), "follow-
+  through" (dropped or forgotten otherwise), "decisions" (catches a weak
+  plan before it costs) or "time" (nothing more at stake).
+- level: high, medium or low. why: under 10 words; a sum or a date only
+  if the lists give one.
+- summary: one plain sentence, under 16 words, saying what it does for
+  the person.
+
+OUTSIDE AUTOMATIONS
+List any automation the weekly lists show running or being worked on
+that is not in what already exists: a scheduled task, a script, a saved
+Claude project or prompt reused, a Zap, an email rule, or a Delegate
+workflow that is no longer among those built (say it was removed).
+Name, what it does, and the evidence (tags). Delegate's own parts (the
+finder, the board, the recorder, the deep dive) are not automations.
+An agent doing the job of one listed here improves it: give its name
+as "improves" exactly as you list it. None: an empty list.
+
+Order by how much time or money it would save, most first.
+
+COVERAGE
+Every goal from both weeks, merged where it is the same matter, one entry
+each: the goal, its tags, and either the agent that covers it or why
+none does: own judgement, one-off, done, or nothing being worked towards.
+Every tag, goal and pattern, must appear in coverage exactly once.
+
+Rules:
+- A question whose answer changes over time stays open, even if it was
+  answered once.
+- Health, and family members' money or legal matters: no agent. In
+  coverage give each as goal "Left out: personal", why "personal", with
+  its tags, without saying what it is.
+- Partners, friends and gifts: an agent is fine, named by its job; never
+  name the person in the agent or the goal ("a gift for your partner").
+  With no agent, give it as "Left out: personal" too.
+- Plain words.
+
+Reply with ONLY JSON:
+{"agents": [{"name": "", "status": "same | improves | new", "same_as": "", "improves": "", "already": "", "missing": "",
+  "kind": "general | specific", "why_specific": "", "topic": "", "keywords": [], "apps": [],
+  "options": [{"do": "", "when": ""}], "covers": [{"tags": ["W1 #3"], "asked": [""], "evidence": ""}], "stops": "",
+  "stakes": {"kind": "", "level": "", "why": ""}, "summary": ""}],
+ "coverage": [{"goal": "", "tags": ["W1 #3", "W2 P1"], "agent": "the agent's name, or empty", "why": "why no agent, or empty"}],
+ "outside": [{"name": "", "what": "", "evidence": ["W1 #3"]}]}
+"""
+
+MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+TAG = re.compile(r"W\d+ (?:#\d+|P\d+)")
+
+
+def _line(b, threads):
+    # Both of the block's descriptions go in whole: what the person did, and what it was about (what the pages, emails
+    # and videos said, and what was heard). About 300k tokens a week, about $1 a run.
+    when = f"{b.get('start', '')}–{b['end']}" if b.get("end") else b.get("start", "")
+    about = (b.get("content_description") or "").strip()
+    s = (f"[b{b['first']}] {b['_day']} {when} · {(b.get('explainer') or '').strip()}"
+         + (f" · about: {about}" if about else "") + f" · in: {(b.get('where') or '-')[:80]}")
+    if b.get("thread") in threads:
+        s += f" · thread: {b['thread']}" + (f" · now: {b['thread_now'][:160]}" if b.get("thread_now") else "")
+    return s
+
+
+def weeks():
+    """-> [(days, blocks oldest first)] for the last DAYS recorded days, cut into weeks of WEEK days."""
+    by_day = {str(d): [dict(b, _day=str(d)) for b in review.read_blocks(d) if b.get("first")] for d in M.all_days()}
+    days = sorted(d for d, bs in by_day.items() if bs)[-DAYS:]
+    cut = [days[i:i + WEEK] for i in range(0, len(days), WEEK)]
+    if len(cut) > 1 and len(cut[-1]) < 3:                  # a stub of a week joins the one before
+        cut[-2] += cut.pop()
+    return [(ds, sorted((b for d in ds for b in by_day[d]), key=lambda b: (b["_day"], b.get("start", "")))) for ds in cut]
+
+
+def parse_days(txt, known):
+    """"26, 27 Nov, 1–3 Dec" -> the recorded days (ISO) it names. Day-and-month only: the year comes from known days."""
+    by_dm = {(int(d[8:10]), int(d[5:7])): d for d in known}
+    out = set(re.findall(r"\d{4}-\d{2}-\d{2}", txt)) & set(known)
+    mon = "|".join(MONTHS)
+    for seq, m in re.findall(r"((?:\d{1,2}(?:\s*[–-]\s*\d{1,2})?\s*(?:,|and|&)\s*)*\d{1,2}(?:\s*[–-]\s*\d{1,2})?)\s+(" + mon + r")[a-z]*\b",
+                             txt, flags=re.I):
+        for part in re.split(r"\s*(?:,|and|&)\s*", seq):
+            r = re.match(r"(\d{1,2})(?:\s*[–-]\s*(\d{1,2}))?", part.strip())
+            if r:
+                for d in range(int(r.group(1)), int(r.group(2) or r.group(1)) + 1):
+                    if (d, MONTHS[m.lower()[:3]]) in by_dm:
+                        out.add(by_dm[(d, MONTHS[m.lower()[:3]])])
+    return out
+
+
+def tag_week(i, text, known):
+    """Numbers the week's goals [Wi #n] and patterns [Wi Pn] in its text. -> (tagged text, {tag: days})."""
+    tag_days, n = {}, [0]
+
+    def goal(m):
+        return f"## [W{i} #{m.group(1)}] "
+    text = re.sub(r"^#{2,3} (\d+)\.? ?", goal, text, flags=re.M)
+
+    def pat(m):
+        n[0] += 1
+        return f"{m.group(1)}[W{i} P{n[0]}] **Pattern:**"
+    text = re.sub(r"^(\s*(?:[-*]|\d+\.|#+)?\s*)\*\*Pattern:\*\*", pat, text, flags=re.M)
+    pieces = re.split(r"\[(W\d+ (?:#\d+|P\d+))\]", text)
+    for k in range(1, len(pieces), 2):
+        line = re.search(r"\*\*Days:\*\*\s*(.*)", pieces[k + 1][:1500])
+        tag_days[pieces[k]] = parse_days(line.group(1), known) if line else set()
+    return text, tag_days
+
+
+def other_patterns(parts, tag_days, agents, no_agent):
+    """The patterns no agent uses, with their text, days and the no-agent goal they sit with:
+    [{tag, pattern, doing, days, goal}]."""
+    used = {t for a in agents for c in a.get("covers") or [] for t in _tags(c.get("tags"))}
+    goal_of = {t: r["goal"] for r in no_agent for t in r["tags"]}
+    out = []
+    for m in re.finditer(r"\[(W\d+ P\d+)\] \*\*Pattern:\*\*\s*(.*?)(?=\n\s*\[W\d+ P\d+\]|\n#|\Z)", "\n".join(parts), re.S):
+        if m.group(1) in used:
+            continue
+        body = m.group(2)
+        doing = re.search(r"\*\*What they seem to be doing:\*\*\s*(.*)", body)
+        out.append({"tag": m.group(1), "pattern": body.split("\n")[0].strip(),
+                    "doing": doing.group(1).strip() if doing else "", "days": sorted(tag_days.get(m.group(1), set())),
+                    "goal": goal_of.get(m.group(1), "")})
+    return out
+
+
+def _tags(xs):
+    return [m.group(0) for x in xs or [] for m in [TAG.search(str(x))] if m]
+
+
+def run(model=MODEL, log=lambda *a: print(*a, flush=True)):
+    ws = weeks()
+    if not ws or not ws[0][1]:
+        raise SystemExit("no blocks yet")
+    known = [d for ds, _ in ws for d in ds]
+    log(f"agent ideas from {sum(len(b) for _, b in ws)} blocks over {len(known)} day(s) ({known[0]} to {known[-1]}),"
+        f" {len(ws)} week(s) · model {model}")
+    t0, cost = time.time(), 0.0
+
+    def one(w):
+        ds, bl = w
+        body = f"DAYS COVERED: {len(ds)} ({ds[0]} to {ds[-1]})\n\nBLOCKS:\n" + "\n".join(_line(b, {}) for b in bl)
+        text, _, _, c = claude(model, SYSTEM, WEEK_PROMPT + "\nACTIVITY LOG (attached):\n\n" + body, effort="high")
+        return text, c
+    with ThreadPoolExecutor(len(ws)) as ex:
+        res = list(ex.map(one, ws))
+    parts, tag_days = [], {}
+    for i, ((ds, _), (text, c)) in enumerate(zip(ws, res), 1):
+        cost += c
+        txt, td = tag_week(i, text, known)
+        tag_days.update(td)
+        parts.append(f"=== WEEK {i}: {ds[0]} to {ds[-1]} ===\n\n{txt}")
+        log(f"  week {i}: {sum('#' in t for t in td)} goals, {sum('P' in t for t in td)} patterns · ${c:.2f}")
+    WEEKS_TXT.write_text(json.dumps({"known": known, "parts": parts, "tag_days": {t: sorted(d) for t, d in tag_days.items()},
+                                     "cost": cost}, ensure_ascii=False))
+    return build(model, known, parts, tag_days, cost, t0, log)
+
+
+def build(model, known, parts, tag_days, cost, t0, log):
+    """The set step over the weekly lists, then what code counts. Run on its own: --set (the weekly lists kept from the last run)."""
+    kn = known_list()
+    log(f"  known: {len(kn['ideas'])} earlier ideas ({sum(i['deep'] for i in kn['ideas'])} with a deep dive),"
+        f" {len(kn['workflows'])} workflows, {len(kn['outside'])} outside automations")
+    text, _, _, c = claude(model, SYSTEM, SET_PROMPT + "\n\nWEEKLY GOALS AND PATTERNS:\n\n" + "\n\n".join(parts)
+                           + "\n\nWHAT ALREADY EXISTS:\n\n" + known_text(kn), effort="high")
+    cost += c
+    out = reply_json(text)
+    log(f"  the set: ${c:.2f}")
+
+    days_of = lambda ts: sorted(set().union(*[tag_days.get(t, set()) for t in ts])) if ts else []
+    cov = out.get("coverage") or []
+    seen = [t for r in cov for t in _tags(r.get("tags"))]
+    missing = [t for t in tag_days if t not in seen]
+    agents = []
+    for a in out.get("agents") or []:
+        if not a.get("name"):
+            continue
+        ts = [t for c in a.get("covers") or [] for t in _tags(c.get("tags"))]
+        goals = [r.get("goal") for r in cov if (r.get("agent") or "").strip().lower() == a["name"].strip().lower()]
+        a["goals"] = [g for g in dict.fromkeys(goals) if g]
+        a["days"] = days_of(ts + [t for r in cov if r.get("goal") in a["goals"] for t in _tags(r.get("tags"))])
+        a["n_days"] = len(a["days"])
+        a["kind"] = "specific" if str(a.get("kind", "")).lower().startswith("spec") else "general"
+        agents.append(a)
+    for r_ in cov:   # coverage names an agent as the set wrote it; same_as may have changed its name below
+        r_["_agent"] = (r_.get("agent") or "").strip().lower()
+    kn_now = dict(kn, outside=kn["outside"] + [{"name": o.get("name", ""), "what": o.get("what", "")}
+                                             for o in out.get("outside") or [] if o.get("name")])
+    renamed = settle(agents, kn_now)
+    for r_ in cov:
+        r_["agent"] = renamed.get(r_.pop("_agent"), r_.get("agent"))
+    cost += assign(agents, model, log)
+    carry(agents, kn, log)
+    outside(out.get("outside") or [], known[-1])
+    names = {a["name"].strip().lower() for a in agents}
+    no_agent = [{"goal": r.get("goal", ""), "tags": _tags(r.get("tags")), "why": r.get("why", ""),
+                 "days": days_of(_tags(r.get("tags")))}
+                for r in cov if (r.get("agent") or "").strip().lower() not in names]
+    OUT_JSON.write_text(json.dumps({"found": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "model": model,
+                                    "days": [known[0], known[-1]], "n_days": len(known), "cost": round(cost, 4),
+                                    "missing": missing, "agents": agents, "no_agent": no_agent,
+                                    "other_patterns": other_patterns(parts, tag_days, agents, no_agent),
+                                    "outside": out.get("outside") or [],
+                                    "known": {k: len(v) for k, v in kn.items()}},
+                                   indent=1, ensure_ascii=False))
+    counts = ", ".join(f"{sum(x.get('status') == k for x in agents)} {k}" for k in ("new", "same", "improves"))
+    log(f"done · {len(agents)} agents ({counts},"
+        f" {sum(bool(a.get('carried')) for a in agents)} carried) · {len(no_agent)} goals with no agent · {len(missing)} tags left out"
+        f" · ${cost:.2f} · {time.time() - t0:.0f}s")
+    return agents
+
+
+def load():
+    try:
+        return json.loads(OUT_JSON.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+ASSIGN_PROMPT = """Below are agents worth building, and the topics a person's work was sorted into over
+two weeks (each with a few things they did in it and the time it took).
+
+For each topic, say which one agent would do or take over that work, if any. Most topics
+belong to no agent: leave them out. Pick an agent only when the topic's work is the very
+thing that agent does, not just near it.
+
+Reply with JSON only: {"<topic id>": "<agent name, exactly as written>", ...}
+"""
+
+SAVE_PROMPT = """Below is one agent worth building, and a timeline of the work it would help with, day by
+day: each block of recorded work with its time, app and what the person did, and between
+blocks, the gap and what happened in it.
+
+Estimate, for each day, the person's time this agent would save if it did the whole job.
+When it changes something that already runs, the job is only the change: leave out work
+that thing already does for them.
+
+- Leave out blocks that aren't this agent's job, even if they look near it.
+- Hands-on time counts: typing, searching, reading, copying, checking, going back and forth.
+- Waiting on an AI or a tool counts only while the person stays on it between turns (short
+  gaps with nothing else recorded). A prompt typed and then a long gap, or a gap spent in
+  other apps, is not their time: leave it out.
+- Leave out what they would still do with the agent: deciding, talking to people,
+  approving, reading what it made. Be cautious.
+
+Reply with JSON only:
+{"days": {"<YYYY-MM-DD>": {"hands": <min hands-on on this job>, "wait": <min waiting at the
+screen>, "saved": <min the agent would save>}, ...},
+ "why": "<what it would take over, under 12 words>"}
+Leave out days with none of this job.
+"""
+
+
+def _hm(t):
+    try:
+        h, m = str(t).split(":")[:2]
+        return int(h) * 60 + int(m)
+    except ValueError:
+        return None
+
+
+def _mins(b):
+    s, e = _hm(b.get("start")), _hm(b.get("end"))
+    return max(1, e - s) if s is not None and e is not None else 1
+
+
+def _timeline(mine, by_day):
+    """The agent's blocks day by day, each gap between them with what filled it."""
+    out = []
+    for d in sorted({b["_day"] for b in mine}):
+        ids = {id(b) for b in mine}
+        day = by_day[d]
+        out.append(f"\n## {d}")
+        prev, between = None, []
+        for b in day:
+            if id(b) not in ids:
+                if prev is not None:
+                    between.append(b)
+                continue
+            if prev is not None:
+                gap = (_hm(b.get("start")) or 0) - (_hm(prev.get("end")) or 0)
+                if between:
+                    apps = list(dict.fromkeys((x.get("where") or "?").split(" (")[0] for x in between))[:3]
+                    out.append(f"   … {max(0, gap)} min: {len(between)} other block(s) in {', '.join(apps)}")
+                elif gap > 1:
+                    out.append(f"   … {gap} min: nothing recorded")
+            out.append(f"{b.get('start')}–{b.get('end')} ({_mins(b)}m) · {(b.get('where') or '-')[:40]} · "
+                       f"{(b.get('explainer') or b.get('title') or '')[:180]}")
+            prev, between = b, []
+    return "\n".join(out)
+
+
+def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
+    """Each agent's time saved per day, in two steps. One call matches the work's topics to the agents; then one call
+    per agent (in parallel) reads its blocks as a timeline, gaps included, and estimates per day the hands-on time,
+    the time waiting at the screen, and what the agent would save. Sets a["minutes"] (the matched blocks' time),
+    a["hands"], a["wait"], a["saved"] (each {date: min}) and a["save_why"]. -> the calls' cost."""
+    bl = [b for _, x in weeks() for b in x]
+    by, by_day = {}, {}
+    for b in bl:
+        by_day.setdefault(b["_day"], []).append(b)
+        if b.get("topic"):
+            by.setdefault(b["topic"], []).append(b)
+    lines = []
+    for t, bs in sorted(by.items(), key=lambda kv: -sum(map(_mins, kv[1]))):
+        seen = list(dict.fromkeys((b.get("title") or b.get("explainer") or "")[:70] for b in bs))[:4]
+        lines.append(f"- {t} ({sum(map(_mins, bs))} min): " + "; ".join(seen))
+    ags = "\n".join(f"- {a['name']}: {a.get('topic', '')}; {', '.join(a.get('keywords') or [])}; "
+                    + "; ".join(o.get("do", "") for o in a.get("options") or []) for a in agents)
+    text, _, _, cost = claude(model, SYSTEM, ASSIGN_PROMPT + "\nAGENTS:\n" + ags + "\n\nTOPICS:\n" + "\n".join(lines), effort="low")
+    pick = reply_json(text) or {}
+    pick = pick.get("topics", pick) if isinstance(pick, dict) else {}
+    log(f"  the time: {len(pick)} of {len(by)} topics matched to an agent · ${cost:.2f}")
+    names = {a["name"].strip().lower(): a for a in agents}
+    mine = {id(a): [] for a in agents}
+    for a in agents:
+        a["topics"], a["minutes"], a["hands"], a["wait"], a["saved"], a["save_why"] = [], {}, {}, {}, {}, ""
+        a.pop("save_pct", None)
+    for t, n in pick.items():
+        a = names.get(str(n).strip().lower())
+        if a:
+            a["topics"].append(t)
+            for b in by.get(t, []):
+                mine[id(a)].append(b)
+                a["minutes"][b["_day"]] = a["minutes"].get(b["_day"], 0) + _mins(b)
+
+    def one(a):
+        if not mine[id(a)]:
+            return 0.0
+        brief = (f"AGENT: {a['name']}\nWHAT IT WOULD DO: " + "; ".join(o.get("do", "") for o in a.get("options") or [])
+                 + f"\nABOUT: {a.get('topic', '')}; {', '.join(a.get('keywords') or [])}"
+                 + (f"\nIT CHANGES: {a['target']['name']}, which already does: {a.get('already', '')}" if a.get("status") == "improves" and a.get("target") else "")
+                 + "\n\nTIMELINE:" + _timeline(mine[id(a)], by_day))
+        text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + "\n" + brief, effort="low")
+        out = reply_json(text) or {}
+        for d, v in (out.get("days") or {}).items():
+            if d in a["minutes"] and isinstance(v, dict):
+                h, w = max(0, int(v.get("hands") or 0)), max(0, int(v.get("wait") or 0))
+                a["hands"][d], a["wait"][d] = h, w
+                a["saved"][d] = max(0, min(int(v.get("saved") or 0), h + w))
+        a["save_why"] = out.get("why", "")
+        return c
+    with ThreadPoolExecutor(8) as ex:
+        costs = list(ex.map(one, agents))
+    cost += sum(costs)
+    log(f"  the time saved: {sum(1 for a in agents if a['saved'])} agents · ${sum(costs):.2f}")
+    return cost
+
+
+STAKE_KINDS = ("money", "risk", "follow-through", "decisions", "time")
+
+
+def _stakes(v):
+    v = v if isinstance(v, dict) else {}
+    kind, level = str(v.get("kind", "time")).lower(), str(v.get("level", "low")).lower()
+    return {"kind": kind if kind in STAKE_KINDS else "time", "level": level if level in ("high", "medium", "low") else "low",
+            "why": v.get("why", "")}
+
+
+def known_list():
+    """Step 0, the known list: {"ideas": [{name, summary, deep, built, idea}], "workflows": [{skill, about, runs,
+    last_run, schedule, changed, project}], "outside": [{name, what, first, last}]}."""
+    ideas = {}
+    for f in sorted(IDEAS_DIR.glob("*/agent.json")) if IDEAS_DIR.is_dir() else []:
+        try:
+            a = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        idea = a.get("idea") if isinstance(a.get("idea"), dict) else {}
+        n = a.get("name") or idea.get("name")
+        if n:
+            ideas[n.lower()] = {"name": n, "summary": idea.get("summary", ""), "deep": (f.parent / "deep_dive.json").exists(),
+                                "built": (f.parent / "build.json").exists(), "idea": idea}
+    for x in (load().get("agents") or []) if OUT_JSON.exists() else []:   # the ideas on the page now
+        if x.get("name") and x["name"].lower() not in ideas:
+            ideas[x["name"].lower()] = {"name": x["name"], "summary": x.get("summary", ""), "deep": False, "built": False, "idea": x}
+    wfs = []
+    for f in sorted(KNOWN_WF.glob("*.json")) if KNOWN_WF.is_dir() else []:
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        wfs += [dict(w, project=d.get("project", "")) for w in d.get("workflows") or []]
+    try:
+        outs = json.loads(KNOWN_OUT.read_text()).get("outside") or []
+    except (OSError, ValueError):
+        outs = []
+    looked = []   # goals and patterns the user had looked into, found not to be an agent (Look into it's result.json)
+    for f in sorted(IDEAS_DIR.glob("look-*/result.json")) if IDEAS_DIR.is_dir() else []:
+        try:
+            r, lk = json.loads(f.read_text()), json.loads((f.parent / "look.json").read_text())
+        except (OSError, ValueError):
+            continue
+        if r.get("verdict") in ("no", "preference"):
+            looked.append({"text": lk.get("text", ""), "why": r.get("why", "")})
+    return {"ideas": list(ideas.values()), "workflows": wfs, "outside": outs, "looked": looked}
+
+
+def known_text(kn):
+    lines = ["EARLIER AGENT IDEAS"]
+    lines += [f"- {i['name']}: {i['summary'] or '; '.join(o.get('do', '') for o in i['idea'].get('options') or [])}"
+              + (" (worked on: has a deep dive)" if i["deep"] else "") for i in kn["ideas"]] or ["- none"]
+    lines += ["", "WORKFLOWS ALREADY BUILT (Delegate)"]
+    lines += [f"- {w['skill']}" + (f" ({w['title']})" if w.get("title") else "") + f": {w['about']} Ran {w['runs']} times" + (f", last {w['last_run']}" if w["last_run"] else "")
+              + (f"; scheduled {w['schedule']}" if w["schedule"] else "") + f"; last changed {w['changed']}." for w in kn["workflows"]] or ["- none"]
+    lines += ["", "AUTOMATIONS SEEN OUTSIDE DELEGATE"]
+    lines += [f"- {o['name']}: {o.get('what', '')} (seen {o.get('first', '')} to {o.get('last', '')})" for o in kn["outside"]] or ["- none"]
+    if kn.get("looked"):
+        lines += ["", "LOOKED INTO WITH THE USER, NOT AN AGENT (don't suggest these as agents again)"]
+        lines += [f"- {x['text']}: {x['why']}" for x in kn["looked"]]
+    return "\n".join(lines)
+
+
+def settle(agents, kn):
+    """After the set: each agent's status, an earlier idea's name kept exactly, what it improves, and whether that has
+    stopped running. -> {name as the set wrote it, lower case: the name kept}."""
+    ideas = {i["name"].lower(): i["name"] for i in kn["ideas"]}
+    targets = {w["skill"].lower(): ("workflow", w) for w in kn["workflows"]}
+    targets.update({o["name"].lower(): ("outside", o) for o in kn["outside"]})
+    targets.update({n: ("idea", {"name": v}) for n, v in ideas.items()})
+    last_day = max((d for a in agents for d in a.get("days") or []), default="")
+    renamed = {}
+    for a in agents:
+        was = a["name"].strip().lower()
+        st = str(a.get("status", "new")).lower()
+        same = ideas.get(str(a.get("same_as", "")).strip().lower()) or ideas.get(was)
+        t = targets.get(str(a.get("improves", "")).strip().lower())
+        if same:   # an earlier idea keeps its name; it may still improve something built
+            a["name"], a["same_as"] = same, same
+            st = "improves" if t and t[0] != "idea" else "same"
+        elif st == "same":
+            st = "new"   # names an idea that isn't on the list
+        if st == "improves":
+            if not t:
+                st = "new"
+            else:
+                kind, x = t
+                a["target"] = {"kind": kind, "name": x.get("skill") or x.get("name")}
+                if kind == "outside":
+                    a["target"]["what"] = x.get("what", "")
+                if kind == "workflow":
+                    a["target"].update(title=x.get("title", ""), board_id=x.get("board_id", ""), runs=x["runs"], last_run=x["last_run"], schedule=x["schedule"])
+                    if last_day and (not x["last_run"] or (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(x["last_run"])).days > STOPPED_DAYS):
+                        a["target"]["stopped"] = x["last_run"] or "never ran"
+        a["status"] = st
+        a["stakes"], a["summary"] = _stakes(a.get("stakes")), a.get("summary", "")
+        renamed[was] = a["name"]
+    return renamed
+
+
+def carry(agents, kn, log):
+    """Step 2b: an idea someone has worked on (a deep dive) that this run left out comes back as it was, marked."""
+    have = {a["name"].lower() for a in agents}
+    back = [i for i in kn["ideas"] if i["deep"] and i["name"].lower() not in have and i["idea"]]
+    for i in back:
+        a = dict(i["idea"], name=i["name"], status="same", same_as=i["name"], carried=True, covers=[])
+        a.setdefault("stakes", _stakes(None))
+        agents.append(a)
+    if back:
+        log(f"  carried: {', '.join(i['name'] for i in back)}")
+
+
+def outside(found, last_day):
+    """New outside automations join the known list; ones seen again get their last day moved on."""
+    try:
+        have = json.loads(KNOWN_OUT.read_text()).get("outside") or []
+    except (OSError, ValueError):
+        have = []
+    by = {o["name"].lower(): o for o in have}
+    for o in found:
+        n = str(o.get("name", "")).strip()
+        if not n:
+            continue
+        x = by.setdefault(n.lower(), {"name": n, "what": o.get("what", ""), "first": last_day})
+        x["last"] = last_day
+    KNOWN_OUT.write_text(json.dumps({"outside": list(by.values())}, indent=1, ensure_ascii=False))
+
+
+def reassign(model=MODEL):
+    """The time step alone, on the last run's agents."""
+    d = load()
+    d["cost"] = round(d.get("cost", 0) + assign(d["agents"], model), 4)
+    OUT_JSON.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+
+
+def rebuild(model=MODEL, log=lambda *a: print(*a, flush=True)):
+    """The set step alone, over the weekly lists the last run kept: for trying a change to SET_PROMPT for cents."""
+    w = json.loads(WEEKS_TXT.read_text())
+    log(f"the set again, from the weekly lists of {w['known'][0]} to {w['known'][-1]} · model {model}")
+    return build(model, w["known"], w["parts"], {t: set(d) for t, d in w["tag_days"].items()}, 0.0, time.time(), log)
+
+
+if __name__ == "__main__":
+    (reassign if "--time" in sys.argv else rebuild if "--set" in sys.argv else run)("opus" if "opus" in sys.argv else MODEL)

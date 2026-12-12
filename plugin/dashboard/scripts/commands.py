@@ -128,6 +128,10 @@ TABLE = [
      "dismiss warning {id}"),
     ("Reviews", "delegate fix <sg-…>", r"fix\s+(?:warning\s+)?" + SG, "core-architect", "fix warning {id}"),
 
+    ("Share", "delegate share memory: <what to focus on>", r"share\s+(?:my\s+)?memory" + D, "core-sharer",
+     "share memory{: detail}"),
+    ("Share", "delegate open share <zip>", r"open\s+(?:memory\s+)?share\s+(?P<detail>.+)", "core-sharer",
+     "a zip arrives: {detail}"),
     ("Share", "delegate share workflow <name>", r"share\s+workflow\s+" + N + r"\s*$", "core-sharer",
      "share workflow {name}"),
     ("Share", "delegate share workflow <name>: update", r"share\s+workflow\s+" + N + r"\s*:\s*update\s*$",

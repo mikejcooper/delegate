@@ -634,7 +634,7 @@ def day_digest(day, log=print, force=False):
 
 
 # DEPRECATED (2026-11-30): the evening review (find_items / evening: workflows, habits, tasks, agents in one Opus call
-# over a day's blocks and steps) is due to be replaced by agent ideas built from the threads (identify_agent_ideas_deprecated.py).
+# over a day's blocks and steps) is due to be replaced by the suggested agents (agent_ideas.py).
 # Still runs for now.
 
 

@@ -196,7 +196,7 @@ let events = [], hsteps = [], blocks = [], cur = null, view = "rebuilt";
 let pane = "day";       // left panel: "raw", "day" (blocks › steps › captures), "agents", "threads", "ideas" or "speech"
 let threadData = {threads: []}, curP = null, openedP = new Set();   // the look-back agent's threads
 let ideaData = {ideas: []}, curJ = null, openedJ = new Set();      // the pattern agent's agent ideas (the old way)
-let agentData = {agents: []}, curA = null;                         // agent discovery's agents (discover_agents.py)
+let agentData = {agents: []}, curA = null;                         // agent discovery's agents (the older finder's inferred_agents.json, kept as it was)
 const show = {ax:true, ocr_only:true, ax_hidden:false, ocr_dup:false};
 const store = {get(k, d){ try { const v = localStorage.getItem("raw:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
                set(k, v){ try { localStorage.setItem("raw:" + k, JSON.stringify(v)); } catch {} }};
@@ -500,7 +500,7 @@ function openB(first){
   $("#detail").querySelectorAll(".kid[data-h]").forEach(k => k.addEventListener("click", () => openH(+k.dataset.h)));
   $("#detail").querySelectorAll("[data-agent]").forEach(k => k.addEventListener("click", () => { pane = "agents"; paneButtons(); openA(k.dataset.agent); }));
 }
-// ---- agents (agent discovery: discover_agents.py reads every block with its thread tags)
+// ---- agents (the older agent finder's last results, data/inferred_agents.json; the finder itself is gone)
 // The chain, bottom up: raw captures › steps (steps.tsv) › blocks (blocks.tsv, tagged with thread and now) › agents.
 const KIND = {matter: ["Matter", "#7C3AED", "several open threads, one live file"], thread: ["Thread", "#0F766E", "carries one open piece of work"],
               workflow: ["Workflow", "#2D6FB3", "runs a way of working next time"]};
@@ -511,7 +511,7 @@ function agentsUsing(day, first){       // the agents that cite this block as ev
 }
 function agentsHTML(){
   const as = agentData.agents || [];
-  if (!as.length) return `<div class="empty">No agents yet. Run <code>python discover_agents.py</code>: it reads the blocks with their thread tags.</div>`;
+  if (!as.length) return `<div class="empty">No agents from the older finder. Suggested agents are on the Memory page's Agents tab.</div>`;
   const head = `<div class="meta" style="padding:8px 14px">Found ${esc(agentData.found || "")} by ${esc(agentData.model || "")} from every block over ${agentData.n_days || "?"} day(s): ${esc((agentData.days || []).join(" – "))} · $${(agentData.cost || 0).toFixed(2)} · a judgement; the numbers are counted from its blocks</div>`;
   return head + `<div class="tree">${as.map(a => { const f = a.facts || {};
     return `<div class="node block"><div class="row${curA === a.id ? " sel" : ""}" data-type="agent" data-key="${esc(a.id)}"
@@ -567,7 +567,7 @@ const ideaBucketColour = b => bucketColour(b);
 function badge(s){ return `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;font-weight:600;color:#fff;background:${SUGGESTION_COLOUR[s] || "#9AA1AD"}">${esc(LABEL_TEXT[s] || s || "?")}</span>`; }
 function ideasHTML(){
   const js = ideaData.ideas || [];
-  if (!js.length) return `<div class="empty">No agent ideas yet. Run <code>python identify_agent_ideas_deprecated.py</code>; threads come from the blocks' tags.</div>`;
+  if (!js.length) return `<div class="empty">No agent ideas from the older finder. Suggested agents are on the Memory page's Agents tab.</div>`;
   const head = `<div class="meta" style="padding:8px 14px">Found ${esc(ideaData.found || "")} from the threads over ${ideaData.n_days || "?"} day(s): ${esc((ideaData.days || []).join(" – "))}</div>`;
   const byId = Object.fromEntries((threadData.threads || []).map(p => [p.id, p]));
   return head + `<div class="tree">${js.map((j, i) => {

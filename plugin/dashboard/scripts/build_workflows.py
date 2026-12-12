@@ -1338,6 +1338,11 @@ def main():
     for e in errs:
         print("ERROR " + e)
     BUILD_ERRORS[:] = errs
+    try:   # what this folder's workflows are, for the agent finder (never fails the build)
+        import known_workflows
+        known_workflows.export(defs)
+    except Exception:
+        pass
     if errs:
         sys.exit(1)
 

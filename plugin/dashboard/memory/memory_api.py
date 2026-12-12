@@ -52,7 +52,7 @@ def get(path, query):
         except (KeyError, ValueError):
             return 400, "text/plain", b""
         return _json(today.cached_actions(s, e))
-    if path == "/memory/agent-file":                    # the idea page's Open INVESTIGATION.md / ANSWERS.md
+    if path == "/memory/agent-file":                    # the Builder's "Files behind it" (an older agent's folder)
         import today
         try:
             text = today.agent_file(q.get("src", [""])[0], q["idea"][0], q["f"][0])
@@ -99,6 +99,12 @@ def get(path, query):
             return _json(today.built_story((q.get("src") or [""])[0], q["agent"][0]) or {})
         except (KeyError, FileNotFoundError):
             return 404, "text/plain", b""
+    if path == "/memory/improving":                     # the Builder's Memory tab: agent ideas that change this workflow
+        import today
+        try:
+            return _json({"ideas": today.improving((q.get("src") or [""])[0], q["skill"][0])})
+        except (KeyError, FileNotFoundError):
+            return _json({"ideas": []})
     if path == "/memory/ready":                         # + Build's From your memory: ideas ready to build
         import today
         try:
@@ -130,11 +136,26 @@ def post(path, body):
             return 400, "text/plain", b""
         today.set_paused(bool(d["paused"]), m)
         return _empty()
-    if path == "/memory/agent-start":                   # the idea page's Start investigating: {"idea", "src"}
+    if path == "/memory/deep-start":                    # an agent idea's Chat about this agent / Start the deep dive / Start over
         import today
         try:
-            return _json(today.agent_start(d.get("src", ""), d["idea"], bool(d.get("again"))))
+            m = d.get("mode") if d.get("mode") in ("deep", "reset") else "chat"
+            skip = [str(x)[:300] for x in (d.get("skip") or [])][:10]
+            return _json(today.deep_start(d.get("src", ""), d["name"], str(d.get("note") or "")[:2000], m,
+                                          str(d.get("goal") or "")[:500], skip))
         except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
+    if path == "/memory/look-start":                    # Look into it, on a goal or pattern with no agent
+        import today
+        try:
+            return _json(today.look_start(d.get("src", ""), d["kind"], str(d["text"])[:500], bool(d.get("stop"))))
+        except (KeyError, StopIteration, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
+    if path == "/memory/deep-mark":                     # the Steps page: Fine on a choice, No on a suggested step
+        import today
+        try:
+            return _json(today.deep_mark(d.get("src", ""), d["name"], d["kind"], int(d["i"]), bool(d.get("on", True))))
+        except (KeyError, ValueError, TypeError, FileNotFoundError):
             return 400, "text/plain", b""
     if path == "/memory/suggestion":                    # the Builder's Memory tab: Dismiss one of Memory's suggestions
         import today

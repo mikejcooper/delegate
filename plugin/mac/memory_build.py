@@ -293,7 +293,7 @@ DAYS_DATA = DATA_DIR / "days"                                # machine files per
 
 
 # ---- the discovery agents' results (judgements, never facts): the threads (tags.py, from each block's tags), the
-# pattern agent's agent ideas (identify_agent_ideas_deprecated.py), process maps (create_process_maps.py) and predictions (predict_thread.py).
+# older agent ideas and process maps (their finders are gone; the raw page still reads what they left) and predictions (predict_thread.py).
 # Threads were called "paths" and ideas "jobs" until Dec 2026. Writers write the new names; every reader goes through
 # the load_* functions below, which read the new file and fall back to the old one, turning old keys into new ones.
 THREADS_JSON = DATA_DIR / "inferred_threads.json"            # {"threads": [...], "skipped": [...], "runs": [...]}

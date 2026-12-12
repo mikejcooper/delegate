@@ -295,6 +295,8 @@ read each run, the systems and their ways in, the steps, examples, rules and nam
      then run step 1 again.
    - Anything in `build.json` itself: say what in one line; it's Investigate's to fix ("investigate again").
 3. `schedule` in the result: for each of its `tasks`, `create_scheduled_task` (as **Schedule a workflow** says).
+   An agent that does several things prints `{"things": [...]}`, one result per workflow, all built in that one
+   call: do steps 3 to 5 for each, and report them together as one agent.
 4. `next` says it stops for a try (it sends, posts, saves or updates): say so and offer **Try for real** / **Try as a
    test** (Create mode step 6), then publish (step 7). A connection that isn't `ok` yet: **A system that isn't
    connected** step 4 before the try or the first scheduled run.

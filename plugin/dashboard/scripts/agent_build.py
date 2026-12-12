@@ -26,6 +26,11 @@ answers filled in. It holds the design and nothing the script can work out for i
      "skill"?: {"title", "plain", "description", "report"}, "summary"?: "…", "asks_first"?: false,
      "open": []}
 
+An agent that does several things (a different start, or a different thing handed back) is one workflow per thing,
+all built in this one call: build.json then holds what they share at the top (agent, agent_id, systems, rules, …)
+and "things": [{design, trigger, needs, steps, paths?, examples, data?, naming, …}, …], each read as the whole
+file with that thing's fields over the shared ones. Each thing needs its own naming.short. "built" becomes a list.
+
 Data read "at build" (it never changes, or only when you change it) is kept: its file, written by Investigate in
 the agent's data/ folder, is copied to the workflow's work folder and the steps read it from there ("{work}" in any
 text becomes that folder). Only "each run" data is read on every run (rule 34 for where it lives).
@@ -162,7 +167,14 @@ def draft_of(B, stem, agent_id):
     return _sub(draft, work), stored
 
 
+def things_of(B):
+    """Each thing the agent does, as a whole build.json of its own (the shared fields, with the thing's over them)."""
+    common = {k: v for k, v in B.items() if k not in ("things", "built")}
+    return [dict(common, **T) for T in B["things"]] if B.get("things") else [common]
+
+
 def build(folder, draft_only=False, stem=None):
+    """Builds every thing build.json holds, in one call. One thing: its result as before; several: {"things": [...]}."""
     folder = os.path.expanduser(folder.rstrip("/"))
     try:
         B = N.load(os.path.join(folder, "build.json"))
@@ -173,6 +185,32 @@ def build(folder, draft_only=False, stem=None):
     except (OSError, ValueError):
         agent = {}
     agent_id = B.get("agent_id") or agent.get("id") or os.path.basename(folder)
+    parts = things_of(B)
+    if len(parts) == 1:
+        out, built = _build_one(folder, parts[0], agent_id, draft_only, stem)
+        if built:
+            B["built"] = built
+            N.save_json(os.path.join(folder, "build.json"), B)
+        return out
+    shorts = [(T.get("naming") or {}).get("short") for T in parts]
+    if not all(shorts) or len(set(shorts)) != len(shorts):
+        raise N.Stop("each thing in build.json needs its own naming.short")
+    for T in parts:   # check them all before building any, so a mistake doesn't leave half an agent
+        draft_of(T, T["naming"]["short"], agent_id)
+    outs, built = [], []
+    for T in parts:
+        out, b = _build_one(folder, T, agent_id, draft_only, None)
+        outs.append(out)
+        if b:
+            built.append(b)
+    if built:
+        B["built"] = built
+        N.save_json(os.path.join(folder, "build.json"), B)
+    return {"things": outs}
+
+
+def _build_one(folder, B, agent_id, draft_only=False, stem=None):
+    """One workflow from one thing's build.json: (its result, its "built" once published, else None)."""
     stem = stem or B["naming"]["short"]
     draft, stored = draft_of(B, stem, agent_id)
     os.makedirs(paths.DRAFTS, exist_ok=True)
@@ -180,7 +218,7 @@ def build(folder, draft_only=False, stem=None):
     N.save_json(dpath, draft)
     if draft_only:
         N.build()
-        return {"draft": paths.rel(dpath), "page": f"workflow-viewer.html?w=draft-{stem}"}
+        return {"draft": paths.rel(dpath), "page": f"workflow-viewer.html?w=draft-{stem}"}, None
 
     # the data kept at build: Investigate wrote each file in the agent's data/ folder
     dest = os.path.join(paths.WORK, stem)
@@ -196,11 +234,11 @@ def build(folder, draft_only=False, stem=None):
     made = N.cmd_create(stem)
     out = {"created": made["created"], "workflow": stem, "kept": [x["file"] for x in stored], "page": made["page"]}
     if made.get("build") != "clean":
-        return dict(out, errors=made.get("errors"), next="fix the build errors, then publish workflow " + stem)
+        return dict(out, errors=made.get("errors"), next="fix the build errors, then publish workflow " + stem), None
     writes = [s["title"] for s in draft["steps"] if s.get("type") == "send" or s.get("tag") in WRITES]
     if writes and not B.get("publish_without_try"):   # it changes something: try it once before it's published
         return dict(out, next="Try it first (it " + ", ".join(w[:1].lower() + w[1:] for w in writes) + "): "
-                    + draft["draft"]["trigger"]["starts_on"][0])
+                    + draft["draft"]["trigger"]["starts_on"][0]), None
     nm = draft["draft"]["naming"]
     pub = N.cmd_publish(types.SimpleNamespace(workflow=stem, category=None, category_name=None, category_meaning=None,
                                               short=None, skill=None, message=f"New workflow, built from the agent idea \"{B.get('agent', '')}\""))
@@ -215,6 +253,4 @@ def build(folder, draft_only=False, stem=None):
             out["schedule"] = {"error": (se or so).strip()[-300:]}
     os.environ.pop("DELEGATE_BUILD_LATER", None)
     N.build()
-    B["built"] = {"workflow": stem, "skill": pub["published"], "version": pub["version"]}
-    N.save_json(os.path.join(folder, "build.json"), B)
-    return out
+    return out, {"workflow": stem, "skill": pub["published"], "version": pub["version"]}

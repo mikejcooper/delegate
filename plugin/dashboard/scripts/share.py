@@ -979,6 +979,14 @@ def cmd_inspect(a):
     files = read_zip(a.zip)
     m = manifest_of(files)
     if not m:
+        try:
+            mm = json.loads(files.get("manifest.json") or b"{}")
+        except ValueError:
+            mm = {}
+        if isinstance(mm, dict) and mm.get("format") == "delegate-memory-share":
+            out({"what": "memory", "plan": "memory-open", "window": mm.get("window"), "events": mm.get("events"),
+                 "objects": mm.get("objects"), "areas": mm.get("areas"),
+                 "say": "someone's work steps for event mining: core-sharer's A memory share arrives opens it"})
         skills = sorted({k.rsplit("/", 1)[0] or "." for k in files if k.endswith("SKILL.md")})
         if skills:
             stem = re.sub(r"[^a-z0-9-]+", "-", os.path.splitext(os.path.basename(a.zip))[0].lower()).strip("-") or "skill"

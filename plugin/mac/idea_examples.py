@@ -1,15 +1,12 @@
-"""Examples for an agent idea's page: for each time the person did it (the idea's blocks), the moment that matches
+"""Examples for a suggested agent's page (its deep dive): for each time the person did it, the moment that matches
 each part of its map (Goes in, each stage, Comes out), with the screenshot from that moment and one line on what the
-person did, and where the pointer was (the page circles it). The idea page's Examples switch shows them on the agent's
-steps.
+person did, and where the pointer was (the page circles it). The agent page's Examples switch shows them on its steps.
 
-Reads the idea (inferred_ideas.json: its "blocks", the first capture of each time), its map (inferred_maps.json) and
-the steps behind each block (days/<date>/steps.tsv). One Haiku call per idea picks the moments; each pick is moved to
-the nearest capture that has a screenshot. Writes data/idea_examples.json ({idea name: {"blocks", "keys", "at",
-"cost", "examples"}}), redone when the idea's blocks or its map's stages change.
+Reads the agent's folder (agent.json: the idea and its topics; deep_dive.json: its map), the finder's blocks on those
+topics (agent_ideas.weeks()) and the steps behind each block (days/<date>/steps.tsv). One Haiku call picks the
+moments; each pick is moved to the nearest capture that has a screenshot. Writes examples.json in the folder.
 
-    python idea_examples.py "<agent id or idea name>"   one agent or idea
-    python idea_examples.py --due              every mapped idea whose examples are missing or out of date
+    python idea_examples.py --deep <folder>    an agent idea's deep dive (its folder's deep_dive.json map)
 """
 import datetime as dt
 import json
@@ -22,7 +19,6 @@ import shots
 from workflows import claude, reply_json
 
 MODEL = "haiku"
-OUT = M.DATA_DIR / "idea_examples.json"
 MAX_STEPS = 40          # per example, sent to the model
 
 PROMPT = """Below is an AGENT someone could build (what sets it off, its stages, how it ends) and EXAMPLES: times the \
@@ -121,25 +117,9 @@ def brief(idea, m, exs):
 MAX_EXAMPLES = 12       # an agent's most recent times, sent to the model
 
 
-def subjects():
-    """Everything that can have examples: each agent (discover_agents.py) by its id, its blocks the first capture of
-    each block it cites (most recent MAX_EXAMPLES); then each old idea by its name."""
-    import discover_agents
-    out = {}
-    for a in discover_agents.load().get("agents", []):
-        bl = [f for _, f in sorted(a.get("evidence_blocks") or [])][-MAX_EXAMPLES:]
-        out[a["id"]] = {"name": a["name"], "blocks": bl}
-    for i in M.load_ideas().get("ideas", []):
-        if i.get("name") and i["name"] not in out:
-            out[i["name"]] = i
-    return out
-
-
-def build(name, model=MODEL, log=print):
-    idea = subjects().get(name)
-    m = M.load_maps().get(name)
-    if not idea or not m or not idea.get("blocks"):
-        raise SystemExit(f"'{name}': no mapped idea with blocks")
+def make(idea, m, model=MODEL, log=print):
+    """The examples for one idea ({"name", "blocks": first captures}) on one map: (examples, keys, cost)."""
+    name = idea["name"]
     con = sqlite3.connect(M.DB_PATH)
     exs = [e for e in (example_steps(con, b) for b in idea["blocks"]) if e and e["steps"]]
     keys = keys_of(m)
@@ -168,43 +148,31 @@ def build(name, model=MODEL, log=print):
                     "minutes": max(1, round((t1 - t0) / 60)) if t0 and t1 else None,
                     "title": str(g.get("title") or "")[:60], "quote": str(g.get("quote") or "")[:120], "moments": moments})
     out.sort(key=lambda x: (x["day"], x["start"]), reverse=True)
-    allx = _load()
-    allx[name] = {"blocks": idea["blocks"], "keys": keys, "at": time.time(), "cost": round(cost, 4), "examples": out}
-    tmp = OUT.with_suffix(".tmp")
-    tmp.write_text(json.dumps(allx, indent=1, ensure_ascii=False))
-    tmp.replace(OUT)
-    log(f"examples for '{name}' · {sum(1 for x in out for y in x['moments'] if y)} moments · ${cost:.3f}")
-    return cost
+    return out, keys, cost
 
 
-def _load():
-    try:
-        return json.loads(OUT.read_text())
-    except (OSError, ValueError):
-        return {}
-
-
-def due():
-    """Mapped agents and ideas whose examples are missing, or were made from other blocks or another map."""
-    have, maps = _load(), M.load_maps()
-    out = []
-    for name, i in subjects().items():
-        m = maps.get(name)
-        if not m or not i.get("blocks"):
-            continue
-        h = have.get(name) or {}
-        if h.get("blocks") != i["blocks"] or h.get("keys") != keys_of(m):
-            out.append(name)
-    return out
-
-
-def run_due(log=print):
-    cost = 0.0
-    for name in due():
-        try:
-            cost += build(name, log=log)
-        except Exception as ex:          # one idea failing doesn't stop the rest
-            log(f"examples for '{name}' failed: {ex}")
+def build_deep(folder, model=MODEL, log=print):
+    """Examples for an agent idea's deep dive (dashboard/memory/prompts/deep-dive.md): its map is deep_dive.json's
+    "map", its times are the finder's blocks on its topics (agent.json's idea), most recent first. Writes
+    examples.json in the folder; the agent page shows them on its steps."""
+    import os
+    from pathlib import Path
+    import agent_ideas
+    d = Path(os.path.expanduser(folder))
+    idea = json.loads((d / "agent.json").read_text()).get("idea") or {}
+    m = (json.loads((d / "deep_dive.json").read_text()) or {}).get("map")
+    if not m or not (m.get("routes") or [{}])[0].get("steps"):
+        raise SystemExit("deep_dive.json has no map with steps yet")
+    tops = set(idea.get("topics") or [])
+    firsts = sorted({int(b["first"]) for _, bl in agent_ideas.weeks() for b in bl
+                     if b.get("topic") in tops and str(b.get("first") or "").isdigit()})[-MAX_EXAMPLES:]
+    if not firsts:
+        raise SystemExit("no recorded times for this idea's topics")
+    out, keys, cost = make({"name": idea.get("name", ""), "blocks": firsts}, m, model, log)
+    tmp = d / "examples.tmp"
+    tmp.write_text(json.dumps({"keys": keys, "at": time.time(), "cost": round(cost, 4), "examples": out}, indent=1, ensure_ascii=False))
+    tmp.replace(d / "examples.json")
+    log(f"examples · {len(out)} time(s) · {sum(1 for x in out for y in x['moments'] if y)} moments · ${cost:.3f}")
     return cost
 
 
@@ -212,4 +180,6 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a:
         sys.exit(__doc__)
-    run_due() if a[0] == "--due" else build(a[0])
+    if a[0] != "--deep" or len(a) < 2:
+        sys.exit(__doc__)
+    build_deep(a[1])

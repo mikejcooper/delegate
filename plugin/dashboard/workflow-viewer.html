@@ -907,7 +907,7 @@ body.tb-has-act .selbar{bottom:60px}
 .mt-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.mt-h h2{margin:0;font-size:16px}.mt-h span{color:var(--mut);font-size:13px}
 .mt-sg{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}.mt-sg:first-of-type{border-top:0}
 .mt-sg>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mt-sg b{font-weight:600}.mt-sg>div>span{font-size:13px;color:var(--mut)}
-.mt-from{flex:none;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--pbg2);color:var(--pfg)}.mt-from.run{background:var(--pill,#eae8e3);color:var(--mut)}
+.mt-from{flex:none;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--pbg2);color:var(--pfg)}.mt-from.run{background:var(--pill,#eae8e3);color:var(--mut)}.mt-from.idea{background:#F1F5F9;color:#334155}a.mt-b{text-decoration:none;display:inline-flex;align-items:center}
 .mt-b{flex:none;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--bd2);background:var(--card);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .mt-b.p{background:var(--fg);color:var(--card);border-color:var(--fg)}.mt-n{font-size:12.5px;color:var(--mut)}
 .mt-tl{display:flex;flex-direction:column}
@@ -2269,19 +2269,29 @@ function memInit(){if(UI.memOn!=null)return;UI.memOn=false;fetch("/memory.json")
 function memBuilt(v){if(!v||!v.from_agent)return null;var M=UI.memb||(UI.memb={}),k=v.from_agent;
   if(!(k in M)){M[k]="…";fetch("/memory/built?agent="+encodeURIComponent(k)).then(function(r){return r.ok?r.json():{}}).then(function(j){M[k]=j&&j.agent?j:{};render()}).catch(function(){M[k]={};render()})}
   return M[k]==="…"?null:M[k]}
+/* the agent finder's ideas that change this workflow (Memory's Agents page marks them "Improves existing"):
+   /memory/improving?skill=, one row each, linking back to the idea's page */
+function memImp(v){var sk=v&&(v.history_skill||v.skill);if(!sk||!UI.memOn)return[];var M=UI.memi||(UI.memi={});
+  if(!(sk in M)){M[sk]="…";fetch("/memory/improving?skill="+encodeURIComponent(sk)).then(function(r){return r.ok?r.json():{}}).then(function(j){M[sk]=(j&&j.ideas)||[];render()}).catch(function(){M[sk]=[];render()})}
+  return M[sk]==="…"?[]:M[sk]}
+function memIdeaHref(n){return"/memory.html?at="+encodeURIComponent("/today?p=agent&ag="+encodeURIComponent(n)+"&embed=1")}
 function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
   /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
   (S.items||[]).filter(function(s){return s.status==="open"&&s.severity!=="info"&&(s.workflow===v.id||s.workflow_short===v.id)}).forEach(function(s){var k=s.title;if(!g[k]){g[k]={from:"run",s:s,ids:[]};run.push(g[k])}g[k].ids.push(s.id)});
-  var mb=memBuilt(v),mine=((mb&&mb.suggestions)||[]).map(function(s){return{from:"work",s:s}});return mine.concat(run)}
+  var mb=memBuilt(v),mine=((mb&&mb.suggestions)||[]).map(function(s){return{from:"work",s:s}});
+  var imp=memImp(v).map(function(a){return{from:"idea",s:{title:a.summary||a.name,detail:(a.changes||[]).join(" · "),name:a.name}}});
+  return imp.concat(mine,run)}
 function memHasTab(v){return!!(UI.memOn||v.from_agent)}
 function memDay(t){if(!t)return"";var d=new Date(/T/.test(t)?t:t+"T12:00");return isNaN(d)?"":d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}
 function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
   return'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+L.length+" suggested update"+(L.length>1?"s":"")+"</b> <em>· "+L.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>'}
 function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
   h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
-  h+=L.length?L.map(function(x){var s=x.s,fix=x.from==="run"?"fix warning "+s.id+": "+s.title:"delegate change workflow "+n+": "+s.title+(s.detail?" ("+s.detail+")":"");
+  h+=L.length?L.map(function(x){var s=x.s;
+    if(x.from==="idea")return'<div class="mt-sg"><span class="mt-from idea">from Agent ideas</span><div><b>'+esc(s.title)+"</b><span>"+esc(s.detail)+'</span></div><a class="mt-b p" href="'+esc(memIdeaHref(s.name))+'" target="_top">See the change ›</a></div>';
+    var fix=x.from==="run"?"fix warning "+s.id+": "+s.title:"delegate change workflow "+n+": "+s.title+(s.detail?" ("+s.detail+")":"");
     return'<div class="mt-sg"><span class="mt-from'+(x.from==="run"?" run":"")+'">'+(x.from==="run"?"from a run":"from your work")+"</span><div><b>"+esc(s.title)+"</b><span>"+esc(s.detail||s.step||"")+(x.ids&&x.ids.length>1?" · on "+x.ids.length+" runs":"")+"</span></div>"+
-      (x.from==="run"?'<button type="button" class="mt-b" data-copy="'+esc("dismiss warning "+x.ids.join(" "))+'">Dismiss</button>':'<button type="button" class="mt-b" data-memdis="'+esc(s.id)+'" title="Memory won’t suggest this again">Dismiss</button>')+'<button type="button" class="mt-b p" data-copy="'+esc(fix)+'">Let’s fix</button></div>'}).join("")+'<span class="mt-n">'+(L.some(function(x){return x.from==="work"})?"Let’s fix copies a line for the Claude chat. Dismissing one of Memory’s own takes it away here and it won’t come back.":"Each button copies a line for the Claude chat.")+"</span>"
+      (x.from==="run"?'<button type="button" class="mt-b" data-copy="'+esc("dismiss warning "+x.ids.join(" "))+'">Dismiss</button>':'<button type="button" class="mt-b" data-memdis="'+esc(s.id)+'" title="Memory won’t suggest this again">Dismiss</button>')+'<button type="button" class="mt-b p" data-copy="'+esc(fix)+'">Let’s fix</button></div>'}).join("")+(L.some(function(x){return x.from!=="idea"})?'<span class="mt-n">'+(L.some(function(x){return x.from==="work"})?"Let’s fix copies a line for the Claude chat. Dismissing one of Memory’s own takes it away here and it won’t come back.":"Each button copies a line for the Claude chat.")+"</span>":"")
     :'<p class="mt-n" style="margin:0">Nothing to suggest right now.</p>';
   h+="</section>";
   if(!v.from_agent){h+='<section class="mt-c"><div class="mt-h"><h2>How it was built</h2></div><span style="color:var(--mut)">Built from your words, not from an idea Memory found.'+(UI.memOn?" Memory watches how you work next to it; anything it notices shows above as a suggestion.":"")+"</span></section></div>";return h}

@@ -21,7 +21,6 @@ CHOICES = ("setup", "watch", "dismiss")
 
 
 # the pattern agent's labels before 1 Dec, mapped to the current ones
-OLD_LABELS = {"suggested": "routine", "too early": "possible routine", "too small": "routine but small"}
 
 def _hm(s):
     h, m = s.split(":")[:2]
@@ -210,121 +209,6 @@ def _json(f, default):
 NOT_IN_A_THREAD = "other work, not in a thread"
 
 
-def data(src=""):
-    """The Memory tab, read from the memory folder as it is now laid out:
-         memory/days/<date>.md        header (active time), headline, "Blocks at a glance"
-         data/days/<date>/steps.tsv   the steps behind them
-         data/inferred_threads.json   the look-back agent's threads (memory/inferred/threads/*.md, structured)
-         data/inferred_ideas.json     the pattern agent's agent ideas (memory/inferred/ideas.md, structured)
-       (both read through memory_build.load_threads / load_ideas, which fall back to the old inferred_paths.json /
-       inferred_jobs.json). The page's older shape is kept so the UI stays the same: a block's "area" is now the
-       bucket of the thread that cites it (or the thread's kind when it has no bucket, or "Not in a thread");
-       the suggestions are agent ideas. Day files have no per-area summaries or scores any more."""
-    data_dir, mem = _roots(src)
-    threads = M.load_threads(data_dir).get("threads", [])
-    ideas = M.load_ideas(data_dir).get("ideas", [])
-    for j in ideas:                              # results written before the labels were renamed (1 Dec)
-        j["label"] = OLD_LABELS.get(j.get("label", ""), j.get("label", ""))
-    maps = M.load_maps(data_dir)
-    names = []
-
-    def area_index(name):
-        if name not in names:
-            names.append(name)
-        return names.index(name)
-
-    handable = {i: j.get("name", "") for j in ideas if j.get("label") == "routine" and not j.get("stage") for i in j.get("threads", [])}
-    cites = {}                                   # (date, capture id) -> thread, from each link's block ids
-    for p in threads:
-        p["group"] = p.get("bucket") or p.get("kind") or "Other threads"
-        for ln in p.get("links", []):
-            for i in ln.get("ids", []):
-                cites.setdefault((ln.get("date"), i), p)
-
-    def thread_of(day, b):
-        if b["first"] is None:
-            return None
-        for (d, i), p in cites.items():
-            if d == day and b["first"] <= i <= (b["last"] or b["first"]):
-                return p
-        return None
-
-    days = {}
-    for f in sorted((mem / "days").glob("????-??-??.md")):
-        day = f.stem
-        md = _read_day_md(f)
-        blocks, owner, groups, mins = [], {}, {}, {}
-        for b in sorted(md["blocks"], key=lambda b: b["start"]):
-            p = thread_of(day, b)
-            gi = area_index(p["group"] if p else NOT_IN_A_THREAD)
-            blocks.append([b["start"], b["end"], gi, (b["title"] + " — " if b["title"] else "") + b["what"]] + ([p["title"]] if p else []))
-            for m in range(b["start"], max(b["start"] + 1, b["end"])):
-                owner[m] = gi                                   # where blocks overlap, the later one wins
-            mm = mins.setdefault(names[gi], [0, 0, set()])         # minutes, minutes in a routine idea's threads, ideas
-            mm[0] += max(1, b["end"] - b["start"])
-            if p and p["id"] in handable:
-                mm[1] += max(1, b["end"] - b["start"])
-                mm[2].add(handable[p["id"]])
-            g = groups.setdefault(names[gi], [])
-            t = p["title"] if p else b["title"]
-            if t and t not in g:
-                g.append(t)
-        segs = []
-        for m in sorted(owner):
-            if segs and segs[-1][1] == m and segs[-1][2] == owner[m]:
-                segs[-1][1] = m + 1
-            else:
-                segs.append([m, m + 1, owner[m]])
-        steps = []
-        for st in _steps(data_dir, day):                        # a step belongs to the thread of the block it falls in
-            th = next((b[4] for b in blocks if len(b) > 4 and b[0] <= st[0] < max(b[1], b[0] + 1)), "")
-            steps.append(st + [th])
-        days[day] = {"segs": segs, "blocks": blocks, "steps": steps, "headline": md["headline"], "active": md["active"],
-                     "sim": src or _sim_name(dt.date.fromisoformat(day)),
-                     "areas": {k: {"summary": " · ".join(v[:4]) + (f" +{len(v) - 4} more" if len(v) > 4 else ""),
-                                   # share of this group's block time that sits in threads of an idea labelled "routine"
-                                   "score": round(100 * mins[k][1] / mins[k][0]) if ideas and mins[k][0] else None,
-                                   "why": ("In agent ideas Claude could take on: " + ", ".join(sorted(mins[k][2]))) if mins[k][2] else ""}
-                               for k, v in groups.items()}}
-
-    decisions = load_decisions()
-    agents = []
-    for j in ideas:
-        slug = re.sub(r"[^a-z0-9]+", "-", j.get("name", "").lower()).strip("-")
-        jid = "idea:" + slug
-        m = maps.get(j.get("name")) or {}
-        rs = m.get("routes") or []
-        steps_all = [s for r in rs for s in r.get("steps", [])]
-        ps = [p for p in threads if p["id"] in set(j.get("threads", []))]
-        area = j.get("bucket") or (ps[0]["group"] if ps else "") or NOT_IN_A_THREAD
-        area_index(area)
-        nd = max(1, j.get("n_days") or len(j.get("days", [])) or 1)
-        agents.append({
-            "id": jid, "name": j.get("name", ""), "area": area,
-            "maturity": {"routine": "likely", "possible routine": "emerging", "routine but small": "emerging"}.get(j.get("label", ""), "emerging"),
-            "created": (j.get("days") or [None])[0], "dates": sorted(j.get("days", [])),
-            "summary": j.get("pitch") or j.get("why", ""), "why_now": j.get("why", "") if j.get("pitch") else "",
-            "signals": [{"signal": "Varies", "evidence": v} for v in j.get("variations", [])],
-            "watches": [(m.get("trigger") or {}).get("label") or "New cases of this idea"] if m else [p["title"] for p in ps[:4]],
-            "keeps": [f"{j.get('count', len(ps))} case(s) so far"],
-            "does": [s.get("label", "") for s in (rs[0].get("steps", []) if rs else [])],
-            "asks_you": sorted({s.get("label", "") for s in steps_all if s.get("check_in")}),
-            "why_label": j.get("label", ""), "to_mature": "Label: " + j.get("label", ""),
-            "minutes_per_week": round((j.get("minutes_total") or 0) * 5 / nd) or None,
-            "updates": [], "decision": (decisions.get(jid) or decisions.get("job:" + slug) or {}).get("choice"),   # (saved as "job:" before Dec)
-        })
-
-    status = _json(M.STATUS, {}) if not src else {}
-    home, folder = str(Path.home()), str(mem)
-    last = max(days) if days else dt.date.today().isoformat()
-    return {"today": dt.date.today().isoformat() if not src else last, "areas": names,
-            "threads": {p["title"]: {"id": p["id"], "status": p.get("status", ""), "kind": p.get("kind", ""), "keys": []}
-                        for p in threads if p.get("title")},
-            "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder, "days": days, "agents": agents,
-            "memory_updated": status.get("updated"), "waiting": status.get("waiting"),
-            "paused": PAUSED.exists(), "src": src}
-
-
 CALL_RE = re.compile(r"\b(Zoom|Microsoft Teams|Teams|Google Meet|Meet –|FaceTime|Webex|[Hh]uddle)\b")
 
 
@@ -351,47 +235,39 @@ def _app_name(app, url):
     return host or app
 
 
-# the apps an agent's work happens in, from where its map's steps say they happen ("Outlook, Slack", "Notion case
-# page", "Claude Code session"): the three named on the most steps. Websites count too (X, LinkedIn); a generic
-# place ("email", "agent brief") does not.
-# Claude chat and Claude Code are one app here, so one icon.
-IDEA_APPS = [(r"\bclaude\b", "Claude"), (r"\boutlook\b", "Outlook"),
-             (r"\bslack\b", "Slack"), (r"\bnotion\b", "Notion"), (r"\bchrome\b", "Chrome"), (r"\bterminal\b", "Terminal"),
-             (r"\blinkedin\b", "LinkedIn"), (r"\bx\b", "X"), (r"\bairbnb\b", "Airbnb"), (r"\bdocusign\b", "DocuSign"),
-             (r"\bcalendar\b", "Calendar"), (r"\bfigma\b", "Figma"), (r"\bgithub\b", "GitHub"), (r"\bgmail\b", "Gmail"),
-             (r"\bgoogle (?:search|reviews|docs|sheets)\b", "Google"), (r"\bwhatsapp\b", "WhatsApp")]
-
-
-def _idea_apps(m, most=3):
-    n = {}
-    for r in (m or {}).get("routes", []):
-        for st in r.get("steps", []):
-            w = str(st.get("where") or "").lower()
-            for pat, name in IDEA_APPS:
-                if re.search(pat, w):
-                    n[name] = n.get(name, 0) + 1
-    return [k for k, _ in sorted(n.items(), key=lambda x: -x[1])][:most]
-
-
 def _apps(data_dir, day, active):
     """Minutes per app (and per website) on a day: the time from each capture to the next (at most 5 minutes) goes
     to its app, then the day is scaled to its active time, like the rest of the page."""
     db = data_dir / "events.db"
     if not db.exists():
         return {}
-    import sqlite3
-    t0 = dt.datetime.fromisoformat(day).timestamp()
-    try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)
-        rows = con.execute("select ts, app, url from events where ts >= ? and ts < ? and app is not null and app != '' "
-                           "order by ts", (t0, t0 + 86400)).fetchall()
-        con.close()
-    except Exception:
-        return {}
-    sec = {}
-    for (t, app, url), (t2, _, _) in zip(rows, rows[1:]):
-        n = _app_name(app, url)
-        sec[n] = sec.get(n, 0) + min(t2 - t, 300)
+    # a finished day's seconds per app never change: kept in cache/apps/<day>.json (the events table has no time
+    # index, so reading a day scans every capture); today's is always read fresh
+    cf = data_dir / "cache" / "apps" / f"{day}.json"
+    done = day < dt.date.today().isoformat()
+    sec = _json(cf, None) if done else None
+    if sec is None:
+        import sqlite3
+        t0 = dt.datetime.fromisoformat(day).timestamp()
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)
+            rows = con.execute("select ts, app, url from events where ts >= ? and ts < ? and app is not null and app != '' "
+                               "order by ts", (t0, t0 + 86400)).fetchall()
+            con.close()
+        except Exception:
+            return {}
+        sec = {}
+        for (t, app, url), (t2, _, _) in zip(rows, rows[1:]):
+            n = _app_name(app, url)
+            sec[n] = sec.get(n, 0) + min(t2 - t, 300)
+        if done:
+            try:
+                cf.parent.mkdir(parents=True, exist_ok=True)
+                tmp = cf.with_suffix(".tmp")
+                tmp.write_text(json.dumps(sec))
+                tmp.replace(cf)
+            except OSError:
+                pass
     tot = sum(sec.values())
     if not tot:
         return {}
@@ -455,11 +331,9 @@ def view(src=""):
          memory/days/<date>.md        active time, headline, "Blocks at a glance"
          data/days/<date>/blocks.tsv  where each block happened (to spot calls and meetings)
          data/inferred_threads.json   threads (the look-back agent's), with status, waiting on, now
-         data/inferred_agents.json    the agents worth building (mac/discover_agents.py), each with the blocks and
-                                      threads it was found from; served as "ideas", keyed by the agent's id
-         data/inferred_maps.json      which agents have a process map (by id)
          data/inferred_predictions.json  a likely next step per thread, used only if made after its last day
-       All four are read through memory_build's load_* functions, which fall back to the old inferred_paths.json /
+         data/agent_ideas.json        the suggested agents (mac/agent_ideas.py), each with its deep dive
+       The threads and predictions are read through memory_build's load_* functions, which fall back to the old inferred_paths.json /
        inferred_jobs.json and old keys.
        Time: each minute of a day goes to the block that started last (blocks overlap), then the day is scaled so
        it adds up to the day's active time. A block belongs to the thread whose links cite its captures.
@@ -469,23 +343,7 @@ def view(src=""):
     data_dir, mem = _roots(src)
     tj = M.load_threads(data_dir)
     threads, skipped = tj.get("threads", []), tj.get("skipped", [])
-    aj = _json(data_dir / "inferred_agents.json", {})        # the agent finder (mac/discover_agents.py)
-    agents = [a for a in aj.get("agents", []) if a.get("id")]
-    maps = M.load_maps(data_dir)
-    exs = _json(data_dir / "idea_examples.json", {})        # each time it was done, stage by stage (mac/idea_examples.py)
     preds = M.load_predictions(data_dir)
-    # each block -> the agents whose evidence it is, workflow agents first (a block's "agent" is the first one)
-    kind_of = {a["id"]: a.get("kind", "") for a in agents}
-    ev_of = {}
-    for a in sorted(agents, key=lambda a: a.get("kind") != "workflow"):
-        for d, f in a.get("evidence_blocks") or []:
-            ev_of.setdefault((d, f), []).append(a["id"])
-    # each thread -> the agent it is in: the matter or thread agent that carries it on, else a workflow agent
-    order = {"matter": 0, "thread": 1, "workflow": 2}
-    idea_of = {}
-    for a in sorted(agents, key=lambda a: order.get(a.get("kind"), 3)):
-        for t in (a.get("evidence") or {}).get("threads") or []:
-            idea_of.setdefault(t, a["id"])
     topics = _json(data_dir / "topics.json", {})       # tags.py: every tagged block -> one topic -> one area
     tdays = topics.get("days", {})
     cites = {}
@@ -509,7 +367,7 @@ def view(src=""):
         day = f.stem
         md = _read_day_md(f)
         extras = _block_extras(data_dir, day)
-        blocks, owner, towner, kowner, calls, smin = [], {}, {}, {}, [], {}
+        blocks, owner, towner, calls = [], {}, {}, []
         franges[day] = [(b["first"], b["last"] or b["first"]) for b in md["blocks"] if b["first"] is not None]
         assigned = (tdays.get(day) or {}).get("assigned", {})
         for b in sorted(md["blocks"], key=lambda b: b["start"]):
@@ -517,17 +375,10 @@ def view(src=""):
             tid = assigned.get(str(b["first"]), "") if b["first"] is not None else ""
             if pid and tid:
                 ptopic.setdefault(pid, {})[tid] = ptopic.setdefault(pid, {}).get(tid, 0) + 1
-            ags = ev_of.get((day, b["first"]), []) if b["first"] is not None else []
-            for aid in ags:                              # every agent it is evidence for: [minutes, blocks]
-                x = smin.setdefault(aid, [0, 0])
-                x[0] += max(1, b["end"] - b["start"])
-                x[1] += 1
-            stg = ags[0] if ags else ""
-            blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid, stg])
+            blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid, ""])
             for m in range(b["start"], max(b["start"] + 1, b["end"])):
                 owner[m] = pid
                 towner[m] = tid
-                kowner[m] = kind_of.get(stg, "")
             where, audio = extras.get(f"{b['start'] // 60:02d}:{b['start'] % 60:02d}", ("", ""))
             if CALL_RE.search(where) or "on the call" in audio:
                 calls.append([b["start"], b["end"], b["title"], where.split(" | ")[0]])
@@ -541,10 +392,6 @@ def view(src=""):
         for m, tid in towner.items():
             tper[tid] = tper.get(tid, 0) + k
         tper = {tid: round(v) for tid, v in tper.items()}
-        kper = {}
-        for m, kd in kowner.items():
-            kper[kd] = kper.get(kd, 0) + k
-        kper = {kd: round(v) for kd, v in kper.items()}
         tl, heard = {}, []
         for h in (tdays.get(day) or {}).get("listened") or []:
             tid, spans = h.get("topic"), h.get("spans") or []
@@ -560,8 +407,6 @@ def view(src=""):
         dg = _json(data_dir / "days" / day / "digest.json", {})
         days[day] = {"active": active, "span": [first, last], "headline": md["headline"] or dg.get("headline", ""), "blocks": blocks,
                      "parts": _parts(blocks, dg.get("parts") or {}),
-                     "stage": {n: [round(m * k), c] for n, (m, c) in smin.items()},     # agent id -> [minutes, blocks]
-                     "kind": kper,                                  # agent kind -> minutes, each minute once
                      "calls": calls, "per": per, "tper": tper, "tlisten": tlisten, "heard": heard, "apps": _apps(data_dir, day, active), "topics_done": day in tdays, "sim": bool(src) or bool(_sim_name(dt.date.fromisoformat(day)))}
 
     out_threads = []
@@ -574,60 +419,21 @@ def view(src=""):
         out_threads.append({"id": p["id"], "title": p.get("title", ""), "state": state,
                        "waiting_on": p.get("waiting_on") or (st[len("waiting on "):] if st.startswith("waiting on ") else ""),
                        "now": p.get("now", ""), "bucket": p.get("bucket") or "", "kind": p.get("kind", ""),
-                       "idea": idea_of.get(p["id"], ""), "days": sorted(p.get("days", [])), "min": mins.get(p["id"], 0),
+                       "days": sorted(p.get("days", [])), "min": mins.get(p["id"], 0),
                        "topic": max(ptopic[p["id"]], key=ptopic[p["id"]].get) if p["id"] in ptopic else "",
                        "next": likely.get("label", "") if likely and fresh else "",
                        "topics": ptopic.get(p["id"], {}), "links": [_link(ln, franges) for ln in p.get("links", [])]})
     by_id = {x["id"]: x for x in out_threads}
-    out_ideas = []                                       # the agents, in the shape the page's "ideas" had
-    for a in agents:
-        aid, ev = a["id"], a.get("evidence") or {}
-        ps = [by_id[i] for i in ev.get("threads") or [] if i in by_id]
-        mapped = aid in maps
-        stale = map_stale(maps.get(aid), a)
-        f = a.get("facts") or {}
-        opened = []
-        for o in f.get("open") or []:
-            x = by_id.get(o["thread"]) or {}
-            opened.append({"thread": o["thread"], "title": x.get("title") or o.get("title", ""), "state": x.get("state", ""),
-                           "now": x.get("now") or o.get("now", ""), "waiting_on": x.get("waiting_on", "")})
-        out_ideas.append({"name": aid, "id": aid, "agent_name": a.get("name", ""), "title": a.get("title", ""), "subtitle": a.get("subtitle", ""), "goes_in": a.get("goes_in", ""), "you_get": a.get("you_get", ""), "label": a.get("kind", ""),
-                          "kind": a.get("kind", ""), "bucket": ps[0]["bucket"] if ps else "",
-                          "threads": [x["id"] for x in ps], "loose": len(ev.get("blocks") or []),
-                          "min": sum((d.get("stage") or {}).get(aid, [0])[0] for d in days.values()),
-                          "mapped": mapped, "next": "Investigate" if mapped else "Map it",
-                          "pitch": a.get("does", ""), "same": a.get("does", ""), "varies": a.get("person_keeps", ""),
-                          "why": a.get("case") or a.get("why", ""), "case": a.get("case", ""),
-                          "against": a.get("against", ""), "confidence": a.get("confidence", ""),
-                          "watch_for": a.get("watch_for", ""), "trigger": a.get("trigger") or a.get("starts_when", ""),
-                          "steps": a.get("steps", ""), "does": a.get("does", ""),
-                          "hands_back": a.get("hands_back", ""), "person_keeps": a.get("person_keeps", ""),
-                          "facts": {k: f.get(k) for k in ("blocks", "threads", "days", "minutes", "min_per_week",
-                                                          "your_share", "your_min_per_week", "handover",
-                                                          "could_save_per_week", "first", "last", "partly_blocks")},
-                          "starts_from": a.get("starts_from", ""), "stakes": a.get("stakes", ""),
-                          "stakes_level": a.get("stakes_level", ""), "simpler": a.get("simpler", ""),
-                          "capped": a.get("capped", ""), "score": a.get("score"),
-                          "waiting": a.get("waiting", ""),
-                          "rank": a.get("rank"), "parts": a.get("parts") or [], "why_here": a.get("why_here", ""),
-                          "agent_needs": a.get("agent_needs", ""), "did": a.get("did", ""), "goal": a.get("goal", ""), "keep_watch": a.get("keep_watch") or [],
-                          "open": opened, "variations": [], "judgement": "", "judgement_why": "",
-                          "stage": False, "part_of": [], "own_blocks": True, "topics": [],
-                          "map": maps.get(aid) or None, "map_stale": stale,
-                          "apps": _idea_apps(maps.get(aid)),
-                          "examples": (exs.get(aid) or {}).get("examples") if mapped else None,
-                          "agent": agent_info(mem, aid, a.get("title") or a.get("name") or "") if mapped else None})
     status = _json(M.STATUS, {}) if not src else {}
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
     return {"today": dt.date.today().isoformat() if not src else last, "src": src, "days": days, "threads": out_threads,
-            "ideas": out_ideas, "patterns": aj.get("patterns") or [], "other_min": mins.get("", 0),
+            "agent_ideas": with_deep(ideas_now(data_dir, mem), mem, _json(data_dir / "agent_ideas_weeks.json", {})),   # the weekly agent finder (mac/agent_ideas.py), each with its deep dive
             "topics": {k: {"name": v.get("name", ""), "area": v.get("area", ""), "about": v.get("about", "")}
                        for k, v in topics.get("topics", {}).items()},
             "areas": [a.get("name", "") for a in topics.get("areas", [])],
             "skipped": [{"date": x.get("date", ""), "time": x.get("time", ""), "title": x.get("title", ""), "why": x.get("why", "")} for x in skipped],
-            "runs": {"lookback": tj.get("found"), "ideas": aj.get("found"), "maps": sum(1 for j in out_ideas if j["mapped"]),
-                     "suggested": len(out_ideas)},
+            "runs": {"lookback": tj.get("found")},
             "auto": _auto(data_dir, src),
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
             # how to run an agent by hand on this data (the idea page's "Copy the command")
@@ -649,46 +455,20 @@ PROMPTS = Path(__file__).resolve().parent / "prompts"
 AGENT_FILES = ("INVESTIGATION.md", "ANSWERS.md")
 
 
-def map_stale(m, a):
-    """Why an idea's map no longer fits it ("" when it does): the finder renamed the agent, or its cases changed,
-    since the map was drawn. Maps are kept by agent id across finder runs, so nothing else notices."""
-    if not m or not a:
-        return ""
-    if m.get("idea") and a.get("name") and m["idea"].strip() != a["name"].strip():
-        return f"drawn for \u201c{m['idea']}\u201d"
-    key = lambda xs: {json.dumps(x, sort_keys=True) for x in xs or []}   # blocks can be lists or objects
-    old, new = key(m.get("evidence")), key(a.get("evidence_blocks"))
-    if old and new and old != new:
-        return f"its cases changed ({len(new - old)} new, {len(old - new)} gone)"
-    return ""
-
-
 def agent_slug(name):
     import re
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "agent"
 
 
-def agent_dir(mem, aid, title=""):
-    """The agent's folder, named after its current name (its title), so it reads like the page. The id stays the
-    same through the finder's renames; the folder follows the name: one found under an older name (its agent.json
-    has this id, or it is named after the id) is moved, and a link is left at the old name, so a chat still
-    writing there (Investigate running) lands in the same folder. Another agent already has the name: the id's
-    first word is added."""
+def agent_dir(mem, aid):
+    """An older agent idea's folder (memory/agents/, from the agent finder before agent_ideas.py): the real folder
+    whose agent.json names this id, or None. Read only: kept for the workflows built from one (their Builder Memory
+    tab's "How it was built")."""
     root = mem / "agents"
-    want = root / agent_slug(title or aid)
-    if want.exists() and _owner(want) not in ("", aid):
-        want = root / (agent_slug(title or aid)[:50] + "-" + agent_slug(aid)[:9].strip("-"))
-    if want.is_dir():
-        return want
-    old = next((d for d in ([root / agent_slug(aid)] + (sorted(root.iterdir()) if root.is_dir() else []))
-                if d.is_dir() and not d.is_symlink() and d != want and (d.name == agent_slug(aid) or _owner(d) == aid)), None)
-    if old:
-        try:
-            old.rename(want)
-            old.symlink_to(want.name)
-        except OSError:
-            return old
-    return want
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        if d.is_dir() and not d.is_symlink() and _owner(d) == aid:
+            return d
+    return None
 
 
 def _owner(d):
@@ -699,14 +479,11 @@ def _owner(d):
         return ""
 
 
-def _title(data_dir, aid):
-    a = next((x for x in _json(data_dir / "inferred_agents.json", {}).get("agents", []) if x.get("id") == aid), None) or {}
-    return a.get("title") or a.get("name") or ""
-
-
 def _still_built(built):
     """build.json's "built", only while that workflow's skill is still there: a workflow deleted since is ready to
     build again, not a link to nothing in the Builder."""
+    if isinstance(built, list):   # an agent that does several things: built while every one of them is
+        return built if built and all(_still_built(x) for x in built) else None
     if not built or not built.get("skill"):
         return built
     try:
@@ -752,8 +529,8 @@ def built_story(src, aid):
     suggests for it (suggestions.json in the folder: {"items": [{"id", "title", "detail", "step", "status"}]}, open
     ones only). None when the folder isn't there."""
     data_dir, mem = _roots(src)
-    d = agent_dir(mem, aid, _title(data_dir, aid))
-    if not (d / "agent.json").exists():
+    d = agent_dir(mem, aid)
+    if not d:
         return None
     a = _json(d / "agent.json", {})
     idea, inv, b = a.get("idea") or {}, _json(d / "investigation.json", {}), _json(d / "build.json", {})
@@ -761,7 +538,6 @@ def built_story(src, aid):
     cases = [c.get("title") for c in _json(d / "cases.json", {}).get("cases", []) if c.get("title")]
     built_at = dt.datetime.fromtimestamp((d / "build.json").stat().st_mtime).isoformat(timespec="minutes") \
         if (d / "build.json").exists() else ""
-    _mark_built(d, aid)
     sg = [s for s in _json(d / "suggestions.json", {}).get("items", []) if s.get("status", "open") == "open"]
     return {
         "agent": idea.get("title") or idea.get("name") or aid, "folder": _tilde(d) + "/",
@@ -779,22 +555,22 @@ def built_story(src, aid):
         "suggestions": sg}
 
 
-def _mark_built(d, aid):
-    """built.json in the agent's folder: which workflow it became and that workflow's steps now, so the Mac app's
-    suggest stage (mac/suggest_updates.py), which can't see the board, knows what to compare your work with.
-    Removed once the workflow is gone."""
-    w, f = _built_from(aid), d / "built.json"
-    try:
-        if not w:
-            f.unlink(missing_ok=True)
-            return
-        old = _json(f, {})
-        new = {**w, "agent": aid, "since": old.get("since") or (dt.datetime.fromtimestamp((d / "build.json").stat().st_mtime)
-                                                                 if (d / "build.json").exists() else dt.datetime.now()).isoformat(timespec="minutes")}
-        if {k: old.get(k) for k in new} != new:
-            f.write_text(json.dumps(new, indent=1, ensure_ascii=False))
-    except OSError:
-        pass
+def improving(src, skill):
+    """The Builder's side of an improvement: the agent finder's ideas that change this workflow (agent_ideas.json,
+    target kind workflow, name = its skill), each with what it would change and the link to its idea page."""
+    data_dir, mem = _roots(src)
+    ai = with_deep(_json(data_dir / "agent_ideas.json", {}), mem)
+    out = []
+    for a in ai.get("agents", []):
+        t = a.get("target") or {}
+        if t.get("kind") != "workflow" or t.get("name") != skill:
+            continue
+        dd = a.get("deep") or {}
+        sug = dd.get("suggest") or {}
+        out.append({"name": a.get("name", ""), "summary": sug.get("short") or a.get("summary", ""),
+                    "missing": a.get("missing", ""), "changes": [o.get("do") for o in a.get("options") or [] if o.get("do")],
+                    "saves_min_week": a.get("min_per_week") or 0, "deep": bool(dd.get("done") or sug)})
+    return out
 
 
 def set_suggestion(src, aid, sid, status, why=""):
@@ -803,7 +579,10 @@ def set_suggestion(src, aid, sid, status, why=""):
     if status not in ("dismissed", "fixed", "open"):
         raise ValueError(status)
     data_dir, mem = _roots(src)
-    f = agent_dir(mem, aid, _title(data_dir, aid)) / "suggestions.json"
+    d = agent_dir(mem, aid)
+    if not d:
+        raise KeyError(aid)
+    f = d / "suggestions.json"
     S = _json(f, {})
     hit = next((x for x in S.get("items", []) if x.get("id") == sid), None)
     if not hit:
@@ -814,79 +593,230 @@ def set_suggestion(src, aid, sid, status, why=""):
 
 
 def ready_to_build(src=""):
-    """Agent ideas Investigate has finished (build.json written) that aren't built: + Build's From your memory."""
+    """+ Build's From your memory: the suggested agents (agent_ideas.py) whose deep dive has written build.json for a
+    new workflow (not a change to one) and that aren't built yet, each with its Build it line's folder."""
     data_dir, mem = _roots(src)
-    root = mem / "agents"
     out = []
-    for d in sorted(root.iterdir()) if root.is_dir() else []:
-        if d.is_symlink() or not (d / "build.json").exists():
+    for a in ideas_now(data_dir, mem).get("agents") or []:
+        d = deep_folder(mem, a.get("name") or "")
+        b = _json(d / "build.json", None)
+        if not b or b.get("change") or _still_built(b.get("built")) or _built_from(a["name"]):
             continue
-        b, aid = _json(d / "build.json", {}), _owner(d)
-        if not aid or _still_built(b.get("built")) or _built_from(aid):
-            continue
-        out.append({"id": aid, "name": _title(data_dir, aid) or b.get("agent") or aid, "folder": _tilde(d) + "/",
-                    "does": (b.get("design") or {}).get("does") or "", "when": (b.get("trigger") or {}).get("when") or ""})
+        sug = (_json(d / "deep_dive.json", {}) or {}).get("suggest") or {}
+        out.append({"id": a["name"], "name": a["name"], "folder": _tilde(d) + "/",
+                    "does": sug.get("short") or sug.get("does") or a.get("summary", ""),
+                    "when": (b.get("trigger") or {}).get("when") or ""})
     return out
 
 
-def agent_info(mem, name, title=""):
-    """What the idea page needs about its agent's folder: where it is, the two lines to copy, and the Investigate
-    agent's latest investigation.json (None before it has written one)."""
-    d = agent_dir(mem, name, title)
-    q = name.replace('"', "'")
-    folder = _tilde(d) + "/"
-    return {"folder": folder,
-            "lines": {"investigate": f'Investigate the agent idea "{q}". Follow {_tilde(PROMPTS / "investigate.md")}, folder {folder}',
-                      "ask": f'Ask me the open questions for the agent idea "{q}". Follow {_tilde(PROMPTS / "ask-you.md")}, folder {folder}'},
-            "inv": _json(d / "investigation.json", None),
-            # Investigate's handover to the build (build.json): there once it has written one; "built" once built
-            "build": (lambda b: b and {"open": len(b.get("open") or []), "built": _still_built(b.get("built")) or _built_from(name),
-                                       "does": (b.get("design") or {}).get("does") or "",
-                                       "when": (b.get("trigger") or {}).get("when") or "",
-                                       "steps": [s.get("title") for s in b.get("steps") or [] if s.get("title")],
-                                       "dropped": (b.get("design") or {}).get("dropped") or []})(_json(d / "build.json", None) or ({} if _built_from(name) else None)),
-            "files": [f for f in AGENT_FILES if (d / f).exists()]}
+# ---- an agent idea from the weekly finder (mac/agent_ideas.py), taken further on its own page: Observe, then a
+# deep dive that the chat runs (prompts/deep-dive.md), then what it found and the agent's steps, changed by talking
+# in the chat. Its folder, apart from the older ideas' agents/:
+#   memory/agent-ideas/<slug>/agent.json        the idea as the finder wrote it, the user's note, and how to search memory
+#   memory/agent-ideas/<slug>/deep_dive.json    what the page shows; the chat rewrites it as it goes
+DEEP_PROMPT = PROMPTS / "deep-dive.md"
 
 
-def agent_start(src, name, again=False):
-    """Investigate was started: write the agent's folder (agent.json, cases.json) so the one-line prompt is enough.
-    name is the agent's id (inferred_agents.json). Never touches what the agents have written, except on again
-    (Investigate again): their files then move to earlier/<time>/ in the folder, so the new run starts clean."""
+def deep_folder(mem, name):
+    return mem / "agent-ideas" / agent_slug(name)
+
+
+def deep_lines(name, folder):
+    """The two lines the page copies for the chat: talk about the idea, or start its deep dive."""
+    q, f, p = name.replace('"', "'"), _tilde(folder) + "/", _tilde(DEEP_PROMPT)
+    return {"chat": f'Let\'s talk about the agent idea "{q}". Follow {p}, folder {f} (chat).',
+            "deep": f'Deep dive on the agent idea "{q}". Follow {p}, folder {f} (deep dive).'}
+
+
+def week_notes(weeks):
+    """The finder's weekly note on each pattern, by its tag ("W1 #3"): its title, what was done and where it stands.
+    The notes are its own markdown ("## [W1 #3] Title", then "- **What they did:** …" lines); times in brackets go."""
+    out = {}
+    for part in (weeks or {}).get("parts") or []:
+        for m in re.finditer(r"^## \[([^\]]+)\]\s*(.+?)\n(.*?)(?=^## \[|\Z)", str(part), re.S | re.M):
+            f = dict((k.strip().lower(), v.strip()) for k, v in re.findall(r"^- \*\*([^*:]+):\*\*\s*(.+)$", m.group(3), re.M))
+            clean = lambda t: re.sub(r"\s*\((?:[^()]*\d{1,2}[:.]\d{2}[^()]*)\)", "", t or "").strip()
+            out[m.group(1).strip()] = {"title": m.group(2).strip(), "did": clean(f.get("what they did")),
+                                       "stands": clean(f.get("where it stands"))}
+    return out
+
+
+def with_deep(ai, mem, weeks=None):
+    """The finder's ideas, each with its folder, the lines to copy, its deep dive so far (None before one), and the
+    weekly notes on the patterns it covers ("seen", for What I saw)."""
+    notes = week_notes(weeks)
+    for a in ai.get("agents") or []:
+        tags = [t for c in a.get("covers") or [] for t in c.get("tags") or []]
+        a["seen"] = [notes[t] for t in dict.fromkeys(tags) if t in notes and (notes[t]["did"] or notes[t]["stands"])]
+        d = deep_folder(mem, a.get("name") or "")
+        a["folder"], a["lines"] = _tilde(d) + "/", deep_lines(a.get("name") or "", d)
+        a["deep"] = _json(d / "deep_dive.json", None)
+        a["deep_examples"] = (_json(d / "examples.json", {}) or {}).get("examples") or []
+        a["built"] = (d / "build.json").exists()
+        # an improvement's build.json holds the change to its workflow, not a new workflow's design
+        a["change"] = (_json(d / "build.json", {}) or {}).get("change") if a["built"] else None
+    return ai
+
+
+# Look into it, on a goal or pattern with no agent: the same deep-dive prompt, started from that row. Its folder is
+# agent-ideas/look-<the row's words>/ (look.json in, result.json out); a result that says "agent" joins the ideas.
+LOOK_KEYS = (("goal", "no_agent", "goal"), ("pattern", "other_patterns", "pattern"))
+
+
+def look_folder(mem, text):
+    return mem / "agent-ideas" / agent_slug("look " + text)
+
+
+def look_line(kind, text, folder):
+    q = text.replace('"', "'")
+    return f'Look into the {kind} "{q}". Follow {_tilde(DEEP_PROMPT)}, folder {_tilde(folder)}/ (look into).'
+
+
+def with_looks(ai, mem):
+    """Each goal and pattern with no agent gets its Look into it line and how far that got; an "agent" result is
+    added to the ideas (and its agent.json written, so the finder knows it next week)."""
+    names = {(a.get("name") or "").lower() for a in ai.get("agents") or []}
+    for kind, key, field in LOOK_KEYS:
+        for r in ai.get(key) or []:
+            text = r.get(field) or ""
+            d = look_folder(mem, text)
+            res = _json(d / "result.json", None)
+            r["look"] = {"line": look_line(kind, text, d), "status": (_json(d / "look.json", {}) or {}).get("status", ""),
+                         "result": res}
+            g = (res or {}).get("agent") if (res or {}).get("verdict") == "agent" else None
+            if g and g.get("name") and g["name"].lower() not in names:
+                names.add(g["name"].lower())
+                a = {"status": "improves" if g.get("improves") else "new", "kind": "general", "topics": [], "covers": [],
+                     "days": r.get("days") or [], "n_days": len(r.get("days") or []), "from_look": text, **g}
+                ai.setdefault("agents", []).append(a)
+                ad = deep_folder(mem, g["name"])
+                if not (ad / "agent.json").exists():
+                    ad.mkdir(parents=True, exist_ok=True)
+                    (ad / "agent.json").write_text(json.dumps({"name": g["name"], "folder": _tilde(ad) + "/", "idea": a}, indent=2, ensure_ascii=False))
+    return ai
+
+
+def ideas_now(data_dir, mem):
+    """agent_ideas.json as the page shows it: the finder's ideas plus those a Look into it turned up."""
+    return with_looks(_json(data_dir / "agent_ideas.json", {}), mem)
+
+
+def look_start(src, kind, text, stop=False):
+    """Look into it: write the row's folder (look.json: the row, the weekly notes on its days, how to search memory)
+    and hand back the line to copy. stop: clear the folder, so the row shows Look into it again."""
+    import datetime as dt
     data_dir, mem = _roots(src)
-    a = next((x for x in _json(data_dir / "inferred_agents.json", {}).get("agents", []) if x.get("id") == name), None)
-    m = M.load_maps(data_dir).get(name)
-    if not a or not m:
-        raise KeyError(name)
-    d = agent_dir(mem, name, a.get("title") or a.get("name") or "")
+    if stop:
+        import shutil
+        d = look_folder(mem, text)
+        if d.is_dir() and d.parent.name == "agent-ideas":
+            shutil.rmtree(d)
+        return {"stopped": True}
+    ai = _json(data_dir / "agent_ideas.json", {})
+    k = next(x for x in LOOK_KEYS if x[0] == kind)
+    r = next((x for x in ai.get(k[1]) or [] if (x.get(k[2]) or "") == text), None)
+    if not r:
+        raise KeyError(text)
+    d = look_folder(mem, text)
     d.mkdir(parents=True, exist_ok=True)
-    if again:
+    notes = week_notes(_json(data_dir / "agent_ideas_weeks.json", {}))
+    run = "cd " + _tilde(Path(M.__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    look = {"kind": kind, "text": text, "row": r, "folder": _tilde(d) + "/",
+            "seen": [notes[t] for t in dict.fromkeys(r.get("tags") or []) if t in notes],
+            "agents_now": [{"name": a.get("name"), "summary": a.get("summary", "")} for a in ai.get("agents") or []],
+            "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)',
+            "status": "ready", "started": now}   # "looking" once the chat starts on it (the prompt sets it)
+    (d / "look.json").write_text(json.dumps(look, indent=2, ensure_ascii=False))
+    return {"folder": _tilde(d) + "/", "line": look_line(kind, text, d)}
+
+
+def improves_of(data_dir, a):
+    """For an idea that improves something already built (the finder's status "improves"): where that is, so the
+    deep dive starts from it. A Delegate workflow: its skill file, runs folder and schedule, from the board's
+    known_workflows export. Something outside Delegate (or removed): its name and what it did."""
+    t = a.get("target") or {}
+    if a.get("status") != "improves" or not t:
+        return None
+    if t.get("kind") != "workflow":
+        return {"kind": t.get("kind", ""), "name": t.get("name", ""), "what": t.get("what", "")}
+    for f in sorted((data_dir / "known_workflows").glob("*.json")):
+        k = _json(f, {})
+        w = next((x for x in k.get("workflows") or [] if x.get("skill") == t.get("name")), None)
+        if w:
+            proj = Path(k.get("project", ""))
+            return {"kind": "workflow", "skill": w["skill"], "title": w.get("title", ""), "board_id": w.get("board_id", ""), "already": a.get("already", ""),
+                    "missing": a.get("missing", ""), "project": _tilde(proj),
+                    "skill_file": _tilde(proj / ".claude" / "skills" / w["skill"] / "SKILL.md"),
+                    "runs": _tilde(proj / ".delegate-data" / "history" / "runs") + f"/  (each .jsonl: first line names its skill; {w.get('runs', 0)} runs, last {w.get('last_run') or 'never'})",
+                    "schedule": w.get("schedule", "")}
+    return {"kind": "workflow", "skill": t.get("name", ""), "title": t.get("title", "")}
+
+
+def deep_start(src, name, note="", mode="chat", goal="", skip=None):
+    """The page's Chat about this agent (mode chat), Start the deep dive (mode deep) or Start over (mode reset).
+    Chat and deep write the idea's folder so the copied line is enough; a deep start also writes deep_dive.json with
+    the goal the user confirmed and their note, unless a deep dive is already under way (then only those two are
+    updated). Start over moves what the deep dive wrote to earlier/<time>/ in the folder, so it can begin again."""
+    import datetime as dt
+    data_dir, mem = _roots(src)
+    a = next((x for x in ideas_now(data_dir, mem).get("agents", []) if x.get("name") == name), None)
+    if not a:
+        raise KeyError(name)
+    d = deep_folder(mem, name)
+    d.mkdir(parents=True, exist_ok=True)
+    if mode == "reset":
         import shutil, time
-        old = [d / f for f in ("investigation.json", "INVESTIGATION.md", "ANSWERS.md", "build.json", "data") if (d / f).exists()]
+        old = [d / f for f in ("deep_dive.json", "examples.json", "build.json") if (d / f).exists()]
         if old:
             keep = d / "earlier" / time.strftime("%Y%m%d-%H%M%S")
             keep.mkdir(parents=True, exist_ok=True)
             for f in old:
                 shutil.move(str(f), str(keep / f.name))
-    ids = set((a.get("evidence") or {}).get("threads") or [])
-    threads = [p for p in M.load_threads(data_dir).get("threads", []) if p.get("id") in ids]
-    apps = sorted({str(s.get("where") or "").split("·")[0].split("(")[0].strip() for r in m.get("routes", []) for s in r.get("steps", [])} - {""})
-    # search.py sits with the app's own code (memory_build's folder), not next to this page
+        return {"folder": _tilde(d) + "/", "lines": deep_lines(name, d)}
     run = "cd " + _tilde(Path(M.__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
-    # id and folder both written out: the folder's name drops the id's trailing hyphen, so neither is guessed from
-    # the other. Every field the finder wrote about the job (does: the same each time; person_keeps: what varies and
-    # stays with the person; starts_from, agent_needs, keep_watch: what starts it, what it reads, what it watches)
-    agent = {"id": name, "folder": _tilde(d) + "/", **({"map_stale": map_stale(m, a)} if map_stale(m, a) else {}),
-             "idea": {k: a.get(k) for k in ("id", "kind", "name", "title", "subtitle", "does", "parts", "goal", "gap",
-                                             "did", "seen", "starts_from", "agent_needs", "person_keeps", "stakes",
-                                             "handover", "keep_watch", "confidence", "facts") if a.get(k)},
-             "map": m, "apps": apps, "cases": len(threads), "blocks": a.get("evidence_blocks") or [],
-             "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)'}
-    spec = Path(__file__).resolve().parents[1] / "scripts" / "agent_build.py"   # build.json's shape, in its docstring
+    notes = week_notes(_json(data_dir / "agent_ideas_weeks.json", {}))
+    tags = [t for c in a.get("covers") or [] for t in c.get("tags") or []]
+    agent = {"name": name, "folder": _tilde(d) + "/", "idea": a,
+             "seen": [notes[t] for t in dict.fromkeys(tags) if t in notes],
+             "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)',
+             "examples": run + " idea_examples.py --deep " + _tilde(d)}
+    spec = Path(__file__).resolve().parents[1] / "scripts" / "agent_build.py"
     if spec.is_file():
         agent["build_spec"] = _tilde(spec)
+    imp = improves_of(data_dir, a)
+    if imp:
+        agent["improves"] = imp
     (d / "agent.json").write_text(json.dumps(agent, indent=2, ensure_ascii=False))
-    (d / "cases.json").write_text(json.dumps({"cases": threads}, indent=2, ensure_ascii=False))
-    return {"folder": _tilde(d) + "/"}
+    if mode == "deep":
+        f, now = d / "deep_dive.json", dt.datetime.now().isoformat(timespec="seconds")
+        cur = _json(f, None)
+        if cur and cur.get("status") not in (None, "", "starting", "done"):
+            cur.update(note=note, goal=goal or cur.get("goal", ""))
+        else:
+            cur = {**(cur or {}), "status": "starting", "goal": goal, "note": note, "skip": list(skip or []),
+                   "started": now, "updated": now, "now": "Waiting for the chat to start"}
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False))
+        tmp.replace(f)
+    return {"folder": _tilde(d) + "/", "lines": deep_lines(name, d)}
+
+
+def deep_mark(src, name, kind, i, on=True):
+    """The Steps page's Fine on one of the deep dive's choices (kind "agree") or No on a step it suggests adding
+    (kind "decline"): kept in deep_dive.json, so the page and the chat both see it."""
+    _, mem = _roots(src)
+    f = deep_folder(mem, name) / "deep_dive.json"
+    cur = _json(f, None)
+    key = {"agree": ("assumed", "agreed"), "decline": ("add", "declined")}[kind]
+    xs = (cur or {}).get(key[0]) or []
+    if not 0 <= i < len(xs):
+        raise KeyError(i)
+    xs[i][key[1]] = bool(on)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False))
+    tmp.replace(f)
+    return {"ok": True}
 
 
 def agent_file(src, name, f):
@@ -894,7 +824,10 @@ def agent_file(src, name, f):
     if f not in AGENT_FILES:
         raise KeyError(f)
     data_dir, mem = _roots(src)
-    return (agent_dir(mem, name, _title(data_dir, name)) / f).read_text()
+    d = agent_dir(mem, name)
+    if not d:
+        raise KeyError(name)
+    return (d / f).read_text()
 
 
 def _tilde(p):

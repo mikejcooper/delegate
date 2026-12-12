@@ -242,7 +242,7 @@ def ideas():
     inferred_jobs.json), each with its process map if it has one."""
     import memory_build
     out = memory_build.load_ideas() or {"found": None, "ideas": []}
-    maps = memory_build.load_maps()                                 # process maps (create_process_maps.py), by idea name
+    maps = memory_build.load_maps()                                 # process maps (from the older finder, kept as they were), by idea name
     for j in out.get("ideas", []):
         if j.get("name") in maps:
             j["map"] = maps[j["name"]]
@@ -250,7 +250,7 @@ def ideas():
 
 
 def agents():
-    """Agent discovery's agents (discover_agents.py: data/inferred_agents.json), each with its evidence blocks as
+    """The older agent finder's agents (data/inferred_agents.json, kept as it was), each with its evidence blocks as
     rows the page can list and open: {day, first, start, title, thread, now}, oldest first."""
     import memory_build
     import review

@@ -49,11 +49,11 @@ PORT = paths.PORT
 MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memory_api.py
 MEMORY_PAGES = {"/today": "today.html", "/today.html": "today.html", "/raw": "raw.html",
                 "/raw/steps_view.js": "steps_view.js"}
-MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/memory/built",
+MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/memory/built", "/memory/improving",
               "/memory/ready", "/dev/status")
 MEMORY_GET_PREFIX = ("/raw/",)
-MEMORY_POST = ("/memory/pause", "/memory/agent-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision",
-               "/memory/suggestion")
+MEMORY_POST = ("/memory/pause", "/memory/deep-start", "/memory/look-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision",
+               "/memory/suggestion", "/memory/deep-mark")
 
 
 def memory_page(clean):
@@ -268,7 +268,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     host = f"127.0.0.1:{PORT}"
                 got["dashboard"] = f"http://{host}/today?embed=1"
             return self.reply(200, got)
-        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE)):
+        if clean == "/share-memory/history":   # the Share page's timeline: every recorded day (reads memory, writes nothing)
+            return self.reply(*share_run(["history"]))
+        if clean == "/share-memory/topics":    # the Share page's custom pick: every topic, and the saved collections
+            return self.reply(*share_run(["topics"]))
+        if clean == "/share-memory/preview":   # the Share page: what a memory share would hold (reads memory, writes nothing)
+            return self.reply(*share_preview(self.path))
+        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE)):
             if self.path.split("?", 1)[0] == name and not os.path.exists(f):
                 return self.reply(200, None)   # nothing to say (most folders, most of the time): no banner, no 404
         super().do_GET()
@@ -296,6 +302,55 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         pass
+
+
+def share_run(args):
+    """memory_share.py with these arguments: its JSON."""
+    if not os.path.isfile(paths.MEMORY_SHARE):
+        return 404, {"error": "this copy of Delegate has no memory sharing"}
+    try:
+        r = subprocess.run([sys.executable, "-I", paths.MEMORY_SHARE] + args, capture_output=True, text=True, timeout=120)
+        return 200, json.loads(r.stdout or "{}")
+    except (subprocess.TimeoutExpired, ValueError) as err:
+        return 500, {"error": f"couldn't read your memory: {err}"}
+
+
+def share_preview(path):
+    """The Share page's numbers for the days and areas picked on it: memory_share.py preview, with the views Claude
+    wrote for the user's focus (share-memory.json). Only reads this Mac's memory; the zip itself is made in the chat."""
+    from urllib.parse import parse_qs
+    import re
+    q = parse_qs(path.split("?", 1)[-1])
+    days = (q.get("days") or ["14"])[0]
+    if not re.fullmatch(r"\d{1,4}", days) or not 1 <= int(days) <= 3660:
+        return 400, {"error": "days: 1 to 3660"}
+    cmd = ["preview", "--days", days]
+    to = (q.get("to") or [""])[0]
+    if to:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", to):
+            return 400, {"error": "to: YYYY-MM-DD"}
+        cmd += ["--to", to]
+    leave = [a for a in (q.get("leave_out") or [""])[0].split("|") if a.strip()][:40]
+    cmd += ["--leave-out"] + leave
+    if (q.get("with_unknown") or ["1"])[0] == "0":
+        cmd.append("--no-unknown")
+    topics = [t for t in (q.get("topics") or [""])[0].split("|") if t.strip()][:60]
+    if any(not re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", t) for t in topics):
+        return 400, {"error": "topics: topic ids, split by |"}
+    if topics:                                  # a custom pick: those topics over their own days
+        cmd += ["--topics"] + topics
+    views = None
+    try:
+        with open(paths.SHARE_PAGE, encoding="utf-8") as fh:
+            st = json.load(fh)
+        if isinstance(st.get("views"), list) and st["views"]:
+            views = os.path.join(paths.LIVE, "share-memory-views.json")
+            with open(views, "w", encoding="utf-8") as fh:
+                json.dump(st["views"], fh)
+            cmd += ["--views", views]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return share_run(cmd)
 
 
 def board_up():
