@@ -17,7 +17,9 @@ answers filled in. It holds the design and nothing the script can work out for i
      "systems": [{"name": "claude", "way_in": "connector|browser|chrome|web", "why": "…", "needed": "each run|at build and refresh"}],
      "needs": {"<field>": {"required": true, "example": "…"}},
      "steps": [{"title", "type": "read|check|dec|act|send", "what", "makes"?, "text"?, "tip"?, "tag"?, "key"?,
-                "alts"?: [{"when", "then", "k", "ends"?}], "on"?: {"step", "alt"}}],
+                "alts"?: [{"when", "then", "k", "ends"?}], "on"?: {"step", "alt"}, "continues"?: "all"}],
+               (a decision whose options don't all stop needs, for each that carries on, "on" on the later steps
+                that belong to it, or "continues": "all" on the decision when every option runs the same steps after)
      "paths"?: [{"label": "If: …", "out": ["done|stop|…", "<what you get>"], "res"?: {}, "taken"?: {},
                  "results"?: [{"k", "t"}]}],
      "examples": [{"title": "<2 to 4 words>", "path"?, "gets", "ok", "does"?}],
@@ -26,10 +28,18 @@ answers filled in. It holds the design and nothing the script can work out for i
      "skill"?: {"title", "plain", "description", "report"}, "summary"?: "…", "asks_first"?: false,
      "open": []}
 
-An agent that does several things (a different start, or a different thing handed back) is one workflow per thing,
-all built in this one call: build.json then holds what they share at the top (agent, agent_id, systems, rules, …)
-and "things": [{design, trigger, needs, steps, paths?, examples, data?, naming, …}, …], each read as the whole
-file with that thing's fields over the shared ones. Each thing needs its own naming.short. "built" becomes a list.
+An agent that does several things (on case news, each morning, at 16:30, …) is still ONE workflow, with one start
+per thing: build.json then holds what they share at the top (agent, agent_id, systems, rules, data, and "naming":
+the one workflow's {category, short}) and "things": [{design, trigger, needs, steps, paths?, examples, naming, …},
+…], each read as the whole file with that thing's fields over the shared ones. The first thing whose trigger is an
+"event" (else the first) is the main start; each other thing becomes a start of the same workflow (its trigger, its
+steps marked with that start, its paths and examples), so the person sees one workflow, one page with a tab per
+start, one Publish. Each thing still needs its own naming.short (its steps' keys are prefixed with it).
+
+A file the agent keeps up to date itself (a case tracker's case file: every open case, who owes what, what you
+promised) is data with "keeps": true and "shared": true: Investigate writes its first state in data/, it is copied
+once to the agent's shared work folder (never over a copy runs have already changed), and every thing of the agent
+reads it at the start of a run and writes it back at the end ("{shared}" in any text becomes that folder).
 
 Data read "at build" (it never changes, or only when you change it) is kept: its file, written by Investigate in
 the agent's data/ folder, is copied to the workflow's work folder and the steps read it from there ("{work}" in any
@@ -60,15 +70,20 @@ def words(t, n):
     return " ".join(w[:n]) + ("…" if len(w) > n else "")
 
 
-def _sub(x, work):
-    """{work} in any text becomes the workflow's kept-data folder."""
+def _sub(x, work, shared=""):
+    """{work} in any text becomes the workflow's kept-data folder; {shared} the folder all the agent's things share."""
     if isinstance(x, str):
-        return x.replace("{work}", work)
+        return x.replace("{work}", work).replace("{shared}", shared or work)
     if isinstance(x, list):
-        return [_sub(v, work) for v in x]
+        return [_sub(v, work, shared) for v in x]
     if isinstance(x, dict):
-        return {k: _sub(v, work) for k, v in x.items()}
+        return {k: _sub(v, work, shared) for k, v in x.items()}
     return x
+
+
+def shared_folder(B, agent_id):
+    """The work folder every thing of one agent shares (its kept case file): named after the agent."""
+    return "agent-" + slug(B.get("agent") or agent_id, 40)
 
 
 def draft_of(B, stem, agent_id):
@@ -97,7 +112,7 @@ def draft_of(B, stem, agent_id):
               "text": (lambda t: t if t.rstrip()[-1:] in ".?!" else t.rstrip() + ".")(s.get("text") or s.get("what") or s["title"])}
         if typ != "dec":
             st["makes"] = s.get("makes") or "its answer"
-        for x in ("alts", "on", "combines", "sk"):
+        for x in ("alts", "on", "combines", "sk", "continues"):
             if s.get(x):
                 st[x] = s[x]
         steps.append(st)
@@ -141,13 +156,14 @@ def draft_of(B, stem, agent_id):
     if one:
         tr["one_item"] = True
 
-    uses = [{"name": x["name"], "what": x.get("what") or x.get("why") or ""} for x in B.get("systems") or []
+    uses = [{"name": slug(x["name"], 40), "what": x.get("what") or x.get("why") or ""} for x in B.get("systems") or []
             if x.get("way_in") != "web"]
     if any(x.get("way_in") == "web" for x in B.get("systems") or []):
         uses.append({"name": "web", "what": "read public pages"})
 
-    work = f"`work`/{stem}"
-    stored = [dict(x, folder=stem) for x in B.get("data") or [] if x.get("read") in ("at build", "on refresh") and x.get("file")]
+    work, sh = f"`work`/{stem}", shared_folder(B, agent_id)
+    stored = [dict(x, folder=sh if x.get("shared") else stem) for x in B.get("data") or []
+              if x.get("file") and (x.get("keeps") or x.get("read") in ("at build", "on refresh"))]
     sk = B.get("skill") or {}
     fields = ", ".join(B["needs"])
     skill = {"title": sk.get("title") or B.get("agent") or nm["short"],
@@ -164,7 +180,86 @@ def draft_of(B, stem, agent_id):
                        **({"asks_first": True} if B.get("asks_first") else {}),
                        "naming": {"category": cat, "short": nm["short"], **{k: nm[k] for k in ("category_name", "category_meaning", "category_new") if nm.get(k)},
                                   "skills": {"workflow": f"workflow-{cat}-{nm['short']}"}}}}
-    return _sub(draft, work), stored
+    return _sub(draft, work, f"`work`/{sh}"), stored
+
+
+def missing_connections(B):
+    """The systems build.json reaches that have no connection- skill yet, as (connection name, system, way in)."""
+    have = lambda n: any(os.path.isfile(os.path.join(d, "connection-" + n, "SKILL.md")) for d in (paths.SKILLS, N.SKILLS))
+    return [(slug(x["name"], 40), x["name"], x.get("way_in")) for x in B.get("systems") or []
+            if x.get("way_in") != "web" and not have(slug(x["name"], 40))]
+
+
+def bundle_of(B, agent_id):
+    """One workflow from every thing of an agent: the main thing's draft with the others as more starts.
+    Returns (stem, draft, stored)."""
+    parts = things_of(B)
+    main = next((T for T in parts if (T.get("trigger") or {}).get("kind") == "event"), parts[0])
+    parts = [main] + [T for T in parts if T is not main]
+    nm = dict(B.get("naming") or {})
+    cat = nm.get("category") or main["naming"]["category"]
+    stem = nm.get("short") or slug(B.get("agent") or main["naming"]["short"], 28)
+    drafts, stored = [], []
+    for i, T in enumerate(parts):
+        d, st = draft_of(T, T["naming"]["short"], agent_id)   # its trigger's id: the thing's own short name
+        drafts.append((T, d))
+        stored += [x for x in st if x["file"] not in {y["file"] for y in stored}]
+    out = json.loads(json.dumps(drafts[0][1]))
+    D, steps, loops, sims, exs, res, starts = out["draft"], [], [], [], [], {}, []
+    labels = set()
+    shorts = [T["naming"]["short"] for T, _ in drafts]
+    lead = shorts[0].split("-")[0] + "-"
+    cut = len(lead) if all(x.startswith(lead) for x in shorts) else 0   # case-morning-list -> morning-list
+    for i, (T, d) in enumerate(drafts):
+        tr = d["draft"]["trigger"]
+        pre = "" if i == 0 else T["naming"]["short"][cut:].split("-")[0] + "-"
+        rk = lambda k: pre + k if k else k
+        for st in d["steps"]:
+            st = dict(st, key=rk(st["key"]), start=tr["id"])
+            if st.get("on"):
+                st["on"] = dict(st["on"], step=rk(st["on"]["step"]))
+            if st.get("combines"):
+                st["combines"] = rk(st["combines"])
+            steps.append(st)
+        for lp in d.get("loops") or []:
+            loops.append(dict(lp, key=rk(lp["key"]), steps=[rk(k) for k in lp["steps"]], **({"in": rk(lp["in"])} if lp.get("in") else {})))
+        rename = {}
+        for p in d["simulated"]:
+            lab = p["label"] if p["label"] not in labels else f"{p['label']} ({tr['name']})"
+            labels.add(lab)
+            rename[p["label"]] = lab
+            sims.append(dict(p, label=lab, start=tr["id"], res={rk(k): v for k, v in p["res"].items()},
+                             taken={rk(k): v for k, v in (p.get("taken") or {}).items()}))
+        for x in d["draft"]["examples"][:2 if i else 4]:
+            exs.append(dict(x, path=rename.get(x["path"], x["path"]), start=tr["id"]))
+        for k, v in (d["draft"].get("results") or {}).items():
+            res[rename.get(k, k)] = v
+        if i:
+            starts.append(dict(tr, when=(T["trigger"].get("when") if T["trigger"].get("kind") == "schedule" else None),
+                               needs=d["draft"]["needs"], summary=d["draft"]["trigger"].get("summary") or T["design"].get("does")))
+    uses = []
+    for _, d in drafts:
+        uses += [u for u in d["draft"]["uses"] if u["name"] not in {x["name"] for x in uses}]
+    does = [T["design"].get("does", "").rstrip(".") for T, _ in drafts]
+    title = (B.get("agent") or stem)[:32]
+    out.update(steps=steps, simulated=sims, short=title, name=title, desc=B.get("summary") or does[0] + ".",
+               summary=B.get("summary") or does[0] + ".")
+    if loops:
+        out["loops"] = loops
+    sk = B.get("skill") or {}
+    phrases = [(T["trigger"].get("starts_on") or [d["draft"]["trigger"]["starts_on"][0]])[0] for T, d in drafts]
+    D.update(starts=starts, examples=exs, results=res, uses=uses, stored=stored,
+             rules=B.get("rules") or D.get("rules") or [],
+             asks_first=any(T.get("asks_first") for T, _ in drafts) or None,
+             skill={"title": sk.get("title") or B.get("agent") or stem,
+                    "plain": sk.get("plain") or ". ".join(does) + ".",
+                    "description": sk.get("description") or (f"{B.get('agent') or stem}: " + "; ".join(does) + ". Use when the user says "
+                                                              + ", ".join(f'\"{p}\"' for p in phrases) + "."),
+                    "report": sk.get("report") or D["skill"]["report"]},
+             naming={"category": cat, "short": title, "skills": {"workflow": f"workflow-{cat}-{stem}"}})
+    if not D["asks_first"]:
+        D.pop("asks_first")
+    return stem, out, stored
 
 
 def things_of(B):
@@ -185,6 +280,10 @@ def build(folder, draft_only=False, stem=None):
     except (OSError, ValueError):
         agent = {}
     agent_id = B.get("agent_id") or agent.get("id") or os.path.basename(folder)
+    miss = [] if draft_only else missing_connections(B)
+    if miss:
+        raise N.Stop("no connection- skill yet for: " + ", ".join(f"{s} (connection-{n}, way in: {w})" for n, s, w in miss)
+                     + ". Write each from connection-template.md with that way in, then build again")
     parts = things_of(B)
     if len(parts) == 1:
         out, built = _build_one(folder, parts[0], agent_id, draft_only, stem)
@@ -197,22 +296,24 @@ def build(folder, draft_only=False, stem=None):
         raise N.Stop("each thing in build.json needs its own naming.short")
     for T in parts:   # check them all before building any, so a mistake doesn't leave half an agent
         draft_of(T, T["naming"]["short"], agent_id)
-    outs, built = [], []
-    for T in parts:
-        out, b = _build_one(folder, T, agent_id, draft_only, None)
-        outs.append(out)
-        if b:
-            built.append(b)
+    for T in parts:   # check them all before building any, so a mistake doesn't leave half an agent
+        draft_of(T, T["naming"]["short"], agent_id)
+    stem2, draft, stored = bundle_of(B, agent_id)
+    common = dict({k: v for k, v in B.items() if k not in ("things", "built")}, trigger=parts[0]["trigger"],
+                  steps=[s for T in parts for s in T["steps"]])
+    out, built = _build_one(folder, common, agent_id, draft_only, stem or stem2, pre=(draft, stored),
+                            schedules=[(t["id"], t["when"]) for t in draft["draft"]["starts"] if t.get("when")])
     if built:
         B["built"] = built
         N.save_json(os.path.join(folder, "build.json"), B)
-    return {"things": outs}
+    return dict(out, starts=[draft["draft"]["trigger"]["id"]] + [t["id"] for t in draft["draft"]["starts"]])
 
 
-def _build_one(folder, B, agent_id, draft_only=False, stem=None):
-    """One workflow from one thing's build.json: (its result, its "built" once published, else None)."""
+def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, schedules=()):
+    """One workflow from one thing's build.json, or from a bundled draft (pre): (its result, its "built" once
+    published, else None)."""
     stem = stem or B["naming"]["short"]
-    draft, stored = draft_of(B, stem, agent_id)
+    draft, stored = pre or draft_of(B, stem, agent_id)
     os.makedirs(paths.DRAFTS, exist_ok=True)
     dpath = os.path.join(paths.DRAFTS, stem + ".json")
     N.save_json(dpath, draft)
@@ -221,12 +322,13 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None):
         return {"draft": paths.rel(dpath), "page": f"workflow-viewer.html?w=draft-{stem}"}, None
 
     # the data kept at build: Investigate wrote each file in the agent's data/ folder
-    dest = os.path.join(paths.WORK, stem)
     for x in stored:
-        src = os.path.join(folder, "data", x["file"])
+        src, dest = os.path.join(folder, "data", x["file"]), os.path.join(paths.WORK, x["folder"])
         if not os.path.isfile(src):
             raise N.Stop(f"build.json keeps {x['file']!r} ({x['what']}), but {src} isn't there: read it into that file first")
         os.makedirs(dest, exist_ok=True)
+        if x.get("keeps") and os.path.isfile(os.path.join(dest, x["file"])):
+            continue   # runs keep it up to date: a rebuild never puts the first state back over it
         shutil.copyfile(src, os.path.join(dest, x["file"]))
 
     # the inner steps (checkpoint, save, schedule) each rebuilt the board too: they leave it to the one build at the end
@@ -245,12 +347,12 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None):
     out.update(published=pub["published"], version=pub["version"], page=pub["page"],
                saved_connections=pub.get("saved_connections", []))
     when = B["trigger"].get("when") if B["trigger"].get("kind") == "schedule" else None
-    if when:
-        code, so, se = N.run(os.path.join(N.HERE, "schedules.py"), "set", stem, when)
+    for tid, w in ([(stem, when)] if when else []) + list(schedules):
+        code, so, se = N.run(os.path.join(N.HERE, "schedules.py"), "set", tid, w)
         try:
-            out["schedule"] = json.loads(so)
+            out.setdefault("schedules", []).append(json.loads(so))
         except ValueError:
-            out["schedule"] = {"error": (se or so).strip()[-300:]}
+            out.setdefault("schedules", []).append({"error": (se or so).strip()[-300:]})
     os.environ.pop("DELEGATE_BUILD_LATER", None)
     N.build()
     return out, {"workflow": stem, "skill": pub["published"], "version": pub["version"]}

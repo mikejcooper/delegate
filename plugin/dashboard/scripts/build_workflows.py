@@ -1017,6 +1017,10 @@ def tests_check(defs, errs):
                 if c["recording"] not in recs:
                     errs.append(f"{sk}/tests/{k}.json: recording {c['recording']!r} not in its tests/recordings/")
                 continue
+            if c.get("start") and c["start"] not in (w.get("starts") or []):
+                errs.append(f"{sk}/tests/{k}.json: start {c['start']!r} is not one of its starts")
+            if c.get("start") and c["start"] != (w.get("starts") or [None])[0]:
+                continue   # another start hands its own details (its item key), not the main start's needs
             miss = [f for f, (req, _e) in need.items() if req and f not in (c.get("item") or {})]
             if miss:
                 errs.append(f"{sk}/tests/{k}.json: the seed item is missing required fields {miss} (rule 28)")
@@ -1275,6 +1279,24 @@ def examples_check(defs, errs):
 BUILD_ERRORS = []   # this build's ERROR lines, for build_status
 
 
+def by_start(defs):
+    """The board's checks see a workflow with several starts as one small workflow per start (its own steps, loops
+    and paths), the way a run sees it: each start runs only its own steps."""
+    out = dict(defs, workflows=[])
+    for w in defs["workflows"]:
+        starts = w.get("starts") or []
+        if len(starts) < 2:
+            out["workflows"].append(w)
+            continue
+        for sid in starts:
+            steps = [st for st in w["steps"] if st.get("start") == sid]
+            keys = {st["key"] for st in steps}
+            out["workflows"].append(dict(w, id=f"{w['id']}[{sid}]", steps=steps, starts=[],
+                                         loops=[lp for lp in w.get("loops") or [] if set(lp.get("steps", [])) & keys],
+                                         simulated=[p for p in w.get("simulated") or [] if p.get("start") == sid]))
+    return out
+
+
 def main():
     try:   # one read-only pass: the history's status is worked out once, not once per workflow
         import skill_history
@@ -1314,12 +1336,12 @@ def main():
     tests_check(defs, merge_errs)
     merge_errs += page_lines(defs)
     examples_check(defs, merge_errs)
-    calm_check(defs)
+    calm_check(by_start(defs))
     settings_drawn(defs, merge_errs)
     trigger_logic(defs)
     connections_info(defs, merge_errs)
     attach_side_versions(defs)   # after connections_info: the connections exist and each workflow knows its uses
-    step_titles(defs, merge_errs)
+    step_titles(by_start(defs), merge_errs)   # titles are unique within a start: a run of one start runs only its own
     followups(defs, merge_errs)   # before writing: the page links each follow-up both ways
     contract_errs = contracts(defs)   # before writing: fills in needs / gives for the page
     summaries(defs)
@@ -1333,7 +1355,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("window.WFDEF=" + json.dumps(defs, ensure_ascii=False) + ";\n")
-    errs = merge_errs + contract_errs + check(defs) + layout(defs)
+    errs = merge_errs + contract_errs + check(by_start(defs)) + layout(defs)
     print(f"Wrote {OUT}")
     for e in errs:
         print("ERROR " + e)

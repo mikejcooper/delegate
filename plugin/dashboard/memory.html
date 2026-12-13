@@ -221,6 +221,9 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
       else if (/^(Deep dive on|Let's talk about) the agent idea "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/deep-dive\.md, folder ~\/[\w.\/-]+\/ \((chat|deep dive)\)\.$/.test(d.copy) && window.TopBar)
         TopBar.copy(d.copy, null, /^Deep dive/.test(d.copy) ? 'Copied: paste it into the Claude chat to start the deep dive; this page follows along'
                                                            : 'Copied: paste it into the Claude chat to talk about this agent');
+      // an agent idea's Build it before its build plan exists: the deep-dive chat writes the plan (prompts/deep-dive.md, "(chat): build it")
+      else if (/^Build the agent idea "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/deep-dive\.md, folder ~\/[\w.\/-]+\/ \(chat\): build it\.$/.test(d.copy) && window.TopBar)
+        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat, and Delegate builds it');
       // a goal or pattern with no agent: its Look into it line (prompts/deep-dive.md, "(look into)")
       else if (/^Look into the (goal|pattern) "[^"\n]{1,300}"\. Follow ~\/[\w.\/-]+\/prompts\/deep-dive\.md, folder ~\/[\w.\/-]+\/ \(look into\)\.$/.test(d.copy) && window.TopBar)
         TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat to look into whether this should be an agent');

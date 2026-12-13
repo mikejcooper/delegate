@@ -98,9 +98,16 @@ function pathOf(taken,paths){taken=taken||{};paths=paths||[];
   var within=function(p){var k=keys(p);return k.length&&k.every(function(d){return taken[d]&&p.taken[d].some(function(b){return taken[d].indexOf(b)>=0})})};
   var hit=paths.filter(exact)[0]||paths.filter(within)[0];return hit?hit.label.replace(/^If: /,""):""}
 /* one item run -> {wf, path, hasPaths}; path is "" for a run not finished yet or not one of the paths */
-function ofRun(r,W,runs){var def=classify(r,W);if(!def)return{wf:null,path:"",hasPaths:false};
+/* a workflow with several starts: a run sees only the steps and paths of the start it began from */
+function forStart(def,r,runs){if(!def||!def.starts||def.starts.length<2)return def;var e=r.entry;
+  if(!e&&r.batch){var b=(runs||[]).filter(function(x){return x.id===r.batch})[0];e=b&&b.entry}
+  if(def.starts.indexOf(e)<0)return def;
+  return Object.assign({},def,{steps:(def.steps||[]).filter(function(x){return x.start===e}),simulated:(def.simulated||[]).filter(function(x){return x.start===e})})}
+/* the path a run said it took (run_item.py end --path), when its decisions can't tell the paths apart */
+function endPath(r,paths){var p=(r.end||{}).path||"";return p&&(paths||[]).some(function(x){return x.label===p})?p.replace(/^If: /,""):""}
+function ofRun(r,W,runs){var def=forStart(classify(r,W),r,runs);if(!def)return{wf:null,path:"",hasPaths:false};
   var paths=def.simulated||[],done=r.state==="done";
-  return{wf:def,path:done?pathOf(decisions(r,def.steps,runs).taken,paths):"",hasPaths:paths.length>0,done:done}}
+  return{wf:def,path:done?pathOf(decisions(r,def.steps,runs).taken,paths)||endPath(r,paths):"",hasPaths:paths.length>0,done:done}}
 /* one trigger request -> its path, read on that trigger's own view (the Workflow Viewer's "Started by …" view):
    the routing step plus the steps and paths marked with its entry. "" while it runs or with no trigger. */
 function ofRequest(r,W,runs){if(!W||!W.dispatcher||!r||!r.entry||r.state!=="done")return"";var D=W.dispatcher,ek=r.entry;
@@ -166,5 +173,5 @@ function loopNodes(b,W,runs){if(!b||b.kind!=="batch"||!W)return[];var def=classi
     if(failed.length)out.push({k:"error",t:failed.length+" "+pl(failed.length)+" failed",d:"in "+(L.title||"the loop")});
     if(stopped.length)out.push({k:"stop",t:stopped.length+" "+pl(stopped.length)+" stopped",d:[why(stopped),"in "+(L.title||"the loop")].filter(Boolean).join(" · ")})});
   return out}
-g.RunPath={loopNodes:loopNodes,reqDeleteLine:reqDeleteLine,runName:runName,runNameOf:runNameOf,richText:richText,relTime:relTime,nextRun:nextRun,whenNext:whenNext,schedText:schedText,linkOf:linkOf,isHand:isHand,mapSteps:mapSteps,matches:matches,lineOf:lineOf,sameTitle:sameTitle,missing:missing,stepsOf:stepsOf,forks:forks,checkOnly:checkOnly,seenSteps:seenSteps,pulledSteps:pulledSteps,altOf:altOf,findStep:findStep,resolve:resolve,runSkills:runSkills,classify:classify,decisions:decisions,pathOf:pathOf,ofRun:ofRun,ofRequest:ofRequest};
+g.RunPath={forStart:forStart,endPath:endPath,loopNodes:loopNodes,reqDeleteLine:reqDeleteLine,runName:runName,runNameOf:runNameOf,richText:richText,relTime:relTime,nextRun:nextRun,whenNext:whenNext,schedText:schedText,linkOf:linkOf,isHand:isHand,mapSteps:mapSteps,matches:matches,lineOf:lineOf,sameTitle:sameTitle,missing:missing,stepsOf:stepsOf,forks:forks,checkOnly:checkOnly,seenSteps:seenSteps,pulledSteps:pulledSteps,altOf:altOf,findStep:findStep,resolve:resolve,runSkills:runSkills,classify:classify,decisions:decisions,pathOf:pathOf,ofRun:ofRun,ofRequest:ofRequest};
 })(window);

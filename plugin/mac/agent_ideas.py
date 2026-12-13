@@ -149,8 +149,9 @@ For each agent:
 - keywords: 2–4 short words or names a person would scan for.
 - apps: 1–4 apps or websites it would work in, from the goals' Apps
   lines, as their plain names (Outlook, Slack, Chrome, LinkedIn).
-- options: 2–4 things it could do, smallest first; each later one does
-  more (a wider scope, more steps, or acting for them after their yes).
+- options: 2–4 things it could do, in the order it would take them on:
+  first what everything else needs, then each that does more (a wider
+  scope, more steps, or acting for them after their yes).
   "do": a verb first, under 8 words; no "I could", no "also", no
   examples or figures. "when": when it runs, in 1–3 lower-case words
   except names (e.g. "on new invoice", "after your yes"). Base every
@@ -188,14 +189,19 @@ How cases arrive decides what the tracker is ("case.flow"):
 - "stream": new cases keep arriving, about one a week or more (a
   support queue, a pipeline of candidates). The tracker files each new
   case as it comes in and keeps them all moving. Name it "Keep <type>
-  moving".
+  moving". Every other thing it does reads that list, so its first
+  option is always keeping it: "Keep a list of every open case", when
+  "as news comes in" (who owes what by when, what you promised, filed
+  from every source the cases arrive in). The options after it are
+  what it does with that list (the morning list, the chases, the
+  end-of-day notes, closing stale cases).
 - "handful": a few long cases and new ones are rare (a dispute or two, a
   sale). There is little to file; the work is getting these to the end
   without a date slipping. The tracker is a check-in: once a week it
   rereads each open case where it lives, says what moved, what is due
   and who to chase, and drafts the chases. Name it "Check in on <type>"
-  (e.g. "Check in on disputes"); its options are that weekly check-in,
-  smallest first, never filing each message.
+  (e.g. "Check in on disputes"); its options are that weekly check-in
+  first, then each that does more, never filing each message.
 For the tracker give "case":
 - type: the kind of case, plural, in 1-3 words ("Customer cases",
   "Disputes", "Property sales").
@@ -238,10 +244,13 @@ automations seen running outside them. For each agent give a status:
 - "improves": the work is around something already built or running:
   steps done by hand before or after it, fixing or redoing what it made,
   rerunning or changing it, or doing its work by hand while it has
-  stopped running. Set "improves" to its name exactly as listed,
+  stopped running. A workflow's listing also says how you answered its
+  check-ins: a "no", or a reason given with an answer, is the strongest
+  sign of what it gets wrong; many check-ins of one kind all answered
+  yes mean it could ask less. Either is an improvement to it. Set "improves" to its name exactly as listed,
   "already" to what it already does, in one line, from its listing, and
   "missing" to what it should do that it doesn't, in one line. Its
-  options are only the changes to it, smallest first: never something
+  options are only the changes to it, the simplest first: never something
   it already does. Its summary says the change ("Also briefs …"), not
   the whole job.
 - "new": nothing listed covers the job.
@@ -704,13 +713,25 @@ def known_list():
     return {"ideas": list(ideas.values()), "workflows": wfs, "outside": outs, "looked": looked}
 
 
+def checkin_text(c):
+    """A workflow's check-ins in its real runs, as one more sentence of its listing: how often it asked, what the
+    person answered (with their reasons), approved automatically and still waiting."""
+    if not c or not (c.get("asked") or c.get("yes") or c.get("no") or c.get("auto")):
+        return ""
+    t = f" Asked you {c.get('asked', 0)} times: you said yes {c.get('yes', 0)}, no {c.get('no', 0)}"
+    t += (f"; {c['auto']} approved automatically" if c.get("auto") else "") + (f"; {c['waiting']} still waiting" if c.get("waiting") else "") + "."
+    why = [f"{x['answer']} to \"{x['step']}\" ({x['date']}): {x['why']}" for x in c.get("recent") or [] if x.get("why")]
+    return t + (" Your reasons: " + "; ".join(why[-4:]) + "." if why else "")
+
+
 def known_text(kn):
     lines = ["EARLIER AGENT IDEAS"]
     lines += [f"- {i['name']}: {i['summary'] or '; '.join(o.get('do', '') for o in i['idea'].get('options') or [])}"
               + (" (worked on: has a deep dive)" if i["deep"] else "") for i in kn["ideas"]] or ["- none"]
     lines += ["", "WORKFLOWS ALREADY BUILT (Delegate)"]
     lines += [f"- {w['skill']}" + (f" ({w['title']})" if w.get("title") else "") + f": {w['about']} Ran {w['runs']} times" + (f", last {w['last_run']}" if w["last_run"] else "")
-              + (f"; scheduled {w['schedule']}" if w["schedule"] else "") + f"; last changed {w['changed']}." for w in kn["workflows"]] or ["- none"]
+              + (f"; scheduled {w['schedule']}" if w["schedule"] else "") + f"; last changed {w['changed']}." + checkin_text(w.get("checkins"))
+              for w in kn["workflows"]] or ["- none"]
     lines += ["", "AUTOMATIONS SEEN OUTSIDE DELEGATE"]
     lines += [f"- {o['name']}: {o.get('what', '')} (seen {o.get('first', '')} to {o.get('last', '')})" for o in kn["outside"]] or ["- none"]
     if kn.get("looked"):

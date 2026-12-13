@@ -4,7 +4,13 @@ Writes <DELEGATE_HOME or ~/.delegate>/data/known_workflows/<project slug>.json, 
 plugin, so the finder knows every folder's workflows:
   {"project": path, "updated": iso time,
    "workflows": [{"skill", "title", "board_id" (its page: workflow-viewer.html?w=<board_id>), "about", "runs", "last_run": date or "", "schedule": "" or "every day 21:00 (paused)",
-                  "changed": date the skill was last edited}]}
+                  "changed": date the skill was last edited,
+                  "schedules": [{"start", "schedule"}] (a workflow with several starts has one each),
+                  "checkins": {"asked", "yes", "no", "auto", "waiting", "recent": [{"date", "start", "step", "ask",
+                               "answer", "why"}]}}]}
+"checkins" is what you did with its check-ins in real runs (tests and tries left out): how many times a step asked
+you, what you answered on the Inbox (and the reason you gave, if any), how many were approved automatically and how
+many still wait. The finder reads it as what you think of the workflow, next to the recorded work around it.
 
 Run by build_workflows.py after every board build (never fails it), or on its own: python3 -I known_workflows.py
 """
@@ -31,6 +37,53 @@ def _about(skill_md):
         s = next((p.strip() for p in re.split(r"\n\s*\n", body) if p.strip() and not p.lstrip().startswith(("#", "```", "|"))), "")
     s = re.sub(r"\s+", " ", s)
     return s[:300]
+
+
+def _checkins():
+    """{skill: {asked, yes, no, auto, waiting, recent}} from the real runs' step lines: "Asked You" (needs_user: it
+    asked; done: your answer, "You said yes|no", with any "why"), "Approved Automatically". recent: the newest 8."""
+    out, last, asks = {}, {}, {}
+    d = paths.RUNS
+    for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not n.endswith(".jsonl"):
+            continue
+        try:
+            with open(os.path.join(d, n), encoding="utf-8") as fh:
+                lines = [json.loads(x) for x in fh if x.strip()]
+        except (OSError, ValueError):
+            continue
+        h = lines[0] if lines and lines[0].get("header") else {}
+        sk = h.get("skill") or ""
+        if not sk or h.get("try") or h.get("test"):
+            continue
+        c = out.setdefault(sk, {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []})
+        end = next((x for x in lines if x.get("end")), {})
+        for x in lines:
+            t = x.get("type") or ""
+            if t == "Approved Automatically":
+                c["auto"] += 1
+            elif t == "Asked You" and x.get("status") == "needs_user":
+                c["asked"] += 1
+                q = x.get("ask") if isinstance(x.get("ask"), dict) else {}
+                asks[(h.get("wf"), x.get("step"))] = q.get("q") or x.get("result") or ""
+            elif t == "Asked You":
+                said = "yes" if re.search(r"\byes\b", str(x.get("result", "")), re.I) else "no" if re.search(r"\bno\b", str(x.get("result", "")), re.I) else ""
+                if said:
+                    c[said] += 1
+                    c["recent"].append({"date": (x.get("t") or h.get("started") or "")[:10], "start": h.get("entry") or "",
+                                        "step": x.get("step") or "", "ask": str(asks.get((h.get("wf"), x.get("step"))) or "")[:200],
+                                        "answer": said, "why": str(x.get("why") or "")[:200]})
+        wf = h.get("wf") or h.get("run")
+        if end.get("status") == "needs_user" or end.get("attention") == "action" and end.get("waiting"):
+            last[(sk, wf)] = (h.get("attempt") or 0, True)
+        else:
+            last[(sk, wf)] = (max((h.get("attempt") or 0), last.get((sk, wf), (0, 0))[0]), False)
+    for (sk, _wf), (_a, waiting) in last.items():
+        if waiting:
+            out.setdefault(sk, {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []})["waiting"] += 1
+    for c in out.values():
+        c["recent"] = sorted(c["recent"], key=lambda x: x["date"])[-8:]
+    return out
 
 
 def _runs():
@@ -77,8 +130,11 @@ def export(defs=None):
         sched = json.load(open(paths.SCHEDULES, encoding="utf-8"))
     except (OSError, ValueError, AttributeError):
         sched = {}
-    by_wf = {v.get("workflow"): v for v in sched.values() if isinstance(v, dict)}
-    runs, titles = _runs(), _titles(defs)
+    by_wf = {}
+    for k, v in sched.items():   # a workflow with several starts has a schedule per start
+        if isinstance(v, dict) and v.get("schedule"):
+            by_wf.setdefault(v.get("workflow"), []).append({"start": k, "schedule": v["schedule"] + (" (paused)" if v.get("paused") else "")})
+    runs, titles, checks = _runs(), _titles(defs), _checkins()
     wfs = []
     for n in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         if not n.startswith("workflow-"):
@@ -86,12 +142,14 @@ def export(defs=None):
         md = os.path.join(root, n, "SKILL.md")
         if not os.path.exists(md):
             continue
-        s = by_wf.get(n) or {}
+        s = by_wf.get(n) or []
         r = runs.get(n, [0, ""])
         wfs.append({"skill": n, "title": (titles.get(n) or ("",))[0] or n.split("-", 2)[-1].replace("-", " ").capitalize(),
                     "board_id": (titles.get(n) or ("", ""))[1], "about": _about(md), "runs": r[0], "last_run": r[1],
-                    "schedule": (s.get("schedule", "") + (" (paused)" if s.get("paused") else "")) if s else "",
-                    "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat()})
+                    "schedule": "; ".join(x["schedule"] + (f" ({x['start']})" if len(s) > 1 else "") for x in s),
+                    "schedules": s,
+                    "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
+                    "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []}})
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
     out = os.path.join(home, "data", "known_workflows")
     os.makedirs(out, exist_ok=True)

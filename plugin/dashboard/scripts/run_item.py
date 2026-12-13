@@ -115,7 +115,7 @@ def workflow_of(run):
         return None
     if "W" not in _DEFS:
         _DEFS["W"] = path_check.load_defs()
-    return path_check.find_def(_DEFS["W"], skill) if _DEFS["W"] else None
+    return path_check.find_def(_DEFS["W"], skill, hdr.get("entry")) if _DEFS["W"] else None
 
 
 def stamp(run, obj):
@@ -191,12 +191,12 @@ def item_id(*args):
         fail("item_id.py: " + (r.stderr or r.stdout).strip()[-300:])
 
 
-def loop_key(skill, given):
+def loop_key(skill, given, entry=None):
     """The loop an item goes round, as its key: given as the key, its title ("For each story") or what one item is
     ("story"); left out when the workflow has one loop. None when the workflow has no such loop."""
     if "W" not in _DEFS:
         _DEFS["W"] = path_check.load_defs()
-    d = path_check.find_def(_DEFS["W"], skill) if _DEFS["W"] else None
+    d = path_check.find_def(_DEFS["W"], skill, entry) if _DEFS["W"] else None
     loops = (d or {}).get("loops") or []
     norm = lambda t: " ".join(str(t or "").lower().replace("for each", " ").split())
     if not given:
@@ -215,7 +215,7 @@ def tryflags(try_, real, test):
 def cmd_start(a):
     run = f"{a.wf}-a{a.attempt}"
     if a.batch:   # an item of a loop: its loop by key, whatever words it was given in (the board matches on the key)
-        k = loop_key(a.skill, a.loop)
+        k = loop_key(a.skill, a.loop, a.entry)
         if not k:
             fail(f"--loop {a.loop!r} is no loop of {a.skill}: give the loop's key, or leave it out when there is one loop")
         a.loop = k
@@ -277,7 +277,7 @@ def cmd_batch(a):
         return
     if "W" not in _DEFS:
         _DEFS["W"] = path_check.load_defs()
-    d = path_check.find_def(_DEFS["W"], a.skill) if _DEFS["W"] else None
+    d = path_check.find_def(_DEFS["W"], a.skill, a.entry) if _DEFS["W"] else None
     if d is not None and not d.get("loops"):
         fail(f"workflow {a.skill} has no loop: run its items with start alone")
     append(run, {"header": True, "run": run, "kind": "batch", "group": a.request, "entry": a.entry, "skill": a.skill,

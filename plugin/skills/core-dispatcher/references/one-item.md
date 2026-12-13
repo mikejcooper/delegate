@@ -28,7 +28,8 @@ A list of lines in one request (the board's Inbox page copies these), each "run 
 3. End with one line per item: what ran and how it ended.
 
 ## Answer a waiting run
-"answer wf-…: yes" or "answer wf-…: no", one line per run (the Inbox's Yes / No buttons copy these). The user
+"answer wf-…: yes" or "answer wf-…: no", one line per run (the Inbox's Yes / No buttons copy these), optionally
+followed by a reason ("answer wf-…: no, a reduction needs the contract checked first"). The user
 sending that line in the chat is the yes for that one run's waiting action, and nothing more.
 1. `item_id.py lookup <wf>`: its last attempt must have ended `needs_user`. Not waiting (already answered, never
    asked, or a try): say so and stop for that line.
@@ -37,7 +38,9 @@ sending that line in the chat is the yes for that one run's waiting action, and 
    message from scratch.
 3. Record a new attempt as started with `--rerun-of <wf>#<n>`, the same input, the same label (the board tags it Answered)
    and `--found "You answered <yes|no> on the Inbox"`. Log the answer as its first step: `{"type":"Asked You",
-   "step":"<the waiting step's title>","status":"done","result":"You said <yes|no> on the Inbox"}`.
+   "step":"<the waiting step's title>","status":"done","result":"You said <yes|no> on the Inbox"}`, with
+   `"why":"<their reason, word for word>"` when they gave one (the agent finder reads it as what the workflow gets
+   wrong or could stop asking).
 4. **Yes:** hand the workflow the waiting step's `io.out` and run only the steps after the waiting one (the send
    itself, through its connection), logging each as usual; earlier steps are not run again. **No:** do nothing
    more. End the attempt with how it went and `--path` the path it took.

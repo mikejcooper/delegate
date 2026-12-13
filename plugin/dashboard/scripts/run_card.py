@@ -89,14 +89,14 @@ def facts(run):
     end = next((x for x in tl if x.get("end")), None)
     steps = [x for x in tl if x.get("id") and not x.get("header") and not x.get("end")]
     W = path_check.load_defs()
-    sk = hdr.get("skill", "")
+    sk, trig = hdr.get("skill", ""), hdr.get("entry")
     if not sk:   # a request: its trigger's workflow (the header's trigger, or the dispatcher's match line)
         trig = hdr.get("trigger") or next((x.get("entry_match") for x in tl if x.get("entry_match")), "")
         sk = ((W or {}).get("entries", {}).get(trig) or {}).get("skill", "") if trig else ""
         if trig and not sk.startswith("workflow-"):   # a trigger inside its workflow: the workflow that lists it
             sk = next((w.get("match", {}).get("skill", "") for w in (W or {}).get("workflows", [])
                        if trig in (w.get("entries") or [])), sk)
-    d = path_check.find_def(W, sk) if W and sk else None
+    d = path_check.find_def(W, sk, trig) if W and sk else None
     name = (d or {}).get("short") or (d or {}).get("name") or hdr.get("skill") or "Workflow"
     return tl, hdr, end, steps, d, name
 

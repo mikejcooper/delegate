@@ -93,12 +93,25 @@ def map_steps(defn, steps):
     return m
 
 
-def find_def(W, skill):
+def find_def(W, skill, entry=None):
+    """A workflow's board definition by skill. For a workflow with several starts, given the start a run began
+    from (its header's entry), only that start's steps, loops and paths: a run of one start runs only those."""
     alias = (W.get("skills", {}).get(skill) or {}).get("alias_of") or skill
     for w in W.get("workflows", []):
         if (w.get("match") or {}).get("skill") in (skill, alias):
-            return w
+            return for_start(w, entry)
     return None
+
+
+def for_start(w, entry):
+    starts = w.get("starts") or []
+    if len(starts) < 2 or entry not in starts:
+        return w
+    steps = [st for st in w.get("steps", []) if st.get("start") == entry]
+    keys = {st.get("key") for st in steps}
+    return dict(w, steps=steps, start=entry,
+                loops=[lp for lp in w.get("loops") or [] if set(lp.get("steps") or []) & keys],
+                simulated=[p for p in w.get("simulated") or [] if p.get("start") == entry])
 
 
 def check(run, path=None, deviations=None):
@@ -109,7 +122,7 @@ def check(run, path=None, deviations=None):
     if hdr.get("test"):
         return {"checked": False, "why": "a test replay has its own pass / fail"}
     W = load_defs()
-    defn = find_def(W, hdr.get("skill", "")) if W else None
+    defn = find_def(W, hdr.get("skill", ""), hdr.get("entry")) if W else None
     if not defn:
         return {"checked": False, "why": f"no board definition for {hdr.get('skill')}"}
     steps = [x for x in tl if x.get("id") and not x.get("header") and not x.get("end")

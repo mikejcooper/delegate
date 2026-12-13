@@ -76,7 +76,8 @@ no agent: see its own section). Everything you write goes in that folder.
   "changes": [{"step": "<step label>", "text": "<what changed>", "was": "<what it was>"}],
   "assumed": [{"step": "<step label>", "tag": "<one or two words naming what it's about: Trigger, Schedule, Sources, Yardstick, Alert rule, Notes, Limits>",
                "text": "<the call you made, one line>",
-               "kind": "goal" | "when" | "reads" | "judges" | "gives" | "wont",
+               "kind": "goal" | "when" | "reads" | "judges" | "gives" | "wont"
+                       (a tracker's kind: "spots" | "reads" | "judges" | "chases" | "closes" | "wont"),
                "basis": "yours" | "mine", "from": "<for yours: where you saw it, e.g. your 7 Dec chat>",
                "agreed": false}]
 }
@@ -87,6 +88,7 @@ no agent: see its own section). Everything you write goes in that folder.
  "routes": [{"label": "Usually", "kind": "seen", "ends": "<how it ends>", "seen_in": [],
              "steps": [{"label": "<2-4 words>", "what": "", "makes": "", "where": "<app>",
                         "who": "claude" | "other", "minutes": 0, "check_in": false,
+                        "asks"?: "if_new" | "always" (a tracker's step only: when it checks in with you),
                         "change"?: "new" | "changed"}]},
             {"label": "<another way>", "kind": "seen" | "possible", "when": "", "from": "<step label>",
              "rejoins": "<step label or ends>", "ends": "", "of"?: "<the thing it belongs to>", "steps": [...]},
@@ -173,34 +175,172 @@ differences:
   cases, new ones rare) gets a weekly check-in, below, instead of the two
   things; correct "flow" in "case" if the finder got it wrong, and say so
   in "assumed" (tag "Flow").
-- **A stream: the map has two things,** each with its own trigger (**One agent,
-  several things**): "On case news": a message, reply or update on a
-  case arrives; it finds the case by its key (or opens a new one), updates
-  its open items and dates, and hands back what changed. "Each morning":
-  goes through every open case; it hands back the morning list (what is
-  due, what is late, who to chase) and drafts the chases and the updates
-  you promised, for your yes. Closing a case is a step on the morning
-  route: a case that met its close rule, or went quiet past a date you
-  set, is put to you to close.
-- **A handful: the map is one thing, a weekly check-in.** Trigger: each
-  week (Monday morning unless the cases' dates say otherwise). Steps:
-  reread each open case where it lives (its thread, its DM, its
-  portal), from the case list it keeps in its own settings (key, where
-  to look, the last state seen); say what moved since last week and what
-  is due in the next two weeks; draft the chases, one per person owed
-  across all cases (one message to Raph covering everything he owes,
-  not one per case); put to you any case that looks finished, to close;
-  and add a case when a new demand of this type turns up in the same
-  places. It keeps no case file between runs beyond that list, so
-  Delegate can build it today: write build.json in build_spec's shape,
-  as for any agent, and never the "Case file" need below.
-- **A stream: say what Delegate can't run yet.** A tracker needs a case file kept
-  between runs and the morning check over all open cases; Delegate
-  workflows today run once per item and keep nothing between runs. Say
-  so in one line in "suggest.why" and in the chat, add {"app": "Case
-  file", "ok": false} to "suggest.needs", and write no build.json.
-  Everything else (the cases, the case file, the map) is still worth
-  having: it is the design, ready for when it can.
+- **The map is one thing per kind of case** (**One agent, several
+  things**), not one per time it runs: what a tracker needs to know, and
+  what the user can check, is how each kind of case usually goes. The
+  first route is the kind that takes the most of your time; each other kind is a route with its
+  own "trigger" whose "label" is the kind's name (as in case.kinds) and
+  whose "what" is how a case of that kind starts. Its steps are the case's
+  life from start to close, as the cases you read went: who acts at each
+  step, where it waits, and what the tracker does there. Each step adds:
+  "by" (who acts: "you", a named person such as "Tomasz", "the customer",
+  "finance", or the kind's own agent by name), "tracker" (what the
+  tracker does at this step, in a few words: "opens the case", "chases
+  after 2 working days, asking for the date in writing", "drafts the
+  update you promised", "hands it to <agent>", "puts it to you to close"),
+  and "waits" (the usual wait, when the step waits on someone: "1-3
+  days"). "who" stays "claude" for a step the tracker or an agent does,
+  "other" for a step someone else does. The route adds "takes" (how long
+  a case of this kind usually runs: "same day", "5-10 days") and
+  "handled_by" (the kind's agent by name, or "you"). A decision made
+  inside a case (who approves a credit, when a reset is declined, when a
+  case may close) is a "decisions" entry at its step, with the rule as
+  you saw it applied in its "question". A kind with one or two cases
+  seen still gets its route, short. Ways a case of a kind goes off its
+  usual path (reopened, declined) are routes with "of" set to the kind.
+  The page has a tab per kind, each a small agent of its own (its rule,
+  open cases, route, decisions and findings), and an Overview for what
+  every kind shares. So every "found" and "assumed" entry of a tracker
+  has "case_kind": the kind it is about (as in the route's trigger
+  label; not "kind", which an "assumed" entry already uses), or "" when
+  it applies to every case (the case file, the runs, chasing in general,
+  when it checks in with you). Up to 2 findings per kind, plus up to 3
+  shared.
+- **A kind's decisions are every call it makes,** never a share of a
+  total: there is no count, and step 6's 3 to 8 doesn't apply. Each kind
+  is a small agent, so walk its route asking the same questions as for any
+  agent, for that kind alone, and write one "assumed" entry (with its
+  "case_kind" and the step it is at) for each call it really makes, its
+  "kind" naming the question:
+  - "spots": how it tells a new case is this kind (the spot rule, and
+    what it leaves to another kind). One entry, every kind.
+  - "reads": what it reads, and where (the ticket, the admin console, the
+    billing system), and what it leaves out.
+  - "judges": each rule it decides by: every branch on its route, every
+    "map.decisions" entry of its steps (the same rule, in plain words, on
+    the same step), and every limit or check (who may ask for a reset,
+    credit over a sum goes to finance, a date counts only in writing).
+  - "chases": who it chases, after how long, and asking for what.
+  - "closes": when a case of this kind is done, and who says so.
+  - "wont": what it never does here (approve a credit, reset an account,
+    promise a date) and who does instead. One entry, every kind.
+  A kind whose route makes few calls has few entries; one that makes
+  many has many. Never leave a call out because the kind was learned from
+  few cases: write it with "basis": "mine" and "from" saying so ("my
+  guess, from 1 case"), and the page marks it to check. Never invent a
+  call the route doesn't make to fill a question. A kind with its own
+  agent gets only the tracker's calls (handing on, watching, chasing,
+  closing): its solving decisions are that agent's. Shared entries
+  ("case_kind": "") are only the calls truly the same for every kind
+  (the case file, the runs, one chase per person, when it checks in with you), with "kind" from step 6's list.
+  The "never more than 3 things" rule doesn't apply to a tracker. A kind's
+  route holds only the steps of one case of that kind: work done across
+  all cases at once (the morning list, the end-of-day notes, a weekly
+  review) is never a step of a kind; it goes in "case.runs", with its
+  template in that run's "template" when you saw one.
+- **Each kind's route is a playbook,** so the next case of that kind is
+  recognised and run the same way, picked up at whatever step it has
+  reached. So each route also has:
+  - "spot": the rule for telling a new case is this kind, from the cases
+    you read: {"arrives": "<where it comes in>", "signs": ["<one sign
+    each>"], "not": "<what looks like it but isn't, and which kind that
+    is>"}. The page shows it as "A case belongs here when" with the signs as
+    "or" bullets, so each sign must work alone and carry over to the next
+    case: put first what the agent can check (a field, a label, a status, a
+    linked ticket: "its Salesforce case is set to Escalated"), then what
+    the message asks for; a role, never a name ("the customer's admin",
+    not this week's customers); nothing other kinds have too (a deadline,
+    an angry tone).
+  - "from_cases": the cases this route was learned from, by key (closed
+    ones too), so the user and the agent can look at the last time.
+  Each step also has:
+  - "done_when": the sign in the apps that this step is done, so the
+    agent can place a case already under way ("the Jira ticket has a fix
+    version or a dated comment from engineering").
+  - "template", on a step where you write something (a ticket, a chase,
+    an update to the customer, a case note): how you wrote it in the
+    cases you read, as a short pattern with <placeholders>, not a copy of
+    one message: {"pattern": "", "from": "<the case and date it is
+    based on>"}. Only from text you saw you write; never invent one.
+  A route learned from one or two cases is a first guess; its
+  from_cases count says so, and the page shows it. Don't fill a thin
+  route out with steps you didn't see. The agent updates a route when a
+  new case of its kind goes another way, each change put to the user.
+- **It checks in only when a case is new to it.** A tracker learns its
+  kinds from your cases, so it asks you only where it hasn't seen this
+  before, and otherwise goes ahead and tells you in the morning list what
+  it did. A case is new to it when any of these holds: it fits no kind's
+  spot rule, or fits two; its kind was learned from fewer than 3 cases;
+  the step's rule is one of your "mine" guesses; the case has gone a way
+  its route doesn't have; or what it would write isn't covered by the
+  step's template. Then it stops at that step and asks you, saying in one
+  line what is new ("first refund over £500", "a downgrade, not seen
+  before"), and each answer you give is one more case it has seen. So
+  each step where the tracker acts (drafts, sends, chases, closes) has
+  "asks": "if_new" (the default) or "always", for the few things no
+  amount of familiarity should skip: anything that commits you or the
+  company (a price, a credit, a refund, a date promised to a customer).
+  Say the threshold and the "always" steps in "assumed" (tag "Check-in",
+  "kind" "judges"), each on its kind or shared. Leave "check_in" out of
+  a tracker's steps: "asks" replaces it.
+- **When it runs is one line,** "case.runs": a stream runs on case news
+  (finds the case by its key, or opens one, and updates its open items),
+  each morning (the list of what's due and late, the chases, one per
+  person owed across all cases, and the updates you promised, for your
+  yes) and, when you write notes, at the end of the day; a handful runs
+  once a week (Monday morning unless the cases' dates say otherwise):
+  rereads each open case where it lives, says what moved and what is
+  due in the next two weeks, drafts the chases, puts finished cases to
+  you, and adds a new case when one turns up. Write it as a list:
+  [{"when": "On case news", "does": "..."}, {"when": "8:30 each weekday",
+  "does": "..."}].
+- **A handful can be built today.** It keeps no case file between runs
+  beyond its case list (key, where to look, the last state seen) in its
+  own settings, so write build.json in build_spec's shape, as for any
+  agent, with no case file.
+- **A stream is built as one agent of several things,** sharing one case
+  file. Write build.json with "things", one per line of "case.runs",
+  and a "data" entry for the case file: {"what": "the case file: every
+  open case, its kind, who owes what and since when, what you promised",
+  "file": "cases.json", "keeps": true, "shared": true, "changes": "every
+  run", "read": "each run", "from": "this agent's own runs"}. Write its
+  first state in the folder's data/cases.json from "cases" (each open
+  case: key, kind, what, waiting_on, owed, since, due, you_promised,
+  status, the step it is at, and "seen": the count of cases of its kind
+  it was learned from). The things:
+  - **Case news** ("trigger" kind "event", "one_item": false, "reads"
+    each source of case news, "noun" "case update", "item_key" the
+    case's key and the update's time): For each update: "Find the
+    case" (read: the case file at {shared}/cases.json, by its key, or
+    a new one); "Which kind is it?" (dec: the kinds' spot rules; alts:
+    "Fits no kind, or two" → ask you which, and "A new case" → open it
+    in the case file); "Where is it now?" (check: the step of its
+    kind's route it has reached, and who owes what); "Is this new to
+    me?" (dec: the check-in rule above; alts: "Seen before" → go ahead,
+    "Something new, or a step that always asks" → ask you, saying in
+    one line what is new); "Draft the next move" (act: the reply, chase
+    or close its route's step makes, from that step's template);
+    "Update the case file" (act, tag "Update": write the case back,
+    with what was drafted and what waits on you). Sends only through
+    your yes or the morning list.
+    Its "paths" are every pair of those two decisions' answers that can
+    happen, one each: a known case moves (fits one kind, seen before),
+    something new (fits one kind, asks), a new case of a known kind
+    (opened, goes ahead), a new case whose kind is still thin (opened,
+    asks), and no kind, or two (asks which kind or how to split it).
+  - **Morning list** ("kind" "schedule", "when" the time from
+    case.runs, "one_item": true): read the case file; "What's due and
+    late" (check); "Chases, one per person" (act); "Send me the list"
+    (send, to you only: what's due, late and waiting, your promises,
+    the chases, and what it did on its own since yesterday, for one
+    yes).
+  - One thing more per other line of case.runs (the end-of-day notes,
+    a weekly review), the same way.
+  Each thing's steps read and write the case file only through
+  {shared}/cases.json. Every kind's route, its spot rule, its
+  templates and its "asks" go in the Case news thing's step "text",
+  so one workflow knows every kind. A kind solved by another agent
+  ("handed_by") is handed to it and watched, never solved here.
 
 In deep_dive.json, a tracker adds (with "flow" in "case": "stream" | "handful"):
   "cases": [{"key": "<the case's key>", "what": "<under 8 words>",
@@ -211,7 +351,8 @@ In deep_dive.json, a tracker adds (with "flow" in "case": "stream" | "handful"):
              "source": "<where you confirmed it>", "checked": true,
              "new": false}],
   "case": {"key": "", "flow": "stream | handful", "items": ["<who: what>"], "ends": "",
-           "sources": ["<where cases and their news come from>"]}
+           "sources": ["<where cases and their news come from>"],
+           "runs": [{"when": "", "does": "", "template": {"pattern": "", "from": ""}}]}
 "new": true for a case the finder missed. "checked": false when you
 couldn't open the app to confirm it; say what you went on.
 
@@ -254,6 +395,12 @@ already on the page) and "memory_search".
    mind.
 
 ## Started with "(chat)"
+A line ending "(chat): build it." is the page's Build it button: the
+user has asked for the agent to be built, in one click. Write build.json
+as in "Asked to build it" (After the deep dive, below), then go straight
+on and build it in this same chat, as if they had sent "delegate build
+agent "<name>": folder <folder>" (core-architect, Build from an agent).
+Never stop to ask them to press a second button.
 Talk about the idea with the user: what it could do, why it was suggested,
 what they'd want from it. Answer from agent.json, and from memory search
 when it helps. When the user says what they want or don't want, add it to
@@ -320,7 +467,8 @@ when it helps. When the user says what they want or don't want, add it to
    "found" (3 to 5 findings, each with its source and the step it shaped,
    if any: the page shows a finding on that step), "suggest", in
    "assumed" the decisions you made in drawing the steps that the user might
-   not agree with (3 to 8, each on its step, plain words). Go through the
+   not agree with (3 to 8, each on its step, plain words; a tracker has
+   no count: its section says how its decisions go). Go through the
    five kinds and make at least one call in each, or skip a kind only when
    there is truly nothing to decide there:
    - "when": what starts it and how often.

@@ -263,6 +263,31 @@ def load_pages():
     return sorted(out, key=lambda x: -x["t"])
 
 
+CASE_FIELDS = ("key", "kind", "what", "status", "step", "waiting_on", "owed", "since", "due", "you_promised",
+               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed")
+
+
+def load_cases():
+    """Each agent's case file (<work>/agent-<agent id>/cases.json, kept by its runs), keyed by agent id, for the
+    workflow page's Cases tab: {updated, file, kinds: [name], cases: [the fields above]}."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(paths.WORK, "agent-*", "cases.json"))):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        cs = d.get("cases") if isinstance(d, dict) else None
+        if not isinstance(cs, list):
+            continue
+        kinds = d.get("kinds") or {}
+        out[os.path.basename(os.path.dirname(f))[len("agent-"):]] = {
+            "updated": d.get("updated") or "", "mtime": os.path.getmtime(f), "file": paths.rel(f),
+            "kinds": list(kinds) if isinstance(kinds, dict) else [k.get("name") for k in kinds if isinstance(k, dict)],
+            "cases": [{k: c[k] for k in CASE_FIELDS if k in c} for c in cs if isinstance(c, dict)]}
+    return out
+
+
 def plugin_version():
     """The plugin's version on disk, shown small beside its name in the top bar."""
     try:
@@ -296,7 +321,7 @@ def _build():
     runs.sort(key=lambda r: -(r["last"] or 0))
     data = {"built": now, "version": plugin_version(), "entries": load_entries(), "runs": runs,
             "settings": load_settings(), "ledger": load_ledger(), "views_file": paths.rel(paths.VIEWS),
-            "suggestions": load_suggestions(), "demo": load_demo(), "pages": load_pages()}
+            "suggestions": load_suggestions(), "demo": load_demo(), "pages": load_pages(), "cases": load_cases()}
     tmp = f"{OUT}.{os.getpid()}.tmp"   # one per process: two watchers never trip over each other's file
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write("window.BOARD=" + json.dumps(data) + ";")

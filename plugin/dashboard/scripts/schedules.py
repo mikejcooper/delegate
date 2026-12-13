@@ -124,6 +124,8 @@ def crons(sc):
 
 def plan(trig, wf, sc):
     short = wf.replace("workflow-", "", 1)
+    if trig.get("start_of"):   # one of several starts: its own tasks, named after the start
+        short = f"{short}-{trig['id']}"
     when = entries_text(sc)
     req = f"delegate run triggers {trig['id']}: (scheduled: {when})"
     prompt = (f"Scheduled run of Delegate, set up from the board's schedule for the workflow {short}.\n\n"

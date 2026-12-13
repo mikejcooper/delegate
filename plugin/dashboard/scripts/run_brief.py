@@ -112,7 +112,7 @@ def brief(request, run):
     if not e or str(e.get("category", "")).lower() == "new":
         return ""
     W = path_check.load_defs() or {}
-    d = path_check.find_def(W, e["skill"]) or {}
+    d = path_check.find_def(W, e["skill"], e.get("id")) or {}
     if not d:
         return ""
     md = entries.skill_file(e["skill"])[1] or ""

@@ -153,7 +153,7 @@ def cmd_context(a):
     end = next((x for x in tl if x.get("end")), {})
     path = end.get("path")   # run_item.py end writes the path the run says it took; none: the check lists them
     W = path_check.load_defs() or {}
-    defn = path_check.find_def(W, hdr.get("skill", "")) or {}
+    defn = path_check.find_def(W, hdr.get("skill", ""), hdr.get("entry")) or {}
     if path:
         pc = path_check.check(a.run, path, end.get("deviations") or [])
     uses = sorted({s.get("sk") for s in defn.get("steps", []) if str(s.get("sk", "")).startswith("connection-")})
@@ -182,7 +182,7 @@ def cmd_add(a):
     if not isinstance(items, list):
         fail("--items must be a JSON list")
     import path_check
-    defn = path_check.find_def(path_check.load_defs() or {}, hdr.get("skill", "")) or {}
+    defn = path_check.find_def(path_check.load_defs() or {}, hdr.get("skill", ""), hdr.get("entry")) or {}
     t = now()
     out, ids = [], []
     for i, it in enumerate(items):

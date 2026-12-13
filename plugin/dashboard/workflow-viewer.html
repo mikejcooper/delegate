@@ -733,6 +733,25 @@ details.runinfo.pb{padding:0 20px;gap:0}details.runinfo>summary{min-height:48px;
 @media (max-width:640px){.stbar .stch{padding-left:0}.xmenu{right:auto;left:0}}
 
 /* ---------- the page: tabs under the title, then boxes. Every box: a bold header on a soft band, content in a white list ---------- */
+.cs{display:flex;flex-direction:column;gap:12px;margin:14px 0 24px}
+.cs-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.cs-h b{font-size:17px}.cs-h span{color:var(--mut);font-size:13px}.cs-f{color:var(--mut);font-size:12px;width:100%}
+.cs-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}.cs-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cs-chips .chip{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--bd);background:none;color:var(--mut);cursor:pointer}.cs-chips .chip.on{color:var(--fg);border-color:var(--acc)}
+.cs-q{font:inherit;font-size:16px;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);min-width:220px}
+.cs-t{border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.cs-r{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.6fr) minmax(0,1fr);gap:12px;padding:12px 14px;border-top:1px solid var(--bd);font-size:14px;cursor:pointer}
+.cs-r:first-child{border-top:0}.cs-r:hover:not(.cs-hd){background:var(--card)}.cs-r.op{background:var(--card)}
+.cs-hd{cursor:default;color:var(--mut);font-size:12px;font-weight:600}
+.cs-r i{display:block;font-style:normal;color:var(--mut);font-size:13px}.cs-k{font-style:normal;font-size:12px;color:var(--mut)}
+.cs-s{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.cs-s.late{color:#e5484d}.cs-s.you{color:#e0a225}.cs-s.waiting{color:var(--acc)}.cs-s.open{color:var(--mut)}.cs-s.closed{color:var(--mut);opacity:.7}
+.cs-d{grid-column:1/-1;font-size:14px;border-top:1px dashed var(--bd);padding-top:10px;cursor:default}.cs-d p{margin:0 0 6px}
+.cs-e{padding:16px;color:var(--mut)}
+@media(max-width:700px){.cs-r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cs-hd{display:none}}
+.stabs{display:flex;gap:6px;margin:4px 0 10px;overflow-x:auto}
+.stabs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 14px;border:1px solid var(--bd);border-radius:10px;background:none;font:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
+.stabs button b{font-size:14px;font-weight:600}.stabs button span{font-size:12px}
+.stabs button:hover{color:var(--fg)}.stabs button[aria-selected=true]{color:var(--fg);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--bd);margin:2px 0 4px;overflow-x:auto}
 .ptabs button{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
 .ptabs button:hover{color:var(--fg)}.ptabs button[aria-selected=true]{color:var(--fg);border-color:var(--acc)}
@@ -1020,9 +1039,9 @@ function realExamples(view){
     B.runs.filter(function(r){var re=reqEntry(r);return r.kind!=="run"&&re&&(r.state==="done"||live(r))&&(!ek||re===ek)})
       .sort(function(a,b){return ts(b.started)-ts(a.started)}).forEach(function(r){out.push(realEx(r,vs,true))});
   }else{
-    var def=W.workflows.filter(function(w){return w.id===view})[0];
+    var def=W.workflows.filter(function(w){return w.id===view})[0],full=def;
     B.runs.filter(function(r){return(r.kind==="run"&&!r.batch||r.kind==="batch")&&(r.state==="done"||live(r)||r.state==="stalled"&&r.kind==="batch")&&classify(r)===view&&!testRow(r)})
-      .sort(function(a,b){return ts(b.started)-ts(a.started)}).forEach(function(r){out.push(realEx(r,def.steps,false))});
+      .sort(function(a,b){return ts(b.started)-ts(a.started)}).forEach(function(r){out.push(realEx(r,RunPath.forStart(full,r,B.runs).steps,false))});
     /* a check of this workflow's trigger that ran no item (nothing kept, or all already handled) is a run too: its
        own row, opened as the request on this page. So is a try whose items left no run of their own here (nothing
        kept, or an item run that wasn't recorded): the try shows in Past runs as well as in the Inbox */
@@ -1046,7 +1065,7 @@ function realEx(r,steps,isDisp){
   var n=forks(r).length,a=seenSteps(r).length;
   var k=e.attention==="action"?"ask":e.attention==="review"?"check":isDisp?(n?"done":a?"info":"stop"):"done";
   var href=isDisp?"workflows.html?pullin="+encodeURIComponent(r.id):"workflows.html?item="+encodeURIComponent(r.wf||r.id);  /* the item (or pull-in) on the Inbox page */
-  return{kind:"seen",batch:r.kind==="batch",version:runVersion(r),took:Steps.took(r),label:when(ts(r.started)),t:ts(r.started),run:r.id,group:r.group,href:href,attempt:r.attempt,verdict:e.verdict||"",res:res,taken:taken,out:[k,(e.verdict||"")+(e.next?" "+e.next:"")]};
+  return{kind:"seen",batch:r.kind==="batch",version:runVersion(r),took:Steps.took(r),label:when(ts(r.started)),t:ts(r.started),run:r.id,group:r.group,href:href,attempt:r.attempt,verdict:e.verdict||"",res:res,taken:taken,end:{path:e.path||""},entry:r.entry||"",out:[k,(e.verdict||"")+(e.next?" "+e.next:"")]};
 }
 function pending(view){ /* dispatcher runs that didn't finish */
   if(!isD(view))return 0;var ek=dEntry(view);return B.runs.filter(function(r){return r.entry&&r.kind==="trigger"&&r.state!=="done"&&!live(r)&&(!ek||r.entry===ek)}).length}
@@ -1057,7 +1076,17 @@ function catKey(w){return W.categories&&W.categories[w.category]?w.category:"_no
 function cat(k){return(W.categories||{})[k]||{name:"Needs a category",tone:"none"}}
 function catOrder(){return Object.keys(W.categories||{}).concat(["_none"])}
 function shortOf(w){return w.short||w.name}
-function viewDef(id){var ek=dEntry(id);if(ek){if(!(W.entries||{})[ek])return null;var D=W.dispatcher,e=entryOf(ek);return{id:id,name:e.icon+" "+entryName(e),skill:e.skill,history:e.history,history_skill:e.history_skill,edited:e.edited,draft_changes:e.draft_changes,iteration:e.iteration,iter_note:e.iter_note,pending_review:e.pending_review,updating:e.updating,desc:e.desc||"Requests that start from "+entryName(e)+".",steps:D.steps.filter(function(x,i){return i===0||x.entry===ek}),simulated:(D.simulated||[]).filter(function(x){return x.entry===ek})}}return id==="disp"?{id:"disp",name:W.dispatcher.name,desc:W.dispatcher.desc,steps:W.dispatcher.steps,simulated:W.dispatcher.simulated||[]}:W.workflows.filter(function(w){return w.id===id})[0]}
+/* a workflow with several starts (one agent: on case news, each morning, at 16:30): one page, a tab per start; the
+   page shows the picked start's steps, paths and examples, as if that were the workflow. A run opens on its own start. */
+function startsOf(w){return w&&w.starts&&w.starts.length>1?w.starts:null}
+function runEntry(id){var rs=(B&&B.runs)||[],z=rs.filter(function(x){return x.id===id})[0];if(!z)return"";if(z.entry)return z.entry;if(z.batch){var b=rs.filter(function(x){return x.id===z.batch})[0];if(b&&b.entry)return b.entry}return reqEntry(z)}
+function curStart(w){var s=startsOf(w);if(!s)return null;return UI.start&&s.indexOf(UI.start)>=0?UI.start:s[0]}
+function forStart(w){var s=startsOf(w);if(!s)return w;var k=curStart(w),steps=(w.steps||[]).filter(function(x){return x.start===k}),keys={};steps.forEach(function(x){keys[x.key]=1});
+  return Object.assign({},w,{steps:steps,entries:[k],start:k,allStarts:s,loops:(w.loops||[]).filter(function(lp){return(lp.steps||[]).some(function(x){return keys[x]})}),
+    simulated:(w.simulated||[]).filter(function(x){return x.start===k}),examples:(w.examples||[]).filter(function(x){return!x.start||x.start===k})})}
+function startTabs(v){if(!v||!v.allStarts)return"";return'<div class="stabs" role="tablist" aria-label="What starts it">'+v.allStarts.map(function(k){var e=(W.entries||{})[k]||{},sc=e.schedule&&e.schedule.text||e.when||"";
+  return'<button role="tab" type="button" data-start="'+esc(k)+'" aria-selected="'+(v.start===k)+'"><b>'+esc(e.name||k)+'</b><span>'+esc(e.schedule&&e.schedule.text?e.schedule.text:/^Mentions /.test(e.when||"")?"on request":"as it comes in")+"</span></button>"}).join("")+"</div>"}
+function viewDef(id){var ek=dEntry(id);if(ek){if(!(W.entries||{})[ek])return null;var D=W.dispatcher,e=entryOf(ek);return{id:id,name:e.icon+" "+entryName(e),skill:e.skill,history:e.history,history_skill:e.history_skill,edited:e.edited,draft_changes:e.draft_changes,iteration:e.iteration,iter_note:e.iter_note,pending_review:e.pending_review,updating:e.updating,desc:e.desc||"Requests that start from "+entryName(e)+".",steps:D.steps.filter(function(x,i){return i===0||x.entry===ek}),simulated:(D.simulated||[]).filter(function(x){return x.entry===ek})}}return id==="disp"?{id:"disp",name:W.dispatcher.name,desc:W.dispatcher.desc,steps:W.dispatcher.steps,simulated:W.dispatcher.simulated||[]}:forStart(W.workflows.filter(function(w){return w.id===id})[0])}
 /* an import waiting for the user's yes (core-architect Import mode): what it is, what it needs, what to check */
 function draftHtml(v){var d=v.draft||{},li=function(xs){return"<ul>"+xs.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul>"};
   var h='<div class="draftb"><p><b>Draft · not imported yet.</b> From <code>'+esc(d.source||"?")+"</code>"+(d.kind?" ("+esc(d.kind)+")":"")+(d.will_be?' · will become <code>'+esc(d.will_be)+"</code>":"")+". Check the steps below, then say \u201cimport it\u201d in the chat, or tell Claude what to change.</p>";
@@ -1833,7 +1862,7 @@ function schedOf(v){var e0=v&&(v.entries||[]).filter(function(k){return(W.entrie
 function schedLine(v){var sc=schedOf(v);if(!sc)return"";var nx=RunPath.nextRun(sc);return RunPath.schedText(sc)+(sc.paused?" · paused":nx?" · next "+RunPath.whenNext(nx):"")}
 function examplesOf(v){var ek=dEntry(v.id);return(ek?((W.entries||{})[ek]||{}).examples:v.examples||(v.draft&&v.draft.examples))||[]}
 function tabsHtml(v,runs){var t=UI.tab||"overview",ex=examplesOf(v),b=function(id,l,n){return'<button role="tab" type="button" data-ptab="'+id+'" aria-selected="'+(t===id)+'">'+l+(n!=null?'<span class="ptn">'+n+"</span>":"")+"</button>"};
-  return'<div class="ptabs" role="tablist" aria-label="This page">'+b("overview","Overview")+b("runs","Past runs",runs.length)+(memHasTab(v)?b("memory","Memory",memSugs(v).length||null):"")+(usesOf(v).some(function(u){return!u.builtin})?b("connections","Connections"+(connsOk(v)?"":'<span class="crdot" aria-label="needs you"></span>')):"")+b("helper","Helper")+(v.share&&!v.debug?b("share","Share"):"")+(t==="versions"&&hasHist(v)?b("versions","Versions",(v.history||[]).length):"")+"</div>"}
+  return startTabs(v)+'<div class="ptabs" role="tablist" aria-label="This page">'+b("overview","Overview")+b("runs","Past runs",runs.length)+(casesOf(v)?b("cases","Cases",casesOf(v).cases.filter(function(c){return c.status!=="closed"}).length):"")+(memHasTab(v)?b("memory","Memory",memSugs(v).length||null):"")+(usesOf(v).some(function(u){return!u.builtin})?b("connections","Connections"+(connsOk(v)?"":'<span class="crdot" aria-label="needs you"></span>')):"")+b("helper","Helper")+(v.share&&!v.debug?b("share","Share"):"")+(t==="versions"&&hasHist(v)?b("versions","Versions",(v.history||[]).length):"")+"</div>"}
 function headHtml(v){
   var ek=dEntry(UI.view);
   if(ek&&(W.entries||{})[ek])return trigHead(ek);
@@ -2285,6 +2314,32 @@ function memHasTab(v){return!!(UI.memOn||v.from_agent)}
 function memDay(t){if(!t)return"";var d=new Date(/T/.test(t)?t:t+"T12:00");return isNaN(d)?"":d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}
 function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
   return'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+L.length+" suggested update"+(L.length>1?"s":"")+"</b> <em>· "+L.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>'}
+/* the Cases tab: a workflow built from an agent that keeps a case file (<work>/agent-<id>/cases.json) shows each
+   case's state as its runs left it: the step of its kind's route, who it waits on since when, when it's due, what you
+   promised. Read live from the board data, which is rebuilt after every run. */
+function casesOf(v){var a=v&&v.from_agent,c=a&&B&&B.cases&&B.cases[a];return c&&c.cases&&c.cases.length?c:null}
+function caseDay(x){var m=String(x||"").match(/\d{4}-\d{2}-\d{2}/);return m?m[0]:""}
+function todayIso(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function caseState(c){var t=todayIso(),due=caseDay(c.due);if(c.status==="closed")return"closed";if(c.waits_on_you||/\byou\b/i.test(c.waiting_on||""))return"you";if(due&&due<t)return"late";return c.waiting_on?"waiting":"open"}
+function daysSince(x){var d=caseDay(x);if(!d)return"";var n=Math.round((new Date(todayIso())-new Date(d))/864e5);return n<=0?"today":n===1?"1 day":n+" days"}
+function casesTab(v){var C=casesOf(v),f=UI.caseF||"open",q=(UI.caseQ||"").toLowerCase(),all=C.cases.map(function(c){return{c:c,st:caseState(c)}});
+  var n=function(k){return all.filter(function(x){return k==="open"?x.st!=="closed":x.st===k}).length};
+  var F=[["open","Open"],["late","Late"],["you","Waiting on you"],["waiting","Waiting on others"],["closed","Closed"],["all","All"]];
+  var rows=all.filter(function(x){return(f==="all"||(f==="open"?x.st!=="closed":x.st===f))&&(!q||JSON.stringify(x.c).toLowerCase().indexOf(q)>=0)});
+  var ord={late:0,you:1,waiting:2,open:3,closed:4};rows.sort(function(a,b){return ord[a.st]-ord[b.st]||String(caseDay(a.c.due)||"9").localeCompare(String(caseDay(b.c.due)||"9"))});
+  var lab={late:"Late",you:"Waits on you",waiting:"Waiting",open:"Open",closed:"Closed"};
+  var h='<div class="cs"><div class="cs-h"><b>'+n("open")+' open cases</b><span>'+n("late")+" late · "+n("you")+" waiting on you · "+n("waiting")+" waiting on others</span>"+
+    '<span class="cs-f">Kept by its runs in '+esc(C.file)+(C.updated?" · updated "+esc(String(C.updated).replace("T"," ").slice(0,16)):"")+"</span></div>";
+  h+='<div class="cs-bar"><div class="cs-chips">'+F.map(function(x){return'<button type="button" class="chip'+(f===x[0]?" on":"")+'" data-casef="'+x[0]+'">'+x[1]+' <span class="ptn">'+(x[0]==="all"?all.length:n(x[0]))+"</span></button>"}).join("")+
+    '</div><input class="cs-q" type="search" placeholder="Find a case, person or kind" value="'+esc(UI.caseQ||"")+'" data-caseq="1" aria-label="Find a case"></div>';
+  h+='<div class="cs-t" role="table"><div class="cs-r cs-hd" role="row"><span>Case</span><span>Where it is</span><span>Waiting on</span><span>Due</span></div>';
+  h+=rows.map(function(x){var c=x.c,op=UI.caseOpen===c.key;
+    return'<div class="cs-r'+(op?" op":"")+'" role="row" data-caseopen="'+esc(c.key)+'"><span><b>'+esc(c.key)+'</b><i>'+esc(c.what||"")+'</i><em class="cs-k">'+esc(c.kind||"No kind yet")+'</em></span>'+
+      '<span>'+esc(c.step||"—")+'</span><span>'+esc(c.waiting_on||"—")+(c.owed?'<i>owes: '+esc(c.owed)+"</i>":"")+(c.since?'<i>since '+esc(daysSince(c.since))+"</i>":"")+'</span>'+
+      '<span><em class="cs-s '+x.st+'">'+lab[x.st]+'</em>'+(c.due?'<i>'+esc(c.due)+"</i>":"")+'</span>'+
+      (op?'<div class="cs-d">'+[["You promised",c.you_promised],["Drafted",c.drafted],["Last thing that moved it",c.last_event],["Open since",c.since],["Closed",c.closed]].filter(function(y){return y[1]}).map(function(y){return"<p><b>"+y[0]+":</b> "+esc(y[1])+"</p>"}).join("")+
+        (c.last_run?'<button class="lnk" type="button" data-showrun="'+esc(c.last_run)+'">Open the run that last moved it →</button>':'<p class="cs-f">No run has moved it yet: it came from the agent\u2019s deep dive.</p>')+"</div>":"")+"</div>"}).join("")||'<div class="cs-e">No cases here.</div>';
+  return h+"</div></div>"}
 function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
   h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
   h+=L.length?L.map(function(x){var s=x.s;
@@ -2350,6 +2405,7 @@ function followTry(){
   if(!going){UI.follow=null}} /* finished: what it ended on stays open, as an ordinary run */
 function renderPage(){UI.openRun="";
   if(!B||!W)return;
+  (function(){var rid=UI.exRun||UI.wantRun,e=rid?runEntry(rid):"";if(e&&UI.startRun!==rid){UI.start=e;UI.startRun=rid}})(); /* a run opens on its own start's tab */
   var counts={disp:realExamples("disp").length};Object.keys(W.entries||{}).forEach(function(k){counts["disp:"+k]=realExamples("disp:"+k).length});W.workflows.forEach(function(w){counts[w.id]=realExamples(w.id).length});
   /* a new workflow's draft was built into a skill: follow it to the workflow's own (draft) page */
   if(/^draft-/.test(UI.view)&&!viewDef(UI.view)){var stem=UI.view.replace(/^draft-/,""),wb=UI.willBe||"workflow-new-"+stem; /* new_workflow.py create names it workflow-new-<stem>, board id <stem> */
@@ -2421,6 +2477,7 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="runs"){h+=runsHtml(runs,paths,null,true);var p0=pending(UI.view);if(p0)h+='<span class="note">'+p0+" more Delegate run"+(p0===1?"":"s")+" didn't finish and "+(p0===1?"isn't":"aren't")+" shown.</span>";app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="versions"){h+=histHtml(v);if(UI.verRuns&&(v.history||[]).length)h+=verPanel(v,UI.verRuns);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="connections"){h+=connTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
+  if(!runMode&&tab==="cases"&&casesOf(v)){h+=casesTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="memory"){h+=memTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
@@ -2553,7 +2610,7 @@ function renderPage(){UI.openRun="";
   app.innerHTML=h;
 }
 /* which path a run took: the first path whose decisions all match the run's */
-function pathOf(run,paths){return RunPath.pathOf(run.taken,paths)}
+function pathOf(run,paths){return RunPath.pathOf(run.taken,paths)||RunPath.endPath(run,paths)}
 function clock(t){var d=new Date(t*1000);return d.toLocaleDateString([], {day:"numeric",month:"short"})+", "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
 /* History panel: the workflow's versions from the hidden skill history (skill_history.py), newest first */
 /* every run of this workflow that ran on one version, newest first: real runs and tests (shown in the version's side panel) */
@@ -2805,7 +2862,7 @@ document.addEventListener("click",function(ev){
   if(ck.dataset.rselact==="del"){TopBar.copy(rselLine(L),ck);return}
 },true);
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest&&ev.target.closest("[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
+  var t=ev.target.closest&&ev.target.closest("[data-casef],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
   /* a click outside an open menu closes it */
   if(UI.menu&&!(ev.target.closest&&ev.target.closest(".xm,.c-dlb"))){UI.menu=null;if(!t){render();return}}
   if(UI.lmenu&&!(ev.target.closest&&ev.target.closest(".c-lmenu,.c-lpick"))){UI.lmenu=null;if(!t){render();return}} /* a decision's own row toggles it below */
@@ -2836,6 +2893,9 @@ document.addEventListener("click",function(ev){
   if(t.dataset.chghl){var ks=t.dataset.chghl.split(","),dv=viewDef(UI.view);UI.tab="overview";((dv&&dv.steps)||[]).forEach(function(x){if(ks.indexOf(x.key)>=0&&x.stage)UI.stage[(UI.pfx||UI.view+":")+x.stage]=true});render();
     var rows=ks.map(function(k){return document.querySelector('[data-stepkey="'+CSS.escape(k)+'"]')}).filter(Boolean);rows.forEach(function(r){r.classList.remove("chghl");void r.offsetWidth;r.classList.add("chghl")});if(rows[0])rows[0].scrollIntoView({behavior:"smooth",block:"center"});return}
   if(t.dataset.cdet){UI.cdet[t.dataset.cdet]=!UI.cdet[t.dataset.cdet];render();return}
+    if(t.dataset.start){UI.start=t.dataset.start;UI.ex=null;UI.exRun=null;UI.wantRun="";UI.open={};UI.why={};UI.navPush=true;render();return}
+    if(t.dataset.casef){UI.caseF=t.dataset.casef;UI.caseOpen=null;render();return}
+    if(t.dataset.caseopen!=null){if(ev.target.closest(".cs-d"))return;UI.caseOpen=UI.caseOpen===t.dataset.caseopen?null:t.dataset.caseopen;render();return}
     if(t.dataset.ptab){UI.tab=t.dataset.ptab;UI.menu=null;UI.copied=null;UI.navPush=true;render();if(t.dataset.ptop){var tb=document.querySelector(".ptabs,[role=tablist]");if(tb)tb.scrollIntoView({block:"start",behavior:"smooth"})}return}
   /* an example chip or card: picks its route; the one already picked, clicked again, clears it: every route shows */
   if(t.dataset.extog!=null){var ev1=viewDef(UI.view),i1=+t.dataset.extog,x1=examplesOf(ev1)[i1],p1=x1&&(ev1.simulated||[]).filter(function(q){return q.label===x1.path})[0];
@@ -2911,6 +2971,7 @@ function pollDefs(){load("workflows-data.js",function(ok){if(ok&&window.WFDEF&&(
   var reading=UI.view==="new"||(W&&W.workflows.some(function(w){return w.draft&&(w.draft.status==="reading"||w.draft.kind==="new")})); /* an import being read, or a new workflow being drafted: follow it closely */
   setTimeout(pollDefs,reading?1500:2500)})} /* always: the page follows what Claude does without a reload */
 document.getElementById("q").addEventListener("input",function(ev){UI.q=ev.target.value;render()});
+document.addEventListener("input",function(ev){var t=ev.target;if(!t||!t.dataset||!t.dataset.caseq)return;UI.caseQ=t.value;var p=t.selectionStart;render();var n=document.querySelector("[data-caseq]");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}});
 window.addEventListener("popstate",function(){var q=new URLSearchParams(location.search),w=q.get("w")||"home";
   if(w!==UI.view){UI.why={};UI.open={};UI.itab={};UI.qmore=false;UI.showNotRun=false;UI.details=false;UI.allRuns=false;UI.verRuns=null}
   UI.view=w;UI.tab=q.get("tab")||"overview";UI.ex=null;UI.exRun=null;UI.wantRun=q.get("run")||"";UI.menu=null;UI.hist=false;UI.histAt=null;UI.copied=null;UI.navPush=false;

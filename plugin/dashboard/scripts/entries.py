@@ -201,6 +201,26 @@ def _workflow_trigger(layer, name, defn):
             "schedule": parse_schedule(_saved_schedule(str(defn["trigger"])) or defn.get("schedule"))}
 
 
+START = re.compile(r'^(?P<id>[\w-]+):\s*(?P<name>[^·]+?)\s*·\s*(?P<when>[^·]+?)\s*·\s*starts on\s+(?P<on>[^·]+?)'
+                   r'\s*·\s*item key\s+(?P<key>[^·]+?)\s*·\s*steps\s+(?P<a>\d+)-(?P<b>\d+)\s*$')
+
+
+def _more_starts(layer, name, defn):
+    """The other starts of a workflow with several (its Definition's `more starts:` lines, as new_workflow.py writes
+    them): each a trigger of the same workflow, with `start_of` its main trigger and `steps` the step numbers it runs."""
+    out, main = [], _workflow_trigger(layer, name, defn)
+    for line in defn.get("more starts") or []:
+        m = START.match(str(line))
+        if not m:
+            continue
+        when = m["when"].strip()
+        sched = _saved_schedule(m["id"]) or (None if when == "on request" else when)
+        out.append(dict(main, id=m["id"], label=m["name"].strip(), triggers=re.findall(r'"([^"]+)"', m["on"]),
+                        item_key=m["key"].strip(), reads="", takes="", start_of=main["id"],
+                        steps=[int(m["a"]), int(m["b"])], schedule=parse_schedule(sched)))
+    return out
+
+
 def _saved_schedule(tid):
     """The schedule set from the board (schedules.py), kept in the data folder; "paused · …" while paused."""
     try:
@@ -271,6 +291,10 @@ def load():
             if defn and defn.get("trigger") and str(defn["trigger"]) not in ids:
                 ids.add(str(defn["trigger"]))
                 out.append(_workflow_trigger(layer, name, defn))
+                for st in _more_starts(layer, name, defn):   # a workflow with several starts: one trigger each
+                    if st["id"] not in ids:
+                        ids.add(st["id"])
+                        out.append(st)
             continue
         if not name.startswith(("trigger-", "entry-")):
             continue
