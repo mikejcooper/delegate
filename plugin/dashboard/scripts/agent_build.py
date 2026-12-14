@@ -56,9 +56,11 @@ import json
 import os
 import re
 import shutil
+import time
 import types
 
 import paths
+import board_store
 import new_workflow as N
 
 TAGS = {"read": "Read", "check": "Check", "dec": "Decide", "act": "Draft", "send": "Send"}
@@ -394,6 +396,30 @@ def case_kinds(folder):
     return out
 
 
+def set_aside_earlier(stem, agent_id):
+    """Build it again after a build that failed its checks (or after changing the design): the earlier build of this
+    agent, still unpublished, is set aside in history/deleted/ (its skill folder and board file) and built afresh,
+    rather than refused because its folder exists, which left the board on the earlier build and the new design as a
+    stale draft beside it. Anything else already under that name is refused, before any draft is written."""
+    skill = "workflow-new-" + stem
+    folder = os.path.join(N.SKILLS, skill)
+    w = next((x for x in board_store.load_all()["workflows"] if x.get("id") == stem), None)
+    if not w and not os.path.exists(folder):
+        return None
+    if not w or w.get("category") != "new" or w.get("from_agent") != agent_id or (w.get("match") or {}).get("skill") != skill:
+        raise N.Stop(f"{skill} is already on the board and isn't an unpublished build of this agent idea: "
+                     "discard it or pick another name first")
+    files = board_store.user_files()
+    if not board_store.layered() or skill not in files:
+        raise N.Stop(f"{skill} is already built (unpublished): discard it first, then build again")
+    dest = os.path.join(paths.HISTORY, "deleted", time.strftime("%Y%m%d-%H%M%S") + "-rebuild-" + skill)
+    os.makedirs(dest)
+    if os.path.exists(folder):
+        shutil.move(folder, os.path.join(dest, "skill"))
+    shutil.move(files[skill], os.path.join(dest, "board.json"))
+    return dest
+
+
 def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, schedules=()):
     """One workflow from one thing's build.json, or from a bundled draft (pre): (its result, its "built" once
     published, else None)."""
@@ -405,6 +431,7 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, sched
         noun = case_noun(folder)
         if noun:
             draft["draft"]["case_noun"] = noun
+    earlier = None if draft_only else set_aside_earlier(stem, agent_id)
     os.makedirs(paths.DRAFTS, exist_ok=True)
     dpath = os.path.join(paths.DRAFTS, stem + ".json")
     N.save_json(dpath, draft)
@@ -426,6 +453,8 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, sched
     os.environ["DELEGATE_BUILD_LATER"] = "1"
     made = N.cmd_create(stem)
     out = {"created": made["created"], "workflow": stem, "kept": [x["file"] for x in stored], "page": made["page"]}
+    if earlier:
+        out["set_aside"] = paths.rel(earlier)   # the earlier, unpublished build of this agent
     if made.get("build") != "clean":
         return dict(out, errors=made.get("errors"), next="fix the build errors, then publish workflow " + stem), None
     writes = [s["title"] for s in draft["steps"] if s.get("type") == "send" or s.get("tag") in WRITES]

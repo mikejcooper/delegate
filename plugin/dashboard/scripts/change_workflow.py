@@ -23,8 +23,11 @@ picture per start. Anything else is edited by hand, as before; `open` says so.
 The change file:
     {"skill", "workflow",
      "description", "title", "plain",                      SKILL.md front matter, heading, In plain words
-     "definition": "<the yaml>", "definition_after": "...", the Definition block and the lines under it
-     "picture": "<the ASCII picture>",                     kept as written; "auto" draws it again from the steps
+     "definition": "<the yaml>", "definition_after": "...", the Definition block and the lines under it; its "step N" and
+                                                            "steps N-M" follow the steps they named when apply
+                                                            finds them as open gave them
+     "picture": "<the ASCII picture>",                     kept as written; "auto" draws it again from the steps,
+                                                            as apply does itself when the steps changed and it didn't
                 or, for a workflow with several starts, one per start:
                 [{"start": "<its id>", "head": "**<name>** (start `<id>`, <when>)", "picture": "<it>" | "auto"}]
      "steps_intro": "...", "steps": [{<board step without lane/why/from/sk>, "text": "<the step's prose>"}],
@@ -139,7 +142,8 @@ def cmd_open(skill):
     p = change_path(wid)
     save_json(p, ch)
     # the "before" view, so apply can tell whether the steps changed under an unchanged picture
-    save_json(p + ".orig", {"picture": ch["picture"], "shape": shape(steps)})
+    save_json(p + ".orig", {"picture": ch["picture"], "shape": shape(steps), "definition": ch["definition"],
+                            "keys": [s.get("key") for s in steps]})
     run(os.path.join(HERE, "skill_history.py"), "updating", skill, "changing it")
     return {"opened": p, "workflow": wid, "steps": [s["title"] for s in steps],
             "paths": [x.get("label") for x in ch["board"].get("simulated") or []],
@@ -263,6 +267,46 @@ def validate(ch, steps):
         raise Stop("results names a path that is gone: " + ", ".join(extra))
 
 
+STEP_REF = re.compile(r"\b(steps?) (\d+)(?:-(\d+))?")
+
+
+def renumber(ch, orig, keys):
+    """The Definition's step numbers ("loop: … · steps 1-7 · combined by step 8", "more starts: … · steps 9-12")
+    follow the steps they named when steps were added, moved or taken out: each number is read as the step it was
+    at open (its key) and written as where that step is now. Only when the Definition's numbers are still the ones
+    open gave (edited by hand: kept as written). -> [(old, new)] of what changed."""
+    was, d = orig.get("keys") or [], ch["definition"]
+    if not was or was == keys or not orig.get("definition"):
+        return []
+    if [m.group(0) for m in STEP_REF.finditer(d)] != [m.group(0) for m in STEP_REF.finditer(orig["definition"])]:
+        return []
+    pos = {k: i for i, k in enumerate(keys, 1)}
+
+    def now(n, first):
+        k = was[n - 1] if 0 < n <= len(was) else None
+        if k in pos:
+            return pos[k]
+        # a step that is gone: the range runs from the next step still there (first) or to the last one before it
+        rest = [pos[x] for x in (was[n:] if first else reversed(was[:n - 1])) if x in pos]
+        if not rest:
+            raise Stop(f"the Definition names step {n}, which is gone, and no step is left beside it: fix that line by hand")
+        return rest[0]
+
+    changes = []
+
+    def sub(m):
+        a, b = int(m.group(2)), m.group(3)
+        if b is None:
+            out = f"{m.group(1)} {now(a, True)}"
+        else:
+            out = f"{m.group(1)} {now(a, True)}-{now(int(b), False)}"
+        if out != m.group(0):
+            changes.append((m.group(0), out))
+        return out
+    ch["definition"] = STEP_REF.sub(sub, d)
+    return changes
+
+
 def cmd_apply(a):
     defs = board_store.load_all()
     w = find_workflow(defs, a.skill)
@@ -278,9 +322,12 @@ def cmd_apply(a):
         orig = load(p + ".orig")
     except (OSError, ValueError):
         orig = {}
+    redrawn = False
     if orig and shape(steps) != orig.get("shape") and ch["picture"] == orig.get("picture"):
-        raise Stop("the steps or their options changed but the picture didn't (rule 12): edit \"picture\", "
-                   "or set it to \"auto\" to draw it again from the steps")
+        # the steps changed under a picture nobody edited: draw it again from them (rule 12), rather than refuse
+        ch["picture"] = [dict(x, picture="auto") for x in ch["picture"]] if isinstance(ch["picture"], list) else "auto"
+        redrawn = True
+    renumbered = renumber(ch, orig, [s.get("key") for s in steps])
     folder = os.path.join(SKILLS, a.skill)
     md_path = os.path.join(folder, "SKILL.md")
     new_md = render(ch, steps)
@@ -362,7 +409,7 @@ def cmd_apply(a):
         bd = list(difflib.unified_diff(json.dumps(w, indent=2, ensure_ascii=False).splitlines(),
                                        json.dumps(nw, indent=2, ensure_ascii=False).splitlines(),
                                        "board", "board (new)", lineterm="", n=0))
-        return {"check": True, "skill_diff": d, "board_diff": bd, "readme_changes": rd != new_rd,
+        return {"check": True, "picture_redrawn": redrawn, "renumbered": [f"{x} -> {y}" for x, y in renumbered], "skill_diff": d, "board_diff": bd, "readme_changes": rd != new_rd,
                 "tests_moved": [os.path.basename(f) for f in tests], "tests_on_a_gone_path": stale}
 
     with open(md_path, "w", encoding="utf-8") as fh:
@@ -388,6 +435,8 @@ def cmd_apply(a):
             "checkpoint": "ok" if code == 0 else (se or so).strip()[-300:],
             "build": "clean" if ok else "errors", "errors": errs,
             "tests_moved": [os.path.basename(f) for f in tests], "tests_on_a_gone_path": stale,
+            **({"picture": "drawn again from the steps"} if redrawn else {}),
+            **({"renumbered": [f"{x} -> {y}" for x, y in renumbered]} if renumbered else {}),
             "page": f"workflow-viewer.html?w={wid}"}
 
 

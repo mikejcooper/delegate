@@ -294,6 +294,9 @@ read each run, the systems and their ways in, the steps, examples, rules and nam
    - **A kept file isn't there** (the agent's `data/<file>`): read it once from where `data` says, write it there,
      then run step 1 again.
    - Anything in `build.json` itself: say what in one line; it's Investigate's to fix ("investigate again").
+   - `errors` (built, but its board checks failed): fix them in `build.json`, then run step 1 again. It sets the
+     earlier, unpublished build of this agent aside (`set_aside` in the result) and builds afresh; never fix the
+     built skill or board by hand, which the next build would lose.
 3. `schedule` in the result: for each of its `tasks`, `create_scheduled_task` (as **Schedule a workflow** says).
    An agent that does several things prints `{"things": [...]}`, one result per workflow, all built in that one
    call: do steps 3 to 5 for each, and report them together as one agent.
@@ -343,8 +346,9 @@ The heavy work (Checks, the impact review, the save) waits for **Publish mode**.
 writes the skill and its board definition as one change file (its path in the result; the shape in the script's
 docstring) and marks the page as updating (step 2's `updating`). Do steps 2 to 4 by editing that file alone: steps
 and their prose, options, paths, stages, summaries, examples and results, the description, the Definition. The
-picture stays as written: edit it, or set it to `"auto"` to draw it again from the steps (apply refuses when the
-steps changed and the picture didn't). A renamed path goes in `renamed_paths`, so its test cases follow. Then step 5
+picture stays as written: edit it, or set it to `"auto"` to draw it again from the steps (apply draws it again
+itself when the steps changed and the picture didn't, and moves the Definition's "steps N-M" and "step N" to follow
+the steps they named). A renamed path goes in `renamed_paths`, so its test cases follow. Then step 5
 is one call, `change_workflow.py apply <skill> --note … --summary … --details <file>` (`--check` first shows the
 diff, writing nothing): it writes SKILL.md, the board with each step's lane and Why? worked out again, the README row,
 the moved tests, the iteration and the build. Then steps 6 and 7. A change from an agent idea (the agent page's
