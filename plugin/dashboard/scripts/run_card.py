@@ -31,6 +31,7 @@ import path_check  # noqa: E402
 BASE = paths.URL.rsplit("/", 1)[0] + "/"
 MADE = re.compile(r"(Created|Drafted|Changed|Saved|Made)$", re.I)
 SENT = re.compile(r"(Sent|Posted|Reply|Updated)$", re.I)
+ITEM_SENT = re.compile(r"(Sent|Posted|Reply)$", re.I)   # in a loop's items: what went out, not records kept
 NOT_YES = re.compile(r"no yes|sent nothing|not sent|said no|didn.t say yes", re.I)
 
 
@@ -130,7 +131,17 @@ def card(run):
     # what it made and sent: the steps that logged "made", then the run's own "done" list, never the same thing twice
     made, sent, seen, hrefs, held = [], [], set(), set(), 0
     trying = bool(hdr.get("try") and not hdr.get("try_real") or hdr.get("test"))   # a try for real holds nothing back
-    for s in steps:
+    its = []   # a loop workflow's run: its items' own traces, where the loop's steps made and sent things
+    if hdr.get("kind") == "batch":
+        for p in sorted(glob.glob(os.path.join(paths.RUNS, "wf-*.jsonl"))):
+            t2 = trace(os.path.basename(p)[:-6])
+            if next((x for x in t2 if x.get("header")), {}).get("batch") == run:
+                its.append(t2)
+    scan = [(s, "") for s in steps]
+    for t2 in its:
+        lab = str(next((x for x in t2 if x.get("header")), {}).get("label") or "").split(" · ")[0]
+        scan += [(x, lab) for x in t2 if x.get("id") and not x.get("header") and not x.get("end")]
+    for s, lab in scan:
         if s.get("status") != "done":
             continue
         if s.get("type") == "Mocked" or trying and not (s.get("made") or {}).get("href") and re.match(r"(?i)would\b", str(s.get("result", ""))):
@@ -144,8 +155,9 @@ def card(run):
             (sent if SENT.search(ty or "") else made).append(t)
             seen.add(m["name"])
             hrefs.add(str(m.get("href") or ""))
-        elif SENT.search(ty or "") and not NOT_YES.search(str(s.get("result", ""))):
-            sent.append(md(s.get("title") or s.get("step")))
+        elif SENT.search(ty or "") and not NOT_YES.search(str(s.get("result", ""))) \
+                and not (lab and not ITEM_SENT.search(ty or "")):   # an item's own record update is not a send
+            sent.append(md(s.get("title") or s.get("step")) + (f" ({md(lab)})" if lab else ""))
     for x in (end or {}).get("done") or []:
         if isinstance(x, dict) and x.get("t") and x["t"] not in seen and x.get("k") in ("mail", "file") \
                 and not (x.get("href") and str(x["href"]) in hrefs):   # the same thing under another name: once
@@ -165,12 +177,6 @@ def card(run):
         rows.append(("Not sent", f"{held} send{'s' if held > 1 else ''} or write{'s' if held > 1 else ''}: a try sends nothing"))
     # a loop workflow's run: its items, added up
     if hdr.get("kind") == "batch":
-        its = []
-        for p in glob.glob(os.path.join(paths.RUNS, "wf-*.jsonl")):
-            t2 = trace(os.path.basename(p)[:-6])
-            h2 = next((x for x in t2 if x.get("header")), {})
-            if h2.get("batch") == run:
-                its.append(t2)
         each = ((d or {}).get("loops") or [{}])[0].get("each", "item")
         stops = {str(p.get("label", "")).replace("If: ", "").lower() for p in (d or {}).get("simulated", [])
                  if (p.get("out") or [""])[0] == "stop"}
