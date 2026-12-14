@@ -288,8 +288,18 @@ automations seen running outside them. For each agent give a status:
   "already" to what it already does, in one line, from its listing, and
   "missing" to what it should do that it doesn't, in one line. Its
   options are only the changes to it, the simplest first: never something
-  it already does. Its summary says the change ("Also briefs …"), not
-  the whole job.
+  it already does. Its summary says the change itself, the biggest first,
+  in words the person would use ("Adds wrong-item claims; replaces
+  anything under £50"), never a vague "catches mistakes" and never the
+  whole job. Give "changes": each change, the biggest first, at most 6,
+  each {"touches": "<what it changes: 'the tracker' for a tracker's own
+  work (filing, chasing, the morning list), or the kind of case's name
+  exactly as the workflow lists it, or the new kind's name>", "adds":
+  <true only for a kind of case it doesn't handle yet>, "what": "<the
+  change, under 12 words>", "seen": "<what the person did by hand that
+  shows it, with the day and time, under 18 words: 'Said no to a repair
+  of a £39 torch and replaced it, 15 Dec 09:21'>"}. Only changes the
+  lists show the person making by hand; each "seen" from the lists.
 - "new": nothing listed covers the job.
 Whatever the status, when the agent is also an earlier idea, set
 "same_as" and "name" to that idea's name exactly.
@@ -338,6 +348,7 @@ Rules:
 
 Reply with ONLY JSON:
 {"agents": [{"name": "", "status": "same | improves | new", "same_as": "", "improves": "", "already": "", "missing": "",
+  "changes": [{"touches": "", "adds": false, "what": "", "seen": ""}],
   "kind": "general | specific", "why_specific": "", "topic": "", "keywords": [], "apps": [],
   "options": [{"do": "", "when": ""}], "covers": [{"tags": ["W1 #3"], "asked": [""], "evidence": ""}], "stops": "",
   "stakes": {"kind": "", "level": "", "why": ""}, "summary": "",
@@ -911,9 +922,21 @@ def settle(agents, kn):
                         a["target"]["stopped"] = x["last_run"] or "never ran"
         a["status"] = st
         a["stakes"], a["summary"] = _stakes(a.get("stakes")), a.get("summary", "")
+        a["changes"] = _changes(a.get("changes")) if st == "improves" else []
         renamed[was] = a["name"]
     fold_built_into(agents, inside, renamed)
     return renamed
+
+
+def _changes(v):
+    """An improvement's changes, each {touches, adds, what, seen}: what the update card lists, so it says which part
+    of the workflow (the tracker, a kind of case, a new kind) each change touches and the hand work that shows it."""
+    out = []
+    for c in v if isinstance(v, list) else []:
+        if isinstance(c, dict) and str(c.get("what", "")).strip():
+            out.append({"touches": str(c.get("touches", "")).strip(), "adds": c.get("adds") is True,
+                        "what": str(c["what"]).strip(), "seen": str(c.get("seen", "")).strip()})
+    return out[:8]
 
 
 def fold_built_into(agents, inside, renamed):
@@ -931,6 +954,8 @@ def fold_built_into(agents, inside, renamed):
         keep["missing"] = "; ".join(x for x in dict.fromkeys(str(m).strip().rstrip(".") for m in (keep.get("missing"), h.get("missing")) if m) if x) + "."
         keep["missing"] = "" if keep["missing"] == "." else keep["missing"]
         keep["covers"] = (keep.get("covers") or []) + (h.get("covers") or [])
+        have = {c["what"].lower() for c in keep.get("changes") or []}
+        keep["changes"] = (keep.get("changes") or []) + [c for c in _changes(h.get("changes")) if c["what"].lower() not in have]
         for k in ("days", "goals"):
             keep[k] = sorted(set(keep.get(k) or []) | set(h.get(k) or [])) if k == "days" else list(dict.fromkeys((keep.get(k) or []) + (h.get(k) or [])))
         keep["n_days"] = len(keep.get("days") or [])

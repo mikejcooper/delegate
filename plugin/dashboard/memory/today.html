@@ -1268,7 +1268,9 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
 @media (max-width:760px){.aer{grid-template-columns:40px minmax(0,1fr)}.aex{grid-column:2;align-items:flex-start;text-align:left}.aen{flex-wrap:wrap}.aet{margin-left:0;text-align:left}}
 @media (max-width:760px){.ag2,.szk{grid-template-columns:minmax(0,1fr)}.agb .b1{flex-wrap:wrap}.hr{grid-template-columns:32px minmax(0,1fr) 44px}.hr .k{display:none}}
 @media (max-width:760px){.agrid,.wgrid{grid-template-columns:minmax(0,1fr)}.tp8{grid-template-columns:12px minmax(0,1fr) 72px}.tp8 .ar,.tp8 .br{display:none}}
-.xcmp-t{margin-top:8px;display:grid;gap:3px;font-size:12px}.xcmp-t div{display:flex;gap:6px;flex-wrap:wrap}.xcmp-t .k{font-weight:600;color:var(--ink)}.xcmp-t span:not(.k){color:var(--ink2)}
+.xcmp-t{margin-top:8px;display:grid;gap:3px;font-size:12px}
+.xcmp-l{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px}.xcmp-l li{display:grid;gap:1px}
+.xcmp-l .k{font-size:11.5px;font-weight:650;color:var(--blue)}.xcmp-l .w{color:var(--ink)}.xcmp-l .s{font-size:12px;color:var(--mute)}.xcmp-t div{display:flex;gap:6px;flex-wrap:wrap}.xcmp-t .k{font-weight:600;color:var(--ink)}.xcmp-t span:not(.k){color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -1855,6 +1857,14 @@ const impTouches = (a, d) => {
     !added.length && !changed.length ? ln('Kinds of case', 'no change' + (same.length ? ': ' + same.join(', ') + ' stays as it is' : '')) : ''];
   return `<div class="xcmp-t">${rows.join('')}</div>`;
 };
+// before a deep dive: the finder's own list of changes, each with what it touches (the tracker, a kind of case, a new
+// kind) and the hand work that shows it, with when, so the update says exactly what changes and why
+const impChanges = (a) => {
+  const cs = a.changes || [];
+  if (!cs.length) return '';
+  const lab = (c) => c.adds ? 'Adds a kind: ' + c.touches : (!c.touches || /^the tracker$/i.test(c.touches) ? (caseOf(a) ? 'The tracker' : 'Change') : c.touches);
+  return `<ul class="xcmp-l">${cs.map((c) => `<li><span class="k">${esc(lab(c))}</span><span class="w">${esc(c.what)}</span>${c.seen ? `<span class="s">You did: ${esc(c.seen)}</span>` : ''}</li>`).join('')}</ul>`;
+};
 const impCompare = (a, d) => {
   const t = impOf(a);
   if (!t) return '';
@@ -1862,7 +1872,7 @@ const impCompare = (a, d) => {
   const now = (dn && w0 && w0.now) || a.already || t.what || impName(t);
   const change = (dn && (d.suggest || {}).does) || a.summary || a.missing || '';
   return `<div class="xcmp${gone || t.stopped ? ' warn' : ''}"><div class="xcmp-c"><b>${gone ? 'Before' : 'Now'}</b><p>${esc(now)}</p>${runs || stop ? `<small${stop && t.published !== false ? ' class="bad"' : ''}>${esc(stop || runs)}</small>` : ''}${impGo(t, 'xcmp-go')}</div>
-    <span class="xcmp-ar" aria-hidden="true">→</span><div class="xcmp-c chg"><b>${gone ? 'Bring it back' : 'The change'}</b><p>${esc(change)}</p>${dn ? impTouches(a, d) : ''}</div></div>`;
+    <span class="xcmp-ar" aria-hidden="true">→</span><div class="xcmp-c chg"><b>${gone ? 'Bring it back' : 'The change'}</b><p>${esc(change)}</p>${dn ? impTouches(a, d) : impChanges(a)}</div></div>`;
 };
 // the area a card belongs to on the Your time chart (where most of its matched topics sit), so its colour matches
 const agArea = (a) => { const n = {}; (a.topics || []).forEach((t) => { const g = areaOf(t); if (g) n[g] = (n[g] || 0) + 1; });
