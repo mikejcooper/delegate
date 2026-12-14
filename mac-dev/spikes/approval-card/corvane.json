@@ -1,0 +1,24 @@
+{
+  "workflow": "Customer cases",
+  "caseName": "Corvane HVAC · wrong-day jobs",
+  "kind": "Engineering escalation",
+  "learned": "Learned from 4 cases",
+  "steps": [
+    {"label": "Own and reply", "state": "done"},
+    {"label": "Raise the ticket", "state": "done"},
+    {"label": "Engineering works", "state": "done"},
+    {"label": "Update the customer", "state": "now"},
+    {"label": "Fix goes live", "state": "next"},
+    {"label": "Close the case", "state": "next"}
+  ],
+  "question": "Send Ray the update you promised?",
+  "facts": ["Due 15:00 · in 40 min", "Ray chased twice", "£19,800 renewal"],
+  "draftTo": "Ray Delacroix · cc Gareth",
+  "draft": "HRG-4480 is with engineering. The 11 technician profiles are fixed; the mobile display bug is still open. The credit is with Gareth and finance for a decision. I'll update you by 12:00 UK tomorrow.",
+  "note": "Always asks: it gives a customer a time. Test: nothing is sent.",
+  "choices": [
+    {"key": "later", "label": "Not now"},
+    {"key": "edit", "label": "Edit…"},
+    {"key": "send", "label": "Send", "style": "primary"}
+  ]
+}
