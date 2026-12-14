@@ -606,8 +606,14 @@ morning list), or the kind of case's name exactly as under ITS KINDS, or a new k
 "adds": <true only for a kind of case not under ITS KINDS>, "what": "<the change to make,
 under 12 words>", "seen": "<what the person did, with the block's day and start time, under 18
 words: 'Said no to a repair of a £39 torch and replaced it, 15 Dec 09:21'>"}]
-Several fixes that make one change (two wrong items, each handled by hand) are one entry whose
-"seen" names each moment. Only fixes the timeline shows; never invent one.
+"seen" starts with the verb and names no one doing it: the page puts "You did:" before it.
+A search or check made before saying yes to what it drafted (looking up the customer's earlier
+claims) is a fix: what the agent should check itself. Several fixes that make one change (two wrong items, each handled by hand) are one entry whose
+"seen" names each moment; fixes that make different changes (looking up a customer's earlier
+claims before saying yes, and catching a duplicate draft) are separate entries. Only fixes the
+timeline shows; never invent one. Then "summary": one plain sentence, under 18 words, naming
+the changes in your list, the biggest first, in the person's words ("Adds wrong-item claims,
+replaces under £50, forwards pole faults to Fellpole, and picks up any claim email").
 """
 
 
@@ -765,6 +771,8 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
         out = reply_json(text) or {}
         if imp and _changes(out.get("changes")):
             a["changes"] = _changes(out.get("changes"))
+            if str(out.get("summary", "")).strip():
+                a["summary"] = str(out["summary"]).strip()
         for d, v in (out.get("days") or {}).items():
             if d in a["minutes"] and isinstance(v, dict):
                 h, w = max(0, int(v.get("hands") or 0)), max(0, int(v.get("wait") or 0))
