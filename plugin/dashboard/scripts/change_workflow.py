@@ -16,13 +16,17 @@ plumbing (core-architect Change mode). The same idea as new_workflow.py create, 
 Prints one JSON object: what it did, or {"error": ...} with what to fix. Changes nothing outside the project.
 
 Only workflows laid out with one "## Steps" section of "**Step N: <title>.**" paragraphs, each a board step of the
-same title, and no code steps (flow.py). Anything else is edited by hand, as before; `open` says so.
+same title, and no code steps (flow.py). A workflow with several starts (an agent built from the Agents page) is
+fine: its "### <start> (start `id`)" headings under Steps are redrawn from each step's start, and How it works is one
+picture per start. Anything else is edited by hand, as before; `open` says so.
 
 The change file:
     {"skill", "workflow",
      "description", "title", "plain",                      SKILL.md front matter, heading, In plain words
      "definition": "<the yaml>", "definition_after": "...", the Definition block and the lines under it
      "picture": "<the ASCII picture>",                     kept as written; "auto" draws it again from the steps
+                or, for a workflow with several starts, one per start:
+                [{"start": "<its id>", "head": "**<name>** (start `<id>`, <when>)", "picture": "<it>" | "auto"}]
      "steps_intro": "...", "steps": [{<board step without lane/why/from/sk>, "text": "<the step's prose>"}],
      "sections": {"<name>": "<body>"}, "order": [...],     every other section (Trigger, Report, …), word for word
      "board": {<the board workflow's other fields: short, name, desc, simulated, stages, …>},
@@ -95,9 +99,9 @@ def cmd_open(skill):
         raise Stop(f"{skill} isn't laid out as one \"## Steps\" section: edit it by hand (Change mode)")
     body = dict(secs)
     dm = re.match(r"^\s*```yaml\n(.*?)\n```\n?(.*)$", body.get("Definition", ""), re.S)
-    pm = re.match(r"^\s*```\n(.*?)\n```\s*$", body.get("How it works", ""), re.S)
-    if not dm or not pm:
-        raise Stop(f"{skill}: its Definition or How it works isn't one fenced block: edit it by hand")
+    pic = pictures_of(body.get("How it works", ""))
+    if not dm or pic is None:
+        raise Stop(f"{skill}: its Definition or How it works isn't laid out as fenced blocks: edit it by hand")
     st_body = body["Steps"]
     heads = list(HEAD.finditer(st_body))
     if not heads:
@@ -105,7 +109,8 @@ def cmd_open(skill):
     texts = []
     for i, h in enumerate(heads):
         end = heads[i + 1].start() if i + 1 < len(heads) else len(st_body)
-        texts.append((heading_title(h.group(2)), st_body[h.end():end].strip()))
+        texts.append((heading_title(h.group(2)), START_HEAD.sub("", st_body[h.end():end]).strip()))   # a start's
+                                                                                                   # heading is redrawn
     defs = board_store.load_all()
     w = find_workflow(defs, skill)
     bsteps = w.get("steps") or []
@@ -120,8 +125,8 @@ def cmd_open(skill):
     ch = {"skill": skill, "workflow": wid,
           "description": fm.get("description", ""), "title": title, "plain": body.get("In plain words", "").strip(),
           "definition": dm.group(1), "definition_after": dm.group(2).strip(),
-          "picture": pm.group(1),
-          "steps_intro": st_body[:heads[0].start()].strip(), "steps": steps,
+          "picture": pic,
+          "steps_intro": START_HEAD.sub("", st_body[:heads[0].start()]).strip(), "steps": steps,
           "sections": {n: b for n, b in secs if n not in OWN}, "order": names,
           "board": {k: v for k, v in w.items() if k not in ("id", "match", "entries", "steps")},
           "summary": (defs.get("summaries") or {}).get("workflow:" + wid),
@@ -141,6 +146,22 @@ def cmd_open(skill):
             "next": "edit that file, then: change_workflow.py apply " + skill + " --note … --summary … --details …"}
 
 
+START_HEAD = re.compile(r"^### .+\(start `[^`]+`\)[ \t]*\n?", re.M)   # "### Morning list (start `x-morning`)"
+
+
+def pictures_of(body):
+    """How it works as the change file holds it: one fenced block -> its text; one "**<name>** (start `<id>`…)"
+    line and fenced block per start -> [{start, head, picture}]; anything else -> None."""
+    one = re.match(r"^\s*```\n(.*?)\n```\s*$", body, re.S)
+    if one:
+        return one.group(1)
+    blocks = re.findall(r"^(\*\*.+?\*\* \(start `([^`]+)`[^\n]*)\n```\n(.*?)\n```[ \t]*$", body, re.S | re.M)
+    rest = re.sub(r"^\*\*.+?\*\* \(start `[^`]+`[^\n]*\n```\n.*?\n```[ \t]*$", "", body, flags=re.S | re.M)
+    if len(blocks) < 2 or rest.strip():
+        return None
+    return [{"start": sid, "head": head.strip(), "picture": pic} for head, sid, pic in blocks]
+
+
 def shape(steps):
     # lists only, so it compares equal to its own copy read back from JSON
     return json.loads(json.dumps([[s.get("title"), s.get("type"),
@@ -148,26 +169,54 @@ def shape(steps):
                                   for s in steps]))
 
 
-def render(ch, steps):
-    pic = ch["picture"]
-    if str(pic).strip() == "auto":
-        tr = None   # the picture's trigger lines come from the Definition
-        y = ch["definition"]
+def start_trigger(ch, sid):
+    """The trigger lines an "auto" picture starts with: the main start's from the Definition, another start's from
+    its "more starts:" line (its phrase; what it reads is said by its own steps)."""
+    y = ch["definition"]
+    if sid in (None, ch["workflow"]) or sid == (re.search(r"^trigger:\s*(\S+)", y, re.M) or [None, None])[1]:
         sm = re.search(r"^starts on:\n\s+- (.+)$", y, re.M)
         rd = re.search(r"^reads:\s*(.+)$", y, re.M)
-        if sm and rd:
-            tr = {"starts_on": [sm.group(1).strip()], "reads": rd.group(1),
-                  "noun": ch.get("noun") or "item"}
-        pic = picture(tr, steps, (ch.get("board") or {}).get("loops") or [])   # a loop workflow draws its loops
+        return {"starts_on": [sm.group(1).strip()], "reads": rd.group(1), "noun": ch.get("noun") or "item"} \
+            if sm and rd else None
+    m = re.search(r"^\s+- " + re.escape(sid) + r": (.+)$", y, re.M)
+    parts = [x.strip() for x in m.group(1).split("·")] if m else []
+    ph = next((re.sub(r'^starts on "?|"$', "", x) for x in parts if x.startswith("starts on")), "run it")
+    e = (board_store.load_all().get("entries") or {}).get(sid) or {}   # its own entry: what its get step reads
+    got = next((p_.get("res", {}).get("get") for p_ in e.get("simulated") or [] if (p_.get("res") or {}).get("get")), "")
+    return {"starts_on": [ph], "reads": got if "·" in got else (parts[1] if len(parts) > 1 else "its schedule") + " · " + (got or sid),
+            "noun": e.get("noun") or "item"}
+
+
+def draw(ch, steps, pic, sid=None):
+    """One picture: kept as written, or drawn again from its start's steps ("auto")."""
+    if str(pic).strip() == "auto":
+        mine = [s for s in steps if sid is None or s.get("start") == sid]
+        keys = {s.get("key") for s in mine}
+        loops = [lp for lp in (ch.get("board") or {}).get("loops") or [] if sid is None or set(lp.get("steps", [])) & keys]
+        pic = picture(start_trigger(ch, sid), mine, loops)   # a loop workflow draws its loops
     long = [ln for ln in pic.splitlines() if len(ln) > 75]
     if long:
         raise Stop(f"the picture has lines over 75 characters (rule 12): {long[0]!r}")
+    return "```\n" + pic.strip("\n") + "\n```"
+
+
+def render(ch, steps):
+    pics = ch["picture"]
+    if isinstance(pics, list):   # several starts: one picture each, under its start's line
+        how = "\n".join(x["head"] + "\n" + draw(ch, steps, x["picture"], x["start"]) for x in pics)
+        names = {x["start"]: re.sub(r"^\*\*(.+?)\*\*.*$", r"\1", x["head"]) for x in pics}
+    else:
+        how, names = draw(ch, steps, pics), {}
+    lines, last = [], None
+    for i, s in enumerate(steps, 1):
+        if names and s.get("start") != last:
+            last = s.get("start")
+            lines.append(f"### {names.get(last, last)} (start `{last}`)")
+        lines.append(f"**Step {i}: {s['title'].rstrip()}{'' if s['title'].rstrip()[-1:] in '?.!' else '.'}** {s['text'].strip()}")
     own = {"In plain words": ch["plain"],
            "Definition": "```yaml\n" + ch["definition"].strip("\n") + "\n```" + ("\n" + ch["definition_after"] if ch["definition_after"] else ""),
-           "How it works": "```\n" + pic.strip("\n") + "\n```",
-           "Steps": "\n\n".join(([ch["steps_intro"]] if ch["steps_intro"] else []) + [
-               f"**Step {i}: {s['title'].rstrip()}{'' if s['title'].rstrip()[-1:] in '?.!' else '.'}** {s['text'].strip()}"
-               for i, s in enumerate(steps, 1)])}
+           "How it works": how,
+           "Steps": "\n\n".join(([ch["steps_intro"]] if ch["steps_intro"] else []) + lines)}
     order = list(ch["order"]) + [n for n in ch["sections"] if n not in ch["order"]]
     body = []
     for n in order:
