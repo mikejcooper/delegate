@@ -594,6 +594,23 @@ Leave out days with none of this job.
 """
 
 
+CHANGES_PROMPT = """
+This agent changes something already built (IT CHANGES, above). Also list every fix the person
+made by hand around it in the timeline: each time they said no to what it drafted, redid or
+corrected what it made, did by hand something it missed or never picked up, or added a step to
+its work. One entry per fix, never several fixes in one, the biggest first. The changes the
+weekly lists already found are under SO FAR: keep each one that the timeline shows, with its own
+moment, and add the ones they missed. Add to the JSON:
+"changes": [{"touches": "<'the tracker' for its own work (finding and filing, chasing, the
+morning list), or the kind of case's name exactly as under ITS KINDS, or a new kind's name>",
+"adds": <true only for a kind of case not under ITS KINDS>, "what": "<the change to make,
+under 12 words>", "seen": "<what the person did, with the block's day and start time, under 18
+words: 'Said no to a repair of a £39 torch and replaced it, 15 Dec 09:21'>"}]
+Several fixes that make one change (two wrong items, each handled by hand) are one entry whose
+"seen" names each moment. Only fixes the timeline shows; never invent one.
+"""
+
+
 CASE_TOPICS_PROMPT = """Below are the kinds of case work a person does (each a case type, with
 the kinds of case seen, the cases themselves, and the agents for some
 kinds), and the topics their work time was sorted into.
@@ -728,6 +745,10 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
                 mine[id(a)].append(b)
                 a["minutes"][b["_day"]] = a["minutes"].get(b["_day"], 0) + _mins(b)
 
+    kinds_of = {}
+    if any(a.get("status") == "improves" for a in agents):
+        kinds_of = {w["skill"]: w.get("case_kinds") or [] for w in known_list().get("workflows") or [] if w.get("skill")}
+
     def one(a):
         if not mine[id(a)]:
             return 0.0
@@ -735,8 +756,15 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
                  + f"\nABOUT: {a.get('topic', '')}; {', '.join(a.get('keywords') or [])}"
                  + (f"\nIT CHANGES: {a['target']['name']}, which already does: {a.get('already', '')}" if a.get("status") == "improves" and a.get("target") else "")
                  + "\n\nTIMELINE:" + _timeline(mine[id(a)], by_day))
-        text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + "\n" + brief, effort="low")
+        imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
+        if imp:
+            w = kinds_of.get(a["target"]["name"]) or []
+            brief += (f"\n\nITS KINDS: {', '.join(w) or 'none'}\nSO FAR:\n"
+                      + "\n".join(f"- {c.get('touches', '')}: {c.get('what', '')} ({c.get('seen', '')})" for c in a.get("changes") or []))
+        text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + (CHANGES_PROMPT if imp else "") + "\n" + brief, effort="medium" if imp else "low")
         out = reply_json(text) or {}
+        if imp and _changes(out.get("changes")):
+            a["changes"] = _changes(out.get("changes"))
         for d, v in (out.get("days") or {}).items():
             if d in a["minutes"] and isinstance(v, dict):
                 h, w = max(0, int(v.get("hands") or 0)), max(0, int(v.get("wait") or 0))
