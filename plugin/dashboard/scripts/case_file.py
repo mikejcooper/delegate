@@ -8,7 +8,9 @@ merges them in under a lock, case by case, onto the file as it is now. Nothing a
     case_file.py read <file>                     print the file (under the lock, so never half-written)
     case_file.py update <file> --run <run id> --cases '<JSON list of cases>' [--set '<JSON of top-level fields>']
         each case is matched by "key" and its fields are written over the stored ones (a new key is added); each
-        touched case gets "last_run" (this run) and "updated" (now). --set writes top-level fields the same way
+        touched case gets "last_run" (this run) and "updated" (now), and a line at the top of its "history" (newest
+        first, the last 50): {"at", "run", "text", "step"}, the text being the case's "last_event" when the run gave
+        one, else what changed ("Opened as <kind>", "Moved to <step>", "Closed"). A case's page on the board shows it. --set writes top-level fields the same way
         (e.g. a kind's "seen" count: '{"kinds": {"Plan changes": {"seen": 3}}}', merged one level down).
         In test mode (test_mode.py on) nothing is written: it prints what it would have written.
 
@@ -58,6 +60,24 @@ def merge(old, new):
     return old
 
 
+HISTORY_MAX = 50
+
+
+def history_text(old, new):
+    """One line for a case's history: what the run said happened, else what changed."""
+    if new.get("last_event"):
+        return new["last_event"]
+    if old is None:
+        return "Opened" + (f" as {new['kind']}" if new.get("kind") else "")
+    if new.get("status") == "closed" and old.get("status") != "closed":
+        return "Closed"
+    if new.get("step") and new["step"] != old.get("step"):
+        return f"Moved to {new['step']}"
+    if new.get("kind") and new["kind"] != old.get("kind"):
+        return f"Moved to the kind {new['kind']}"
+    return "Updated"
+
+
 def test_mode():
     try:
         import test_mode as T
@@ -87,10 +107,17 @@ def cmd_update(a):
         added, changed = [], []
         for c in cases:
             c = dict(c, last_run=a.run, updated=now)
-            if c["key"] in by:
-                by[c["key"]].update(c)
+            c.pop("history", None)  # history is only ever added to, here
+            old = by.get(c["key"])
+            line = {"at": now, "run": a.run, "text": history_text(old, c)}
+            if c.get("step"):
+                line["step"] = c["step"]
+            if old is not None:
+                old.update(c)
+                old["history"] = ([line] + (old.get("history") or []))[:HISTORY_MAX]
                 changed.append(c["key"])
             else:
+                c["history"] = [line]
                 d["cases"].append(c)
                 added.append(c["key"])
         d["updated"] = now

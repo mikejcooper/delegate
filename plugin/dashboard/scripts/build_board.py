@@ -264,12 +264,12 @@ def load_pages():
 
 
 CASE_FIELDS = ("key", "kind", "what", "status", "step", "waiting_on", "owed", "since", "due", "you_promised",
-               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed")
+               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed", "history")
 
 
 def load_cases():
     """Each agent's case file (<work>/agent-<agent id>/cases.json, kept by its runs), keyed by agent id, for the
-    workflow page's Cases tab: {updated, file, kinds: [name], cases: [the fields above]}."""
+    workflow page's Cases tab and each case's page: {updated, file, kinds: [name], cases: [the fields above]}."""
     out = {}
     for f in sorted(glob.glob(os.path.join(paths.WORK, "agent-*", "cases.json"))):
         try:

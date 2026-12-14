@@ -46,7 +46,11 @@ The draft's shape (the parts this script reads; everything else on the board com
        "skill": {"title", "plain", "description", "report"},
        "naming": {"category", "category_name", "category_new", "category_meaning"?, "short", "skills": {"workflow"}},
        "examples"?: [...], "results"?: {...}, "trigger_examples"?: [...], "trigger_results"?: {...},
-       "starts"?: [<a trigger, in draft.trigger's shape, plus "when" (a schedule: "weekdays 08:30") and "needs">, ...]}}
+       "starts"?: [<a trigger, in draft.trigger's shape, plus "when" (a schedule: "weekdays 08:30") and "needs">, ...],
+       "case_noun"?: {"one", "many"}: the user's own word for a case tracker's cases ("deal"), shown on the board in
+           place of "case" (agent_build.case_noun),
+       "case_kinds"?: [<a case tracker's kinds of case, from its agent's deep dive (agent_build.case_kinds): kept on
+                       the board definition, so the workflow's page draws a tab per kind>]}}
 
 A workflow with several starts (one agent that does a few things at different moments, e.g. a case tracker: on case
 news, each morning, at 16:30): draft.trigger is its main start and draft.starts the others. Every step then says
@@ -407,7 +411,9 @@ def board_workflow(wid, skill, w, d, entry_id, more=()):
             "simulated": sims, "naming": d.get("naming") or {},
             **({"loops": w["loops"]} if w.get("loops") else {}),
             **({"starts": ([entry_id] if entry_id else []) + list(more)} if more else {}),
-            **({"from_agent": d["from_agent"]} if d.get("from_agent") else {})}   # its page draws it as the agent
+            **({"from_agent": d["from_agent"]} if d.get("from_agent") else {}),   # its page draws it as the agent
+            **({"case_kinds": d["case_kinds"]} if d.get("case_kinds") else {}),
+            **({"case_noun": d["case_noun"]} if d.get("case_noun") else {})}   # a case tracker: a tab per kind
 
 
 def board_entry(skill, tr, wid):

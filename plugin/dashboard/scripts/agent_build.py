@@ -309,11 +309,67 @@ def build(folder, draft_only=False, stem=None):
     return dict(out, starts=[draft["draft"]["trigger"]["id"]] + [t["id"] for t in draft["draft"]["starts"]])
 
 
+def case_noun(folder):
+    """The user's own word for a case tracker's cases (deep_dive.json "case" "noun": {"one", "many"}), which the board
+    shows in place of "case" ("deal", "candidate"); None when the deep dive gave none (the board says "case")."""
+    try:
+        n = (N.load(os.path.join(folder, "deep_dive.json")).get("case") or {}).get("noun") or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    one = str(n.get("one") or "").strip().lower() if isinstance(n, dict) else ""
+    if not one or one == "case":
+        return None
+    return {"one": one, "many": str(n.get("many") or one + "s").strip().lower()}
+
+
+def case_kinds(folder):
+    """A case tracker's kinds of case, from its deep dive (deep_dive.json "map" and "case"): one entry per kind, with
+    its spot rule, the cases it was learned from, its route step by step, its other ways, and the decisions and
+    findings about it. The workflow's page draws a tab per kind from these, as the agent page did. [] for any
+    other agent."""
+    try:
+        D = N.load(os.path.join(folder, "deep_dive.json"))
+    except (OSError, ValueError):
+        return []
+    if not D.get("case"):
+        return []
+    routes = (D.get("map") or {}).get("routes") or []
+    low = lambda t: str(t or "").strip().lower()
+    keep = ("label", "what", "where", "by", "tracker", "waits", "done_when", "asks", "template", "who")
+    stp = lambda ss: [{k: s[k] for k in keep if s.get(k)} for s in ss or []]
+    decs = (D.get("map") or {}).get("decisions") or []
+    out = []
+    for r in routes:
+        T = r.get("trigger")
+        if not T or not T.get("label"):
+            continue
+        lab = T["label"]
+        ways = [{"label": o.get("label", ""), "when": o.get("when", ""), "from": o.get("from", ""),
+                 "rejoins": o.get("rejoins", ""), "ends": o.get("ends", ""), "steps": stp(o.get("steps"))}
+                for o in routes if not o.get("trigger") and low(o.get("of")) == low(lab)]
+        labels = {s.get("label") for s in r.get("steps") or []} | {s.get("label") for w in ways for s in w["steps"]}
+        out.append({"label": lab, "what": T.get("what", ""), "where": T.get("where", ""), "takes": r.get("takes", ""),
+                    "handled_by": r.get("handled_by", ""), "ends": r.get("ends", ""), "spot": r.get("spot") or {},
+                    "from_cases": r.get("from_cases") or r.get("seen_in") or [], "steps": stp(r.get("steps")), "ways": ways,
+                    "decisions": [x for x in decs if x.get("at") in labels],
+                    "assumed": [{k: x[k] for k in ("step", "tag", "text", "kind", "basis", "from") if x.get(k)}
+                                for x in D.get("assumed") or [] if low(x.get("case_kind")) == low(lab)],
+                    "found": [{k: x[k] for k in ("text", "source", "step") if x.get(k)}
+                              for x in D.get("found") or [] if low(x.get("case_kind")) == low(lab)]})
+    return out
+
+
 def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, schedules=()):
     """One workflow from one thing's build.json, or from a bundled draft (pre): (its result, its "built" once
     published, else None)."""
     stem = stem or B["naming"]["short"]
     draft, stored = pre or draft_of(B, stem, agent_id)
+    kinds = case_kinds(folder)   # a case tracker: its page shows a page per kind of case
+    if kinds:
+        draft["draft"]["case_kinds"] = kinds
+        noun = case_noun(folder)
+        if noun:
+            draft["draft"]["case_noun"] = noun
     os.makedirs(paths.DRAFTS, exist_ok=True)
     dpath = os.path.join(paths.DRAFTS, stem + ".json")
     N.save_json(dpath, draft)

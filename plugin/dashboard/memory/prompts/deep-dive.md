@@ -351,8 +351,15 @@ In deep_dive.json, a tracker adds (with "flow" in "case": "stream" | "handful"):
              "source": "<where you confirmed it>", "checked": true,
              "new": false}],
   "case": {"key": "", "flow": "stream | handful", "items": ["<who: what>"], "ends": "",
+           "noun": {"one": "<the user's own word for one, e.g. case, deal, candidate>", "many": "<its plural>"},
            "sources": ["<where cases and their news come from>"],
            "runs": [{"when": "", "does": "", "template": {"pattern": "", "from": ""}}]}
+"noun" is the word the user uses for these in their own work (the
+word on their screens and in their messages): "case" in support,
+"deal" in sales, "candidate" in hiring, "invoice" when chasing payment.
+The board shows it to the user in place of "case"; these instructions,
+the skill and the case file keep "case". Leave it out when unsure: the
+board then says "case".
 "new": true for a case the finder missed. "checked": false when you
 couldn't open the app to confirm it; say what you went on.
 
