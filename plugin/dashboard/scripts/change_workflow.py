@@ -328,6 +328,14 @@ def cmd_apply(a):
         ch["picture"] = [dict(x, picture="auto") for x in ch["picture"]] if isinstance(ch["picture"], list) else "auto"
         redrawn = True
     renumbered = renumber(ch, orig, [s.get("key") for s in steps])
+    order = [s["key"] for s in steps]
+    for lp in ch["board"].get("loops") or []:   # a step added or moved between a loop's steps is one of them (rule 33)
+        have = [order.index(k) for k in lp.get("steps") or [] if k in order]
+        if have and lp.get("steps") != order[min(have):max(have) + 1]:
+            lp["steps"] = order[min(have):max(have) + 1]
+            if not redrawn and orig and ch["picture"] == orig.get("picture"):   # the picture shows the loop: again
+                ch["picture"] = [dict(x, picture="auto") for x in ch["picture"]] if isinstance(ch["picture"], list) else "auto"
+                redrawn = True
     folder = os.path.join(SKILLS, a.skill)
     md_path = os.path.join(folder, "SKILL.md")
     new_md = render(ch, steps)
