@@ -20,6 +20,9 @@ answers filled in. It holds the design and nothing the script can work out for i
                 "alts"?: [{"when", "then", "k", "ends"?}], "on"?: {"step", "alt"}, "continues"?: "all"}],
                (a decision whose options don't all stop needs, for each that carries on, "on" on the later steps
                 that belong to it, or "continues": "all" on the decision when every option runs the same steps after)
+     "stages"?: [{"key", "title", "tip"}]   (3 to 7, and a "stage" on each step: needed once a thing has more than
+                7 steps, counting the Sum up added when its trigger keeps several items; the Sum up gets a stage of its own
+                when the last is inside the loop)
      "paths"?: [{"label": "If: …", "out": ["done|stop|…", "<what you get>"], "res"?: {}, "taken"?: {},
                  "results"?: [{"k", "t"}]}],
      "examples": [{"title": "<2 to 4 words>", "path"?, "gets", "ok", "does"?}],
@@ -34,7 +37,8 @@ the one workflow's {category, short}) and "things": [{design, trigger, needs, st
 …], each read as the whole file with that thing's fields over the shared ones. The first thing whose trigger is an
 "event" (else the first) is the main start; each other thing becomes a start of the same workflow (its trigger, its
 steps marked with that start, its paths and examples), so the person sees one workflow, one page with a tab per
-start, one Publish. Each thing still needs its own naming.short (its steps' keys are prefixed with it).
+start, one Publish. Each thing still needs its own naming.short (its steps' keys are prefixed with it); a thing's naming and skill
+add to the shared ones, so it needs only its short name. Short names are slugged for keys and file names.
 
 A file the agent keeps up to date itself (a case tracker's case file: every open case, who owes what, what you
 promised) is data with "keeps": true and "shared": true: Investigate writes its first state in data/, it is copied
@@ -112,7 +116,7 @@ def draft_of(B, stem, agent_id):
               "text": (lambda t: t if t.rstrip()[-1:] in ".?!" else t.rstrip() + ".")(s.get("text") or s.get("what") or s["title"])}
         if typ != "dec":
             st["makes"] = s.get("makes") or "its answer"
-        for x in ("alts", "on", "combines", "sk", "continues"):
+        for x in ("alts", "on", "combines", "sk", "continues", "stage"):
             if s.get(x):
                 st[x] = s[x]
         steps.append(st)
@@ -127,6 +131,26 @@ def draft_of(B, stem, agent_id):
                       "what": f"What happened to each {noun}, listing any that stopped",
                       "tip": f"One line per {noun}: what it found.", "makes": "a summary", "combines": "each",
                       "text": f"Sum up what happened to each {noun}, in one line each, listing any that stopped."})
+
+    stages = [{"key": x.get("key") or slug(x["title"], 20), "title": x["title"], "tip": x.get("tip") or x["title"],
+               **({"makes": x["makes"]} if x.get("makes") else {})} for x in B.get("stages") or [] if x.get("title")]
+    if stages:   # a step names its stage by key or title
+        by = {**{x["title"].lower(): x["key"] for x in stages}, **{x["key"]: x["key"] for x in stages}}
+        inloop = {k for lp in loops for k in lp["steps"]}
+        for st in steps:
+            if not st.get("combines"):
+                st["stage"] = by.get(str(st.get("stage", "")).lower(), st.get("stage"))
+        last = stages[-1]["key"]
+        if loops and any(st.get("stage") == last and st["key"] in inloop for st in steps):
+            # the Sum up runs once, after the loop: a stage is wholly inside a loop or outside it (rule 33)
+            stages.append({"key": "sumup", "title": f"Sum up the {N.plural(noun)}", "tip": f"One line per {noun}."})
+            last = "sumup"
+        for st in steps:
+            if st.get("combines"):
+                st["stage"] = last
+    elif len(steps) > 7:
+        raise N.Stop(f"{len(steps)} steps" + (" with the Sum up the loop adds" if loops else "")
+                     + ': over 7, give "stages" (3 to 7: key, title, tip) and each step\'s "stage"')
 
     sims = []
     for p in B.get("paths") or [{"label": f"If: {words(T.get('takes') or noun, 6)}", "out": ["done", does]}]:
@@ -143,7 +167,7 @@ def draft_of(B, stem, agent_id):
                     "does": x.get("does") or [t for t in N.route_steps({"steps": steps}, p) if not t.endswith("?")][:3]})
 
     name = T.get("name") or noun.capitalize()
-    tid = T.get("id") or stem   # the workflow's own name: unique on the board, as a trigger id must be
+    tid = T.get("id") or slug(stem, 40)   # the workflow's own name: unique on the board, as a trigger id must be
     starts = T.get("starts_on") or [f"check {name[:1].lower() + name[1:]}"]
     tr = {"id": tid, "name": name, "summary": T.get("summary") or f"Keeps {T.get('takes')} from {T.get('reads')}.",
           "starts_on": starts, "in_run_all": T.get("in_run_all", True), "reads": T["reads"],
@@ -173,13 +197,13 @@ def draft_of(B, stem, agent_id):
              "report": sk.get("report") or f"{does.rstrip('.')}, in plain words."}
     cat = nm["category"]
     draft = {"short": stem, "name": f"{stem}: {words(does, 8)}", "desc": does, "summary": B.get("summary") or does,
-             "steps": steps, "simulated": sims, **({"loops": loops} if loops else {}),
+             "steps": steps, "simulated": sims, **({"loops": loops} if loops else {}), **({"stages": stages} if stages else {}),
              "draft": {"kind": "new", "request": f"Built from the agent idea \"{B.get('agent', '')}\"",
                        "from_agent": agent_id, "trigger": tr, "needs": B["needs"], "uses": uses, "skill": skill,
                        "examples": exs, "results": results, "rules": B.get("rules") or [], "stored": stored,
                        **({"asks_first": True} if B.get("asks_first") else {}),
                        "naming": {"category": cat, "short": nm["short"], **{k: nm[k] for k in ("category_name", "category_meaning", "category_new") if nm.get(k)},
-                                  "skills": {"workflow": f"workflow-{cat}-{nm['short']}"}}}}
+                                  "skills": {"workflow": f"workflow-{cat}-{slug(nm['short'], 40)}"}}}}
     return _sub(draft, work, f"`work`/{sh}"), stored
 
 
@@ -198,21 +222,22 @@ def bundle_of(B, agent_id):
     parts = [main] + [T for T in parts if T is not main]
     nm = dict(B.get("naming") or {})
     cat = nm.get("category") or main["naming"]["category"]
-    stem = nm.get("short") or slug(B.get("agent") or main["naming"]["short"], 28)
+    stem = slug(nm.get("short") or B.get("agent") or main["naming"]["short"], 28)   # a file name: never a space
     drafts, stored = [], []
     for i, T in enumerate(parts):
-        d, st = draft_of(T, T["naming"]["short"], agent_id)   # its trigger's id: the thing's own short name
+        d, st = draft_of(T, slug(T["naming"]["short"], 40), agent_id)   # its trigger's id: the thing's own short name
         drafts.append((T, d))
         stored += [x for x in st if x["file"] not in {y["file"] for y in stored}]
     out = json.loads(json.dumps(drafts[0][1]))
     D, steps, loops, sims, exs, res, starts = out["draft"], [], [], [], [], {}, []
+    stages = []
     labels = set()
-    shorts = [T["naming"]["short"] for T, _ in drafts]
+    shorts = [slug(T["naming"]["short"], 40) for T, _ in drafts]
     lead = shorts[0].split("-")[0] + "-"
     cut = len(lead) if all(x.startswith(lead) for x in shorts) else 0   # case-morning-list -> morning-list
     for i, (T, d) in enumerate(drafts):
         tr = d["draft"]["trigger"]
-        pre = "" if i == 0 else T["naming"]["short"][cut:].split("-")[0] + "-"
+        pre = "" if i == 0 else shorts[i][cut:].split("-")[0] + "-"
         rk = lambda k: pre + k if k else k
         for st in d["steps"]:
             st = dict(st, key=rk(st["key"]), start=tr["id"])
@@ -220,7 +245,10 @@ def bundle_of(B, agent_id):
                 st["on"] = dict(st["on"], step=rk(st["on"]["step"]))
             if st.get("combines"):
                 st["combines"] = rk(st["combines"])
+            if st.get("stage"):
+                st["stage"] = rk(st["stage"])
             steps.append(st)
+        stages += [dict(sg, key=rk(sg["key"]), start=tr["id"]) for sg in d.get("stages") or []]
         for lp in d.get("loops") or []:
             loops.append(dict(lp, key=rk(lp["key"]), steps=[rk(k) for k in lp["steps"]], **({"in": rk(lp["in"])} if lp.get("in") else {})))
         rename = {}
@@ -246,6 +274,9 @@ def bundle_of(B, agent_id):
                summary=B.get("summary") or does[0] + ".")
     if loops:
         out["loops"] = loops
+    out.pop("stages", None)
+    if stages:
+        out["stages"] = stages
     sk = B.get("skill") or {}
     phrases = [(T["trigger"].get("starts_on") or [d["draft"]["trigger"]["starts_on"][0]])[0] for T, d in drafts]
     D.update(starts=starts, examples=exs, results=res, uses=uses, stored=stored,
@@ -265,7 +296,11 @@ def bundle_of(B, agent_id):
 def things_of(B):
     """Each thing the agent does, as a whole build.json of its own (the shared fields, with the thing's over them)."""
     common = {k: v for k, v in B.items() if k not in ("things", "built")}
-    return [dict(common, **T) for T in B["things"]] if B.get("things") else [common]
+    if not B.get("things"):
+        return [common]
+    merge = ("naming", "skill")   # a thing's own short name over the shared category, not in place of it
+    return [{**common, **T, **{k: {**common[k], **T[k]} for k in merge
+                               if isinstance(common.get(k), dict) and isinstance(T.get(k), dict)}} for T in B["things"]]
 
 
 def build(folder, draft_only=False, stem=None):
@@ -291,13 +326,11 @@ def build(folder, draft_only=False, stem=None):
             B["built"] = built
             N.save_json(os.path.join(folder, "build.json"), B)
         return out
-    shorts = [(T.get("naming") or {}).get("short") for T in parts]
+    shorts = [slug((T.get("naming") or {}).get("short") or "", 40) for T in parts]
     if not all(shorts) or len(set(shorts)) != len(shorts):
         raise N.Stop("each thing in build.json needs its own naming.short")
     for T in parts:   # check them all before building any, so a mistake doesn't leave half an agent
-        draft_of(T, T["naming"]["short"], agent_id)
-    for T in parts:   # check them all before building any, so a mistake doesn't leave half an agent
-        draft_of(T, T["naming"]["short"], agent_id)
+        draft_of(T, slug(T["naming"]["short"], 40), agent_id)
     stem2, draft, stored = bundle_of(B, agent_id)
     common = dict({k: v for k, v in B.items() if k not in ("things", "built")}, trigger=parts[0]["trigger"],
                   steps=[s for T in parts for s in T["steps"]])
@@ -339,14 +372,16 @@ def case_kinds(folder):
     stp = lambda ss: [{k: s[k] for k in keep if s.get(k)} for s in ss or []]
     decs = (D.get("map") or {}).get("decisions") or []
     out = []
-    for r in routes:
-        T = r.get("trigger")
+    first = routes[0] if routes and not routes[0].get("trigger") else None   # the first kind starts on the map's
+    for r in routes:                                                          # own trigger (deep-dive.md)
+        T = r.get("trigger") or ((D.get("map") or {}).get("trigger") if r is first else None)
         if not T or not T.get("label"):
             continue
         lab = T["label"]
         ways = [{"label": o.get("label", ""), "when": o.get("when", ""), "from": o.get("from", ""),
                  "rejoins": o.get("rejoins", ""), "ends": o.get("ends", ""), "steps": stp(o.get("steps"))}
-                for o in routes if not o.get("trigger") and low(o.get("of")) == low(lab)]
+                for o in routes if o is not r and not o.get("trigger")
+                and (low(o.get("of")) == low(lab) or (r is first and not o.get("of")))]   # no "of": the first's
         labels = {s.get("label") for s in r.get("steps") or []} | {s.get("label") for w in ways for s in w["steps"]}
         out.append({"label": lab, "what": T.get("what", ""), "where": T.get("where", ""), "takes": r.get("takes", ""),
                     "handled_by": r.get("handled_by", ""), "ends": r.get("ends", ""), "spot": r.get("spot") or {},
@@ -362,7 +397,7 @@ def case_kinds(folder):
 def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, schedules=()):
     """One workflow from one thing's build.json, or from a bundled draft (pre): (its result, its "built" once
     published, else None)."""
-    stem = stem or B["naming"]["short"]
+    stem = slug(stem or B["naming"]["short"], 40)
     draft, stored = pre or draft_of(B, stem, agent_id)
     kinds = case_kinds(folder)   # a case tracker: its page shows a page per kind of case
     if kinds:

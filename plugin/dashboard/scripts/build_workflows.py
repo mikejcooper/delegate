@@ -1293,6 +1293,7 @@ def by_start(defs):
             keys = {st["key"] for st in steps}
             out["workflows"].append(dict(w, id=f"{w['id']}[{sid}]", steps=steps, starts=[],
                                          loops=[lp for lp in w.get("loops") or [] if set(lp.get("steps", [])) & keys],
+                                         stages=[sg for sg in w.get("stages") or [] if sg.get("key") in {st.get("stage") for st in steps}],
                                          simulated=[p for p in w.get("simulated") or [] if p.get("start") == sid]))
     return out
 

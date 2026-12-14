@@ -468,6 +468,9 @@ def agent_dir(mem, aid):
     for d in sorted(root.iterdir()) if root.is_dir() else []:
         if d.is_dir() and not d.is_symlink() and _owner(d) == aid:
             return d
+    d = mem / "agent-ideas" / aid   # an idea built from the Agents page: build.json's agent_id is its folder's name
+    if "/" not in aid and not aid.startswith(".") and (d / "agent.json").is_file() and not d.is_symlink():
+        return d
     return None
 
 
@@ -533,6 +536,8 @@ def built_story(src, aid):
     if not d:
         return None
     a = _json(d / "agent.json", {})
+    if d.parent.name == "agent-ideas":
+        return _built_from_idea(d, a)
     idea, inv, b = a.get("idea") or {}, _json(d / "investigation.json", {}), _json(d / "build.json", {})
     f = idea.get("facts") or {}
     cases = [c.get("title") for c in _json(d / "cases.json", {}).get("cases", []) if c.get("title")]
@@ -552,6 +557,37 @@ def built_story(src, aid):
         "built": {"at": built_at, "when": (b.get("trigger") or {}).get("when") or "",
                   "steps": [x for x in [(b.get("trigger") or {}).get("get_title")] + [s.get("title") for s in b.get("steps") or []] if x],
                   "dropped": (b.get("design") or {}).get("dropped") or []},
+        "suggestions": sg}
+
+
+def _built_from_idea(d, a):
+    """built_story for an idea built from the Agents page: agent.json (the finder's idea), deep_dive.json (what the
+    deep dive found) and build.json (one or several things, each with its trigger and steps)."""
+    idea, dd, b = a.get("idea") or {}, _json(d / "deep_dive.json", {}), _json(d / "build.json", {})
+    days = sorted(idea.get("days") or [])
+    mins = sum((idea.get("minutes") or {}).values()) if isinstance(idea.get("minutes"), dict) else 0
+    weeks = max(1, len(days) / 5) if days else 1
+    things = b.get("things") or ([b] if b else [])
+    when = " · ".join(x for x in ((t.get("trigger") or {}).get("when") or (t.get("trigger") or {}).get("name") or ""
+                                  for t in things) if x)
+    built_at = dt.datetime.fromtimestamp((d / "build.json").stat().st_mtime).isoformat(timespec="minutes") \
+        if (d / "build.json").exists() else ""
+    sg = [s for s in _json(d / "suggestions.json", {}).get("items", []) if s.get("status", "open") == "open"]
+    return {
+        "agent": b.get("agent") or a.get("name") or idea.get("name") or d.name, "folder": _tilde(d) + "/",
+        "files": [x for x in ("deep_dive.json", "build.json") if (d / x).exists()],
+        "observed": {"first": days[0] if days else "", "last": days[-1] if days else "",
+                     "blocks": len(idea.get("covers") or []), "min_per_week": round(mins / weeks),
+                     "cases": [f"{c.get('key', '')}: {c.get('what', '')}".strip(": ") for c in dd.get("cases") or []
+                               if c.get("key") or c.get("what")]},
+        "investigated": {"started": dd.get("started") or "", "updated": dd.get("updated") or "",
+                         "sources": list(dict.fromkeys(w.get("source") for w in dd.get("work") or [] if w.get("source"))),
+                         "found": [f.get("text") for f in dd.get("found") or [] if f.get("text")]},
+        "asked": [{"q": x.get("text"), "a": "", "by": "a guess to check"} for x in dd.get("assumed") or []
+                  if x.get("text") and x.get("basis") != "yours"],
+        "built": {"at": built_at, "when": when,
+                  "steps": [s.get("title") for t in things for s in t.get("steps") or [] if s.get("title")],
+                  "dropped": []},
         "suggestions": sg}
 
 
@@ -821,7 +857,7 @@ def deep_mark(src, name, kind, i, on=True):
 
 def agent_file(src, name, f):
     """One of the agents' markdown files, for the page's Open buttons."""
-    if f not in AGENT_FILES:
+    if f not in AGENT_FILES + ("deep_dive.json", "build.json"):
         raise KeyError(f)
     data_dir, mem = _roots(src)
     d = agent_dir(mem, name)

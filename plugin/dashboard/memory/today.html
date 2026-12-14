@@ -1823,7 +1823,7 @@ const caseBlock = (a) => { const c = caseOf(a); if (!c) return '';
   return `<div class="xcase"><div class="xcase-h">${c.open ? `<b>${c.open} open</b> · ` : ''}one per ${esc(String(c.key || 'case').replace(/^the /, ''))}</div>
     ${(c.stages || []).length > 1 ? `<div class="xcase-st">${c.stages.map((t) => `<span>${esc(t)}</span>`).join('<i>›</i>')}</div>` : ''}
     ${items.length ? `<div class="xcase-it"><b class="xio-h">Keeps track of</b>${items.map(([who, what]) => `<div>${who ? `<span class="who">${esc(who)}</span>` : ''}<span>${esc(what)}</span></div>`).join('')}</div>` : ''}</div>`; };
-const impTitle = (a) => { const cc = caseOf(a); if (cc && cc.flow === 'handful' && !/^check in/i.test(a.name)) return 'Check in on ' + cc.type.toLowerCase(); const t = impOf(a); if (!t) return a.name; const n = impName(t); return n.charAt(0).toUpperCase() + n.slice(1); };
+const impTitle = (a) => { const cc = caseOf(a); if (cc && cc.flow === 'handful' && /^keep .* moving$/i.test(a.name)) return 'Check in on ' + cc.type.toLowerCase();   /* an idea named before trackers were named by their case type */ const t = impOf(a); if (!t) return a.name; const n = impName(t); return n.charAt(0).toUpperCase() + n.slice(1); };
 // one chip, same place and shape on every idea: new agent, or a change to something you already have (its state
 // — never run, removed — is in the card's "Now" line, not here)
 const NEW_IC = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';

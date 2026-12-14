@@ -141,7 +141,8 @@ matters. Give a single matter its own agent only when it needs history
 no general agent would have (a long dispute, a big deal), and say why.
 
 For each agent:
-- name: its job, in under 6 words.
+- name: its job, in under 6 words (a case tracker: the case type, see
+  CASES).
 - kind: "general" (any matter) or "specific" (one matter); for specific,
   why_specific: the history it needs, in one line.
 - topic: the area of life or work it belongs to, in 1–3 words (e.g.
@@ -173,8 +174,10 @@ two:
   moving, never solves one. It tracks who owes what by when, chases
   others, reminds you of what you promised, closes stale cases, and
   does the routines across all cases (a morning list, end-of-day notes,
-  a weekly review). Its options are only that bookkeeping. Name it
-  "Keep <type> moving" (e.g. "Keep customer cases moving").
+  a weekly review). Its options are only that bookkeeping. Name it by
+  what it holds, not by its job: the case type, as the person would
+  title a page of them ("Customer cases", "Disputes"), never "Keep ...
+  moving" or "Check in on ...". Its summary says the job.
 - Work that solves one kind of case (a refund, a reset, a plan change,
   replying to a demand) is its own agent (shape "job"), as usual, with
   "case_type" set to the tracker's case type and "case_kind" to the
@@ -188,8 +191,8 @@ A single case counts when it runs over several days and waits on others
 How cases arrive decides what the tracker is ("case.flow"):
 - "stream": new cases keep arriving, about one a week or more (a
   support queue, a pipeline of candidates). The tracker files each new
-  case as it comes in and keeps them all moving. Name it "Keep <type>
-  moving". Every other thing it does reads that list, so its first
+  case as it comes in and keeps them all moving. Every other thing it
+  does reads that list, so its first
   option is always keeping it: "Keep a list of every open case", when
   "as news comes in" (who owes what by when, what you promised, filed
   from every source the cases arrive in). The options after it are
@@ -199,8 +202,8 @@ How cases arrive decides what the tracker is ("case.flow"):
   sale). There is little to file; the work is getting these to the end
   without a date slipping. The tracker is a check-in: once a week it
   rereads each open case where it lives, says what moved, what is due
-  and who to chase, and drafts the chases. Name it "Check in on <type>"
-  (e.g. "Check in on disputes"); its options are that weekly check-in
+  and who to chase, and drafts the chases. Its options are that weekly
+  check-in
   first, then each that does more, never filing each message.
 For the tracker give "case":
 - type: the kind of case, plural, in 1-3 words ("Customer cases",
@@ -554,7 +557,21 @@ def case_topics(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
     out = {k: {"type": str(v.get("type", "")), "kind": str(v.get("kind", "")), "case": str(v.get("case", ""))}
            for k, v in (got.items() if isinstance(got, dict) else []) if k in topics and isinstance(v, dict) and v.get("type")}
     log(f"  the cases' time: {len(out)} of {len(topics)} topics are case work · ${cost:.2f}")
+    tracker_topics(agents, out)
     return out, cost
+
+
+def tracker_topics(agents, ct):
+    """A case tracker's own topics: the time step matches topics to the agents that solve each kind, so a tracker is
+    often left with none, and its deep dive then has no blocks to draw its examples from. Give it the topics the
+    cases' time put under its case type, and those of the agents that solve its kinds (case_type: its type)."""
+    low = lambda x: str(x or "").strip().lower()
+    for a in agents:
+        typ = low((a.get("case") or {}).get("type"))
+        if a.get("shape") == "case" and typ:
+            mine = [t for t, v in ct.items() if low(v.get("type")) == typ]
+            mine += [t for x in agents if x is not a and low(x.get("case_type")) == typ for t in x.get("topics") or []]
+            a["topics"] = list(dict.fromkeys((a.get("topics") or []) + mine))
 
 
 def recases(model=MODEL):
@@ -748,6 +765,8 @@ def settle(agents, kn):
     targets = {w["skill"].lower(): ("workflow", w) for w in kn["workflows"]}
     targets.update({o["name"].lower(): ("outside", o) for o in kn["outside"]})
     targets.update({n: ("idea", {"name": v}) for n, v in ideas.items()})
+    # a built idea's workflow carries the idea's name as its title: that name means the workflow, not the idea
+    targets.update({w["title"].lower(): ("workflow", w) for w in kn["workflows"] if w.get("title")})
     last_day = max((d for a in agents for d in a.get("days") or []), default="")
     renamed = {}
     for a in agents:

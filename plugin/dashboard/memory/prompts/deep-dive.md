@@ -389,7 +389,7 @@ already on the page) and "memory_search".
 3. Write result.json (result.tmp, then rename):
    {"verdict": "agent" | "no" | "preference",
     "why": "<one line, to you: what you found>",
-    "agent": {"name": "<verb first, like the finder's>",
+    "agent": {"name": "<verb first, like the finder's; a case tracker: its case type, e.g. Customer cases>",
               "summary": "<one sentence: what it does for you>",
               "topic": "<a short area>",
               "options": [{"do": "<under 8 words>", "when": "<what starts it>"}],

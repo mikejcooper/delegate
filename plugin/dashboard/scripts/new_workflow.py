@@ -410,6 +410,7 @@ def board_workflow(wid, skill, w, d, entry_id, more=()):
             "match": {"skill": skill, "default": True}, "entries": ([entry_id] if entry_id else []) + list(more), "steps": steps,
             "simulated": sims, "naming": d.get("naming") or {},
             **({"loops": w["loops"]} if w.get("loops") else {}),
+            **({"stages": w["stages"]} if w.get("stages") else {}),   # rule 23: a draft over 7 steps gives them
             **({"starts": ([entry_id] if entry_id else []) + list(more)} if more else {}),
             **({"from_agent": d["from_agent"]} if d.get("from_agent") else {}),   # its page draws it as the agent
             **({"case_kinds": d["case_kinds"]} if d.get("case_kinds") else {}),

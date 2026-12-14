@@ -2340,16 +2340,20 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
    (from_agent) gets how it was built from its agent's folder (/memory/built, today.py built_story). Updates waiting:
    the run reviewer's open warnings on its runs (from a run) and Memory's own (from your work, the folder's
    suggestions.json). Let's fix and Dismiss copy a line for the chat, as on the Inbox */
+/* which memory the Builder reads: the real one, or a simulation copy (~/.day-recorder-sim/<name>, as memory.html's
+   ?src=) when the page is opened with ?src=<name>; kept for the tab's session so moving between workflows keeps it */
+var MSRC=(function(){try{var q=new URLSearchParams(location.search).get("src");if(q!=null)sessionStorage.setItem("memsrc",q);return sessionStorage.getItem("memsrc")||""}catch(e){return""}})();
+function msq(){return MSRC?"&src="+encodeURIComponent(MSRC):""}
 function memInit(){if(UI.memOn!=null)return;UI.memOn=false;fetch("/memory.json").then(function(r){return r.ok?r.json():null}).then(function(j){UI.memOn=!!(j&&j.setup_done);render()}).catch(function(){})}
 function memBuilt(v){if(!v||!v.from_agent)return null;var M=UI.memb||(UI.memb={}),k=v.from_agent;
-  if(!(k in M)){M[k]="…";fetch("/memory/built?agent="+encodeURIComponent(k)).then(function(r){return r.ok?r.json():{}}).then(function(j){M[k]=j&&j.agent?j:{};render()}).catch(function(){M[k]={};render()})}
+  if(!(k in M)){M[k]="…";fetch("/memory/built?agent="+encodeURIComponent(k)+msq()).then(function(r){return r.ok?r.json():{}}).then(function(j){M[k]=j&&j.agent?j:{};render()}).catch(function(){M[k]={};render()})}
   return M[k]==="…"?null:M[k]}
 /* the agent finder's ideas that change this workflow (Memory's Agents page marks them "Improves existing"):
    /memory/improving?skill=, one row each, linking back to the idea's page */
 function memImp(v){var sk=v&&(v.history_skill||v.skill);if(!sk||!UI.memOn)return[];var M=UI.memi||(UI.memi={});
-  if(!(sk in M)){M[sk]="…";fetch("/memory/improving?skill="+encodeURIComponent(sk)).then(function(r){return r.ok?r.json():{}}).then(function(j){M[sk]=(j&&j.ideas)||[];render()}).catch(function(){M[sk]=[];render()})}
+  if(!(sk in M)){M[sk]="…";fetch("/memory/improving?skill="+encodeURIComponent(sk)+msq()).then(function(r){return r.ok?r.json():{}}).then(function(j){M[sk]=(j&&j.ideas)||[];render()}).catch(function(){M[sk]=[];render()})}
   return M[sk]==="…"?[]:M[sk]}
-function memIdeaHref(n){return"/memory.html?at="+encodeURIComponent("/today?p=agent&ag="+encodeURIComponent(n)+"&embed=1")}
+function memIdeaHref(n){return"/memory.html?at="+encodeURIComponent("/today?p=agent&ag="+encodeURIComponent(n)+"&embed=1"+msq())}
 function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
   /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
   (S.items||[]).filter(function(s){return s.status==="open"&&s.severity!=="info"&&(s.workflow===v.id||s.workflow_short===v.id)}).forEach(function(s){var k=s.title;if(!g[k]){g[k]={from:"run",s:s,ids:[]};run.push(g[k])}g[k].ids.push(s.id)});
@@ -2466,10 +2470,10 @@ function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="m
   var last=hs.length>1?hs[hs.length-1]:null;
   tl+=row("Since then",last?last.v+(last.t?" · "+memDay(new Date(last.t*1000).toISOString()):""):"Now",last?esc(last.text||last.note||"Changed in the Builder.")+(hs.length>2?' <span class="mt-n">('+(hs.length-1)+" versions since)</span>":""):"No changes since it was built.",L.length?'<span class="mt-n">'+L.length+" suggested update"+(L.length>1?"s":"")+" waiting, above</span>":"",true);
   h+='<section class="mt-c" aria-label="How it was built"><div class="mt-h"><h2>How it was built</h2><span>From the agent idea <i>'+esc(mb.agent)+'</i></span></div><div class="mt-tl">'+tl+"</div></section>";
-  if(mb.files&&mb.files.length)h+='<div class="mt-f">Files behind it: '+mb.files.map(function(f){return'<a href="/memory/agent-file?idea='+encodeURIComponent(v.from_agent)+"&f="+encodeURIComponent(f)+'" target="_blank" rel="noopener">'+esc(f)+"</a>"}).join("")+'<a href="'+esc("/memory.html?at="+encodeURIComponent("/today?p=idea&idea="+encodeURIComponent(v.from_agent)+"&embed=1"))+'" target="_blank" rel="noopener">The agent in Memory ›</a></div>';
+  if(mb.files&&mb.files.length)h+='<div class="mt-f">Files behind it: '+mb.files.map(function(f){return'<a href="/memory/agent-file?idea='+encodeURIComponent(v.from_agent)+"&f="+encodeURIComponent(f)+msq()+'" target="_blank" rel="noopener">'+esc(f)+"</a>"}).join("")+'<a href="'+esc("/memory.html?at="+encodeURIComponent("/today?p=idea&idea="+encodeURIComponent(v.from_agent)+"&embed=1"))+'" target="_blank" rel="noopener">The agent in Memory ›</a></div>';
   return h+"</div>"}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-memdis]");if(!b)return;var v=viewDef(UI.view);if(!v||!v.from_agent)return;b.disabled=true;
-  fetch("/memory/suggestion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent:v.from_agent,id:b.dataset.memdis,status:"dismissed"})})
+  fetch("/memory/suggestion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent:v.from_agent,id:b.dataset.memdis,status:"dismissed",src:MSRC})})
     .then(function(r){if(!r.ok)throw 0;var mb=(UI.memb||{})[v.from_agent],id=b.dataset.memdis;if(mb&&mb.suggestions)mb.suggestions=mb.suggestions.filter(function(x){return x.id!==id});render()}).catch(function(){b.disabled=false})});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-memdrop]");if(!b)return;var M=UI.memDrop||(UI.memDrop={});M[b.dataset.memdrop]=!M[b.dataset.memdrop];render()});
 function render(){renderPage();syncUrl(UI.navPush);UI.navPush=false;followScroll()}
@@ -2883,8 +2887,8 @@ function nwExRow(tab,e){var body,cmd;
   return'<div class="nwexr"><div class="nwexb">'+body+'</div><button class="pbtn" type="button" data-copy="'+esc(cmd)+'" data-ck="nw" title="Copies “'+esc(cmd)+'”">Copy</button></div>'}
 /* + Build's From your memory: one plain row under the three ways in, only while Memory has ideas ready to build
    (/memory/ready); it opens them, each with the agent page's Build it line */
-function nwMem(){var R=UI.ready;if(R==null){UI.ready=[];fetch("/memory/ready").then(function(r){return r.ok?r.json():{}}).then(function(j){UI.ready=(j&&j.ideas)||[];if(UI.view==="new")render()}).catch(function(){})}
-  R=UI.ready||[];if(!R.length&&!UI.memOn)return"";var open=!!UI.nwMemOpen&&R.length>0,all="/memory.html?at="+encodeURIComponent("/today?p=ideas&embed=1");
+function nwMem(){var R=UI.ready;if(R==null){UI.ready=[];fetch("/memory/ready?x=1"+msq()).then(function(r){return r.ok?r.json():{}}).then(function(j){UI.ready=(j&&j.ideas)||[];if(UI.view==="new")render()}).catch(function(){})}
+  R=UI.ready||[];if(!R.length&&!UI.memOn)return"";var open=!!UI.nwMemOpen&&R.length>0,all="/memory.html?at="+encodeURIComponent("/today?p=ideas&embed=1"+msq());
   var link='<a class="nwmem-a" href="'+all+'">See the agents Memory suggests ›</a>';
   return'<div class="nwmem">'+(R.length?'<button type="button" class="nwmem-h" data-nwmem="1" aria-expanded="'+open+'"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>'+R.length+" idea"+(R.length>1?"s":"")+" ready to build, from how you work.</span></span><span class=\"nwmem-c\">"+ico(open?NWI.up:NWI.down,null,14)+"</span></button>"
       :'<div class="nwmem-h"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>Nothing ready to build yet. Memory suggests agents from how you work.</span></span>'+link+"</div>")+
