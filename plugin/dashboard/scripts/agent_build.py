@@ -459,7 +459,7 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, sched
         return dict(out, errors=made.get("errors"), next="fix the build errors, then publish workflow " + stem), None
     writes = [s["title"] for s in draft["steps"] if s.get("type") == "send" or s.get("tag") in WRITES]
     if writes and not B.get("publish_without_try"):   # it changes something: try it once before it's published
-        return dict(out, next="Try it first (it " + ", ".join(w[:1].lower() + w[1:] for w in writes) + "): "
+        return dict(out, next="Try it first, as it changes things (" + "; ".join(writes) + "): "
                     + draft["draft"]["trigger"]["starts_on"][0]), None
     nm = draft["draft"]["naming"]
     pub = N.cmd_publish(types.SimpleNamespace(workflow=stem, category=None, category_name=None, category_meaning=None,

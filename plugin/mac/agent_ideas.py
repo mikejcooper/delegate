@@ -213,6 +213,12 @@ customer's damaged parcel, a supplier asked to replace a part under a
 customer's claim), that thread is a step of the same case, not a case
 of another type, unless the person keeps it on a list of its own
 apart from the case it came from.
+Kinds share their type's list and end: a kind is a different way of
+handling the same cases. Cases that start apart (not from a case of
+this type), are kept in a list or table of their own and end
+differently (a supplier's credit note, not a reply to a customer) are
+another case type with a tracker of their own, never a kind of this
+one, even on the same desk and with the same products.
 A single case counts when it runs over several days and waits on others
 (a long dispute, a sale in progress): it gets a tracker, kind
 "specific", rather than being called a one-off.
