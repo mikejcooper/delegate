@@ -498,6 +498,15 @@ when it helps. When the user says what they want or don't want, add it to
    Never leave a question: where you're unsure, make the call and say it
    with what you didn't pick ("Unusual means over twice your two-week
    average, not a fixed amount"); the user changes it if they disagree.
+   That is for decisions, never facts: a step that sends to, files with
+   or fills in for someone outside (a supplier's warranty address, a
+   courier's claim form, an account number) needs where to, and a
+   guess there sends to the wrong place. When the work shows it (the
+   address in a sent email, the form's link), write it into the step.
+   When it only says "their warranty address" and memory search finds
+   nothing, it's a fact only the user can give: keep the step, and add
+   it to build.json "open" as {"q": "<what is X's address?>", "step":
+   "<step>"}, never guessed and never dropped.
    Propose one design, never options: a finding that shows a step is
    needed (one the finder didn't think of) puts that step in the map, with
    its finding on it and a line in "assumed" ("Added <step>: <why>"), so
@@ -534,7 +543,10 @@ conversation:
 - Asked to change a shared step: say it changes it in each thing that uses
   it (name them), then change it the same in each.
 - Asked to build it: first write build.json in the folder, in the shape
-  build_spec's docstring gives, from the map, notes and answers; then
+  build_spec's docstring gives, from the map, notes and answers. Anything
+  in its "open" (a fact only the user can give, above) is asked first,
+  in this chat, in one question-tool call; put each answer into its step
+  and its rules, and empty "open" (the build refuses while it isn't). Then
   say: "Ready. Press Build it on the page." Everything on the page goes
   in: every thing it does, every step and way, nothing held back or
   dropped. An agent that does several things holds them all in
