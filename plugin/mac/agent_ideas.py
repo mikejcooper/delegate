@@ -207,6 +207,12 @@ two:
   any work that comes in and closes the way the type's cases do (a
   ticket, a thread, a file), even when it is done in one sitting and
   waits on no one: a quick kind is still a kind of that case.
+A case belongs to the type it started as. When handling it starts a
+second thread with someone else (a claim to the courier for a
+customer's damaged parcel, a supplier asked to replace a part under a
+customer's claim), that thread is a step of the same case, not a case
+of another type, unless the person keeps it on a list of its own
+apart from the case it came from.
 A single case counts when it runs over several days and waits on others
 (a long dispute, a sale in progress): it gets a tracker, kind
 "specific", rather than being called a one-off.
@@ -244,11 +250,17 @@ For the tracker give "case":
   begin is not new, however late it first appears.
 - flow: "stream" or "handful", as above.
 - open: how many are still open at the end, a number (0 if unknown).
-- kinds: the kinds of case seen, by what the case is about, most first,
+- kinds: the kinds of case seen, by how each is handled, most first,
   each {"name": "<1-4 words>", "cases": <how many>}; the kinds with
-  their own agent use that agent's case_kind as name. A state any case
-  can be in (stale, pending, escalated, reopened) is not a kind: the
-  tracker handles it. Each case counts in one kind.
+  their own agent use that agent's case_kind as name. Cases the person
+  handles with different steps, rules or people are different kinds,
+  even when they arrive in the same inbox and go in the same table: a
+  fault checked against a warranty, damage in delivery replaced at once
+  and claimed from the courier, and a missing part posted from stock
+  are three kinds, not one "claims" kind. Cases handled the same way
+  with a different outcome (repaired, replaced, declined) are one kind.
+  A state any case can be in (stale, pending, escalated, reopened) is
+  not a kind: the tracker handles it. Each case counts in one kind.
 - list: the cases seen, open first, at most 12, each {"key": "<the
   key's value, e.g. a customer and ticket>", "what": "<under 8 words>",
   "kind": "<one of kinds>", "status": "open | closed", "waiting_on":
