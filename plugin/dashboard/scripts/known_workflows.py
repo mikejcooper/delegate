@@ -7,6 +7,8 @@ plugin, so the finder knows every folder's workflows:
                   "changed": date the skill was last edited,
                   "published": false while it is still a new workflow's draft (category new), "tries": its tries,
                   "schedules": [{"start", "schedule"}] (a workflow with several starts has one each),
+                  "from_agent"?: the agent idea's folder it was built from, "case_kinds"?: a case tracker's kinds,
+                  each solved by its own steps,
                   "checkins": {"asked", "yes", "no", "auto", "waiting", "recent": [{"date", "start", "step", "ask",
                                "answer", "why"}]}}]}
 "checkins" is what you did with its check-ins in real runs (tests and tries left out): how many times a step asked
@@ -111,20 +113,37 @@ def _runs():
     return out
 
 
-def _titles(defs=None):
-    """{skill: (the board's short name, its board id)}, from the board definitions given, else the last board build."""
+def _defs(defs=None):
+    """The board definitions given, else the last board build's."""
     if defs is None:
         try:
             t = open(paths.WORKFLOWS_JS, encoding="utf-8").read()
             defs = json.loads(t[t.index("=") + 1:t.rstrip().rindex(";")])
         except (OSError, ValueError, AttributeError):
             return {}
+    return defs
+
+
+def _titles(defs=None):
+    """{skill: (the board's short name, its board id)}, from the board definitions given, else the last board build."""
     out = {}
-    for w in defs.get("workflows") or []:
+    for w in _defs(defs).get("workflows") or []:
         sk = (w.get("match") or {}).get("skill")
         if sk and w.get("short"):
             n = w["short"].replace("-", " ").strip()
             out[sk] = (n[:1].upper() + n[1:], w.get("id", ""), w.get("category") != "new")
+    return out
+
+
+def _agents(defs=None):
+    """{skill: {"from_agent": the agent idea's folder it was built from, "case_kinds": [a case tracker's kinds, each
+    solved by the workflow's own steps]}}, for the workflows built from an agent idea."""
+    out = {}
+    for w in _defs(defs).get("workflows") or []:
+        sk = (w.get("match") or {}).get("skill")
+        if sk and w.get("from_agent"):
+            out[sk] = {"from_agent": w["from_agent"],
+                       "case_kinds": [k.get("label", "") for k in w.get("case_kinds") or [] if k.get("label")]}
     return out
 
 
@@ -138,7 +157,7 @@ def export(defs=None):
     for k, v in sched.items():   # a workflow with several starts has a schedule per start
         if isinstance(v, dict) and v.get("schedule"):
             by_wf.setdefault(v.get("workflow"), []).append({"start": k, "schedule": v["schedule"] + (" (paused)" if v.get("paused") else "")})
-    runs, titles, checks = _runs(), _titles(defs), _checkins()
+    runs, titles, checks, built = _runs(), _titles(defs), _checkins(), _agents(defs)
     wfs = []
     for n in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         if not n.startswith("workflow-"):
@@ -154,7 +173,8 @@ def export(defs=None):
                     "schedules": s,
                     "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
                     "published": (titles.get(n) or ("", "", True))[2], "tries": r[2],
-                    "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []}})
+                    "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []},
+                    **(built.get(n) or {})})
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
     out = os.path.join(home, "data", "known_workflows")
     os.makedirs(out, exist_ok=True)

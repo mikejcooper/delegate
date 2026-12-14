@@ -145,6 +145,13 @@ def post(path, body):
                                           str(d.get("goal") or "")[:500], skip))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
+    if path == "/memory/real":                          # It's real, on work the agent finder left out as a test
+        import today
+        try:
+            return _json(today.mark_real(d.get("src", ""), str(d["what"])[:300], str(d.get("when") or "")[:100],
+                                         bool(d.get("on", True))))
+        except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
     if path == "/memory/look-start":                    # Look into it, on a goal or pattern with no agent
         import today
         try:

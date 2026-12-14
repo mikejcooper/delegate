@@ -28,6 +28,8 @@ Writes data/agent_ideas.json:
                status: "same" | "improves" | "new", same_as, improves, missing, target: {kind, name, runs, last_run,
                schedule, stopped}, carried}],
    "no_agent": [{goal, tags, why, days}], "other_patterns": [{tag, pattern, doing, days, goal}],
+   "left_out": [{what, when, why, real}] (work each week left out as a test; "real" once you marked it so: the weeks
+               read real.json and count it from the next run),
    "outside": [{name, what, evidence}], "known": {ideas, workflows, outside}}
 
     python agent_ideas.py [opus] [--set|--time]   --set: the set step alone, over the weekly lists kept from the last run
@@ -46,7 +48,8 @@ from workflows import claude, reply_json
 
 MODEL = "sonnet"
 OUT_JSON = M.DATA_DIR / "agent_ideas.json"
-WEEKS_TXT = M.DATA_DIR / "agent_ideas_weeks.json"   # the weekly lists of the last run, for --set
+WEEKS_TXT = M.DATA_DIR / "agent_ideas_weeks.json"
+REAL_JSON = M.MEMORY_DIR / "agent-ideas" / "real.json"   # [{"what", "when", "at"}]: left out as tests, marked real   # the weekly lists of the last run, for --set
 KNOWN_WF = M.DATA_DIR / "known_workflows"           # <project>.json each: the workflows built there (board side)
 KNOWN_OUT = M.DATA_DIR / "known_outside.json"       # automations outside Delegate seen on earlier runs
 IDEAS_DIR = M.MEMORY_DIR / "agent-ideas"            # <slug>/agent.json (the idea), deep_dive.json once worked on
@@ -107,8 +110,27 @@ Rules:
 - Personal goals count. Leave out idle browsing, leisure with nothing
   being worked towards, and test or sample data. Leave out a goal under
   about 15 minutes in total unless money or a deadline is at stake, or it
-  comes back on two or more days.
+  comes back on two or more days. Several items of one kind handled one
+  by one (claims, tickets, orders, applications) are a recurring goal,
+  however short the sitting and even on one day.
+- Test or sample data is only what the log itself marks as such: "test",
+  "sample" or "demo" in a name, subject or account, or made-up records
+  inside a tool the person is building or trying out. Work done in their
+  own apps (their mail, their notes, their tables) is real, even when on
+  the same day they also build or test a tool around it. When unsure,
+  keep it as a goal and say what you assumed.
 - Plain words, no introduction or summary.
+
+PART 3. LEFT OUT
+Last, under the heading "PART 3. LEFT OUT", list every piece of work you
+left out as test or sample data, one line each, exactly:
+- **Left out:** <what it was, under 12 words> | <day and times, e.g. 14 Dec 13:31–13:42> | <the sign in the log that it is a test>
+Nothing left out that way: write "- **Left out:** none".
+"""
+
+REAL_NOTE = """
+THE PERSON SAYS THIS IS REAL WORK, NOT A TEST (count it as such; never
+leave it out as test or sample data):
 """
 
 SET_PROMPT = """Below are lists of goals and patterns, one list per week, each made from
@@ -392,6 +414,33 @@ def other_patterns(parts, tag_days, agents, no_agent):
     return out
 
 
+def real_marks():
+    """What the person marked real after the finder left it out as a test (the Agents page's It's real)."""
+    try:
+        return [x for x in json.loads(REAL_JSON.read_text()) if x.get("what")]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def real_note():
+    xs = real_marks()
+    return REAL_NOTE + "\n".join(f"- {x['what']}" + (f" ({x['when']})" if x.get("when") else "") for x in xs) + "\n" if xs else ""
+
+
+def left_out(parts):
+    """Each week's PART 3: what it left out as test or sample data -> [{"what", "when", "why", "real"}], "real" once the
+    person marked it so (it is counted from the next run)."""
+    real = {x["what"].strip().lower() for x in real_marks()}
+    out = []
+    for m in re.finditer(r"\*\*Left out:\*\*\s*(.+)", "\n".join(parts)):
+        f = [x.strip() for x in m.group(1).split("|")]
+        if not f[0] or f[0].lower().rstrip(".") == "none":
+            continue
+        out.append({"what": f[0], "when": f[1] if len(f) > 1 else "", "why": f[2] if len(f) > 2 else "",
+                    "real": f[0].lower() in real})
+    return out
+
+
 def _tags(xs):
     return [m.group(0) for x in xs or [] for m in [TAG.search(str(x))] if m]
 
@@ -408,7 +457,7 @@ def run(model=MODEL, log=lambda *a: print(*a, flush=True)):
     def one(w):
         ds, bl = w
         body = f"DAYS COVERED: {len(ds)} ({ds[0]} to {ds[-1]})\n\nBLOCKS:\n" + "\n".join(_line(b, {}) for b in bl)
-        text, _, _, c = claude(model, SYSTEM, WEEK_PROMPT + "\nACTIVITY LOG (attached):\n\n" + body, effort="high")
+        text, _, _, c = claude(model, SYSTEM, WEEK_PROMPT + real_note() + "\nACTIVITY LOG (attached):\n\n" + body, effort="high")
         return text, c
     with ThreadPoolExecutor(len(ws)) as ex:
         res = list(ex.map(one, ws))
@@ -470,6 +519,7 @@ def build(model, known, parts, tag_days, cost, t0, log):
                                     "days": [known[0], known[-1]], "n_days": len(known), "cost": round(cost, 4),
                                     "missing": missing, "agents": agents, "no_agent": no_agent,
                                     "other_patterns": other_patterns(parts, tag_days, agents, no_agent),
+                                    "left_out": left_out(parts),
                                     "outside": out.get("outside") or [], "case_topics": ct,
                                     "known": {k: len(v) for k, v in kn.items()}},
                                    indent=1, ensure_ascii=False))
@@ -701,7 +751,7 @@ def known_list():
         n = a.get("name") or idea.get("name")
         if n:
             ideas[n.lower()] = {"name": n, "summary": idea.get("summary", ""), "deep": (f.parent / "deep_dive.json").exists(),
-                                "built": (f.parent / "build.json").exists(), "idea": idea}
+                                "built": (f.parent / "build.json").exists(), "idea": idea, "slug": f.parent.name}
     for x in (load().get("agents") or []) if OUT_JSON.exists() else []:   # the ideas on the page now
         old = ideas.get((x.get("name") or "").lower())
         if old and x.get("improves") and not old["idea"].get("improves"):   # its folder predates the link: keep it
@@ -727,7 +777,36 @@ def known_list():
             continue
         if r.get("verdict") in ("no", "preference"):
             looked.append({"text": lk.get("text", ""), "why": r.get("why", "")})
+    built_into(list(ideas.values()), wfs)
     return {"ideas": list(ideas.values()), "workflows": wfs, "outside": outs, "looked": looked}
+
+
+def _kind_words(t):
+    """A kind's name as its telling words, singular: "Product fault claims" -> {"product", "fault", "claim"}."""
+    return {w.rstrip("s") for w in re.findall(r"[a-z]+", str(t or "").lower()) if len(w) > 2}
+
+
+def built_into(ideas, wfs):
+    """A case tracker built from its idea does its kinds' work in its own steps (agent_build.case_kinds): the ideas that
+    solve those kinds (shape job, case_type the tracker's) are built into that workflow, not ideas of their own. Marks
+    each such idea "built_into" its workflow's skill and the workflow "kind_agents" with their names, in place."""
+    by_slug = {i.get("slug"): i for i in ideas if i.get("slug")}
+    for w in wfs:
+        kinds = w.get("case_kinds") or []
+        if not w.get("from_agent") or not kinds:
+            continue
+        tr = by_slug.get(w["from_agent"])
+        types = {str(w.get("title", "")).strip().lower()}
+        if tr:
+            types |= {tr["name"].strip().lower(), str(((tr["idea"] or {}).get("case") or {}).get("type", "")).strip().lower()}
+        for i in ideas:
+            x = i["idea"] or {}
+            if i is tr or x.get("shape") == "case" or str(x.get("case_type", "")).strip().lower() not in types - {""}:
+                continue
+            ck = _kind_words(x.get("case_kind"))
+            if len(kinds) == 1 or any(ck & _kind_words(k) for k in kinds):   # one kind: it is that one
+                i["built_into"] = w["skill"]
+                w.setdefault("kind_agents", []).append(i["name"])
 
 
 def checkin_text(c):
@@ -744,10 +823,13 @@ def checkin_text(c):
 def known_text(kn):
     lines = ["EARLIER AGENT IDEAS"]
     lines += [f"- {i['name']}: {i['summary'] or '; '.join(o.get('do', '') for o in i['idea'].get('options') or [])}"
-              + (" (worked on: has a deep dive)" if i["deep"] else "") for i in kn["ideas"]] or ["- none"]
+              + (" (worked on: has a deep dive)" if i["deep"] else "") for i in kn["ideas"] if not i.get("built_into")] or ["- none"]
     lines += ["", "WORKFLOWS ALREADY BUILT (Delegate)"]
     lines += [f"- {w['skill']}" + (f" ({w['title']})" if w.get("title") else "") + f": {w['about']} Ran {w['runs']} times" + (f", last {w['last_run']}" if w["last_run"] else "")
               + (f"; scheduled {w['schedule']}" if w["schedule"] else "") + f"; last changed {w['changed']}." + checkin_text(w.get("checkins"))
+              + (f" A case tracker; its own steps solve its kinds of case: {', '.join(w['case_kinds'])}"
+                 + (f" (built from the ideas {', '.join(w['kind_agents'])}: work on these kinds improves this workflow,"
+                    " never a separate agent)" if w.get("kind_agents") else "") + "." if w.get("case_kinds") else "")
               for w in kn["workflows"]] or ["- none"]
     lines += ["", "AUTOMATIONS SEEN OUTSIDE DELEGATE"]
     lines += [f"- {o['name']}: {o.get('what', '')} (seen {o.get('first', '')} to {o.get('last', '')})" for o in kn["outside"]] or ["- none"]
@@ -767,6 +849,9 @@ def settle(agents, kn):
     targets.update({n: ("idea", {"name": v}) for n, v in ideas.items()})
     # a built idea's workflow carries the idea's name as its title: that name means the workflow, not the idea
     targets.update({w["title"].lower(): ("workflow", w) for w in kn["workflows"] if w.get("title")})
+    by_skill = {w["skill"]: w for w in kn["workflows"]}
+    inside = {i["name"].lower(): by_skill[i["built_into"]] for i in kn["ideas"] if i.get("built_into") in by_skill}
+    targets.update({n: ("workflow", w) for n, w in inside.items()})   # a kind's idea built into a tracker is that workflow
     last_day = max((d for a in agents for d in a.get("days") or []), default="")
     renamed = {}
     for a in agents:
@@ -784,6 +869,9 @@ def settle(agents, kn):
                     a["absorbs"] = [y for y in a["absorbs"] if y.strip().lower() != x.strip().lower()]
                     break
         t = targets.get(str(a.get("improves", "")).strip().lower())
+        if same and same.lower() in inside and not t:   # a kind built into a tracker: its changes are the tracker's
+            t = ("workflow", inside[same.lower()])
+            a["improves"] = inside[same.lower()]["skill"]
         if same:   # an earlier idea keeps its name; it may still improve something built
             a["name"], a["same_as"] = same, same
             if not t and was_imp.get(same.lower()):   # the set left out what it changes: it still changes the same thing
@@ -812,7 +900,33 @@ def settle(agents, kn):
         a["status"] = st
         a["stakes"], a["summary"] = _stakes(a.get("stakes")), a.get("summary", "")
         renamed[was] = a["name"]
+    fold_built_into(agents, inside, renamed)
     return renamed
+
+
+def fold_built_into(agents, inside, renamed):
+    """One workflow, one update: an idea built into a tracker (built_into) goes into the agent that changes that tracker,
+    its options, what's missing, evidence and days joined, rather than offered as a second change to the same workflow.
+    With no such agent this run, it stays as it is (an improvement of that workflow)."""
+    for h in [a for a in agents if a["name"].lower() in inside]:
+        sk = inside[h["name"].lower()]["skill"]
+        keep = next((a for a in agents if a is not h and a["name"].lower() not in inside
+                     and (a.get("target") or {}).get("name") == sk), None)
+        if not keep:
+            continue
+        have = {str(o.get("do", "")).strip().lower() for o in keep.get("options") or []}
+        keep["options"] = (keep.get("options") or []) + [o for o in h.get("options") or [] if str(o.get("do", "")).strip().lower() not in have]
+        keep["missing"] = "; ".join(x for x in dict.fromkeys(str(m).strip().rstrip(".") for m in (keep.get("missing"), h.get("missing")) if m) if x) + "."
+        keep["missing"] = "" if keep["missing"] == "." else keep["missing"]
+        keep["covers"] = (keep.get("covers") or []) + (h.get("covers") or [])
+        for k in ("days", "goals"):
+            keep[k] = sorted(set(keep.get(k) or []) | set(h.get(k) or [])) if k == "days" else list(dict.fromkeys((keep.get(k) or []) + (h.get(k) or [])))
+        keep["n_days"] = len(keep.get("days") or [])
+        keep["absorbs"] = list(dict.fromkeys((keep.get("absorbs") or []) + [h["name"]]))
+        for w, n in list(renamed.items()):
+            if n == h["name"]:
+                renamed[w] = keep["name"]
+        agents.remove(h)
 
 
 def carry(agents, kn, log):

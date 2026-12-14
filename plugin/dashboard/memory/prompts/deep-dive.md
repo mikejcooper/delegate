@@ -134,6 +134,15 @@ with these differences:
 - **suggest.does says the change** ("Also briefs companies you open in X
   and LinkedIn, not only links you save"); "saves" counts only the work
   the change takes off you.
+- **A tracker's change says what it touches,** so it never reads as a new
+  kind of case when it isn't one: "suggest.touches" = {"tracker": [each of
+  its runs the change alters, by its case.runs "when": "On claim news",
+  "8:30 each weekday"], "kinds_added": [a new kind's name], "kinds_changed":
+  [a kind whose own spot rule, route or rules change], "kinds_same": [every
+  other kind it has]}. A step every case goes through (checking what you
+  did, chasing in general) is the tracker's, not a kind's. The page shows
+  it under The change: "Changes the tracker", "Adds a kind", "Changes a
+  kind", or "Kinds of case: no change".
 - **Build it.** A Delegate workflow: write build.json as
   {"change": {"skill": "<its skill>", "title": "<its name>",
   "changes": ["<each change, one line, as you'd ask for it: 'Also take

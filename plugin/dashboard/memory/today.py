@@ -772,8 +772,28 @@ def with_looks(ai, mem):
 
 
 def ideas_now(data_dir, mem):
-    """agent_ideas.json as the page shows it: the finder's ideas plus those a Look into it turned up."""
-    return with_looks(_json(data_dir / "agent_ideas.json", {}), mem)
+    """agent_ideas.json as the page shows it: the finder's ideas plus those a Look into it turned up, and what it left
+    out as a test marked real as soon as you say so."""
+    ai = with_looks(_json(data_dir / "agent_ideas.json", {}), mem)
+    real = {str(x.get("what", "")).strip().lower() for x in _json(mem / "agent-ideas" / "real.json", [])}
+    for x in ai.get("left_out") or []:
+        x["real"] = bool(x.get("real")) or str(x.get("what", "")).strip().lower() in real
+    return ai
+
+
+def mark_real(src, what, when="", on=True):
+    """It's real, on work the agent finder left out as a test: kept in agent-ideas/real.json, which the finder's weeks
+    read, so from its next run that work counts. on=False takes the mark back."""
+    _, mem = _roots(src)
+    f = mem / "agent-ideas" / "real.json"
+    xs = [x for x in _json(f, []) if str(x.get("what", "")).strip().lower() != what.strip().lower()]
+    if on:
+        xs.append({"what": what.strip(), "when": when.strip(), "at": dt.datetime.now().isoformat(timespec="seconds")})
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(xs, indent=1, ensure_ascii=False))
+    tmp.replace(f)
+    return {"ok": True, "real": on, "marked": len(xs)}
 
 
 def look_start(src, kind, text, stop=False):
