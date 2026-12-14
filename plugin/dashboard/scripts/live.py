@@ -333,11 +333,11 @@ def start(request, fresh=False):
     while os.path.exists(trace_path(run)):
         run, n = f"{base}-{n}", n + 1
     sets = read_json(SETTINGS) or {}
-    skip, auto = sets.get("skip_done", True), sets.get("auto_approve", True)
+    skip, auto, lean = sets.get("skip_done", True), sets.get("auto_approve", True), sets.get("lean_reads", False)
     e = trigger_of(meant)
     header = {"header": True, "run": run, "label": ("Try: " + (e.get("desc") or e["id"])) if is_try(e) else
               "Dispatcher run", "request": request, "started": now_iso(), "kind": "trigger", "skip_done": bool(skip),
-              "auto_approve": bool(auto)}
+              "auto_approve": bool(auto), "lean_reads": bool(lean)}
     named = workflow_of(meant)
     if named:   # "test workflow …", "run workflow …", "rerun workflow wf-…": watched on the Builder
         header["workflow"], header["watch"] = named[0], True

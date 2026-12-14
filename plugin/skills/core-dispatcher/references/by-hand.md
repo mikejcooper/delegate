@@ -18,7 +18,8 @@ The user changes items or the **Run each item once** switch themselves, usually 
    | "delete request dispatch-…" (a "Nothing new" row: its trigger kept nothing, or everything was already handled) | `delete-request <request ID>... --run <run ID>` | that request off the board (its trace to `.trash/`); no item or done list changes. A request that ran items is refused (`refused_ran_items`): say so, and that its items are deleted with "delete wf-…" |
    | "turn Run each item once on" / "off" | `setting --skip-done on` / `off` | on: items already handled are linked; off: they run again |
    | "turn Approve automatically on" / "off" | `setting --auto-approve on` / `off` | on: a real run's "Send it?" steps are answered yes; off: they wait on the Inbox as Needs you |
+   | "turn Lean reads on" / "off" | `setting --lean-reads on` / `off` | on: a connection read reached by Chrome is done by a headless Haiku (SKILL.md, **Lean reads**), cheaper, the run still decides and writes; off (the default): the run reads the pages itself |
 
 3. Say what changed, one line per item (or the switch's new value).
 
-The two switches are run settings, not items: changing one writes no step for an item and changes no done list.
+The switches are run settings, not items: changing one writes no step for an item and changes no done list.

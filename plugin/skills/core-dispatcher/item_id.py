@@ -10,8 +10,9 @@ project's .delegate-data/ when installed as a plugin (history/done-list.jsonl, c
     ledger.jsonl   one line per attempt event (started, then its final status), plus "pulled" (pulled in, not
                    run yet), "skipped" (the user said not to run it), and the Inbox page's manual lines
                    ("marked_done", "marked_needs", "deleted"); none of these are attempts
-    settings.json  {"skip_done": true, "auto_approve": true}  -- the board's "Run each item once" and
-                   "Approve automatically" switches (both on when missing)
+    settings.json  {"skip_done": true, "auto_approve": true, "lean_reads": false}  -- the board's "Run each item
+                   once" and "Approve automatically" switches (both on when missing), and "Lean reads" (off when
+                   missing: Chrome reads go to a headless Haiku, read_with_haiku.py)
 
 Commands (all print one JSON object):
     item_id.py check <entry> <source-id> [--fingerprint]
@@ -28,8 +29,9 @@ Commands (all print one JSON object):
   record --test marks a test run: kept in the ledger for the board, never counted as handled.
   record --test --case <skill>/<case> --expect <path label>: a test case and the path it should take.
   record --status started also stores the skill's version (v1, v2, ...) from the hidden skill history.
-    item_id.py setting [--skip-done on|off] [--auto-approve on|off]
-        -> {"skip_done": true|false, "auto_approve": true|false}; with a flag, sets that switch first
+    item_id.py setting [--skip-done on|off] [--auto-approve on|off] [--lean-reads on|off]
+        -> {"skip_done": true|false, "auto_approve": true|false, "lean_reads": true|false}; with a flag, sets that
+           switch first
     item_id.py mark <wf>... --to done|needs|notrun|skipped --run R
         -> a hand-made done-list line per item ("marked_done", "marked_needs", "pulled", "skipped"; "manual": true)
     item_id.py delete <wf>... --run R
@@ -110,6 +112,15 @@ def auto_approve():
             return bool(json.load(fh).get("auto_approve", True))
     except (OSError, ValueError, AttributeError):
         return True  # default: on
+
+
+def lean_reads():
+    """The "Lean reads" switch: a connection read reached by Chrome goes to a headless Haiku (read_with_haiku.py)."""
+    try:
+        with open(SETTINGS, encoding="utf-8") as fh:
+            return bool(json.load(fh).get("lean_reads", False))
+    except (OSError, ValueError, AttributeError):
+        return False  # default: off
 
 
 def open_run():
@@ -389,7 +400,7 @@ def cmd_delete(a):
 
 
 def cmd_setting(a):
-    if a.skip_done or a.auto_approve:
+    if a.skip_done or a.auto_approve or a.lean_reads:
         current = {}
         try:
             with open(SETTINGS, encoding="utf-8") as fh:
@@ -402,12 +413,14 @@ def cmd_setting(a):
             current["skip_done"] = a.skip_done == "on"
         if a.auto_approve:
             current["auto_approve"] = a.auto_approve == "on"
+        if a.lean_reads:
+            current["lean_reads"] = a.lean_reads == "on"
         os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
         tmp = SETTINGS + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(current, fh)
         os.replace(tmp, SETTINGS)
-    return {"skip_done": skip_done(), "auto_approve": auto_approve()}
+    return {"skip_done": skip_done(), "auto_approve": auto_approve(), "lean_reads": lean_reads()}
 
 
 def main(argv):
@@ -435,6 +448,7 @@ def main(argv):
     st = sub.add_parser("setting")
     st.add_argument("--skip-done", choices=["on", "off"])
     st.add_argument("--auto-approve", choices=["on", "off"])
+    st.add_argument("--lean-reads", choices=["on", "off"])
     mk = sub.add_parser("mark")
     mk.add_argument("wf", nargs="+")
     mk.add_argument("--to", required=True, choices=sorted(MARK))
