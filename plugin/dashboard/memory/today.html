@@ -1576,7 +1576,7 @@ function pageOverview() {
       <span class="br"><i style="width:${Math.max(1, Math.min(100, Math.round(100 * m / smx)))}%;background:${c}"></i></span><span class="tm8">${fm(m)}</span><span class="sm8">${esc(line)}</span></${ag ? 'button' : 'div'}>`;
   const agentRows = sugs.length ? `<div class="tin"><b>${fm(onSug)}</b> of your ${fm(total)} (${Math.round(100 * onSug / Math.max(1, total))}%) was on work a suggested agent covers${svSug >= 1 ? `; they could save about <b>${fm(Math.round(svSug))}</b> of it` : ''}.</div>`
       + sugs.map(({a, m, sv}) => { const g = agArea(a);
-        return srow(g ? colourOf(g) : NONE, impTitle(a), m, sv >= 1 ? `Could save ~${fm(Math.round(sv))}` : 'Your time on it', a.name, impOf(a) ? ' <small class="sg8-c">Improves existing</small>' : ''); }).join('')
+        return srow(g ? colourOf(g) : NONE, impTitle(a), m, sv >= 1 ? `Could save ~${fm(Math.round(sv))}` : 'Your time on it', a.name, impOf(a) ? ` <small class="sg8-c">${a.made ? 'Made' : 'Improves existing'}</small>` : ''); }).join('')
       + (restS ? srow(THEME.other, 'In no suggested agent', restS, 'Chat, browsing, one-offs and work no agent was suggested for.') : '') : '';
   // Apps tab: time per app (and website) on these days, from the captures
   const am = {}; days.forEach((d) => Object.entries(D.days[d].apps || {}).forEach(([a, m]) => { am[a] = (am[a] || 0) + m; }));
@@ -1831,7 +1831,7 @@ const impTitle = (a) => { const cc = caseOf(a); if (cc && cc.flow === 'handful' 
 // one chip, same place and shape on every idea: new agent, or a change to something you already have (its state
 // — never run, removed — is in the card's "Now" line, not here)
 const NEW_IC = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-const impChip = (a) => impOf(a) ? `<span class="ximp-c">${IMP_IC}Improves existing</span>` : caseOf(a) ? `<span class="ximp-c new">${CASE_IC}${caseChip(a.case)}</span>` : `<span class="ximp-c new">${NEW_IC}New agent</span>`;
+const impChip = (a) => impOf(a) ? `<span class="ximp-c">${IMP_IC}${a.made ? 'Made' : 'Improves existing'}</span>` : caseOf(a) ? `<span class="ximp-c new">${CASE_IC}${caseChip(a.case)}</span>` : `<span class="ximp-c new">${NEW_IC}New agent</span>`;
 // the workflow an improvement changes, opened in the Builder (Delegate workflows only)
 const impGo = (t, cls) => t && t.kind === 'workflow' && t.board_id ? `<a class="${cls || 'ximp-go'}" href="/workflow-viewer.html?w=${encodeURIComponent(t.board_id)}" target="_top" title="Open ${esc(impName(t))} in the Builder">Open in the Builder ›</a>` : '';
 const impMeta = (t) => {
@@ -1865,6 +1865,7 @@ const impChanges = (a) => {
   const lab = (c) => c.adds ? 'Adds a kind: ' + c.touches : (!c.touches || /^the tracker$/i.test(c.touches) ? (caseOf(a) ? 'The tracker' : 'Change') : c.touches);
   return `<ul class="xcmp-l">${cs.map((c) => `<li><span class="k">${esc(lab(c))}</span><span class="w">${esc(c.what)}</span>${c.seen ? `<span class="s">You did: ${esc(c.seen)}</span>` : ''}</li>`).join('')}</ul>`;
 };
+const madeDay = (m) => { const d = new Date(String(m.at || '')); return isNaN(d) ? '' : d.getDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]; };
 const impCompare = (a, d) => {
   const t = impOf(a);
   if (!t) return '';
@@ -1872,7 +1873,7 @@ const impCompare = (a, d) => {
   const now = (dn && w0 && w0.now) || a.already || t.what || impName(t);
   const change = (dn && (d.suggest || {}).does) || a.summary || a.missing || '';
   return `<div class="xcmp${gone || t.stopped ? ' warn' : ''}"><div class="xcmp-c"><b>${gone ? 'Before' : 'Now'}</b><p>${esc(now)}</p>${runs || stop ? `<small${stop && t.published !== false ? ' class="bad"' : ''}>${esc(stop || runs)}</small>` : ''}${impGo(t, 'xcmp-go')}</div>
-    <span class="xcmp-ar" aria-hidden="true">→</span><div class="xcmp-c chg"><b>${gone ? 'Bring it back' : 'The change'}</b><p>${esc(change)}</p>${dn ? impTouches(a, d) : impChanges(a)}</div></div>`;
+    <span class="xcmp-ar" aria-hidden="true">→</span><div class="xcmp-c chg"><b>${a.made ? 'Made · ' + esc(madeDay(a.made)) : gone ? 'Bring it back' : 'The change'}</b><p>${esc(a.made && a.made.summary || change)}</p>${a.made ? `<small>It's in the workflow now. The next look at your work suggests only what's still missing.</small>` : dn ? impTouches(a, d) : impChanges(a)}</div></div>`;
 };
 // the area a card belongs to on the Your time chart (where most of its matched topics sit), so its colour matches
 const agArea = (a) => { const n = {}; (a.topics || []).forEach((t) => { const g = areaOf(t); if (g) n[g] = (n[g] || 0) + 1; });
@@ -2289,7 +2290,8 @@ function pageAgentIdea() {
     const nf = (d.found || []).length;
     const chg = a.change && a.change.skill ? a.change : null;   // an improvement: Build it is a change to that workflow
     const chgLine = chg ? `delegate change workflow ${String(chg.skill).replace(/^workflow-/, '')}: ${(chg.changes || []).join('; ')}.${chg.why ? ' Why: ' + chg.why.replace(/[.!?\s]*$/, '') + '.' : ''} The design, with each new or changed step, is in ${a.folder}deep_dive.json (map).` : '';
-    const build = chg ? `<button type="button" class="jbtn" data-copy="${esc(chgLine)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: Delegate drafts the change to ${esc(chg.title || chg.skill)} on the board, to try before it's published.">Make the change</button>`
+    const build = a.made ? `<span class="xdp-st">Made on ${esc(madeDay(a.made))}: it's in ${esc((chg && (chg.title || chg.skill)) || 'the workflow')}.</span>`
+      : chg ? `<button type="button" class="jbtn" data-copy="${esc(chgLine)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: Delegate drafts the change to ${esc(chg.title || chg.skill)} on the board, to try before it's published.">Make the change</button>`
       : a.built ? `<button type="button" class="jbtn" data-copy="${esc('delegate build agent "' + a.name.replace(/"/g, "'") + '": folder ' + a.folder)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: Delegate builds it in the Builder.">Build it</button>`
       : L.chat ? `<button type="button" class="jbtn" data-copy="${esc(asks('Build the agent idea').replace(/\(chat\)\.$/, '(chat): build it.'))}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: it writes the build plan and builds the agent in the Builder.">Build it</button>`
       : `<span class="xdp-st">To build it, say "build it" in the chat.</span>`;

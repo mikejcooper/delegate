@@ -347,7 +347,10 @@ picture stays as written: edit it, or set it to `"auto"` to draw it again from t
 steps changed and the picture didn't). A renamed path goes in `renamed_paths`, so its test cases follow. Then step 5
 is one call, `change_workflow.py apply <skill> --note … --summary … --details <file>` (`--check` first shows the
 diff, writing nothing): it writes SKILL.md, the board with each step's lane and Why? worked out again, the README row,
-the moved tests, the iteration and the build. Then steps 6 and 7. `open` refuses a workflow with code steps or
+the moved tests, the iteration and the build. Then steps 6 and 7. A change from an agent idea (the agent page's
+"delegate change workflow …" line, which names the idea's folder): once applied, record it there, `python3 -I
+<plugin>/dashboard/memory/made.py <that folder> <skill> --summary "<the apply's --summary>"`, so the agent page and the
+Builder stop offering it and the finder never suggests it again. `open` refuses a workflow with code steps or
 `## Step` sections, or any other skill: those are edited by hand, steps 2 to 5 as written.
 
 1. Read `rules.md` (next to this file) once per conversation. Say the layer (see **Layers**), the skill's role

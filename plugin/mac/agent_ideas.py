@@ -608,7 +608,8 @@ under 12 words>", "seen": "<what the person did, with the block's day and start 
 words: 'Said no to a repair of a £39 torch and replaced it, 15 Dec 09:21'>"}]
 "seen" starts with the verb and names no one doing it: the page puts "You did:" before it.
 A search or check made before saying yes to what it drafted (looking up the customer's earlier
-claims) is a fix: what the agent should check itself. Several fixes that make one change (two wrong items, each handled by hand) are one entry whose
+claims) is a fix: what the agent should check itself. Leave out a fix that a change under ALREADY MADE covers: it is done. Leave out work done before BUILT: that is the work it was built
+from, not a fix around it. Several fixes that make one change (two wrong items, each handled by hand) are one entry whose
 "seen" names each moment; fixes that make different changes (looking up a customer's earlier
 claims before saying yes, and catching a duplicate draft) are separate entries. Only fixes the
 timeline shows; never invent one. Then "summary": one plain sentence, under 18 words, naming
@@ -751,9 +752,11 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
                 mine[id(a)].append(b)
                 a["minutes"][b["_day"]] = a["minutes"].get(b["_day"], 0) + _mins(b)
 
-    kinds_of = {}
+    kinds_of, made_of, built_of = {}, {}, {}
     if any(a.get("status") == "improves" for a in agents):
-        kinds_of = {w["skill"]: w.get("case_kinds") or [] for w in known_list().get("workflows") or [] if w.get("skill")}
+        kw = [w for w in known_list().get("workflows") or [] if w.get("skill")]
+        kinds_of, made_of = {w["skill"]: w.get("case_kinds") or [] for w in kw}, {w["skill"]: w.get("made") or [] for w in kw}
+        built_of = {w["skill"]: w.get("built") or "" for w in kw}
 
     def one(a):
         if not mine[id(a)]:
@@ -765,7 +768,7 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
         imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
         if imp:
             w = kinds_of.get(a["target"]["name"]) or []
-            brief += (f"\n\nITS KINDS: {', '.join(w) or 'none'}\nSO FAR:\n"
+            brief += (f"\n\nITS KINDS: {', '.join(w) or 'none'}" + (f"\nBUILT: {built_of[a['target']['name']]}" if built_of.get(a["target"]["name"]) else "") + (f"\nALREADY MADE:{made_text(made_of.get(a['target']['name']))}" if made_of.get(a["target"]["name"]) else "") + "\nSO FAR:\n"
                       + "\n".join(f"- {c.get('touches', '')}: {c.get('what', '')} ({c.get('seen', '')})" for c in a.get("changes") or []))
         text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + (CHANGES_PROMPT if imp else "") + "\n" + brief, effort="medium" if imp else "low")
         out = reply_json(text) or {}
@@ -824,6 +827,17 @@ def known_list():
         except (OSError, ValueError):
             continue
         wfs += [dict(w, project=d.get("project", "")) for w in d.get("workflows") or []]
+    made = {}   # changes made from an earlier idea's update (dashboard/memory/made.py): never suggested again
+    for f in sorted(IDEAS_DIR.glob("*/made.json")) if IDEAS_DIR.is_dir() else []:
+        try:
+            xs = json.loads(f.read_text()).get("items") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for x in xs:
+            if isinstance(x, dict) and x.get("skill") and x.get("summary"):
+                made.setdefault(x["skill"], []).append(x)
+    for w in wfs:
+        w["made"] = sorted(made.get(w.get("skill"), []), key=lambda x: str(x.get("at", "")))
     try:
         outs = json.loads(KNOWN_OUT.read_text()).get("outside") or []
     except (OSError, ValueError):
@@ -879,6 +893,15 @@ def checkin_text(c):
     return t + (" Your reasons: " + "; ".join(why[-4:]) + "." if why else "")
 
 
+def made_text(xs):
+    """A workflow's changes already made from the person's hand work, for the known list and the time pass."""
+    if not xs:
+        return ""
+    return (" Already changed from your hand work: " + "; ".join(f"{str(x.get('at', ''))[:10]}: {x['summary'].rstrip('.')}" for x in xs)
+            + ". These are done: never suggest them again, even though the hand work that led to them is still in the lists;"
+            " only what the person still does by hand after that day, and these don't cover, is an improvement.")
+
+
 def known_text(kn):
     lines = ["EARLIER AGENT IDEAS"]
     lines += [f"- {i['name']}: {i['summary'] or '; '.join(o.get('do', '') for o in i['idea'].get('options') or [])}"
@@ -889,6 +912,9 @@ def known_text(kn):
               + (f" A case tracker; its own steps solve its kinds of case: {', '.join(w['case_kinds'])}"
                  + (f" (built from the ideas {', '.join(w['kind_agents'])}: work on these kinds improves this workflow,"
                     " never a separate agent)" if w.get("kind_agents") else "") + "." if w.get("case_kinds") else "")
+              + (f" Built {w['built']} from the person's work up to then: hand work before {w['built']} is what it was built to"
+                 " do, never an improvement; only work by hand after it, around it, is." if w.get("built") else "")
+              + made_text(w.get("made"))
               for w in kn["workflows"]] or ["- none"]
     lines += ["", "AUTOMATIONS SEEN OUTSIDE DELEGATE"]
     lines += [f"- {o['name']}: {o.get('what', '')} (seen {o.get('first', '')} to {o.get('last', '')})" for o in kn["outside"]] or ["- none"]

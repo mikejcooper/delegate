@@ -606,7 +606,7 @@ def improving(src, skill):
     out = []
     for a in ai.get("agents", []):
         t = a.get("target") or {}
-        if t.get("kind") != "workflow" or t.get("name") != skill:
+        if t.get("kind") != "workflow" or t.get("name") != skill or a.get("made"):
             continue
         dd = a.get("deep") or {}
         sug = dd.get("suggest") or {}
@@ -711,6 +711,17 @@ def fresh_target(data_dir, t):
     return t
 
 
+def made_since(d, a, found):
+    """An improvement whose change was made (made.json in its folder, from made.py) after the finder found it: the
+    latest such {skill, at, summary}, else None. It is no longer offered; the next run finds what is still missing."""
+    t = (a.get("target") or {}).get("name")
+    if a.get("status") != "improves" or not t or not d:
+        return None
+    found = str(found or "").replace(" ", "T")
+    xs = [x for x in (_json(d / "made.json", {}) or {}).get("items") or [] if x.get("skill") == t and str(x.get("at", "")) >= found]
+    return xs[-1] if xs else None
+
+
 def with_deep(ai, mem, weeks=None, data_dir=None):
     """The finder's ideas, each with its folder, the lines to copy, its deep dive so far (None before one), and the
     weekly notes on the patterns it covers ("seen", for What I saw)."""
@@ -722,6 +733,7 @@ def with_deep(ai, mem, weeks=None, data_dir=None):
         a["seen"] = [notes[t] for t in dict.fromkeys(tags) if t in notes and (notes[t]["did"] or notes[t]["stands"])]
         d = deep_folder(mem, a.get("name") or "")
         a["folder"], a["lines"] = _tilde(d) + "/", deep_lines(a.get("name") or "", d)
+        a["made"] = made_since(d, a, ai.get("found", ""))
         if built_its_target(a, d):   # its earlier deep dive built the workflow it now improves: start afresh
             a["deep"], a["deep_examples"], a["built"], a["change"], a["built_earlier"] = None, [], False, None, True
             continue

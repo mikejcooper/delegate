@@ -4,7 +4,7 @@ Writes <DELEGATE_HOME or ~/.delegate>/data/known_workflows/<project slug>.json, 
 plugin, so the finder knows every folder's workflows:
   {"project": path, "updated": iso time,
    "workflows": [{"skill", "title", "board_id" (its page: workflow-viewer.html?w=<board_id>), "about", "runs", "last_run": date or "", "schedule": "" or "every day 21:00 (paused)",
-                  "changed": date the skill was last edited,
+                  "changed": date the skill was last edited, "built": the day it was first built (or ""),
                   "published": false while it is still a new workflow's draft (category new), "tries": its tries,
                   "schedules": [{"start", "schedule"}] (a workflow with several starts has one each),
                   "from_agent"?: the agent idea's folder it was built from, "case_kinds"?: a case tracker's kinds,
@@ -147,6 +147,17 @@ def _agents(defs=None):
     return out
 
 
+def _built(skill):
+    """The day a workflow was first built (its first iteration), so the agent finder can tell the hand work it was
+    built from (before) from the hand work around it (after). "" when unknown."""
+    try:
+        import skill_history
+        items = skill_history.iter_log(skill).get("items") or []
+        return str(items[0].get("t", ""))[:10] if items else ""
+    except Exception:
+        return ""
+
+
 def export(defs=None):
     root = paths.USER_SKILLS if getattr(paths, "PLUGIN", False) else paths.SKILLS
     try:
@@ -172,7 +183,7 @@ def export(defs=None):
                     "schedule": "; ".join(x["schedule"] + (f" ({x['start']})" if len(s) > 1 else "") for x in s),
                     "schedules": s,
                     "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
-                    "published": (titles.get(n) or ("", "", True))[2], "tries": r[2],
+                    "published": (titles.get(n) or ("", "", True))[2], "tries": r[2], "built": _built(n),
                     "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []},
                     **(built.get(n) or {})})
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
