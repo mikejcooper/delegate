@@ -5,6 +5,7 @@ plugin, so the finder knows every folder's workflows:
   {"project": path, "updated": iso time,
    "workflows": [{"skill", "title", "board_id" (its page: workflow-viewer.html?w=<board_id>), "about", "runs", "last_run": date or "", "schedule": "" or "every day 21:00 (paused)",
                   "changed": date the skill was last edited,
+                  "published": false while it is still a new workflow's draft (category new), "tries": its tries,
                   "schedules": [{"start", "schedule"}] (a workflow with several starts has one each),
                   "checkins": {"asked", "yes", "no", "auto", "waiting", "recent": [{"date", "start", "step", "ask",
                                "answer", "why"}]}}]}
@@ -87,7 +88,7 @@ def _checkins():
 
 
 def _runs():
-    """{skill: [count, last start date]} from each run's header line; tries and tests left out."""
+    """{skill: [count, last start date, tries]} from each run's header line; tries counted apart, tests left out."""
     out = {}
     d = paths.RUNS
     for n in os.listdir(d) if os.path.isdir(d) else []:
@@ -99,9 +100,12 @@ def _runs():
         except (OSError, ValueError):
             continue
         sk = h.get("skill") or ""
-        if not sk or h.get("try") or h.get("test"):
+        if not sk or h.get("test"):
             continue
-        c = out.setdefault(sk, [0, ""])
+        c = out.setdefault(sk, [0, "", 0])
+        if h.get("try"):
+            c[2] += 0 if h.get("batch") else 1   # a loop's try is one try, not one per item
+            continue
         c[0] += 1
         c[1] = max(c[1], (h.get("started") or "")[:10])
     return out
@@ -120,7 +124,7 @@ def _titles(defs=None):
         sk = (w.get("match") or {}).get("skill")
         if sk and w.get("short"):
             n = w["short"].replace("-", " ").strip()
-            out[sk] = (n[:1].upper() + n[1:], w.get("id", ""))
+            out[sk] = (n[:1].upper() + n[1:], w.get("id", ""), w.get("category") != "new")
     return out
 
 
@@ -143,12 +147,13 @@ def export(defs=None):
         if not os.path.exists(md):
             continue
         s = by_wf.get(n) or []
-        r = runs.get(n, [0, ""])
+        r = runs.get(n, [0, "", 0])
         wfs.append({"skill": n, "title": (titles.get(n) or ("",))[0] or n.split("-", 2)[-1].replace("-", " ").capitalize(),
                     "board_id": (titles.get(n) or ("", ""))[1], "about": _about(md), "runs": r[0], "last_run": r[1],
                     "schedule": "; ".join(x["schedule"] + (f" ({x['start']})" if len(s) > 1 else "") for x in s),
                     "schedules": s,
                     "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
+                    "published": (titles.get(n) or ("", "", True))[2], "tries": r[2],
                     "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []}})
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
     out = os.path.join(home, "data", "known_workflows")

@@ -805,7 +805,9 @@ def settle(agents, kn):
                     a["target"]["what"] = x.get("what", "")
                 if kind == "workflow":
                     a["target"].update(title=x.get("title", ""), board_id=x.get("board_id", ""), runs=x["runs"], last_run=x["last_run"], schedule=x["schedule"])
-                    if last_day and (not x["last_run"] or (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(x["last_run"])).days > STOPPED_DAYS):
+                    if x.get("published") is False:   # still a new workflow's draft: not stopped, not started
+                        a["target"].update(published=False, tries=x.get("tries", 0))
+                    elif last_day and (not x["last_run"] or (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(x["last_run"])).days > STOPPED_DAYS):
                         a["target"]["stopped"] = x["last_run"] or "never ran"
         a["status"] = st
         a["stakes"], a["summary"] = _stakes(a.get("stakes")), a.get("summary", "")

@@ -1832,7 +1832,7 @@ const impChip = (a) => impOf(a) ? `<span class="ximp-c">${IMP_IC}Improves existi
 const impGo = (t, cls) => t && t.kind === 'workflow' && t.board_id ? `<a class="${cls || 'ximp-go'}" href="/workflow-viewer.html?w=${encodeURIComponent(t.board_id)}" target="_top" title="Open ${esc(impName(t))} in the Builder">Open in the Builder ›</a>` : '';
 const impMeta = (t) => {
   const gone = impGone(t);
-  const stop = gone ? 'Removed: nothing runs it now.' : t.stopped ? (t.stopped === 'never ran' ? 'It has never run.' : `No run since ${new Date(t.stopped + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}.`) : '';
+  const stop = gone ? 'Removed: nothing runs it now.' : t.published === false ? (t.tries ? `Not published yet; tried ${t.tries === 1 ? 'once' : t.tries + ' times'}.` : 'Not published yet.') : t.stopped ? (t.stopped === 'never ran' ? 'It has never run.' : `No run since ${new Date(t.stopped + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}.`) : '';
   const runs = t.kind === 'workflow' && !t.stopped ? [t.schedule ? 'Runs ' + t.schedule : '', t.runs ? plural(t.runs, 'run', 'runs') + ' so far' : ''].filter(Boolean).join(' · ') : '';
   return {gone, stop, runs};
 };

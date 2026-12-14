@@ -428,7 +428,7 @@ def view(src=""):
     home, folder = str(Path.home()), str(mem)
     last = max(days) if days else dt.date.today().isoformat()
     return {"today": dt.date.today().isoformat() if not src else last, "src": src, "days": days, "threads": out_threads,
-            "agent_ideas": with_deep(ideas_now(data_dir, mem), mem, _json(data_dir / "agent_ideas_weeks.json", {})),   # the weekly agent finder (mac/agent_ideas.py), each with its deep dive
+            "agent_ideas": with_deep(ideas_now(data_dir, mem), mem, _json(data_dir / "agent_ideas_weeks.json", {}), data_dir),   # the weekly agent finder (mac/agent_ideas.py), each with its deep dive
             "topics": {k: {"name": v.get("name", ""), "area": v.get("area", ""), "about": v.get("about", "")}
                        for k, v in topics.get("topics", {}).items()},
             "areas": [a.get("name", "") for a in topics.get("areas", [])],
@@ -470,6 +470,11 @@ def agent_dir(mem, aid):
             return d
     d = mem / "agent-ideas" / aid   # an idea built from the Agents page: build.json's agent_id is its folder's name
     if "/" not in aid and not aid.startswith(".") and (d / "agent.json").is_file() and not d.is_symlink():
+        if (_json(d / "build.json", {}) or {}).get("change") or not (d / "build.json").exists():
+            # an improvement's deep dive has since started there: the build's own one was kept in earlier/
+            for e in sorted((d / "earlier").glob("*/build.json"), reverse=True):
+                if not (_json(e, {}) or {}).get("change"):
+                    return e.parent
         return d
     return None
 
@@ -536,7 +541,7 @@ def built_story(src, aid):
     if not d:
         return None
     a = _json(d / "agent.json", {})
-    if d.parent.name == "agent-ideas":
+    if d.parent.name == "agent-ideas" or d.parent.name == "earlier":
         return _built_from_idea(d, a)
     idea, inv, b = a.get("idea") or {}, _json(d / "investigation.json", {}), _json(d / "build.json", {})
     f = idea.get("facts") or {}
@@ -563,6 +568,8 @@ def built_story(src, aid):
 def _built_from_idea(d, a):
     """built_story for an idea built from the Agents page: agent.json (the finder's idea), deep_dive.json (what the
     deep dive found) and build.json (one or several things, each with its trigger and steps)."""
+    if d.parent.name == "earlier":   # the build's deep dive, kept when an improvement's started
+        a = _json(d / "agent.json", None) or _json(d.parent.parent / "agent.json", {}) or a
     idea, dd, b = a.get("idea") or {}, _json(d / "deep_dive.json", {}), _json(d / "build.json", {})
     days = sorted(idea.get("days") or [])
     mins = sum((idea.get("minutes") or {}).values()) if isinstance(idea.get("minutes"), dict) else 0
@@ -595,7 +602,7 @@ def improving(src, skill):
     """The Builder's side of an improvement: the agent finder's ideas that change this workflow (agent_ideas.json,
     target kind workflow, name = its skill), each with what it would change and the link to its idea page."""
     data_dir, mem = _roots(src)
-    ai = with_deep(_json(data_dir / "agent_ideas.json", {}), mem)
+    ai = with_deep(_json(data_dir / "agent_ideas.json", {}), mem, None, data_dir)
     out = []
     for a in ai.get("agents", []):
         t = a.get("target") or {}
@@ -677,15 +684,47 @@ def week_notes(weeks):
     return out
 
 
-def with_deep(ai, mem, weeks=None):
+def built_its_target(a, d):
+    """The idea now improves a workflow, but its folder holds the deep dive that built a new agent (no "change" in
+    build.json, no "improves" in the deep dive): that design is the built version's, not this improvement's."""
+    if a.get("status") != "improves" or (a.get("target") or {}).get("kind") != "workflow":
+        return False
+    dd, b = _json(d / "deep_dive.json", None), _json(d / "build.json", None)
+    return bool(dd) and not dd.get("improves") and not (b or {}).get("change") and (b is not None or dd.get("status") == "done")
+
+
+def fresh_target(data_dir, t):
+    """An improvement's workflow as it is now, not as the finder last saw it: its runs, tries and whether it is
+    published, from the board's known_workflows export (the finder runs weekly; a workflow changes daily)."""
+    if not data_dir or (t or {}).get("kind") != "workflow":
+        return t
+    for f in sorted((data_dir / "known_workflows").glob("*.json")):
+        w = next((x for x in _json(f, {}).get("workflows") or [] if x.get("skill") == t.get("name")), None)
+        if w:
+            t = {**t, "runs": w.get("runs", 0), "last_run": w.get("last_run", ""), "published": w.get("published", True),
+                 "tries": w.get("tries", 0), "schedule": w.get("schedule", "")}
+            if w.get("published") is False:
+                t.pop("stopped", None)   # a draft hasn't stopped running: it hasn't started
+            elif w.get("last_run") and t.get("stopped") == "never ran":
+                t.pop("stopped", None)
+            return t
+    return t
+
+
+def with_deep(ai, mem, weeks=None, data_dir=None):
     """The finder's ideas, each with its folder, the lines to copy, its deep dive so far (None before one), and the
     weekly notes on the patterns it covers ("seen", for What I saw)."""
     notes = week_notes(weeks)
     for a in ai.get("agents") or []:
+        if a.get("target"):
+            a["target"] = fresh_target(data_dir, a["target"])
         tags = [t for c in a.get("covers") or [] for t in c.get("tags") or []]
         a["seen"] = [notes[t] for t in dict.fromkeys(tags) if t in notes and (notes[t]["did"] or notes[t]["stands"])]
         d = deep_folder(mem, a.get("name") or "")
         a["folder"], a["lines"] = _tilde(d) + "/", deep_lines(a.get("name") or "", d)
+        if built_its_target(a, d):   # its earlier deep dive built the workflow it now improves: start afresh
+            a["deep"], a["deep_examples"], a["built"], a["change"], a["built_earlier"] = None, [], False, None, True
+            continue
         a["deep"] = _json(d / "deep_dive.json", None)
         a["deep_examples"] = (_json(d / "examples.json", {}) or {}).get("examples") or []
         a["built"] = (d / "build.json").exists()
@@ -801,7 +840,7 @@ def deep_start(src, name, note="", mode="chat", goal="", skip=None):
         raise KeyError(name)
     d = deep_folder(mem, name)
     d.mkdir(parents=True, exist_ok=True)
-    if mode == "reset":
+    if mode == "reset" or (mode == "deep" and built_its_target(a, d)):   # the build's deep dive is kept in earlier/
         import shutil, time
         old = [d / f for f in ("deep_dive.json", "examples.json", "build.json") if (d / f).exists()]
         if old:
@@ -809,7 +848,10 @@ def deep_start(src, name, note="", mode="chat", goal="", skip=None):
             keep.mkdir(parents=True, exist_ok=True)
             for f in old:
                 shutil.move(str(f), str(keep / f.name))
-        return {"folder": _tilde(d) + "/", "lines": deep_lines(name, d)}
+            if (d / "agent.json").exists():   # the idea as it was built from, before this start rewrites it
+                shutil.copy2(str(d / "agent.json"), str(keep / "agent.json"))
+        if mode == "reset":
+            return {"folder": _tilde(d) + "/", "lines": deep_lines(name, d)}
     run = "cd " + _tilde(Path(M.__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir) + " " + _tilde(Path.home() / ".delegate" / ".venv" / "bin" / "python")
     notes = week_notes(_json(data_dir / "agent_ideas_weeks.json", {}))
     tags = [t for c in a.get("covers") or [] for t in c.get("tags") or []]
