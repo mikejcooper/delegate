@@ -368,7 +368,8 @@ STEP_HEAD = re.compile(r"\*\*Step [0-9a-z]+[:.]\s*([^*]+?)\*\*")
 
 def step_titles(defs, errs):
     """Run steps line up with their workflow by title (run_item.py stamps each logged step with the step whose title
-    it carries), so the titles must be one and the same: unique in a workflow, and each one, word for word, a
+    it carries), so the titles must be one and the same: unique in a workflow (in each start, for one with several: its runs match
+    only that start's steps), and each one, word for word, a
     "**Step N: <title>.**" heading of its skill. A skill without such headings (an older format, or code) is skipped:
     its runs fall back to the step finders."""
     norm = lambda x: " ".join(str(x or "").lower().rstrip(".?:").split())
@@ -376,8 +377,8 @@ def step_titles(defs, errs):
         sk = (w.get("match") or {}).get("skill")
         if not sk or w.get("code_file") or any(st.get("code_file") for st in w.get("steps", [])):
             continue
-        titles = [st.get("title", "") for st in w.get("steps", [])]
-        for t in sorted({t for t in titles if t and titles.count(t) > 1}):
+        titles = [(st.get("start"), st.get("title", "")) for st in w.get("steps", [])]   # a start's runs match only its own steps
+        for t in sorted({t[1] for t in titles if t[1] and titles.count(t) > 1}):
             errs.append(f"{w['id']}: two steps are titled {t!r}; a run's steps are placed by title, so make each one different")
         path = entries.skill_file(sk)[1]
         if not path:

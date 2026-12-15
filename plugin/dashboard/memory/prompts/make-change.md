@@ -44,6 +44,9 @@ Try the draft held back on the case each change came from: core-dispatcher's tes
 item, following its rules for a test, so nothing is sent or saved. Then, on each change in `make.json`, set
 `tried`: what the draft did on its case, under 14 words, starting with the case's name ("Hannah Lowe: chase
 drafted for one yes"). A change it didn't do: say what it did instead, and set `status` "stopped" with why.
+A change the current version already makes (its rules already say so, and the draft needed no edit for it): set
+`already` instead of `tried`, under 14 words, naming the step that does it ("Draft the next move already refunds
+80% after Laura's yes"). The page leaves it unticked, so it isn't published as a change.
 
 ## Done
 `status` "done", every row "done", `now` empty. The tries left the board on the workflow's Builder page: take the

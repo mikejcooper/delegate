@@ -233,8 +233,8 @@ def render(ch, steps):
 
 
 def validate(ch, steps):
-    titles = [s.get("title") for s in steps]
-    dup = sorted({t for t in titles if titles.count(t) > 1})
+    titles = [(s.get("start"), s.get("title")) for s in steps]   # per start: a start's runs match only its own steps
+    dup = sorted({t[1] for t in titles if titles.count(t) > 1})
     if dup:
         raise Stop(f"two steps share a title (rule 32): {dup[0]!r}")
     keys = [s.get("key") for s in steps]

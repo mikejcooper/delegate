@@ -168,23 +168,31 @@ def _starts(defs=None):
 
 
 def _versions():
-    """{skill: its newest published version, "v3"}; {} when the history can't be read."""
+    """{skill: [its published versions, oldest first]}; {} when the history can't be read."""
     try:
         import skill_history
-        return {k: (v[-1].get("v") or "") for k, v in (skill_history.versions() or {}).items() if v}
+        return {k: v for k, v in (skill_history.versions() or {}).items() if v}
     except (Exception, SystemExit):
         return {}
 
 
-def _built(skill):
-    """The day a workflow was first built (its first iteration), so the agent finder can tell the hand work it was
-    built from (before) from the hand work around it (after). "" when unknown."""
+def _built(skill, vers):
+    """When a workflow was first built, to the minute ("2026-12-15 16:21", local time), so the agent finder can tell
+    the hand work it was built from (before) from the hand work around it (after). The earlier of its first draft
+    iteration (cleared once it is published) and its first published version. "" when unknown."""
+    ts = []
     try:
         import skill_history
         items = skill_history.iter_log(skill).get("items") or []
-        return str(items[0].get("t", ""))[:10] if items else ""
+        if items and items[0].get("t"):
+            t = str(items[0]["t"])
+            ts.append(dt.datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M")
+                      if "T" in t else t[:16])
     except Exception:
-        return ""
+        pass
+    if vers and isinstance(vers[0].get("t"), (int, float)):
+        ts.append(dt.datetime.fromtimestamp(vers[0]["t"]).strftime("%Y-%m-%d %H:%M"))
+    return min(ts) if ts else ""
 
 
 def export(defs=None):
@@ -198,7 +206,8 @@ def export(defs=None):
         if isinstance(v, dict) and v.get("schedule"):
             by_wf.setdefault(v.get("workflow"), []).append({"start": k, "schedule": v["schedule"] + (" (paused)" if v.get("paused") else "")})
     runs, titles, checks, built = _runs(), _titles(defs), _checkins(), _agents(defs)
-    starts, vers = _starts(defs), _versions()
+    starts, vh = _starts(defs), _versions()
+    vers = {k: (v[-1].get("v") or "") for k, v in vh.items()}
     was = {}   # a skill's earlier names (renamed on publish, or by the renamer): what was made under them is its own
     for old, v in (_defs(defs).get("skills") or {}).items():
         if isinstance(v, dict) and v.get("alias_of"):
@@ -217,7 +226,7 @@ def export(defs=None):
                     "schedule": "; ".join(x["schedule"] + (f" ({x['start']})" if len(s) > 1 else "") for x in s),
                     "schedules": s,
                     "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
-                    "published": (titles.get(n) or ("", "", True))[2], "tries": r[2], "built": _built(n),
+                    "published": (titles.get(n) or ("", "", True))[2], "tries": r[2], "built": _built(n, vh.get(n) or []),
                     "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []},
                     "was": sorted(was.get(n) or []),
                     "version": vers.get(n, ""), "starts": starts.get(n) or [],

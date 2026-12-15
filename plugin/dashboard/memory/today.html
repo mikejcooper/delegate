@@ -2220,11 +2220,13 @@ function pageUpdate(a) {
   const tab = ((S.utab || {})[a.name]) ?? -1, rows = u.changes.filter((r) => made[r.what] || !m);
   const inStart = (i) => rows.filter((r) => r.start === i);
   const off = (S.uoff = S.uoff || {})[a.name] = S.uoff[a.name] || {};
+  for (const r of rows) if (off[r.what] === undefined && (made[r.what] || {}).already) off[r.what] = true;   // already in the version: unticked until you tick it
+  const has = () => `Already in ${esc(m.base || 'the last version')}`;
   const tabs = `<div class="agt-tabs xkt-top"><div class="xkt-g"><span class="xkt-l">Its parts</span><span class="sv-lvl" role="tablist" aria-label="Its parts"><button type="button" role="tab" aria-selected="${tab < 0}" class="${tab < 0 ? 'on' : ''}" data-utab="-1">Overview</button>${u.starts.map((g, i) => { const n = inStart(i).length;
     return `<button type="button" role="tab" aria-selected="${tab === i}" class="${tab === i ? 'on' : ''}" data-utab="${i}">${esc(g.name)}${n ? `<b class="up-tc">${n}</b>` : ''}</button>`; }).join('')}</span></div></div>`;
   const goal = `<div class="xdc-ask xgl">${AG_TARGET}<div><span><b>Goal.</b> ${esc(u.title)}: do the ${plural(rows.length, 'thing', 'things')} I still do by hand after it runs.</span></div></div>`;
   const box = (r) => { const c = made[r.what] || {}, x = off[r.what];
-    return `<div class="up-cx${x ? ' off' : ''}"><b>+ ${esc(r.what)}</b><span>You did it: ${esc(who(r))}${r.for ? ' · for ' + esc(r.for) : ''}</span>${c.tried ? `<span class="ok">✓ Tried: ${esc(c.tried)}</span>` : ''}</div>`; };
+    return `<div class="up-cx${x ? ' off' : ''}"><b>+ ${esc(r.what)}</b><span>You did it: ${esc(who(r))}${r.for ? ' · for ' + esc(r.for) : ''}</span>${c.already ? `<span>${has()}: ${esc(c.already)}</span>` : c.tried ? `<span class="ok">✓ Tried: ${esc(c.tried)}</span>` : ''}</div>`; };
   let part;
   if (tab < 0) {
     const other = rows.filter((r) => r.start < 0);
@@ -2243,7 +2245,7 @@ function pageUpdate(a) {
   if (st === 2) {   // Implement: the chat takes out what was unticked, validates and publishes, then opens the Builder
     const plan = (im && im.plan) || [{t: `Published ${ver}`, st: 'done'}], is = live ? 'done' : (im && im.status) || '', nd = plan.filter((p) => p.st === 'done' || live).length;
     const mark = (p) => p.st === 'done' || live ? `<span class="ok">${TKS}</span>` : p.st === 'now' ? '<span class="spin"></span>' : '<i></i>';
-    const out = new Set((im && im.off) || []), list = rows.map((r) => `<div class="up-hd"><b${out.has(r.what) ? ' class="up-out"' : ''}>${out.has(r.what) ? '' : '+ '}${esc(r.what)}</b><span>${out.has(r.what) ? 'Left out: you unticked it' : esc(((u.starts[r.start] || {}).name || '') + ' · ' + (r.step || '')) + (made[r.what] && made[r.what].tried ? ' · ✓ ' + esc(made[r.what].tried) : '')}</span></div>`).join('');
+    const out = new Set((im && im.off) || []), list = rows.map((r) => `<div class="up-hd"><b${out.has(r.what) ? ' class="up-out"' : ''}>${out.has(r.what) ? '' : '+ '}${esc(r.what)}</b><span>${out.has(r.what) ? 'Left out: you unticked it' : esc(((u.starts[r.start] || {}).name || '') + ' · ' + (r.step || '')) + (made[r.what] && made[r.what].already ? ' · ' + has() : made[r.what] && made[r.what].tried ? ' · ✓ ' + esc(made[r.what].tried) : '')}</span></div>`).join('');
     const prog = `<section class="card xag xdp-dd"><div class="xag-h"><h2>${live ? `${esc(m.published)} is live` : `Implementing ${esc(ver)}`}</h2><span>${nd} of ${plan.length}</span></div>
       <div class="jn-pg"><i style="width:${Math.round(100 * nd / Math.max(1, plan.length))}%"></i></div>
       ${plan.map((p) => `<div class="xdp-p ${live ? 'done' : p.st || ''}">${mark(p)}<span><b>${esc(p.t || '')}</b>${p.d ? ` · ${esc(p.d)}` : ''}</span></div>`).join('')}
@@ -2255,7 +2257,7 @@ function pageUpdate(a) {
   if (live) return `<div class="up">${head}${tabs}${part}<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div></div>`;
   const keep = rows.filter((r) => !off[r.what]), out = rows.filter((r) => off[r.what]);
   const turn = `<section class="card xag up-turn"><div class="up-tn"><b>Your turn.</b> Untick any change you don't want; Implement puts the rest into ${esc(ver)} and publishes it.</div><div class="xag-h"><h2>The changes</h2></div>
-    ${rows.map((r) => `<label class="up-pk"><input type="checkbox" data-uoff="${esc(r.what)}"${off[r.what] ? '' : ' checked'}><span><span><b>${esc(((u.starts[r.start] || {}).name || 'Other') + ' · ' + (r.step || ''))}:</b> ${esc(r.what)}</span><small>You did it: ${esc(who(r))}${made[r.what] && made[r.what].tried ? ' · ✓ tried' : ''}</small></span></label>`).join('')}
+    ${rows.map((r) => `<label class="up-pk"><input type="checkbox" data-uoff="${esc(r.what)}"${off[r.what] ? '' : ' checked'}><span><span><b>${esc(((u.starts[r.start] || {}).name || 'Other') + ' · ' + (r.step || ''))}:</b> ${esc(r.what)}</span><small>You did it: ${esc(who(r))}${made[r.what] && made[r.what].already ? ' · ' + has().toLowerCase() : made[r.what] && made[r.what].tried ? ' · ✓ tried' : ''}</small></span></label>`).join('')}
     <div class="xdp-next"><span>${keep.length ? `Next: implement ${esc(ver)} with ${keep.length === rows.length ? (keep.length > 1 ? 'all ' : '') + plural(keep.length, 'change', 'changes') : 'these ' + keep.length}. ${esc(m.base || 'The last version')} keeps running until you do.` : `Nothing ticked: ${esc(m.base || 'the last version')} stays as it is.`}</span>${keep.length ? `<button type="button" class="jbtn" data-uimpl="1" data-copy="${esc(L.implement || '')}" data-chat="1">Implement ${plural(keep.length, 'change', 'changes')}</button>` : ''}</div></section>`;
   return `<div class="up">${head}${tabs}${part}${turn}</div>`;
 }

@@ -787,7 +787,7 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
         text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + (CHANGES_PROMPT if imp else "") + "\n" + brief, effort="medium" if imp else "low")
         out = reply_json(text) or {}
         if imp and _changes(out.get("changes")):
-            a["changes"] = _changes(out.get("changes"))
+            a["changes"] = after_built(_changes(out.get("changes")), built_of.get(a["target"]["name"]) or "")
             if str(out.get("summary", "")).strip():
                 a["summary"] = str(out["summary"]).strip()
         for d, v in (out.get("days") or {}).items():
@@ -1000,6 +1000,8 @@ def settle(agents, kn):
         a["status"] = st
         a["stakes"], a["summary"] = _stakes(a.get("stakes")), a.get("summary", "")
         a["changes"] = _changes(a.get("changes")) if st == "improves" else []
+        if st == "improves" and kind == "workflow":
+            a["changes"] = after_built(a["changes"], x.get("built") or "")
         renamed[was] = a["name"]
     fold_built_into(agents, inside, renamed)
     return renamed
@@ -1021,6 +1023,40 @@ def _changes(v):
                     "what": str(c["what"]).strip(), "step": str(c.get("step", "")).strip(),
                     "for": str(c.get("for", "")).strip(), "seen": sn})
     return out[:8]
+
+
+def _when(text, year):
+    """A moment's time from "15 Dec 16:30" (or a "did" ending ", 10 Dec 14:51"): (datetime, has a time), or None."""
+    m = re.search(r"(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: (\d{1,2}):(\d{2}))?", text or "")
+    if not m:
+        return None
+    try:
+        d = dt.datetime.strptime(f"{m[1]} {m[2]} {year}", "%d %b %Y")
+    except ValueError:
+        return None
+    return (d.replace(hour=int(m[3]), minute=int(m[4])), True) if m[3] else (d, False)
+
+
+def after_built(changes, built):
+    """Only the hand work done after the workflow was built improves it: what came before is what it was built from.
+    Drops each moment before `built` ("2026-12-15 16:21"), then each change with no moment left. A moment with no
+    readable time stays; one with a day but no time stays unless its day is before the build's."""
+    try:
+        b = dt.datetime.strptime(built[:16], "%Y-%m-%d %H:%M") if len(built) > 10 else dt.datetime.strptime(built[:10], "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return changes
+    out = []
+    for c in changes:
+        keep = []
+        for x in c.get("seen") or []:
+            w = _when(x.get("at") or x.get("did", ""), b.year)
+            if w and w[0].month > b.month + 1:   # "28 Dec" read in a January build: last year
+                w = (w[0].replace(year=b.year - 1), w[1])
+            if not w or (w[0] >= b if w[1] else w[0].date() >= b.date()):
+                keep.append(x)
+        if keep or not c.get("seen"):
+            out.append({**c, "seen": keep})
+    return out
 
 
 def fold_built_into(agents, inside, renamed):
@@ -1055,7 +1091,7 @@ def carry(agents, kn, log):
     have = {a["name"].lower() for a in agents} | {x.strip().lower() for a in agents for x in a.get("absorbs") or []}
     back = [i for i in kn["ideas"] if i["deep"] and i["name"].lower() not in have and i["idea"]]
     for i in back:
-        a = dict(i["idea"], name=i["name"], status="same", same_as=i["name"], carried=True, covers=[])
+        a = dict(i["idea"], name=i["name"], status="same", same_as=i["name"], carried=True, covers=[], changes=[])   # "same": no update to offer
         a.setdefault("stakes", _stakes(None))
         agents.append(a)
     if back:
