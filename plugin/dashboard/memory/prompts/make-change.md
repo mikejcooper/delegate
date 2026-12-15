@@ -6,6 +6,25 @@ things they did by hand after it ran, and they pressed Start the deep dive. Make
 workflow, try each on the case it came from, and stop. The page follows along from `make.json`; once it's done the
 page shows the steps with each change in place, the user unticks any they don't want, and presses Implement.
 
+## Fast path: wording in steps it already has
+Most updates are this: each change is a few sentences in a step the workflow already has ("it drafted X, you did Y").
+Then skip the architect and the dispatcher rules and do only the words; the scripts do the rest, and keep the page
+current themselves (`<scripts>` is the folder of `paths.py`, `make_change.py` sits next to this file's folder):
+1. Read the skill file's steps named in `changes`, and the times in `seen` (when the search finds nothing, the full sitting is in
+   `days/<date>/blocks.tsv` under the data folder that `agent.json`'s `memory_search` names in `DAY_RECORDER_DATA`).
+2. `python3 -I make_change.py draft <folder> --edits '[{"what", "step", "add"}]'`: the sentences to add to each
+   step, in its own style, or `"replace"` + `"with"` for words to change. It writes the draft and checks it.
+3. Work out what each step of the start that changes would do on the change's case, then
+   `python3 -I <scripts>/try_case.py '<json>'` (its docstring has the shape: the case, each step's result, and the path it took, one of the
+   start's path labels word for word).
+   Fix any step it warns about and run it again.
+4. `python3 -I make_change.py tried <folder> '{"<what>": "<what the draft did, starting with the case's name>"}'`
+   (or `{"<what>": {"already": "<the step that already does it>"}}`). Then **Done**, below.
+Anything else (a new step, path or kind, a change across starts, a live try) takes the full route below. If a script
+stops, it says why; fix that and run it again, or carry on by the full route.
+On the Implement line: `python3 -I make_change.py implement <folder>`. It stops when changes were unticked or there
+are earlier real runs to review: then follow **Implement** below.
+
 ## What's in the folder
 - `make.json`: `skill`, `title`, `base` (the version running now), and `changes`, the ones to make, each with
   `what`, `step` (the step it changes, exactly as the workflow names it, or "new after <step>"), `for` (which items
