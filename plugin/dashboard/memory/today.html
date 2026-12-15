@@ -2180,12 +2180,12 @@ function pageUpdate(a) {
   const who = (r) => { const n = [...new Set(r.seen.map((x) => String(x.case || '').replace(/\s+KO-\S+$/, '')).filter(Boolean))], d = [...new Set(r.seen.map((x) => String(x.at || '').split(' ').slice(0, 2).join(' ')).filter(Boolean))];
     return [n.join(' and '), d.length ? (d.length > 1 && d.every((x) => x.split(' ')[1] === d[0].split(' ')[1]) ? d.map((x) => x.split(' ')[0]).join(', ').replace(/, (?=[^,]*$)/, ' and ') + ' ' + d[0].split(' ')[1] : d.join(', ')) : ''].filter(Boolean).join(', ') || plural(r.seen.length, 'time', 'times'); };
   const pub = `delegate publish workflow ${u.board_id || String(u.skill).replace(/^workflow-[a-z]+-/, '')}`;
-  if (m && m.status && m.status !== 'starting' && m.status !== 'done') {   // being made: the chat's plan, step by step
+  if (m && m.status && m.status !== 'done') {   // being made: the chat's plan, step by step
     const P = m.plan || [];
     return `<div class="up">${crumb}<div class="up-h"><h1>Making ${plural((m.changes || []).length, 'change', 'changes')} to ${esc(u.title)}</h1><p>Claude is working in the chat. You can leave this page; it follows along.</p></div>
       <section class="up-s">${P.map((p) => `<div class="up-p ${p.st || 'todo'}"><i>${p.st === 'done' ? '✓' : ''}</i><div><b>${esc(p.t || '')}</b>${p.d ? `<span>${esc(p.d)}</span>` : ''}</div></div>`).join('')}
       ${m.status === 'stopped' ? `<div class="xdp-st">Stopped: ${esc(m.why || 'see the chat')}</div>` : m.now ? `<div class="xdp-st"><span class="spin"></span>${esc(m.now)}</div>` : ''}</section>
-      ${m.status === 'stopped' ? '<div class="up-go"><button type="button" class="jbtn" data-umreset="1">Start again</button></div>' : ''}</div>`; }
+      ${m.status === 'stopped' || m.status === 'starting' ? `<div class="up-go">${m.status === 'starting' ? '<span>Paste the copied line into the Claude chat to start.</span>' : ''}<button type="button" class="${m.status === 'starting' ? 'nn' : 'jbtn'}" data-umreset="1">${m.status === 'starting' ? 'Back to the changes' : 'Start again'}</button></div>` : ''}</div>`; }
   if (m && m.status === 'done') {   // Done: each change with what its try did, then Publish (or live once published)
     const live = !!m.published, D_ = m.changes || [];
     return `<div class="up">${crumb}<div class="up-h"><span class="up-tag${live ? ' ok' : ''}">${live ? 'PUBLISHED' : 'READY'}</span><h1>${live ? `${esc(u.title)} ${esc(m.published)} is live` : `${esc(m.version || 'The new version')} is ready: ${plural(D_.length, 'change', 'changes')}, each tried`}</h1>
