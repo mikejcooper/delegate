@@ -77,6 +77,11 @@ Start each goal with a heading "## <number>. <goal>", then give:
 - **Days:** the days it shows up, as day and month (e.g. 3, 4 Dec).
 - **Apps:** the apps or websites it happened in, from the log's "in:".
 - **What they did:** in a few words, with 2–4 dated timestamps.
+- **Stepped in:** each time they corrected, redid or took over what an
+  agent or workflow did or drafted (it drafted something they deleted
+  or changed, it asked them, they did its step by hand): one line each,
+  never merged, as "<agent>: it <did>; you <did instead> (<day> <time>)".
+  Leave the field out when there is none.
 - **Open questions:** what they were trying to find out, worded as the
   question they were asking themselves, not as the decision it leads to.
   One line each, with what they found so far.
@@ -290,7 +295,9 @@ automations seen running outside them. For each agent give a status:
   stopped running. A workflow's listing also says how you answered its
   check-ins: a "no", or a reason given with an answer, is the strongest
   sign of what it gets wrong; many check-ins of one kind all answered
-  yes mean it could ask less. Either is an improvement to it. Set "improves" to its name exactly as listed,
+  yes mean it could ask less. Either is an improvement to it. So is
+  each "Stepped in" line of a goal (the person corrected or took over
+  what it did), unless what it already says or has had changed covers it. Set "improves" to its name exactly as listed,
   "already" to what it already does, in one line, from its listing, and
   "missing" to what it should do that it doesn't, in one line. Its
   options are only the changes to it, the simplest first: never something
@@ -310,7 +317,10 @@ automations seen running outside them. For each agent give a status:
 Whatever the status, when the agent is also an earlier idea, set
 "same_as" and "name" to that idea's name exactly.
 A workflow that already does the whole job, with nothing missing, gets
-no agent: in coverage give why "already built: <its name>".
+no agent: in coverage give why "already built: <its name>". Never when
+the lists show the person doing part of its job by hand after it was
+built (after its "Built" time) in a way its rules and changes made don't
+already say: a step it got wrong, redid or took over. That is "improves".
 
 STAKES
 For each agent, its value beyond the time it saves, from the Stakes
