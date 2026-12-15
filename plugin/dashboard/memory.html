@@ -210,32 +210,31 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     // a line a button copies for the chat: the known ones with their own note, any other with a general one
     if (typeof d.copy === 'string') {
       if (/^delegate add workflow: \S/.test(d.copy) && d.copy.length <= 600 && d.copy.indexOf('\n') < 0 && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: Delegate drafts it as a workflow');
+        TopBar.copy(d.copy);
       // an agent's Build it, once Investigate has written its build.json: only the line naming its own folder
       else if (/^delegate build agent "[^"\n]{1,200}": folder ~\/[\w.\/-]+\/$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat, and Delegate builds it');
+        TopBar.copy(d.copy);
       // an agent idea's Investigate / Ask you: only the app's own one-line prompt for its agent's folder
       else if (/^(Investigate the agent idea|Ask me the open questions for the agent idea) "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/(investigate|ask-you)\.md, folder ~\/[\w.\/-]+\/$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into a new Claude chat, and this page follows along');
+        TopBar.copy(d.copy);
       // an agent idea's Chat about this agent / deep dive (prompts/deep-dive.md): only its own one-line prompt
       else if (/^(Deep dive on|Let's talk about) the agent idea "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/deep-dive\.md, folder ~\/[\w.\/-]+\/ \((chat|deep dive)\)\.$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, /^Deep dive/.test(d.copy) ? 'Copied: paste it into the Claude chat to start the deep dive; this page follows along'
-                                                           : 'Copied: paste it into the Claude chat to talk about this agent');
+        TopBar.copy(d.copy);
       // an agent idea's Build it before its build plan exists: the deep-dive chat writes the plan (prompts/deep-dive.md, "(chat): build it")
       else if (/^Build the agent idea "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/deep-dive\.md, folder ~\/[\w.\/-]+\/ \(chat\): build it\.$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat, and Delegate builds it');
+        TopBar.copy(d.copy);
       // a goal or pattern with no agent: its Look into it line (prompts/deep-dive.md, "(look into)")
       else if (/^Look into the (goal|pattern) "[^"\n]{1,300}"\. Follow ~\/[\w.\/-]+\/prompts\/deep-dive\.md, folder ~\/[\w.\/-]+\/ \(look into\)\.$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat to look into whether this should be an agent');
+        TopBar.copy(d.copy);
       // an update's Start the deep dive (prompts/make-change.md): only its own one-line prompt
       else if (/^Make the change from the agent idea "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/make-change\.md, folder ~\/[\w.\/-]+\/ \(make the change\)\.$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat to start the deep dive; this page follows along');
+        TopBar.copy(d.copy);
       // an update's Publish: publish the workflow, first taking out any change unticked
       else if (/(^|\. Then )delegate publish workflow [\w-]+$/.test(d.copy) && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat to publish');
+        TopBar.copy(d.copy);
       // any other line a button copies for the chat still shows here, so a click always gives the line
       else if (d.copy.length && d.copy.length <= 4000 && window.TopBar)
-        TopBar.copy(d.copy, null, 'Copied: paste it into the Claude chat; this page follows along');
+        TopBar.copy(d.copy);
       return;
     }
     if (typeof d.path !== 'string' || !/^\/today(\?|$)/.test(d.path)) return;
