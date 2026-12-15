@@ -873,7 +873,7 @@ _WHO = re.compile(r"(?<!^)\b([A-Z][a-z]+ [A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?:'s)?\b"
 
 
 def update_of(data_dir, a):
-    """An idea that changes a Delegate workflow, as its card and Suggestion page show it: the workflow's steps by
+    """An idea that changes a Delegate workflow, as its card and update page show it: the workflow's steps by
     start, and one row per change (the finder's rows that say the same change are one), each under the step it
     changes with the times the person did it by hand and which items it is for. None for any other idea."""
     t = a.get("target") or {}
@@ -947,7 +947,7 @@ def make_line(name, folder):
 
 
 def make_start(src, name, picks):
-    """The Suggestion page's Make: the changes ticked (by their row), written to make.json in the idea's folder with
+    """The update page's Start the deep dive: its changes (by their row, all of them), written to make.json in the idea's folder with
     the workflow's version now, so the copied line is enough. The chat fills in the rest as it goes."""
     import datetime as dt
     data_dir, mem = _roots(src)
@@ -957,7 +957,7 @@ def make_start(src, name, picks):
     u = update_of(data_dir, a)
     if not u:
         raise KeyError(name)
-    if picks == "reset":   # Start again: the Suggestion page comes back (the change made so far, if any, is kept)
+    if picks == "reset":   # Start over: Look into it comes back (the change made so far, if any, is kept)
         f = deep_folder(mem, name) / "make.json"
         if f.exists():
             f.rename(f.with_name("make.stopped.json"))
@@ -969,8 +969,8 @@ def make_start(src, name, picks):
     d.mkdir(parents=True, exist_ok=True)
     deep_start(src, name, mode="chat")   # agent.json: the idea and the workflow it changes
     now = dt.datetime.now().isoformat(timespec="seconds")
-    plan = [{"t": "Read what you did", "st": "todo"}, {"t": "Wrote the changes into the steps", "st": "todo"},
-            {"t": "Checked it still fits together", "st": "todo"}, {"t": "Tried it on those claims", "st": "todo"}]
+    plan = [{"t": "Read what you did", "st": "todo"}, {"t": "Wrote them into a draft", "st": "todo"},
+            {"t": "Checked it still fits together", "st": "todo"}, {"t": "Tried each on its case", "st": "todo"}]
     m = {"status": "starting", "skill": u["skill"], "title": u["title"], "base": u["version"], "started": now, "updated": now,
          "changes": [{k: r[k] for k in ("what", "step", "for", "seen")} for r in keep],
          "left_out": [r["what"] for r in u["changes"] if picks.get(str(r["i"])) == "cross"],

@@ -1,14 +1,15 @@
 # Make the change
 
-The line names an agent idea's folder. The user ticked changes to one of their Delegate workflows on its
-Suggestion page and pressed Make. Make exactly those changes as a draft of that workflow, try each on the case it
-came from, and stop at Done. The page follows along from `make.json`; the user publishes from there.
+The line names an agent idea's folder. Its page suggests changes to one of the user's Delegate workflows, from
+things they did by hand after it ran, and they pressed Start the deep dive. Make those changes as one draft of that
+workflow, try each on the case it came from, and stop. The page follows along from `make.json`; once it's done the
+page shows the steps with each change in place, the user unticks any they don't want, and publishes from there.
 
 ## What's in the folder
-- `make.json`: `skill`, `title`, `base` (the version running now), and `changes`, the ones ticked, each with
+- `make.json`: `skill`, `title`, `base` (the version running now), and `changes`, the ones to make, each with
   `what`, `step` (the step it changes, exactly as the workflow names it, or "new after <step>"), `for` (which items
-  it applies to) and `seen` (each time the user did it by hand: `case`, `did`, `at`). `left_out` lists the changes
-  they crossed: never make those.
+  it applies to) and `seen` (each time the user did it by hand: `case`, `did`, `at`). `left_out` lists changes
+  to leave out, if any: never make those.
 - `agent.json`: the idea, and under `improves` the workflow's `skill_file`, its runs folder and the
   `memory_search` command.
 
@@ -28,9 +29,9 @@ work doesn't show (an address, an account) and the search can't find: ask in thi
 question-tool call. Never guess one.
 
 ## 2. Write the changes into the steps
-Invoke the core-architect skill and make all the ticked changes as **one draft** in its Change mode, through its
+Invoke the core-architect skill and make all the changes as **one draft** in its Change mode, through its
 recipes (Change a step, Add a step): each change in the step `step` names, its note in plain words. Never publish,
-and change nothing the ticked list doesn't ask for. Write the draft's version to `make.json` `version` (the next
+and change nothing the list doesn't ask for. Write the draft's version to `make.json` `version` (the next
 one after `base`, "v3").
 
 ## 3. Check it still fits together
@@ -44,5 +45,5 @@ item, following its rules for a test, so nothing is sent or saved. Then, on each
 drafted for one yes"). A change it didn't do: say what it did instead, and set `status` "stopped" with why.
 
 ## Done
-`status` "done", every row "done", `now` empty. In the chat, one line: "Ready. Press Publish on the page." Never
-publish it yourself: the page's Publish is the user's yes.
+`status` "done", every row "done", `now` empty. In the chat, one line: "Ready. Press See what I'd change on the page."
+Never publish it yourself: the page's Publish is the user's yes.
