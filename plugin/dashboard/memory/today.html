@@ -2180,19 +2180,31 @@ function pageUpdate(a) {
   const who = (r) => { const n = [...new Set(r.seen.map((x) => String(x.case || '').replace(/\s+KO-\S+$/, '')).filter(Boolean))], d = [...new Set(r.seen.map((x) => String(x.at || '').split(' ').slice(0, 2).join(' ')).filter(Boolean))];
     return [n.join(' and '), d.length ? (d.length > 1 && d.every((x) => x.split(' ')[1] === d[0].split(' ')[1]) ? d.map((x) => x.split(' ')[0]).join(', ').replace(/, (?=[^,]*$)/, ' and ') + ' ' + d[0].split(' ')[1] : d.join(', ')) : ''].filter(Boolean).join(', ') || plural(r.seen.length, 'time', 'times'); };
   const pub = `delegate publish workflow ${u.board_id || String(u.skill).replace(/^workflow-[a-z]+-/, '')}`;
-  if (m && m.status && m.status !== 'done') {   // being made: the chat's plan, step by step
+  // its stages, like an agent idea's: the changes, the making, ready to publish. Each one reached can be opened
+  // again from the trail; a stage you clicked holds until make.json's status moves on, then the page follows it
+  const UP_STAGES = ['The changes', 'Making it', 'Ready to publish'], ms = (m && m.status) || '';
+  const reach = [true, !!ms, ms === 'done'];
+  const nat = !ms ? 0 : ms === 'done' ? 2 : 1, pin = (S.stg || {})[a.name];
+  const st = pin && pin.at === ms && reach[pin.i] ? pin.i : nat;
+  const TKS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const trail = UP_STAGES.map((l, i) => { const cur = i === st, done = !cur && (i < nat || (i === 2 && !!(m || {}).published)), can = reach[i] && !cur;
+    return `<${can ? `button type="button" data-ustg="${i}"` : 'span'} class="xdp-t${cur ? ' cur' : done ? ' done' : ''}">${done ? TKS : '<i></i>'}${l}</${can ? 'button' : 'span'}>`; }).join('<span class="xdp-ts">›</span>');
+  const top = `<div class="xdp-top">${crumb}<div class="xdp-tr">${trail}${m ? '<button type="button" class="xdp-re" data-umreset="1" title="Back to the changes; what was made so far is kept in the folder">↺ Start over</button>' : ''}</div></div>`;
+  if (st === 1 && m) {   // being made: the chat's plan, step by step
     const P = m.plan || [];
-    return `<div class="up">${crumb}<div class="up-h"><h1>Making ${plural((m.changes || []).length, 'change', 'changes')} to ${esc(u.title)}</h1><p>Claude is working in the chat. You can leave this page; it follows along.</p></div>
+    return `<div class="up">${top}<div class="up-h"><h1>Making ${plural((m.changes || []).length, 'change', 'changes')} to ${esc(u.title)}</h1><p>Claude is working in the chat. You can leave this page; it follows along.</p></div>
       <section class="up-s">${P.map((p) => `<div class="up-p ${p.st || 'todo'}"><i>${p.st === 'done' ? '✓' : ''}</i><div><b>${esc(p.t || '')}</b>${p.d ? `<span>${esc(p.d)}</span>` : ''}</div></div>`).join('')}
       ${m.status === 'stopped' ? `<div class="xdp-st">Stopped: ${esc(m.why || 'see the chat')}</div>` : m.now ? `<div class="xdp-st"><span class="spin"></span>${esc(m.now)}</div>` : ''}</section>
-      ${m.status === 'stopped' || m.status === 'starting' ? `<div class="up-go">${m.status === 'starting' ? '<span>Paste the copied line into the Claude chat to start.</span>' : ''}<button type="button" class="${m.status === 'starting' ? 'nn' : 'jbtn'}" data-umreset="1">${m.status === 'starting' ? 'Back to the changes' : 'Start again'}</button></div>` : ''}</div>`; }
-  if (m && m.status === 'done') {   // Done: each change with what its try did, then Publish (or live once published)
+      ${m.status === 'starting' ? '<div class="up-go"><span>Paste the copied line into the Claude chat to start.</span></div>' : ''}</div>`; }
+  if (st === 2 && m) {   // Done: each change with what its try did, then Publish (or live once published)
     const live = !!m.published, D_ = m.changes || [];
-    return `<div class="up">${crumb}<div class="up-h"><span class="up-tag${live ? ' ok' : ''}">${live ? 'PUBLISHED' : 'READY'}</span><h1>${live ? `${esc(u.title)} ${esc(m.published)} is live` : `${esc(m.version || 'The new version')} is ready: ${plural(D_.length, 'change', 'changes')}, each tried`}</h1>
+    return `<div class="up">${top}<div class="up-h"><span class="up-tag${live ? ' ok' : ''}">${live ? 'PUBLISHED' : 'READY'}</span><h1>${live ? `${esc(u.title)} ${esc(m.published)} is live` : `${esc(m.version || 'The new version')} is ready: ${plural(D_.length, 'change', 'changes')}, each tried`}</h1>
       <p>${live ? `It runs on the next ${esc((u.starts[0] || {}).name || 'item').toLowerCase()}. ${esc(m.base || 'The last version')} can be put back from Versions.` : `Each did what you did by hand on its case. Nothing was sent or saved. ${esc(m.base || 'The last version')} keeps running until you publish.`}</p></div>
       <section class="up-s">${D_.map((c) => `<div class="up-d"><span><small>${esc(c.step || '')}</small><b>${esc(c.what)}</b></span><span>${c.tried ? '✓ ' + esc(c.tried) : ''}</span></div>`).join('')}</section>
       <div class="up-go">${live ? `<a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a>` : `<button type="button" class="jbtn" data-copy="${esc(pub)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b> to publish.">Publish ${esc(m.version || '')}</button>`}</div></div>`; }
   // the Suggestion
+  if (m && !(S.upick || {})[a.name]) { const tk = new Set((m.changes || []).map((c) => c.what)), cx = new Set((m.left_out || []).map((c) => (c && c.what) || c));
+    (S.upick = S.upick || {})[a.name] = Object.fromEntries(u.changes.filter((r) => tk.has(r.what) || cx.has(r.what)).map((r) => [r.i, tk.has(r.what) ? 'tick' : 'cross'])); }
   const P = (S.upick = S.upick || {})[a.name] = S.upick[a.name] || {}, by = {};
   u.changes.forEach((r) => { (by[r.start + ':' + r.n] = by[r.start + ':' + r.n] || []).push(r); });
   const box = (r) => { const v = P[r.i] || '';
@@ -2204,10 +2216,10 @@ function pageUpdate(a) {
   const other = u.changes.filter((r) => r.start < 0);
   const rest = other.length ? `<div class="up-g">${u.starts.length ? 'Other changes' : 'Changes'}</div>` + other.map((r) => `<div class="up-r ch"><span class="up-n" aria-hidden="true">+</span><div class="up-b">${box(r)}</div></div>`).join('') : '';
   const ticks = u.changes.filter((r) => P[r.i] === 'tick').length, left = u.changes.filter((r) => !P[r.i]).length, ready = !left && ticks > 0;
-  return `<div class="up">${crumb}<div class="up-h"><h1>${plural(u.changes.length, 'change', 'changes')} to ${esc(u.title)}</h1><p>Things you did by hand${u.span ? ', ' + esc(u.span) + ',' : ''} that the agent could do. Tick the ones you want.</p></div>
+  return `<div class="up">${top}<div class="up-h"><h1>${plural(u.changes.length, 'change', 'changes')} to ${esc(u.title)}</h1><p>Things you did by hand${u.span ? ', ' + esc(u.span) + ',' : ''} that the agent could do. Tick the ones you want.</p></div>
     <section class="up-s" aria-label="Its steps">${groups}${rest}</section>
     <div class="up-go"><span>${left ? plural(left, 'change', 'changes') + ' left to tick or cross' : ticks ? '' : 'All crossed: nothing to make'}</span>
-      ${ready ? `<button type="button" class="jbtn" data-umake="1" data-copy="${esc((a.lines || {}).make || '')}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b> to make the change; this page follows along.">Make ${plural(ticks, 'change', 'changes')}</button>` : `<button type="button" class="jbtn" disabled>Make the changes</button>`}</div></div>`;
+      ${ready ? `<button type="button" class="jbtn" data-umake="1" data-copy="${esc((a.lines || {}).make || '')}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b> to make the change; this page follows along.">${m ? 'Make again: ' : 'Make '}${plural(ticks, 'change', 'changes')}</button>` : `<button type="button" class="jbtn" disabled>Make the changes</button>`}</div></div>`;
 }
 function pageAgentIdea() {
   const I = D.agent_ideas || {}, a = agNow();
@@ -2748,7 +2760,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest('[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-thread],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-umreset]');
+  const t = ev.target.closest('[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-thread],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-umreset],[data-ustg]');
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
   if (t.dataset.ag) { go('agent', {ag: t.dataset.ag}); return; }
@@ -2780,13 +2792,15 @@ document.addEventListener('click', async (ev) => {
     const r = await fetch('/memory/deep-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: a.name, mode: 'reset', src: SRC || ''})});
     if (r.ok) { a.deep = null; a.deep_examples = []; a.built = false; (S.stg = S.stg || {})[a.name] = {i: 1, at: ''}; delete (S.dstarted || {})[a.name]; render(); window.scrollTo(0, 0); load(); }
     return; }
+  if (t.dataset.ustg != null) {     // the update's trail: open a stage already reached
+    const a = agNow(); (S.stg = S.stg || {})[S.ag] = {i: +t.dataset.ustg, at: ((a && a.make) || {}).status || ''}; render(); window.scrollTo(0, 0); return; }
   if (t.dataset.upick != null) {    // the Suggestion's tick or cross on one change; the same again clears it
     const a = agNow(), P = ((S.upick = S.upick || {})[a.name] = S.upick[a.name] || {});
     P[t.dataset.upick] = P[t.dataset.upick] === t.dataset.v ? '' : t.dataset.v; render(); return; }
   if (t.dataset.umreset) {          // Start again, after the chat stopped: back to the Suggestion
     const a = agNow();
     await fetch('/memory/make-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: a.name, reset: true, src: SRC || ''})}).catch(() => {});
-    load(); return; }
+    delete (S.stg || {})[a.name]; a.make = null; render(); window.scrollTo(0, 0); load(); return; }
   if (t.dataset.umake) {            // Make: the ticked changes go to make.json in the idea's folder, then the line is copied
     const a = agNow(); (S.dstarted = S.dstarted || {})[a.name] = Date.now();
     fetch('/memory/make-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: a.name, picks: (S.upick || {})[a.name] || {}, src: SRC || ''})})
