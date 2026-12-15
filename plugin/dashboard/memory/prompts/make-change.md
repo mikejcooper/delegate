@@ -45,5 +45,8 @@ item, following its rules for a test, so nothing is sent or saved. Then, on each
 drafted for one yes"). A change it didn't do: say what it did instead, and set `status` "stopped" with why.
 
 ## Done
-`status` "done", every row "done", `now` empty. In the chat, one line: "Ready. Press See what I'd change on the page."
+`status` "done", every row "done", `now` empty. The tries left the board on the workflow's Builder page: take the
+board tab back to this idea's page, `<board>/memory.html?at=/today?p=agent%26ag=<the idea's name, URL-encoded>`
+(with `src=<name>%26` first when the folder is under `~/.day-recorder-sim/<name>/`), and show the preview pane, so it
+opens on What I'd change. In the chat, one line: "Ready. Press See what I'd change on the page."
 Never publish it yourself: the page's Publish is the user's yes.
