@@ -145,6 +145,13 @@ def post(path, body):
                                           str(d.get("goal") or "")[:500], skip))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
+    if path == "/memory/make-start":                    # an update's Make: the changes ticked, into make.json
+        import today
+        try:
+            picks = "reset" if d.get("reset") else {str(k)[:4]: v for k, v in (d.get("picks") or {}).items() if v in ("tick", "cross")}
+            return _json(today.make_start(d.get("src", ""), d["name"], picks))
+        except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
     if path == "/memory/real":                          # It's real, on work the agent finder left out as a test
         import today
         try:

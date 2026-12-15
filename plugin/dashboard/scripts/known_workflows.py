@@ -147,6 +147,35 @@ def _agents(defs=None):
     return out
 
 
+def _starts(defs=None):
+    """{skill: [{"name", "when", "steps": [titles]}]}, one per start in run order: the steps each start runs, as the
+    board shows them, so a suggested change can sit under the step it changes."""
+    D = _defs(defs)
+    E, out = D.get("entries") or {}, {}
+    for w in D.get("workflows") or []:
+        sk = (w.get("match") or {}).get("skill")
+        if not sk or not w.get("steps"):
+            continue
+        keys = list(w.get("starts") or []) or [None]
+        S = []
+        for k in keys:
+            e = E.get(k) or {}
+            st = [x.get("title") for x in w["steps"] if x.get("title") and (k is None or x.get("start") in (k, None, ""))]
+            if st:
+                S.append({"name": e.get("name") or w.get("short") or "", "when": e.get("when") or "", "steps": st})
+        out[sk] = S
+    return out
+
+
+def _versions():
+    """{skill: its newest published version, "v3"}; {} when the history can't be read."""
+    try:
+        import skill_history
+        return {k: (v[-1].get("v") or "") for k, v in (skill_history.versions() or {}).items() if v}
+    except (Exception, SystemExit):
+        return {}
+
+
 def _built(skill):
     """The day a workflow was first built (its first iteration), so the agent finder can tell the hand work it was
     built from (before) from the hand work around it (after). "" when unknown."""
@@ -169,6 +198,7 @@ def export(defs=None):
         if isinstance(v, dict) and v.get("schedule"):
             by_wf.setdefault(v.get("workflow"), []).append({"start": k, "schedule": v["schedule"] + (" (paused)" if v.get("paused") else "")})
     runs, titles, checks, built = _runs(), _titles(defs), _checkins(), _agents(defs)
+    starts, vers = _starts(defs), _versions()
     was = {}   # a skill's earlier names (renamed on publish, or by the renamer): what was made under them is its own
     for old, v in (_defs(defs).get("skills") or {}).items():
         if isinstance(v, dict) and v.get("alias_of"):
@@ -190,6 +220,7 @@ def export(defs=None):
                     "published": (titles.get(n) or ("", "", True))[2], "tries": r[2], "built": _built(n),
                     "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []},
                     "was": sorted(was.get(n) or []),
+                    "version": vers.get(n, ""), "starts": starts.get(n) or [],
                     **(built.get(n) or {})})
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
     out = os.path.join(home, "data", "known_workflows")

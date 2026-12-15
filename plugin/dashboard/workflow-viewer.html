@@ -967,6 +967,12 @@ body.tb-has-act .selbar{bottom:60px}
 .mt-qa span{font-size:12px;color:var(--mut)}.mt-qa b{font-size:13.5px;font-weight:600}
 .mt-more{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--mut);cursor:pointer;text-align:left}
 .mt-f{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.upc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;margin:10px 0 2px}
+.upc-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.upc-h b{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--need);background:var(--needb);border-radius:999px;padding:3px 10px}.upc-h span{font-size:13px;color:var(--mut)}
+.upc h3{margin:0;font-size:17px;font-weight:650}
+.upc ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}.upc li{display:flex;gap:10px;align-items:baseline;font-size:14px;line-height:1.4}.upc li span{flex:1;min-width:0}.upc li small{flex:none;font-size:12px;color:var(--mut)}
+.upc-f{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--bd);padding-top:12px}
+.upc-f a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:9px;background:var(--cta);color:var(--ctafg);font-size:13.5px;font-weight:600;text-decoration:none}
 .mt-strip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:11px 16px;border-radius:12px;border:1px solid var(--pbd3);background:var(--pbg2);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .mt-strip>i{width:9px;height:9px;border-radius:50%;background:var(--purple);flex:none}.mt-strip>span{flex:1;min-width:0}.mt-strip em{font-style:normal;color:var(--mut)}.mt-strip>b{font-size:13px;color:var(--pfg)}
 @media (max-width:640px){.mt-r{grid-template-columns:12px minmax(0,1fr)}.mt-r>div:last-child{grid-column:2}.mt-sg{flex-wrap:wrap}}
@@ -2358,11 +2364,23 @@ function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
   /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
   (S.items||[]).filter(function(s){return s.status==="open"&&s.severity!=="info"&&(s.workflow===v.id||s.workflow_short===v.id)}).forEach(function(s){var k=s.title;if(!g[k]){g[k]={from:"run",s:s,ids:[]};run.push(g[k])}g[k].ids.push(s.id)});
   var mb=memBuilt(v),mine=((mb&&mb.suggestions)||[]).map(function(s){return{from:"work",s:s}});
-  var imp=memImp(v).map(function(a){return{from:"idea",s:{title:a.summary||a.name,detail:(a.changes||[]).join(" · "),name:a.name}}});
+  var imp=memImp(v).map(function(a){return{from:"idea",u:a.update,mk:a.make,s:{title:a.summary||a.name,detail:(a.changes||[]).join(" · "),name:a.name}}});
   return imp.concat(mine,run)}
 function memHasTab(v){return!!(UI.memOn||v.from_agent)}
 function memDay(t){if(!t)return"";var d=new Date(/T/.test(t)?t:t+"T12:00");return isNaN(d)?"":d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}
+/* a suggested update from Memory (the agent finder): one row per change, with the step it changes and how often you
+   did it by hand; See the change opens its Suggestion page, where each is ticked or crossed */
+function memUpdCard(x){var u=x.u,mk=x.mk||{};if(!u||!(u.changes||[]).length)return"";
+  var st=function(r){if(r.start<0||!r.n)return"";var g=u.starts[r.start]||{};return(r.start>0&&g.name?g.name+" step ":"Step ")+r.n},
+      tm=function(n){return n===1?"once":n+" times"},
+      busy=mk.status==="running"||mk.status==="starting",done=mk.status==="done"&&!mk.published;
+  return'<section class="upc" aria-label="Suggested update"><div class="upc-h"><b>Suggested update</b><span>from what you did by hand'+(u.span?", "+esc(u.span):"")+'</span></div>'+
+    "<h3>"+u.changes.length+" change"+(u.changes.length>1?"s":"")+" to "+esc(u.title)+"</h3><ol>"+u.changes.map(function(r){var a=[st(r),tm((r.seen||[]).length||1)].filter(Boolean).join(" · ");return"<li><span>"+esc(r.what)+"</span><small>"+esc(a)+"</small></li>"}).join("")+"</ol>"+
+    '<div class="upc-f"><a href="'+esc(memIdeaHref(x.s.name))+'" target="_top">'+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</a></div></section>"}
 function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
+  var cards=L.filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length});
+  if(cards.length){var rest=L.filter(function(x){return cards.indexOf(x)<0});
+    return cards.map(memUpdCard).join("")+(rest.length?'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+rest.length+" more suggestion"+(rest.length>1?"s":"")+"</b> <em>· "+rest.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>':"")}
   return'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+L.length+" suggested update"+(L.length>1?"s":"")+"</b> <em>· "+L.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>'}
 /* the Cases tab: a workflow built from an agent that keeps a case file (<work>/agent-<id>/cases.json) shows each
    case's state as its runs left it: the step of its kind's route, who it waits on since when, when it's due, what you
@@ -2449,6 +2467,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
   h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
   h+=L.length?L.map(function(x){var s=x.s;
+    if(x.from==="idea"&&x.u&&(x.u.changes||[]).length)return memUpdCard(x);
     if(x.from==="idea")return'<div class="mt-sg"><span class="mt-from idea">from Agent ideas</span><div><b>'+esc(s.title)+"</b><span>"+esc(s.detail)+'</span></div><a class="mt-b p" href="'+esc(memIdeaHref(s.name))+'" target="_top">See the change ›</a></div>';
     var fix=x.from==="run"?"fix warning "+s.id+": "+s.title:"delegate change workflow "+n+": "+s.title+(s.detail?" ("+s.detail+")":"");
     return'<div class="mt-sg"><span class="mt-from'+(x.from==="run"?" run":"")+'">'+(x.from==="run"?"from a run":"from your work")+"</span><div><b>"+esc(s.title)+"</b><span>"+esc(s.detail||s.step||"")+(x.ids&&x.ids.length>1?" · on "+x.ids.length+" runs":"")+"</span></div>"+

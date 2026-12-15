@@ -1,0 +1,48 @@
+# Make the change
+
+The line names an agent idea's folder. The user ticked changes to one of their Delegate workflows on its
+Suggestion page and pressed Make. Make exactly those changes as a draft of that workflow, try each on the case it
+came from, and stop at Done. The page follows along from `make.json`; the user publishes from there.
+
+## What's in the folder
+- `make.json`: `skill`, `title`, `base` (the version running now), and `changes`, the ones ticked, each with
+  `what`, `step` (the step it changes, exactly as the workflow names it, or "new after <step>"), `for` (which items
+  it applies to) and `seen` (each time the user did it by hand: `case`, `did`, `at`). `left_out` lists the changes
+  they crossed: never make those.
+- `agent.json`: the idea, and under `improves` the workflow's `skill_file`, its runs folder and the
+  `memory_search` command.
+
+## Keep the page current
+`make.json` holds a `plan` of four rows, the four steps below in order. As you go, write the file back (to a `.tmp`
+file, then move it into place):
+- `status`: "running" from the start; "done" at the end; "stopped" with `why` if you can't go on.
+- each row's `st`: "now" while on it, then "done"; its `d`: one short line of what it did ("The 5 times, across
+  Marcus, Hannah, Ella and Elena").
+- `now`: what you're doing this minute, under 10 words.
+- `updated`: the time.
+
+## 1. Read what you did
+Read the skill file, and the moments in `seen`: the memory search on each case's name and time is enough to word
+each change in the workflow's own terms (who, which system, what gets written). A change that needs a fact the
+work doesn't show (an address, an account) and the search can't find: ask in this chat, all such questions in one
+question-tool call. Never guess one.
+
+## 2. Write the changes into the steps
+Invoke the core-architect skill and make all the ticked changes as **one draft** in its Change mode, through its
+recipes (Change a step, Add a step): each change in the step `step` names, its note in plain words. Never publish,
+and change nothing the ticked list doesn't ask for. Write the draft's version to `make.json` `version` (the next
+one after `base`, "v3").
+
+## 3. Check it still fits together
+The architect's own checks on the draft (its quick build). Fix what they find in the same draft; anything you
+can't fix goes in the row's `d` and in `why`, with `status` "stopped".
+
+## 4. Try it on those claims
+Try the draft held back on the case each change came from: core-dispatcher's test of the workflow on that case's
+item, following its rules for a test, so nothing is sent or saved. Then, on each change in `make.json`, set
+`tried`: what the draft did on its case, under 14 words, starting with the case's name ("Hannah Lowe: chase
+drafted for one yes"). A change it didn't do: say what it did instead, and set `status` "stopped" with why.
+
+## Done
+`status` "done", every row "done", `now` empty. In the chat, one line: "Ready. Press Publish on the page." Never
+publish it yourself: the page's Publish is the user's yes.

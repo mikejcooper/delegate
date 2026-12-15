@@ -610,7 +610,9 @@ def improving(src, skill):
             continue
         dd = a.get("deep") or {}
         sug = dd.get("suggest") or {}
-        out.append({"name": a.get("name", ""), "summary": sug.get("short") or a.get("summary", ""),
+        u = update_of(data_dir, a)
+        out.append({"name": a.get("name", ""), "summary": sug.get("short") or a.get("summary", ""), "update": u,
+                    "make": made_of(data_dir, deep_folder(mem, a.get("name", "")), u) if u else None,
                     "missing": a.get("missing", ""), "changes": [o.get("do") for o in a.get("options") or [] if o.get("do")],
                     "saves_min_week": a.get("min_per_week") or 0, "deep": bool(dd.get("done") or sug)})
     return out
@@ -733,6 +735,11 @@ def with_deep(ai, mem, weeks=None, data_dir=None):
         a["seen"] = [notes[t] for t in dict.fromkeys(tags) if t in notes and (notes[t]["did"] or notes[t]["stands"])]
         d = deep_folder(mem, a.get("name") or "")
         a["folder"], a["lines"] = _tilde(d) + "/", deep_lines(a.get("name") or "", d)
+        if data_dir is not None:
+            a["update"] = update_of(data_dir, a)
+            if a["update"]:
+                a["lines"]["make"] = make_line(a.get("name") or "", d)
+                a["make"] = made_of(data_dir, d, a["update"])
         a["made"] = made_since(d, a, ai.get("found", ""))
         if built_its_target(a, d):   # its earlier deep dive built the workflow it now improves: start afresh
             a["deep"], a["deep_examples"], a["built"], a["change"], a["built_earlier"] = None, [], False, None, True
@@ -858,6 +865,129 @@ def improves_of(data_dir, a):
                     "runs": _tilde(proj / ".delegate-data" / "history" / "runs") + f"/  (each .jsonl: first line names its skill; {w.get('runs', 0)} runs, last {w.get('last_run') or 'never'})",
                     "schedule": w.get("schedule", "")}
     return {"kind": "workflow", "skill": t.get("name", ""), "title": t.get("title", "")}
+
+
+MAKE_PROMPT = PROMPTS / "make-change.md"
+_AT = re.compile(r",?\s*(\d{1,2} [A-Z][a-z]{2}(?: \d{1,2}:\d{2})?)\s*$")
+_WHO = re.compile(r"(?<!^)\b([A-Z][a-z]+ [A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?:'s)?\b")
+
+
+def update_of(data_dir, a):
+    """An idea that changes a Delegate workflow, as its card and Suggestion page show it: the workflow's steps by
+    start, and one row per change (the finder's rows that say the same change are one), each under the step it
+    changes with the times the person did it by hand and which items it is for. None for any other idea."""
+    t = a.get("target") or {}
+    if a.get("status") != "improves" or t.get("kind") != "workflow":
+        return None
+    w = {}
+    for f in sorted((data_dir / "known_workflows").glob("*.json")):
+        w = next((x for x in _json(f, {}).get("workflows") or [] if x.get("skill") == t.get("name")), None) or {}
+        if w:
+            break
+    starts = [{"name": x.get("name") or "", "when": x.get("when") or "", "steps": list(x.get("steps") or [])} for x in w.get("starts") or []]
+    keys = [str((c or {}).get("key", "")) for c in ((a.get("case") or {}).get("list") or [])]
+
+    def moment(x):
+        if isinstance(x, str):
+            x = {"did": x}
+        did, at, case = str(x.get("did", "")).strip(), str(x.get("at", "")).strip(), str(x.get("case", "")).strip()
+        m = _AT.search(did)
+        if m and not at:
+            at, did = m.group(1), did[:m.start()].rstrip(" ,")
+        if not case:
+            case = next((k for k in keys if k and k.split(" KO-")[0] and k.split(" KO-")[0] in did), "")
+            if not case:
+                n = _WHO.search(did)
+                case = n.group(1) if n else ""
+        return {"case": case, "did": did, "at": at}
+
+    def place(step):
+        lo = step.lower().strip()
+        after = lo.startswith("new after ")
+        lo = lo[10:].strip() if after else lo
+        for i, x in enumerate(starts):
+            for j, n in enumerate(x["steps"]):
+                if n.lower() == lo:
+                    return i, j, after
+        return -1, -1, after
+
+    rows, by = [], {}
+    for c in a.get("changes") or []:
+        what = str(c.get("what", "")).strip()
+        if not what:
+            continue
+        sn = c.get("seen")
+        sn = sn if isinstance(sn, list) else [sn] if sn else []
+        k = what.lower()
+        if k not in by:
+            i, j, after = place(str(c.get("step", "")))
+            by[k] = {"what": what, "step": c.get("step", ""), "start": i, "n": j + 1 if j >= 0 else 0, "new": after,
+                     "for": c.get("for") or ("" if not c.get("touches") or c["touches"].lower() == "the tracker" else c["touches"]),
+                     "seen": []}
+            rows.append(by[k])
+        by[k]["seen"] += [moment(x) for x in sn if x]
+    rows.sort(key=lambda r: (r["start"] if r["start"] >= 0 else 99, r["n"]))
+    for i, r in enumerate(rows):
+        r["i"] = i
+    days = sorted({m["at"].split(" ")[0] + " " + m["at"].split(" ")[1] for r in rows for m in r["seen"] if len(m["at"].split(" ")) >= 2})
+    span = ""
+    if days:
+        mon = days[0].split(" ")[1]
+        nums = sorted(int(d.split(" ")[0]) for d in days if d.split(" ")[1] == mon)
+        span = (f"{nums[0]}–{nums[-1]} {mon}" if nums and nums[0] != nums[-1] else days[0]) if all(d.split(" ")[1] == mon for d in days) else f"{days[0]} – {days[-1]}"
+    people = {m["case"].split(" KO-")[0] for r in rows for m in r["seen"] if m["case"]}
+    return {"skill": t.get("name", ""), "title": w.get("title") or t.get("title") or a.get("same_as") or a.get("name", ""),
+            "board_id": w.get("board_id", ""), "version": w.get("version", ""), "starts": starts, "changes": rows,
+            "span": span, "times": sum(len(r["seen"]) for r in rows), "people": len(people)}
+
+
+def make_line(name, folder):
+    q = name.replace('"', "'")
+    return f'Make the change from the agent idea "{q}". Follow {_tilde(MAKE_PROMPT)}, folder {_tilde(folder)}/ (make the change).'
+
+
+def make_start(src, name, picks):
+    """The Suggestion page's Make: the changes ticked (by their row), written to make.json in the idea's folder with
+    the workflow's version now, so the copied line is enough. The chat fills in the rest as it goes."""
+    import datetime as dt
+    data_dir, mem = _roots(src)
+    a = next((x for x in ideas_now(data_dir, mem).get("agents", []) if x.get("name") == name), None)
+    if not a:
+        raise KeyError(name)
+    u = update_of(data_dir, a)
+    if not u:
+        raise KeyError(name)
+    if picks == "reset":   # Start again: the Suggestion page comes back (the change made so far, if any, is kept)
+        f = deep_folder(mem, name) / "make.json"
+        if f.exists():
+            f.rename(f.with_name("make.stopped.json"))
+        return {"reset": True}
+    keep = [r for r in u["changes"] if picks.get(str(r["i"])) == "tick"]
+    if not keep:
+        raise ValueError("nothing ticked")
+    d = deep_folder(mem, name)
+    d.mkdir(parents=True, exist_ok=True)
+    deep_start(src, name, mode="chat")   # agent.json: the idea and the workflow it changes
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    plan = [{"t": "Read what you did", "st": "todo"}, {"t": "Wrote the changes into the steps", "st": "todo"},
+            {"t": "Checked it still fits together", "st": "todo"}, {"t": "Tried it on those claims", "st": "todo"}]
+    m = {"status": "starting", "skill": u["skill"], "title": u["title"], "base": u["version"], "started": now, "updated": now,
+         "changes": [{k: r[k] for k in ("what", "step", "for", "seen")} for r in keep],
+         "left_out": [r["what"] for r in u["changes"] if picks.get(str(r["i"])) == "cross"],
+         "plan": plan, "now": "Waiting for the chat to start"}
+    tmp = (d / "make.json").with_suffix(".tmp")
+    tmp.write_text(json.dumps(m, indent=2, ensure_ascii=False))
+    tmp.replace(d / "make.json")
+    return {"folder": _tilde(d) + "/", "line": make_line(name, d)}
+
+
+def made_of(data_dir, d, u):
+    """The change being made (make.json), and whether it's published: the workflow's version moved on from the one
+    it was made against."""
+    m = _json(d / "make.json", None)
+    if m and u and m.get("base") and u.get("version") and u["version"] != m["base"] and m.get("status") == "done":
+        m["published"] = u["version"]
+    return m
 
 
 def deep_start(src, name, note="", mode="chat", goal="", skip=None):

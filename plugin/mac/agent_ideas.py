@@ -610,13 +610,18 @@ moment, and add the ones they missed. Add to the JSON:
 "changes": [{"touches": "<'the tracker' for its own work (finding and filing, chasing, the
 morning list), or the kind of case's name exactly as under ITS KINDS, or a new kind's name>",
 "adds": <true only for a kind of case not under ITS KINDS>, "what": "<the change to make,
-under 12 words>", "seen": "<what the person did, with the block's day and start time, under 18
-words: 'Said no to a repair of a £39 torch and replaced it, 15 Dec 09:21'>"}]
-"seen" starts with the verb and names no one doing it: the page puts "You did:" before it.
+under 12 words>", "step": "<the step it changes, its name exactly as under ITS STEPS; a new
+step: 'new after <that step's name>'>", "for": "<which of its items it applies to, under 6
+words, in the person's words: 'all claims', 'claims waiting on a photo', 'warranty faults'>",
+"seen": [{"case": "<the case or item it happened on, as the timeline names it: 'Hannah Lowe
+KO-11455'>", "did": "<what the person did, under 14 words>", "at": "<the block's day and start
+time: '15 Dec 09:21'>"}]}]
+Each "did" starts with the verb and names no one doing it: the page puts "You did:" before it.
 A search or check made before saying yes to what it drafted (looking up the customer's earlier
-claims) is a fix: what the agent should check itself. Leave out a fix that a change under ALREADY MADE covers: it is done. Leave out work done before BUILT: that is the work it was built
+claims) is a fix: what the agent should check itself. A yes followed by a fix by hand is a fix to the
+step that made what was fixed, never one to the step that asked for the yes. Leave out a fix that a change under ALREADY MADE covers: it is done. Leave out work done before BUILT: that is the work it was built
 from, not a fix around it. Several fixes that make one change (two wrong items, each handled by hand) are one entry whose
-"seen" names each moment; fixes that make different changes (looking up a customer's earlier
+"seen" lists each moment; fixes that make different changes (looking up a customer's earlier
 claims before saying yes, and catching a duplicate draft) are separate entries. Only fixes the
 timeline shows; never invent one. Then "summary": one plain sentence, under 18 words, naming
 the changes in your list, the biggest first, in the person's words ("Adds wrong-item claims,
@@ -758,11 +763,12 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
                 mine[id(a)].append(b)
                 a["minutes"][b["_day"]] = a["minutes"].get(b["_day"], 0) + _mins(b)
 
-    kinds_of, made_of, built_of = {}, {}, {}
+    kinds_of, made_of, built_of, steps_of = {}, {}, {}, {}
     if any(a.get("status") == "improves" for a in agents):
         kw = [w for w in known_list().get("workflows") or [] if w.get("skill")]
         kinds_of, made_of = {w["skill"]: w.get("case_kinds") or [] for w in kw}, {w["skill"]: w.get("made") or [] for w in kw}
         built_of = {w["skill"]: w.get("built") or "" for w in kw}
+        steps_of = {w["skill"]: w.get("starts") or [] for w in kw}
 
     def one(a):
         if not mine[id(a)]:
@@ -774,8 +780,10 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
         imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
         if imp:
             w = kinds_of.get(a["target"]["name"]) or []
+            st = steps_of.get(a["target"]["name"]) or []
+            brief += ("\n\nITS STEPS:" + "".join(f"\n- {x.get('name') or 'Each item'} ({x.get('when', '')}): " + "; ".join(x.get("steps") or []) for x in st) if st else "")
             brief += (f"\n\nITS KINDS: {', '.join(w) or 'none'}" + (f"\nBUILT: {built_of[a['target']['name']]}" if built_of.get(a["target"]["name"]) else "") + (f"\nALREADY MADE:{made_text(made_of.get(a['target']['name']))}" if made_of.get(a["target"]["name"]) else "") + "\nSO FAR:\n"
-                      + "\n".join(f"- {c.get('touches', '')}: {c.get('what', '')} ({c.get('seen', '')})" for c in a.get("changes") or []))
+                      + "\n".join(f"- {c.get('touches', '')}: {c.get('what', '')} ({'; '.join(x.get('did', '') + ', ' + x.get('at', '') for x in c.get('seen') or [])})" for c in a.get("changes") or []))
         text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + (CHANGES_PROMPT if imp else "") + "\n" + brief, effort="medium" if imp else "low")
         out = reply_json(text) or {}
         if imp and _changes(out.get("changes")):
@@ -998,13 +1006,20 @@ def settle(agents, kn):
 
 
 def _changes(v):
-    """An improvement's changes, each {touches, adds, what, seen}: what the update card lists, so it says which part
-    of the workflow (the tracker, a kind of case, a new kind) each change touches and the hand work that shows it."""
+    """An improvement's changes, each {touches, adds, what, step, for, seen: [{case, did, at}]}: one per change, so the
+    update card and its page list each once, under the step it changes, with the times the person did it by hand.
+    An older "seen" (one line) becomes one moment."""
     out = []
     for c in v if isinstance(v, list) else []:
-        if isinstance(c, dict) and str(c.get("what", "")).strip():
-            out.append({"touches": str(c.get("touches", "")).strip(), "adds": c.get("adds") is True,
-                        "what": str(c["what"]).strip(), "seen": str(c.get("seen", "")).strip()})
+        if not (isinstance(c, dict) and str(c.get("what", "")).strip()):
+            continue
+        sn = c.get("seen")
+        sn = [{"did": sn.strip()}] if isinstance(sn, str) and sn.strip() else [
+            {k: str(x.get(k, "")).strip() for k in ("case", "did", "at") if str(x.get(k, "")).strip()}
+            for x in (sn if isinstance(sn, list) else []) if isinstance(x, dict) and str(x.get("did", "")).strip()]
+        out.append({"touches": str(c.get("touches", "")).strip(), "adds": c.get("adds") is True,
+                    "what": str(c["what"]).strip(), "step": str(c.get("step", "")).strip(),
+                    "for": str(c.get("for", "")).strip(), "seen": sn})
     return out[:8]
 
 
