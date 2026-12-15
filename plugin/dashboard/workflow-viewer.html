@@ -2365,7 +2365,8 @@ function agentSteps(v,kix,o){o=o||{};
     if(at.off.length)list+='<div class="is-sep"></div><div class="ck-off"><span>Open, not on a step yet</span>'+at.off.map(function(c){return'<button type="button" data-casepg="'+esc(c.key)+'" title="'+esc(c.step||c.what||"")+'">'+esc(ckWho(c))+"</button>"}).join("")+"</div>";
     var sp=ck.spot||{},oi=isOpen("kin"+ki);
     inBox='<button type="button" class="sv-io sv-in" data-agrow="'+esc(K+"kin"+ki)+'" aria-expanded="'+oi+'"><span class="sv-iok">GOES IN</span><b>'+esc(ck.label)+'</b><span class="sv-iow">'+esc("learned from "+cNs(v,fc))+'</span><span class="is-c" aria-hidden="true">›</span>'+
-      (oi&&(sp.signs||[]).length?'<span class="is-more">'+(sp.arrives?"<span><b>Arrives via</b> "+esc(sp.arrives)+"</span>":"")+'<span><b>A '+esc(cN(v))+' belongs here when</b> '+sp.signs.map(esc).join(" <i>or</i> ")+"</span>"+(sp.not?"<span><b>Not this kind:</b> "+esc(sp.not)+"</span>":"")+"</span>":"")+"</button>";
+      (oi&&((sp.signs||[]).length||(ck.decisions||[]).length||(ck.assumed||[]).length)?'<span class="is-more">'+(sp.arrives?"<span><b>Arrives via</b> "+esc(sp.arrives)+"</span>":"")+((sp.signs||[]).length?'<span><b>A '+esc(cN(v))+' belongs here when</b> '+sp.signs.map(esc).join(" <i>or</i> ")+"</span>":"")+(sp.not?"<span><b>Not this kind:</b> "+esc(sp.not)+"</span>":"")+
+        (ck.decisions||[]).map(function(d){return"<span><b>"+esc(d.at||"Rule")+"</b> "+esc(d.question||d.text||"")+"</span>"}).join("")+(ck.assumed||[]).map(function(a){return"<span><b>"+esc(a.tag||"Guess")+"</b> "+esc(a.text)+" <i>("+(a.basis==="mine"?"my guess, to check":"from your "+esc(cN(v,1)))+")</i></span>"}).join("")+"</span>":"")+"</button>";
     outBox=ck.ends?'<div class="sv-io sv-out"><span class="sv-iok">COMES OUT</span><b>'+esc(ck.ends)+'</b><span class="sv-iow">'+(no?no+" open now":"none open now")+"</span></div>":"";
     line=["Kind of "+cN(v),agPlural((ck.steps||[]).length,"step","steps"),ck.takes?"usually "+ck.takes:"",fc<3?"first guess":""].filter(Boolean).join(" · ")}
   var picker=!o.head&&CK.length&&ki<0&&(v.allStarts||[]).length>1?'<div class="ck-sel"><span class="ck-gl">Starts when</span><span class="sv-lvl" role="tablist" aria-label="Starts when">'+(v.allStarts||[]).map(function(k){var e=(W.entries||{})[k]||{},on=v.start===k;
@@ -2398,7 +2399,7 @@ function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.kindPg!=null&&UI.kindP
   var nv=(v.history||[]).length,head='<div class="pt-sub" role="tablist" aria-label="This part">'+[["steps","How it goes",""]].concat(ki>=0?[["cases",cN(v,1,1),ckOpen(v,CK[ki]).length||""]]:[]).concat([["vers","Versions",nv||""],["runs","Past runs",mine.length||""]]).map(function(x){var on=sub===x[0];
     return'<button type="button" role="tab" data-agsub="'+({steps:"ov"}[x[0]]||x[0])+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+x[1]+(x[2]!==""?"<small>"+x[2]+"</small>":"")+"</button>"}).join("")+"</div>";
   var meta=ki>=0&&CK[ki].takes?"Usually "+CK[ki].takes:""; /* a part's schedule is on its GOES IN already */
-  if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,pre:ki>=0?ptKindRules(v,CK[ki]):"",tryx:ki<0});
+  if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,tryx:ki<0});
   var body;
   if(sub==="vers")body=(ki<0?ptSugs(v,SS):"")+'<p class="pt-note">Versions of the whole agent: every part and kind changes together for now.</p>'+(nv||v.edited?histHtml(v):'<div class="kp-e">No versions yet.</div>');
   else if(sub==="cases")body=ptCases(v,CK[ki]);
