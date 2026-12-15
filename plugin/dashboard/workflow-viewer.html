@@ -773,6 +773,16 @@ button.kp-r{width:100%;font:inherit;font-size:13.5px;text-align:left;border:0;bo
 .cs-s.late{color:#e5484d}.cs-s.you{color:#e0a225}.cs-s.waiting{color:var(--acc)}.cs-s.open{color:var(--mut)}.cs-s.closed{color:var(--mut);opacity:.7}
 .cs-d{grid-column:1/-1;font-size:14px;border-top:1px dashed var(--bd);padding-top:10px;cursor:default}.cs-d p{margin:0 0 6px}
 .cs-e{padding:16px;color:var(--mut)}
+.cl-w{gap:14px}.cl-l{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.cl-r{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,190px) minmax(0,190px);gap:16px;align-items:center;padding:14px 18px;font-size:14px;cursor:pointer}
+.cl-r+.cl-r{border-top:1px solid var(--bd)}.cl-r:hover{background:color-mix(in srgb,var(--card) 96%,var(--fg) 4%)}
+.cl-r b{font-weight:600}.cl-r .cl-w2{color:var(--mut);text-align:right}.cl-c .cl-m{color:var(--mut)}
+.cl-r.on,.cl-r.on:hover{background:color-mix(in srgb,var(--card) 92%,var(--acc) 8%)}
+.cl-y{font-style:normal;font-weight:600;color:#b97b0e}.cl-late{font-style:normal;font-weight:600;color:#e5484d}
+.cl-d{grid-column:2/-1;display:flex;align-items:flex-end;gap:16px;border:0;padding-top:4px;cursor:default}
+.cl-h{flex:1;display:flex;flex-direction:column;gap:6px}.cl-h p{margin:0;display:grid;grid-template-columns:76px 1fr;font-size:13.5px}.cl-h i{font-style:normal;color:var(--mut)}
+.cl-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.cl-a .pbtn{height:32px;padding:0 13px}.cl-q{font-size:13px;color:var(--mut);max-width:300px}
+@media (max-width:720px){.cl-r{grid-template-columns:1fr 1fr}.cl-r .cl-w2{text-align:left}.cl-d{grid-column:1/-1;flex-direction:column;align-items:stretch}}
 @media(max-width:700px){.cs-r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cs-hd{display:none}}
 .stabs{display:flex;gap:6px;margin:4px 0 10px;overflow-x:auto}
 .stabs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 14px;border:1px solid var(--bd);border-radius:10px;background:none;font:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
@@ -2556,24 +2566,31 @@ function caseDay(x){var m=String(x||"").match(/\d{4}-\d{2}-\d{2}/);return m?m[0]
 function todayIso(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function caseState(c){var t=todayIso(),due=caseDay(c.due);if(c.status==="closed")return"closed";if(c.waits_on_you||/\byou\b/i.test(c.waiting_on||""))return"you";if(due&&due<t)return"late";return c.waiting_on?"waiting":"open"}
 function daysSince(x){var d=caseDay(x);if(!d)return"";var n=Math.round((new Date(todayIso())-new Date(d))/864e5);return n<=0?"today":n===1?"1 day":n+" days"}
-function casesTab(v){var C=casesOf(v),f=UI.caseF||"open",q=(UI.caseQ||"").toLowerCase(),all=C.cases.map(function(c){return{c:c,st:caseState(c)}});
-  var n=function(k){return all.filter(function(x){return k==="open"?x.st!=="closed":x.st===k}).length};
-  var F=[["open","Open"],["late","Late"],["you","Waiting on you"],["waiting","Waiting on others"],["closed","Closed"],["all","All"]];
-  var rows=all.filter(function(x){return(f==="all"||(f==="open"?x.st!=="closed":x.st===f))&&(!q||JSON.stringify(x.c).toLowerCase().indexOf(q)>=0)});
-  var ord={late:0,you:1,waiting:2,open:3,closed:4};rows.sort(function(a,b){return ord[a.st]-ord[b.st]||String(caseDay(a.c.due)||"9").localeCompare(String(caseDay(b.c.due)||"9"))});
-  var lab={late:"Late",you:"Waits on you",waiting:"Waiting",open:"Open",closed:"Closed"};
-  var h='<div class="cs"><div class="cs-h"><b>'+n("open")+' open '+esc(cN(v,1))+'</b><span>'+n("late")+" late · "+n("you")+" waiting on you · "+n("waiting")+" waiting on others</span>"+
-    '<span class="cs-f">Kept by its runs in '+esc(C.file)+(C.updated?" · updated "+esc(String(C.updated).replace("T"," ").slice(0,16)):"")+"</span></div>";
-  h+='<div class="cs-bar"><div class="cs-chips">'+F.map(function(x){return'<button type="button" class="chip'+(f===x[0]?" on":"")+'" data-casef="'+x[0]+'">'+x[1]+' <span class="ptn">'+(x[0]==="all"?all.length:n(x[0]))+"</span></button>"}).join("")+
-    '</div><input class="cs-q" type="search" placeholder="Find a '+esc(cN(v))+', person or kind" value="'+esc(UI.caseQ||"")+'" data-caseq="1" aria-label="Find a '+esc(cN(v))+'"></div>';
-  h+='<div class="cs-t" role="table"><div class="cs-r cs-hd" role="row"><span>'+esc(cN(v,0,1))+'</span><span>Where it is</span><span>Waiting on</span><span>Due</span></div>';
-  h+=rows.map(function(x){var c=x.c,op=UI.caseOpen===c.key;
-    return'<div class="cs-r'+(op?" op":"")+'" role="row" data-caseopen="'+esc(c.key)+'"><span><b>'+esc(c.key)+'</b><i>'+esc(c.what||"")+'</i><em class="cs-k">'+esc(c.kind||"No kind yet")+'</em></span>'+
-      '<span>'+esc(c.step||"—")+'</span><span>'+esc(c.waiting_on||"—")+(c.owed?'<i>owes: '+esc(c.owed)+"</i>":"")+(c.since?'<i>since '+esc(daysSince(c.since))+"</i>":"")+'</span>'+
-      '<span><em class="cs-s '+x.st+'">'+lab[x.st]+'</em>'+(c.due?'<i>'+esc(c.due)+"</i>":"")+'</span>'+
-      (op?'<div class="cs-d">'+[["You promised",c.you_promised],["Drafted",c.drafted],["Last thing that moved it",c.last_event],["Open since",c.since],["Closed",c.closed]].filter(function(y){return y[1]}).map(function(y){return"<p><b>"+y[0]+":</b> "+esc(y[1])+"</p>"}).join("")+
-        ((v.case_kinds||[]).length?'<button class="lnk" type="button" data-casepg="'+esc(c.key)+'">Open the '+esc(cN(v))+' →</button> ':"")+(c.last_run?'<button class="lnk" type="button" data-showrun="'+esc(c.last_run)+'">Open the run that last moved it →</button>':'<p class="cs-f">No run has moved it yet: it came from the agent\u2019s deep dive.</p>')+"</div>":"")+"</div>"}).join("")||'<div class="cs-e">No '+esc(cN(v,1))+' here.</div>';
-  return h+"</div></div>"}
+function casesTab(v){var C=casesOf(v),f=UI.caseF==="closed"?"closed":"open",all=C.cases.map(function(c){return{c:c,st:caseState(c)}});
+  /* two lists, Open and Closed, one line a claim. Open: what it is, the step it's on, who it waits on. Opened: what
+     happened and any promise, then Ask about it and Close it, each a line for the chat (the board never writes the
+     case file: the chat does, through case_file.py). Closed: how it ended, and opened, only what happened. */
+  var op=all.filter(function(x){return x.st!=="closed"}),cl=all.filter(function(x){return x.st==="closed"});
+  var ord={late:0,you:1,waiting:2,open:3};op.sort(function(a,b){return ord[a.st]-ord[b.st]||String(caseDay(a.c.due)||"9").localeCompare(String(caseDay(b.c.due)||"9"))});
+  cl.sort(function(a,b){return String(b.c.closed||b.c.updated||"").localeCompare(String(a.c.closed||a.c.updated||""))});
+  var rows=f==="open"?op:cl,nm=shortOf(v),noun=cN(v);
+  var h='<div class="cs cl-w"><div class="cs-bar"><div class="cs-chips">'+[["open","Open",op.length],["closed","Closed",cl.length]].map(function(x){return'<button type="button" class="chip'+(f===x[0]?" on":"")+'" data-casef="'+x[0]+'">'+x[1]+' <span class="ptn">'+x[2]+"</span></button>"}).join("")+"</div></div>";
+  var hist=function(c){var H=(c.history||[]).slice().sort(function(a,b){return String(a.at||"").localeCompare(String(b.at||""))});
+    var L=H.map(function(e){return'<p><i>'+esc(ckDay(e.at))+"</i>"+esc(e.text||e.step||"")+"</p>"});
+    if(!L.length)L.push('<p><i>'+esc(ckDay(c.since)||"")+"</i>"+esc(c.last_event||"Opened")+"</p>");
+    if(c.you_promised)L.push('<p><i>Promised</i>'+esc(c.you_promised)+"</p>");
+    return'<div class="cl-h">'+L.join("")+"</div>"};
+  h+='<div class="cl-l">'+(rows.map(function(x){var c=x.c,o=UI.caseOpen===c.key,closed=x.st==="closed",right;
+    if(closed)right=esc(ckDay(c.closed||c.updated||c.since)||"");
+    else if(x.st==="you")right='<em class="cl-y">Waiting on you</em>';
+    else right=esc([c.waiting_on||"",c.due?ckDay(c.due):""].filter(Boolean).join(" · "))+(x.st==="late"?' <em class="cl-late">late</em>':"");
+    var cap=function(t){t=String(t||"");return t.charAt(0).toUpperCase()+t.slice(1)},mid=closed?cap(c.last_event||"Closed"):(c.step||"not on a step yet");
+    var act="";if(o&&!closed){var cf=UI.caseClose===c.key;
+      act='<div class="cl-a">'+(cf?'<span class="cl-q">Stop tracking '+esc(c.key)+'? It drops off the morning list; a new email on it opens it again.</span><button class="pbtn dark" type="button" data-copy="'+esc("Close the "+noun+" "+c.key+" in "+nm+": stop tracking it")+'" title="Copies a line for the chat with Claude">Close it</button><button class="pbtn" type="button" data-caseclose="">Cancel</button>':
+        '<button class="pbtn" type="button" data-copy="'+esc("Ask about the "+noun+" "+c.key+" in "+nm+": ")+'" title="Copies a line for the chat with Claude">Ask about it</button><button class="pbtn" type="button" data-caseclose="'+esc(c.key)+'">Close it</button>')+"</div>"}
+    return'<div class="cl-r'+(o?" on":"")+(closed?" cl-c":"")+'" role="row" data-caseopen="'+esc(c.key)+'"><b>'+esc(c.key)+"</b><span>"+esc(c.what||"")+'</span><span class="cl-m">'+esc(mid)+'</span><span class="cl-w2">'+right+"</span>"+
+      (o?'<div class="cs-d cl-d">'+hist(c)+act+"</div>":"")+"</div>"}).join("")||'<div class="cs-e">No '+(f==="open"?"open":"closed")+" "+esc(cN(v,1))+".</div>")+"</div>";
+  return h+"</div>"}
 /* a case tracker (board definition "case_kinds", agent_build.case_kinds) reads as pages in pages: the workflow, a page
    per kind of case under it in the sidebar (its route, cases, past runs, decisions) and a page per case (where it is
    now, its history, and a button that takes it to the chat). UI.kindPg / UI.casePg pick them; ?kind= and ?case= keep them. A tracker built from an agent shows a kind as a tab of
@@ -3160,7 +3177,7 @@ document.addEventListener("click",function(ev){
   if(ck.dataset.rselact==="del"){TopBar.copy(rselLine(L),ck);return}
 },true);
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest&&ev.target.closest("[data-tryex],[data-trycase],[data-ckmore],[data-casef],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
+  var t=ev.target.closest&&ev.target.closest("[data-tryex],[data-trycase],[data-ckmore],[data-casef],[data-caseclose],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
   /* a click outside an open menu closes it */
   if(UI.menu&&!(ev.target.closest&&ev.target.closest(".xm,.c-dlb"))){UI.menu=null;if(!t){render();return}}
   if(UI.lmenu&&!(ev.target.closest&&ev.target.closest(".c-lmenu,.c-lpick"))){UI.lmenu=null;if(!t){render();return}} /* a decision's own row toggles it below */
@@ -3193,6 +3210,7 @@ document.addEventListener("click",function(ev){
   if(t.dataset.cdet){UI.cdet[t.dataset.cdet]=!UI.cdet[t.dataset.cdet];render();return}
     if(t.dataset.start){UI.start=t.dataset.start;UI.ex=null;UI.exRun=null;UI.wantRun="";UI.open={};UI.why={};UI.navPush=true;render();return}
     if(t.dataset.casef){UI.caseF=t.dataset.casef;UI.caseOpen=null;render();return}
+    if(t.dataset.caseclose!=null){UI.caseClose=t.dataset.caseclose||null;render();return}
     if(t.dataset.caseopen!=null){if(ev.target.closest(".cs-d"))return;UI.caseOpen=UI.caseOpen===t.dataset.caseopen?null:t.dataset.caseopen;render();return}
     if(t.dataset.ptab){UI.tab=t.dataset.ptab;UI.menu=null;UI.copied=null;UI.navPush=true;render();if(t.dataset.ptop){var tb=document.querySelector(".ptabs,[role=tablist]");if(tb)tb.scrollIntoView({block:"start",behavior:"smooth"})}return}
   /* an example chip or card: picks its route; the one already picked, clicked again, clears it: every route shows */
