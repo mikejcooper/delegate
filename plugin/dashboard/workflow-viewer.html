@@ -1002,6 +1002,7 @@ body.tb-has-act .selbar{bottom:60px}
 .pt-dec .c-dw{border-top:1px solid var(--line2);background:var(--card);padding:4px 0 6px}.pt-dec .c-decs{margin:0;border:0;padding:0;background:none}
 .pt-rule{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line2);background:var(--card);font-size:13.5px}.pt-rule b{font-weight:500}.pt-rule span{color:var(--ink)}.pt-rule em{font-style:normal;font-size:12px;color:var(--mute)}
 .ck-here,.ck-off{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 0 10px 48px}.ck-here button,.ck-off button{font:inherit;font-size:12px;border:1px solid #f0dcb4;background:#fff7e8;color:#6b4a10;border-radius:14px;padding:3px 10px;cursor:pointer}.ck-off{padding:8px 0 10px 22px}.ck-off>span{font-size:12.5px;color:var(--mute);margin-right:4px}
+.pt-sug{margin:0 0 14px}.pt-sug .upc{margin:0}
 .pt-body{padding:4px 22px 18px}.pt-body .hist,.pt-body .runs{margin:0}.pt-note{font-size:12.5px;color:var(--mute);margin:0 0 10px}
 
 .agw .sv-lvl button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:5px 11px;border-radius:7px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
@@ -2379,10 +2380,19 @@ function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.kindPg!=null&&UI.kindP
   var meta=ki>=0&&CK[ki].takes?"Usually "+CK[ki].takes:""; /* a part's schedule is on its GOES IN already */
   if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,pre:ki>=0?ptKindRules(v,CK[ki]):ptDecFold(decH)});
   var body;
-  if(sub==="vers")body='<p class="pt-note">Versions of the whole agent: every part and kind changes together for now.</p>'+(nv||v.edited?histHtml(v):'<div class="kp-e">No versions yet.</div>');
+  if(sub==="vers")body=(ki<0?ptSugs(v,SS):"")+'<p class="pt-note">Versions of the whole agent: every part and kind changes together for now.</p>'+(nv||v.edited?histHtml(v):'<div class="kp-e">No versions yet.</div>');
   else if(sub==="cases")body=ptCases(v,CK[ki]);
   else body=mine.length?runsHtml(mine,(v.simulated||[]),null,true):'<div class="kp-e">'+(ki>=0?"No run has moved a "+esc(cN(v))+" of this kind yet.":"No runs of this part yet.")+"</div>";
   return bar+'<section class="agw"><div class="agw-h pt-h">'+head+"</div>"+'<div class="pt-body">'+body+"</div></section>"}
+/* the suggested next version, on the part it changes: an update from Memory keeps the changes to this part's steps
+   (its "starts" name them); a run's warning or a suggestion from your work has no part yet, so it goes on the first.
+   Kinds get theirs once versions are per kind (NOTES.md) */
+function ptSugs(v,SS){var E=(W.entries||{})[v.start]||{},nm=String(E.name||"").toLowerCase(),first=v.start===SS[0],out=[];
+  memSugs(v).forEach(function(x){
+    if(x.from==="idea"&&x.u&&(x.u.changes||[]).length){var u=x.u,ch=u.changes.filter(function(r){var g=(u.starts||[])[r.start]||{};return g.name?String(g.name).toLowerCase()===nm:first});
+      if(ch.length)out.push(memUpdCard(Object.assign({},x,{u:Object.assign({},u,{changes:ch})})))}
+    else if(first)out.push(memSgRow(v,x))});
+  return out.length?'<div class="mt pt-sug">'+out.join("")+"</div>":""}
 /* a kind's claims: the open ones, where each is on its route, then the closed ones (kindPage's Cases tab) */
 function ptCases(v,k){var cs=ckCases(v,k),op=cs.filter(function(c){return c.status!=="closed"}),cl=cs.filter(function(c){return c.status==="closed"});
   return'<div class="kp" style="gap:14px"><section class="kp-c"><h2>Open '+esc(cN(v,1))+'<span>where each one is on its route</span></h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now.</div>')+"</section>"+
@@ -2532,14 +2542,16 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
   if(b.dataset.kindnav){var p=b.dataset.kindnav.split("|");if(UI.view!==p[0])go(p[0]);UI.kindPg=+p[1];UI.casePg=null;UI.kTab="ov";UI.tab="overview";UI.navPush=true;render();window.scrollTo(0,0);return}
   if(b.dataset.casepg){UI.casePg=b.dataset.casepg;UI.navPush=true;render();window.scrollTo(0,0);return}
   var n=+b.dataset.kindsel;UI.kindPg=n>=0?n:null;UI.casePg=null;UI.kTab="ov";UI.tab="overview";UI.navPush=true;render();window.scrollTo(0,0)},true);
-function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
-  h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
-  h+=L.length?L.map(function(x){var s=x.s;
+/* one suggested update (memTab, and a part's Versions on a tracker's bar) */
+function memSgRow(v,x){var n=cmdName(v),s=x.s;
     if(x.from==="idea"&&x.u&&(x.u.changes||[]).length)return memUpdCard(x);
     if(x.from==="idea")return'<div class="mt-sg"><span class="mt-from idea">from Agent ideas</span><div><b>'+esc(s.title)+"</b><span>"+esc(s.detail)+'</span></div><a class="mt-b p" href="'+esc(memIdeaHref(s.name))+'" target="_top">See the change ›</a></div>';
     var fix=x.from==="run"?"fix warning "+s.id+": "+s.title:"delegate change workflow "+n+": "+s.title+(s.detail?" ("+s.detail+")":"");
     return'<div class="mt-sg"><span class="mt-from'+(x.from==="run"?" run":"")+'">'+(x.from==="run"?"from a run":"from your work")+"</span><div><b>"+esc(s.title)+"</b><span>"+esc(s.detail||s.step||"")+(x.ids&&x.ids.length>1?" · on "+x.ids.length+" runs":"")+"</span></div>"+
-      (x.from==="run"?'<button type="button" class="mt-b" data-copy="'+esc("dismiss warning "+x.ids.join(" "))+'">Dismiss</button>':'<button type="button" class="mt-b" data-memdis="'+esc(s.id)+'" title="Memory won’t suggest this again">Dismiss</button>')+'<button type="button" class="mt-b p" data-copy="'+esc(fix)+'">Let’s fix</button></div>'}).join("")+(L.some(function(x){return x.from!=="idea"})?'<span class="mt-n">'+(L.some(function(x){return x.from==="work"})?"Let’s fix copies a line for the Claude chat. Dismissing one of Memory’s own takes it away here and it won’t come back.":"Each button copies a line for the Claude chat.")+"</span>":"")
+      (x.from==="run"?'<button type="button" class="mt-b" data-copy="'+esc("dismiss warning "+x.ids.join(" "))+'">Dismiss</button>':'<button type="button" class="mt-b" data-memdis="'+esc(s.id)+'" title="Memory won’t suggest this again">Dismiss</button>')+'<button type="button" class="mt-b p" data-copy="'+esc(fix)+'">Let’s fix</button></div>'}
+function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
+  h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
+  h+=L.length?L.map(function(x){return memSgRow(v,x)}).join("")+(L.some(function(x){return x.from!=="idea"})?'<span class="mt-n">'+(L.some(function(x){return x.from==="work"})?"Let’s fix copies a line for the Claude chat. Dismissing one of Memory’s own takes it away here and it won’t come back.":"Each button copies a line for the Claude chat.")+"</span>":"")
     :'<p class="mt-n" style="margin:0">Nothing to suggest right now.</p>';
   h+="</section>";
   if(!v.from_agent){h+='<section class="mt-c"><div class="mt-h"><h2>How it was built</h2></div><span style="color:var(--mut)">Built from your words, not from an idea Memory found.'+(UI.memOn?" Memory watches how you work next to it; anything it notices shows above as a suggestion.":"")+"</span></section></div>";return h}
@@ -2675,7 +2687,7 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="memory"){h+=memTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
-  if(tabbed&&tab==="overview")h+=memStrip(v);
+  if(tabbed&&tab==="overview"&&!(v.from_agent&&(v.case_kinds||[]).length&&!runMode))h+=memStrip(v); /* a tracker from an agent: in its bar's Versions instead (ptSugs) */
   var ptOn=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0&&(v.case_kinds||[]).length>0&&tab==="overview",ptDec=""; /* a case tracker from an agent: its parts and kinds bar (ptBar) holds the decisions */
   if(ptOn){UI.ptR=R;ptDec=decHtml(v,R,ex,paths)}else h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);
   var stg=v.stages&&v.stages.length?v.stages:null,stOf=function(k){return(stg||[]).filter(function(x){return x.key===k})[0]||{key:k,title:k,notes:[]}};
