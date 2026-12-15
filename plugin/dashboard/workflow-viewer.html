@@ -2368,8 +2368,11 @@ function agentSteps(v,kix,o){o=o||{};
    kind picked (null: a part, UI.start); UI.agSub: steps|vers|runs; UI.agDec: the decisions open */
 function runStartOf(r){if(!r)return"";if(r.entry)return r.entry;var b=r.batch&&B.runs.filter(function(x){return x.id===r.batch})[0];return b&&b.entry||""}
 function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.kindPg!=null&&UI.kindPg<CK.length?UI.kindPg:-1,sub={ov:"steps",cases:"cases",vers:"vers",runs:"runs"}[UI.kTab]||"steps",SS=v.allStarts||[v.start];if(sub==="cases"&&ki<0)sub="steps";
-  var bar='<div class="pt-bar"><div class="pt-g"><span class="pt-gl">The workflow</span><span class="pt-seg" role="tablist" aria-label="The workflow">'+SS.map(function(k){var e=(W.entries||{})[k]||{},on=ki<0&&v.start===k;
-      return'<button type="button" role="tab" data-agpart="s:'+esc(k)+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(e.name||k)+"</button>"}).join("")+"</span></div>"+
+  /* each part named by when it runs: its schedule ("Weekdays 08:30"), else each item it takes ("Each claim update");
+     its own name in the tooltip */
+  var when=function(e,k){var t=e.schedule&&e.schedule.text?e.schedule.text:e.noun?"each "+e.noun:e.name||k;return t.charAt(0).toUpperCase()+t.slice(1)};
+  var bar='<div class="pt-bar"><div class="pt-g"><span class="pt-gl">When it runs</span><span class="pt-seg" role="tablist" aria-label="When it runs">'+SS.map(function(k){var e=(W.entries||{})[k]||{},on=ki<0&&v.start===k;
+      return'<button type="button" role="tab" data-agpart="s:'+esc(k)+'" aria-selected="'+on+'" class="'+(on?"on":"")+'" title="'+esc(e.name||k)+'">'+esc(when(e,k))+"</button>"}).join("")+"</span></div>"+
     '<div class="pt-g"><span class="pt-gl">Kinds of '+esc(cN(v))+" · "+CK.length+'</span><span class="pt-seg" role="tablist" aria-label="Kinds of '+esc(cN(v))+'">'+CK.map(function(k,i){var on=ki===i,fc=(k.from_cases||[]).length;
       return'<button type="button" role="tab" data-agpart="k:'+i+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(ckShort(k.label))+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+"</button>"}).join("")+"</span></div></div>";
   /* the runs of the part picked (by the start each ran from), or those that last moved a claim of the kind picked */
