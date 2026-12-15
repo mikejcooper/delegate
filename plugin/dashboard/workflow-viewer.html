@@ -1001,6 +1001,7 @@ body.tb-has-act .selbar{bottom:60px}
 .pt-dh i{font-style:normal;color:var(--purple)}.pt-dh>span{color:var(--mute);font-size:13px}.pt-dh .pt-ch{display:flex;gap:6px;flex-wrap:wrap;flex:1}.pt-ch em{font-style:normal;font-size:12px;background:var(--pbg2);color:var(--pfg);border-radius:10px;padding:2px 8px}.pt-dh .pt-cd{margin-left:auto;color:var(--mute)}
 .pt-dec .c-dw{border-top:1px solid var(--line2);background:var(--card);padding:4px 0 6px}.pt-dec .c-decs{margin:0;border:0;padding:0;background:none}
 .pt-rule{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line2);background:var(--card);font-size:13.5px}.pt-rule b{font-weight:500}.pt-rule span{color:var(--ink)}.pt-rule em{font-style:normal;font-size:12px;color:var(--mute)}
+.ck-here,.ck-off{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 0 10px 48px}.ck-here button,.ck-off button{font:inherit;font-size:12px;border:1px solid #f0dcb4;background:#fff7e8;color:#6b4a10;border-radius:14px;padding:3px 10px;cursor:pointer}.ck-off{padding:8px 0 10px 22px}.ck-off>span{font-size:12.5px;color:var(--mute);margin-right:4px}
 .pt-body{padding:4px 22px 18px}.pt-body .hist,.pt-body .runs{margin:0}.pt-note{font-size:12.5px;color:var(--mute);margin:0 0 10px}
 
 .agw .sv-lvl button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:5px 11px;border-radius:7px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
@@ -1058,7 +1059,7 @@ function live(r){return r.state==="running"||r.state==="scanning"}
 var TAGW={route:"Route",read:"Read",check:"Check",act:"Do",guard:"Guard",dec:"Decide"};
 var TYPE={route:"Route",read:"Read",check:"Check",act:"Act",guard:"Guard",dec:"Decision"};
 var QS=new URLSearchParams(location.search);
-var UI={kindPg:QS.get("kind")!=null?+QS.get("kind"):null,casePg:QS.get("case")||null,kTab:QS.get("ktab")||"ov",cdet:{},cub:{},crun:{},ctab:{},newAt:QS.get("w")==="new"?Date.now()/1000:0,view:QS.get("w")||"home",ex:null,wantRun:QS.get("run")||"",allRuns:false,why:{},open:{},itab:{},dview:"table",detail:false,q:"",fold:{},stage:{},allStages:false,ans:{},qmore:false,showNotRun:false,pfx:"",tab:QS.get("tab")||"overview",owtab:QS.get("otab")||"outcome",details:false,tabsHtml:""};UI.detail=Steps.loadDetail();UI.odet=Steps.loadOutDetail();UI.noRoute={};UI.xmore=false;
+var UI={start:QS.get("start")||null,kindPg:QS.get("kind")!=null?+QS.get("kind"):null,casePg:QS.get("case")||null,kTab:QS.get("ktab")||"ov",cdet:{},cub:{},crun:{},ctab:{},newAt:QS.get("w")==="new"?Date.now()/1000:0,view:QS.get("w")||"home",ex:null,wantRun:QS.get("run")||"",allRuns:false,why:{},open:{},itab:{},dview:"table",detail:false,q:"",fold:{},stage:{},allStages:false,ans:{},qmore:false,showNotRun:false,pfx:"",tab:QS.get("tab")||"overview",owtab:QS.get("otab")||"outcome",details:false,tabsHtml:""};UI.detail=Steps.loadDetail();UI.odet=Steps.loadOutDetail();UI.noRoute={};UI.xmore=false;
 try{UI.fold=JSON.parse(localStorage.getItem("board.wf.fold")||"{}")||{};UI.navTab=localStorage.getItem("board.wf.tab")||"all";UI.navFold=localStorage.getItem("board.wf.navfold")==="1"}catch(e){} /* folders the viewer opened or closed */
 var NARROW=window.matchMedia("(max-width:760px)");
 function navFolded(){return NARROW.matches?!UI.navDrawer:!!UI.navFold}
@@ -2289,6 +2290,14 @@ function agLow(t){t=String(t||"");return/^[A-Z]{2}/.test(t)?t:t.charAt(0).toLowe
 function agName(n,t){n=String(n||"");var i=agTip(t);if(!i)return esc(n);var k=n.lastIndexOf(" ");return esc(n.slice(0,k+1))+'<span style="white-space:nowrap">'+esc(n.slice(k+1))+i+"</span>"} /* the name with its ⓘ kept on the last word's line */
 function agTip(t){t=String(t||"").trim();return t?'<span class="c-ii" data-tip="'+esc(t)+'" tabindex="0" aria-label="'+esc(t)+'">i</span>':""} /* the ⓘ every step has (steps.js tipHtml, its tooltip) */
 function ckShort(l){return String(l).split(/ and |, /)[0]}
+/* a kind's open claims by the step of its route each one is at: the case file's "step" is the run's own words
+   ("photo asked; chase once after 2 days"), so it goes to the step it names, else the one sharing the most words */
+function ckAtSteps(v,k){var on={},off=[],st=(k.steps||[]).map(function(x){return x.label}),wd=function(t){return String(t||"").toLowerCase().match(/[a-z]{4,}/g)||[]};
+  ckOpen(v,k).forEach(function(c){var s=String(c.step||"").toLowerCase(),best="",sc=0;
+    st.forEach(function(l){var n=s.indexOf(l.toLowerCase())>=0?99:wd(l).filter(function(w){return wd(s).some(function(x){return x.indexOf(w.slice(0,5))===0})}).length;if(n>sc){sc=n;best=l}});
+    if(best)(on[best]=on[best]||[]).push(c);else off.push(c)});
+  return{on:on,off:off}}
+function ckWho(c){var w=c.waiting_on||"",s=String(c.what||c.key);return c.key+(w&&w!=="you"?" · "+w:w==="you"?" · waits on you":"")}
 function agentSteps(v,kix,o){o=o||{};
   var A=UI.ag||(UI.ag={lv:"overview",open:{}}),K=v.id+":",E=(W.entries||{})[trigEntry(v,null).ek]||{};
   var CK=v.case_kinds||[],ki=CK.length&&kix!=null&&kix<CK.length?kix:-1;   /* a case tracker's kind page: that kind's route in the same card */
@@ -2327,14 +2336,16 @@ function agentSteps(v,kix,o){o=o||{};
   var outBox=ends.length?'<button type="button" class="sv-io sv-out" data-agrow="'+esc(K+"out")+'" aria-expanded="'+oout+'"><span class="sv-iok">COMES OUT</span><b>'+esc(ends[0].text)+'</b><span class="sv-iow">'+(ends.length>1&&!oout?"+"+agPlural(ends.length-1,"other ending","other endings"):esc(ends[0].when))+'</span><span class="is-c" aria-hidden="true">›</span>'+
     (oout?'<span class="is-more">'+(ends.length>1?ends.slice(1).map(function(e){return'<span class="is-end"><i></i><span>'+esc(e.text)+"</span><em>"+esc(e.when)+"</em></span>"}).join(""):"It always ends this way.")+"</span>":"")+"</button>":"";
   var line=[stages.length>1?agPlural(stages.length,"stage","stages"):"",agPlural(steps.length,"step","steps"),(function(n){return n?agPlural(n,"choice","choices"):""})(steps.filter(function(s){return ways(s)}).length)].filter(Boolean).join(" · ");
-  if(ki>=0){var ck=CK[ki],fc=(ck.from_cases||[]).length,CB=casesOf(v),no=CB?CB.cases.filter(function(c){return c.status!=="closed"&&String(c.kind||"").toLowerCase()===String(ck.label).toLowerCase()}).length:0;
+  if(ki>=0){var ck=CK[ki],fc=(ck.from_cases||[]).length,CB=casesOf(v),no=ckOpen(v,ck).length;
     var kAsk=function(x){return x.asks==="always"?'<span class="ck-a al">always asks you</span>':x.asks==="if_new"?'<span class="ck-a">asks if new</span>':""};
     var kSub=function(x){return[x.by?esc(x.by):"",x.waits?"waits "+esc(x.waits):"",x.where?esc(x.where):""].filter(Boolean).join(" · ")};
     var kBody=function(x){return'<div class="is-b">'+(x.what?'<p class="is-d">'+esc(x.what)+"</p>":"")+
       (x.tracker?'<span class="is-m"><b>Tracker</b> '+esc(x.tracker)+"</span>":"")+(x.done_when?'<span class="is-m"><b>Done when</b> '+esc(x.done_when)+"</span>":"")+
       (x.template&&x.template.pattern?'<div class="ck-tp"><b>How you write it</b><pre>'+esc(x.template.pattern)+"</pre>"+(x.template.from?"<small>from "+esc(x.template.from)+"</small>":"")+"</div>":"")+"</div>"};
-    var kRow=function(k,num,x){var open=isOpen(k);return'<div class="is-g'+(open?" open":"")+'"><button type="button" class="is-r" data-agrow="'+esc(K+k)+'" aria-expanded="'+open+'"><span class="is-n">'+num+'</span><span class="is-t"><b>'+esc(x.label)+"</b>"+kAsk(x)+'<span class="is-s">'+kSub(x)+'</span></span><span class="is-o">'+esc(x.tracker||"")+'</span><span class="is-c" aria-hidden="true">›</span></button>'+(open?kBody(x):"")+"</div>"};
+    var at=ckAtSteps(v,ck),kHere=function(x){var cs=at.on[x.label]||[];return cs.length?'<span class="ck-here">'+cs.map(function(c){return'<button type="button" data-casepg="'+esc(c.key)+'" title="'+esc(c.what||"")+'">'+esc(ckWho(c))+"</button>"}).join("")+"</span>":""};
+    var kRow=function(k,num,x){var open=isOpen(k);return'<div class="is-g'+(open?" open":"")+'"><button type="button" class="is-r" data-agrow="'+esc(K+k)+'" aria-expanded="'+open+'"><span class="is-n">'+num+'</span><span class="is-t"><b>'+esc(x.label)+"</b>"+kAsk(x)+'<span class="is-s">'+kSub(x)+'</span></span><span class="is-o">'+esc(x.tracker||"")+'</span><span class="is-c" aria-hidden="true">›</span></button>'+kHere(x)+(open?kBody(x):"")+"</div>"};
     list=(ck.steps||[]).map(function(x,j){return kRow("k"+ki+"s"+j,j+1,x)}).join("")+(ck.ways||[]).map(function(w,wi){return'<div class="is-sep"></div><div class="ck-way"><b>Another way: '+esc(w.label)+"</b><span>"+[w.when?"when "+esc(w.when):"",w.from?"from "+esc(w.from):""].filter(Boolean).join(" · ")+"</span></div>"+(w.steps||[]).map(function(x,j){return kRow("k"+ki+"w"+wi+"s"+j,"\u21b3",x)}).join("")}).join("");
+    if(at.off.length)list+='<div class="is-sep"></div><div class="ck-off"><span>Open, not on a step yet</span>'+at.off.map(function(c){return'<button type="button" data-casepg="'+esc(c.key)+'" title="'+esc(c.step||c.what||"")+'">'+esc(ckWho(c))+"</button>"}).join("")+"</div>";
     var sp=ck.spot||{},oi=isOpen("kin"+ki);
     inBox='<button type="button" class="sv-io sv-in" data-agrow="'+esc(K+"kin"+ki)+'" aria-expanded="'+oi+'"><span class="sv-iok">GOES IN</span><b>'+esc(ck.label)+'</b><span class="sv-iow">'+esc("learned from "+cNs(v,fc))+'</span><span class="is-c" aria-hidden="true">›</span>'+
       (oi&&(sp.signs||[]).length?'<span class="is-more">'+(sp.arrives?"<span><b>Arrives via</b> "+esc(sp.arrives)+"</span>":"")+'<span><b>A '+esc(cN(v))+' belongs here when</b> '+sp.signs.map(esc).join(" <i>or</i> ")+"</span>"+(sp.not?"<span><b>Not this kind:</b> "+esc(sp.not)+"</span>":"")+"</span>":"")+"</button>";
@@ -2354,22 +2365,28 @@ function agentSteps(v,kix,o){o=o||{};
    agent's for now (one skill, one history); per-part and per-kind versions are for later (NOTES.md). UI.agKind: the
    kind picked (null: a part, UI.start); UI.agSub: steps|vers|runs; UI.agDec: the decisions open */
 function runStartOf(r){if(!r)return"";if(r.entry)return r.entry;var b=r.batch&&B.runs.filter(function(x){return x.id===r.batch})[0];return b&&b.entry||""}
-function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.agKind!=null&&UI.agKind<CK.length?UI.agKind:-1,sub=UI.agSub||"steps",SS=v.allStarts||[v.start];
+function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.kindPg!=null&&UI.kindPg<CK.length?UI.kindPg:-1,sub={ov:"steps",cases:"cases",vers:"vers",runs:"runs"}[UI.kTab]||"steps",SS=v.allStarts||[v.start];if(sub==="cases"&&ki<0)sub="steps";
   var bar='<div class="pt-bar"><div class="pt-g"><span class="pt-gl">The workflow</span><span class="pt-seg" role="tablist" aria-label="The workflow">'+SS.map(function(k){var e=(W.entries||{})[k]||{},on=ki<0&&v.start===k;
       return'<button type="button" role="tab" data-agpart="s:'+esc(k)+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(e.name||k)+"</button>"}).join("")+"</span></div>"+
     '<div class="pt-g"><span class="pt-gl">Kinds of '+esc(cN(v))+" · "+CK.length+'</span><span class="pt-seg" role="tablist" aria-label="Kinds of '+esc(cN(v))+'">'+CK.map(function(k,i){var on=ki===i,fc=(k.from_cases||[]).length;
       return'<button type="button" role="tab" data-agpart="k:'+i+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(ckShort(k.label))+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+"</button>"}).join("")+"</span></div></div>";
   /* the runs of the part picked (by the start each ran from), or those that last moved a claim of the kind picked */
   var mine;if(ki<0)mine=runs.filter(function(x){var r=B.runs.filter(function(z){return z.id===x.run})[0];return!r||(runStartOf(r)||SS[0])===v.start});
-  else{var ids={};ckCases(v,CK[ki]).forEach(function(c){if(c.last_run)ids[c.last_run]=1});mine=runs.filter(function(x){return ids[x.run]})}
-  var nv=(v.history||[]).length,head='<div class="pt-sub" role="tablist" aria-label="This part">'+[["steps","How it goes",""],["vers","Versions",nv||""],["runs","Past runs",mine.length||""]].map(function(x){var on=sub===x[0];
-    return'<button type="button" role="tab" data-agsub="'+x[0]+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+x[1]+(x[2]!==""?"<small>"+x[2]+"</small>":"")+"</button>"}).join("")+"</div>";
+  else{var ids={};ckCases(v,CK[ki]).forEach(function(c){if(c.last_run)ids[c.last_run]=1;(c.history||[]).forEach(function(l){if(l.run)ids[l.run]=1})}); /* every run that moved one of its claims (case_file.py keeps them in its history) */
+    mine=runs.filter(function(x){if(ids[x.run])return true;var r=B.runs.filter(function(z){return z.id===x.run})[0];return!!(r&&r.kind==="batch"&&B.runs.some(function(z){return z.batch===r.id&&ids[z.id]}))})}
+  var nv=(v.history||[]).length,head='<div class="pt-sub" role="tablist" aria-label="This part">'+[["steps","How it goes",""]].concat(ki>=0?[["cases",cN(v,1,1),ckOpen(v,CK[ki]).length||""]]:[]).concat([["vers","Versions",nv||""],["runs","Past runs",mine.length||""]]).map(function(x){var on=sub===x[0];
+    return'<button type="button" role="tab" data-agsub="'+({steps:"ov"}[x[0]]||x[0])+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+x[1]+(x[2]!==""?"<small>"+x[2]+"</small>":"")+"</button>"}).join("")+"</div>";
   var meta=ki>=0&&CK[ki].takes?"Usually "+CK[ki].takes:""; /* a part's schedule is on its GOES IN already */
   if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,pre:ki>=0?ptKindRules(v,CK[ki]):ptDecFold(decH)});
   var body;
   if(sub==="vers")body='<p class="pt-note">Versions of the whole agent: every part and kind changes together for now.</p>'+(nv||v.edited?histHtml(v):'<div class="kp-e">No versions yet.</div>');
+  else if(sub==="cases")body=ptCases(v,CK[ki]);
   else body=mine.length?runsHtml(mine,(v.simulated||[]),null,true):'<div class="kp-e">'+(ki>=0?"No run has moved a "+esc(cN(v))+" of this kind yet.":"No runs of this part yet.")+"</div>";
   return bar+'<section class="agw"><div class="agw-h pt-h">'+head+"</div>"+'<div class="pt-body">'+body+"</div></section>"}
+/* a kind's claims: the open ones, where each is on its route, then the closed ones (kindPage's Cases tab) */
+function ptCases(v,k){var cs=ckCases(v,k),op=cs.filter(function(c){return c.status!=="closed"}),cl=cs.filter(function(c){return c.status==="closed"});
+  return'<div class="kp" style="gap:14px"><section class="kp-c"><h2>Open '+esc(cN(v,1))+'<span>where each one is on its route</span></h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now.</div>')+"</section>"+
+    (cl.length?'<section class="kp-c"><h2>Closed<span>'+cl.length+"</span></h2>"+cl.map(function(c){return kpCaseRow(v,c)}).join("")+"</section>":"")+"</div>"}
 /* a part's decisions, folded: closed, the answers the route shows; open, decHtml's own lines (pick an answer there) */
 function ptDecFold(decH){if(!decH)return'<div class="pt-dec"><div class="pt-dh"><i>◆</i><b>Decisions</b><span>none: it runs the same steps every time</span></div></div>';var R=UI.ptR||{rows:[]},v=UI.curV||{},none=!!UI.noneNow;
   var main=R.rows.filter(function(r){return routeChanging(v,r.s.key)}),open=!!UI.agDec;
@@ -2382,8 +2399,8 @@ function ptKindRules(v,k){var D=k.decisions||[],A=k.assumed||[],n=D.length+A.len
   if(open&&n)h+=D.map(function(d){return'<div class="pt-rule"><b>'+esc(d.at||"")+"</b><span>"+esc(d.question||d.text||"")+"</span><em></em></div>"}).join("")+A.map(function(a){var mine=a.basis==="mine";return'<div class="pt-rule"><b>'+esc(a.tag||"")+"</b><span>"+esc(a.text)+"</span><em>"+(mine?"my guess, to check":"from your "+esc(cN(v,1)))+"</em></div>"}).join("");
   return h+"</div>"}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-agpart],[data-agsub],[data-agdec]");if(!b)return;ev.preventDefault();ev.stopPropagation();
-  if(b.dataset.agpart){var p=b.dataset.agpart;if(p[0]==="k")UI.agKind=+p.slice(2);else{UI.agKind=null;UI.start=p.slice(2);UI.ex=null;UI.exRun=null;UI.wantRun="";UI.open={};UI.why={}}UI.ag={lv:(UI.ag||{}).lv||"overview",open:{}};UI.agDec=false}
-  else if(b.dataset.agsub)UI.agSub=b.dataset.agsub;
+  if(b.dataset.agpart){var p=b.dataset.agpart;if(p[0]==="k")UI.kindPg=+p.slice(2);else{UI.kindPg=null;UI.start=p.slice(2);UI.ex=null;UI.exRun=null;UI.wantRun="";UI.open={};UI.why={}}UI.ag={lv:(UI.ag||{}).lv||"overview",open:{}};UI.agDec=false;if(UI.kTab==="cases"&&p[0]!=="k")UI.kTab="ov";UI.navPush=true}
+  else if(b.dataset.agsub){UI.kTab=b.dataset.agsub;UI.navPush=true}
   else UI.agDec=!UI.agDec;
   render()},true);
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-agrow],[data-aglv],[data-agshut]");if(!b||!b.closest(".agw"))return;
@@ -2460,14 +2477,15 @@ function casesTab(v){var C=casesOf(v),f=UI.caseF||"open",q=(UI.caseQ||"").toLowe
   return h+"</div></div>"}
 /* a case tracker (board definition "case_kinds", agent_build.case_kinds) reads as pages in pages: the workflow, a page
    per kind of case under it in the sidebar (its route, cases, past runs, decisions) and a page per case (where it is
-   now, its history, and a button that takes it to the chat). UI.kindPg / UI.casePg pick them; ?kind= and ?case= keep them. */
+   now, its history, and a button that takes it to the chat). UI.kindPg / UI.casePg pick them; ?kind= and ?case= keep them. A tracker built from an agent shows a kind as a tab of
+   its Overview's bar (ptBar) instead of a page of its own; UI.kTab is then that bar's sub-tab (ov|cases|vers|runs). */
 /* the word the user sees for a tracker's cases (board definition "case_noun", agent_build.case_noun): "deal",
    "candidate"; "case" when it has none. The skill, its prompts and the case file always say "case". */
 function cN(v,many,cap){var n=(v&&v.case_noun)||{},w=many?(n.many||(n.one?n.one+"s":"cases")):(n.one||"case");return cap?w.charAt(0).toUpperCase()+w.slice(1):w}
 function cNs(v,n){return n+" "+cN(v,n!==1)}
-function ckCases(v,k){var C=casesOf(v);return C?C.cases.filter(function(c){return String(c.kind||"").toLowerCase()===String(k.label).toLowerCase()}):[]}
+function ckCases(v,k){var C=casesOf(v),ns=[k.label].concat(k.also||[]).map(function(x){return String(x).toLowerCase()});return C?C.cases.filter(function(c){return ns.indexOf(String(c.kind||"").toLowerCase())>=0}):[]} /* "also": older names of the kind, for claims filed before it was renamed */
 function ckOpen(v,k){return ckCases(v,k).filter(function(c){return c.status!=="closed"})}
-function ckOf(v,c){var CK=v.case_kinds||[];for(var i=0;i<CK.length;i++)if(String(CK[i].label).toLowerCase()===String(c.kind||"").toLowerCase())return i;return -1}
+function ckOf(v,c){var CK=v.case_kinds||[],n=String(c.kind||"").toLowerCase();for(var i=0;i<CK.length;i++)if([CK[i].label].concat(CK[i].also||[]).some(function(x){return String(x).toLowerCase()===n}))return i;return -1}
 function kpCrumb(v,parts){return'<div class="kp-bc"><button type="button" data-kindsel="-1">'+esc(shortOf(v))+"</button>"+parts.map(function(x){return"<span>›</span>"+(x[1]!=null?'<button type="button" data-kindsel="'+x[1]+'">'+esc(x[0])+"</button>":"<b>"+esc(x[0])+"</b>")}).join("")+"</div>"}
 function kpCaseRow(v,c){return'<button type="button" class="kp-r" data-casepg="'+esc(c.key)+'"><span><b>'+esc(c.key)+"</b><em>"+esc(c.what||"")+'</em></span><span><i>At</i>'+esc(c.step||"—")+'</span><span><i>Waiting on</i>'+esc(c.waiting_on||"—")+'</span><span><i>Due</i>'+esc(c.due||"—")+"</span></button>"}
 /* the workflow's Overview, under its steps: the kinds of case (each opens its page) and the promises made on open cases */
@@ -2511,9 +2529,9 @@ function casePage(v,key){var C=casesOf(v),c=C&&C.cases.filter(function(x){return
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-kindsel],[data-casepg],[data-ktab],[data-ntog]");if(!b)return;ev.preventDefault();ev.stopPropagation();
   if(b.dataset.ntog){var N=UI.navOpen||(UI.navOpen={});N[b.dataset.ntog]=!(N[b.dataset.ntog]!==false);render();return}
   if(b.dataset.ktab){UI.kTab=b.dataset.ktab;UI.navPush=true;render();return}
-  if(b.dataset.kindnav){var p=b.dataset.kindnav.split("|");if(UI.view!==p[0])go(p[0]);UI.kindPg=+p[1];UI.casePg=null;UI.kTab="ov";UI.navPush=true;render();window.scrollTo(0,0);return}
+  if(b.dataset.kindnav){var p=b.dataset.kindnav.split("|");if(UI.view!==p[0])go(p[0]);UI.kindPg=+p[1];UI.casePg=null;UI.kTab="ov";UI.tab="overview";UI.navPush=true;render();window.scrollTo(0,0);return}
   if(b.dataset.casepg){UI.casePg=b.dataset.casepg;UI.navPush=true;render();window.scrollTo(0,0);return}
-  var n=+b.dataset.kindsel;UI.kindPg=n>=0?n:null;UI.casePg=null;UI.kTab="ov";UI.navPush=true;render();window.scrollTo(0,0)},true);
+  var n=+b.dataset.kindsel;UI.kindPg=n>=0?n:null;UI.casePg=null;UI.kTab="ov";UI.tab="overview";UI.navPush=true;render();window.scrollTo(0,0)},true);
 function memTab(v){var n=cmdName(v),L=memSugs(v),mb=memBuilt(v),h='<div class="mt">';
   h+='<section class="mt-c" aria-label="Suggested updates"><div class="mt-h"><h2>Suggested updates</h2><span>Memory and the run reviewer suggest; nothing changes until you publish.</span></div>';
   h+=L.length?L.map(function(x){var s=x.s;
@@ -2554,7 +2572,7 @@ function followScroll(){
   if(b.top<0||b.bottom>window.innerHeight)lv.scrollIntoView({block:"center",behavior:"smooth"})}
 /* the address follows the page: ?w=<page>&tab=<tab> or &run=<run>; a click that moves to another page, tab or run
    adds a history entry (so Back and Forward work), anything else just keeps the address right */
-function urlNow(){var q=new URLSearchParams();if(UI.view!=="home")q.set("w",UI.view);if(UI.openRun)q.set("run",UI.openRun);else if(UI.casePg)q.set("case",UI.casePg);else if(UI.kindPg!=null){q.set("kind",UI.kindPg);if(UI.kTab&&UI.kTab!=="ov")q.set("ktab",UI.kTab)}else if(UI.tabsHtml&&UI.tab&&UI.tab!=="overview")q.set("tab",UI.tab);var t=q.toString().replace(/%3A/g,":");return location.pathname+(t?"?"+t:"")}
+function urlNow(){var q=new URLSearchParams();if(UI.view!=="home")q.set("w",UI.view);if(UI.openRun)q.set("run",UI.openRun);else if(UI.casePg)q.set("case",UI.casePg);else if(UI.kindPg!=null){q.set("kind",UI.kindPg);if(UI.kTab&&UI.kTab!=="ov")q.set("ktab",UI.kTab)}else if(UI.tabsHtml&&UI.tab&&UI.tab!=="overview")q.set("tab",UI.tab);else{if(UI.start)q.set("start",UI.start);if(UI.kTab&&UI.kTab!=="ov")q.set("ktab",UI.kTab)}var t=q.toString().replace(/%3A/g,":");return location.pathname+(t?"?"+t:"")}
 function syncUrl(push){var u=urlNow();if(u===location.pathname+location.search)return;try{history[push?"pushState":"replaceState"](null,"",u)}catch(e){}}
 /* a try going on now is watched here, not only on the Inbox: opened on its request (?run=<request>), or picked up
    when its workflow's page is open as it starts. The page shows the trigger's run while it gets and keeps items, then
@@ -2611,7 +2629,7 @@ function renderPage(){UI.openRun="";
   if(UI.view==="new"){UI.tabsHtml="";var fa=document.activeElement,foc=fa&&(fa.id==="nwpath"||fa.id==="nwdesc")&&fa.id;app.className="isdraft";app.innerHTML=newHtml();if(foc){var ni=document.getElementById(foc);ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}return}
   var v=viewDef(UI.view);
   if(!v){UI.view="home";UI.tabsHtml="";app.className="";app.innerHTML=homeHtml();return} /* a page that no longer exists (a deleted workflow or trigger): home */
-  if((v.case_kinds||[]).length&&(UI.kindPg!=null||UI.casePg)&&!UI.exRun&&!UI.wantRun){UI.tabsHtml="";app.className="";app.innerHTML=UI.casePg?casePage(v,UI.casePg):kindPage(v,Math.min(UI.kindPg,v.case_kinds.length-1));return}
+  if((v.case_kinds||[]).length&&(UI.casePg||UI.kindPg!=null&&!v.from_agent)&&!UI.exRun&&!UI.wantRun){UI.tabsHtml="";app.className="";app.innerHTML=UI.casePg?casePage(v,UI.casePg):kindPage(v,Math.min(UI.kindPg,v.case_kinds.length-1));return}
   if(v.draft&&v.draft.kind==="new")UI.willBe=v.draft.will_be||"";
   if(v.draft&&v.draft.status==="reading"){app.className="isdraft";app.innerHTML=readingHtml(v);return}
   var paths=(v.simulated||[]).map(function(x){return Object.assign({kind:"inf"},x)}),runs=withTests(UI.view,realExamples(UI.view));
@@ -3151,7 +3169,7 @@ document.getElementById("q").addEventListener("input",function(ev){UI.q=ev.targe
 document.addEventListener("input",function(ev){var t=ev.target;if(!t||!t.dataset||!t.dataset.caseq)return;UI.caseQ=t.value;var p=t.selectionStart;render();var n=document.querySelector("[data-caseq]");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}});
 window.addEventListener("popstate",function(){var q=new URLSearchParams(location.search),w=q.get("w")||"home";
   if(w!==UI.view){UI.why={};UI.open={};UI.itab={};UI.qmore=false;UI.showNotRun=false;UI.details=false;UI.allRuns=false;UI.verRuns=null}
-  UI.view=w;UI.tab=q.get("tab")||"overview";UI.kindPg=q.get("kind")!=null?+q.get("kind"):null;UI.casePg=q.get("case")||null;UI.kTab=q.get("ktab")||"ov";UI.ex=null;UI.exRun=null;UI.wantRun=q.get("run")||"";UI.menu=null;UI.hist=false;UI.histAt=null;UI.copied=null;UI.navPush=false;
+  UI.view=w;UI.tab=q.get("tab")||"overview";UI.start=q.get("start")||UI.start;UI.kindPg=q.get("kind")!=null?+q.get("kind"):null;UI.casePg=q.get("case")||null;UI.kTab=q.get("ktab")||"ov";UI.ex=null;UI.exRun=null;UI.wantRun=q.get("run")||"";UI.menu=null;UI.hist=false;UI.histAt=null;UI.copied=null;UI.navPush=false;
   render();window.scrollTo(0,0)});
 function setNavFold(f){if(NARROW.matches){UI.navDrawer=!f;render();return} /* narrow: open or close the drawer, the wide choice kept */
   UI.navFold=f;try{localStorage.setItem("board.wf.navfold",f?"1":"0")}catch(e){}render()}
