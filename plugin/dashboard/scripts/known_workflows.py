@@ -7,7 +7,7 @@ plugin, so the finder knows every folder's workflows:
                   "changed": date the skill was last edited, "built": the day it was first built (or ""),
                   "published": false while it is still a new workflow's draft (category new), "tries": its tries,
                   "schedules": [{"start", "schedule"}] (a workflow with several starts has one each),
-                  "from_agent"?: the agent idea's folder it was built from, "case_kinds"?: a case tracker's kinds,
+                  "was": its earlier skill names, "from_agent"?: the agent idea's folder it was built from, "case_kinds"?: a case tracker's kinds,
                   each solved by its own steps,
                   "checkins": {"asked", "yes", "no", "auto", "waiting", "recent": [{"date", "start", "step", "ask",
                                "answer", "why"}]}}]}
@@ -169,6 +169,10 @@ def export(defs=None):
         if isinstance(v, dict) and v.get("schedule"):
             by_wf.setdefault(v.get("workflow"), []).append({"start": k, "schedule": v["schedule"] + (" (paused)" if v.get("paused") else "")})
     runs, titles, checks, built = _runs(), _titles(defs), _checkins(), _agents(defs)
+    was = {}   # a skill's earlier names (renamed on publish, or by the renamer): what was made under them is its own
+    for old, v in (_defs(defs).get("skills") or {}).items():
+        if isinstance(v, dict) and v.get("alias_of"):
+            was.setdefault(v["alias_of"], []).append(old)
     wfs = []
     for n in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         if not n.startswith("workflow-"):
@@ -185,6 +189,7 @@ def export(defs=None):
                     "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
                     "published": (titles.get(n) or ("", "", True))[2], "tries": r[2], "built": _built(n),
                     "checkins": checks.get(n) or {"asked": 0, "yes": 0, "no": 0, "auto": 0, "waiting": 0, "recent": []},
+                    "was": sorted(was.get(n) or []),
                     **(built.get(n) or {})})
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
     out = os.path.join(home, "data", "known_workflows")

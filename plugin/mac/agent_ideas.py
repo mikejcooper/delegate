@@ -843,7 +843,8 @@ def known_list():
             if isinstance(x, dict) and x.get("skill") and x.get("summary"):
                 made.setdefault(x["skill"], []).append(x)
     for w in wfs:
-        w["made"] = sorted(made.get(w.get("skill"), []), key=lambda x: str(x.get("at", "")))
+        w["made"] = sorted((x for k in [w.get("skill")] + list(w.get("was") or []) for x in made.get(k, [])),
+                           key=lambda x: str(x.get("at", "")))   # made under an earlier name (renamed on publish) is its own
     try:
         outs = json.loads(KNOWN_OUT.read_text()).get("outside") or []
     except (OSError, ValueError):
