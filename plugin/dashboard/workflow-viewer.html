@@ -1009,6 +1009,7 @@ body.tb-has-act .selbar{bottom:60px}
 .tx-bar button{border:1px solid #f0dcb4;background:var(--card);color:#6b4a10;border-radius:16px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer}
 .tx-bar button[aria-pressed=true]{border:1.5px solid #e9a93a;background:#fff7e8;font-weight:600}
 .tx-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start;margin-right:22px}.tx-main{min-width:0}
+@media (max-width:1180px){.tx-grid{grid-template-columns:minmax(0,1fr);margin:0 22px 0 0}.tx-grid>.tx-p{order:-1;margin-left:22px}.tx-grid.tx-pl>.tx-p{margin-left:0}}
 .tx-p{background:#fffaf0;border:1px solid #f0dcb4;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:12.5px;line-height:1.4;color:var(--ink)}
 .fl-card>.tx-p{margin:0 0 12px}
 .tx-h{display:flex;justify-content:space-between;align-items:baseline}.tx-h b{color:#6b4a10;font-size:13.5px}.tx-h button{border:0;background:none;color:#8a5a10;cursor:pointer}
@@ -2375,8 +2376,8 @@ function agentSteps(v,kix,o){o=o||{};
   var shut=lv==="full"?'<button type="button" class="is-tgl" data-agshut="1" aria-pressed="'+!A.shut+'"><span class="is-tc'+(A.shut?"":" on")+'" aria-hidden="true">›</span>'+(A.shut?"Open all":"Close all")+"</button>":"";
   var idea="/today?p=idea&idea="+encodeURIComponent(v.from_agent);
   return'<section class="agw" aria-label="'+(ki>=0?"How it goes":"Workflow steps")+'">'+(o.head?'<div class="agw-h pt-h">'+o.head+'<span class="agw-c">'+seg+shut+"</span></div>"+(o.meta?'<div class="pt-meta">'+esc(o.meta)+"</div>":""):'<div class="agw-h"><h2>'+(ki>=0?"How it goes":"Workflow steps")+'</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c">'+seg+shut+"</span></div>")+picker+
-    (o.pre||"")+(function(){var ek=o.tryx?trigEntry(v,null).ek:"",pn=o.tryx?txPanel(v,ek):"",body=inBox+'<div class="is-l">'+list+"</div>"+outBox;
-      return(o.tryx?txBar(v,ek):"")+(pn?'<div class="tx-grid"><div class="tx-main">'+body+"</div>"+pn+"</div>":body)})()+
+    (o.pre||"")+(function(){var ek=o.tryx&&ki<0?trigEntry(v,null).ek:"",pn=ki>=0?ckTryPanel(v,ki):o.tryx?txPanel(v,ek):"",body=inBox+'<div class="is-l">'+list+"</div>"+outBox;
+      return(ki>=0?ckTryBar(v,ki):o.tryx?txBar(v,ek):"")+(pn?'<div class="tx-grid"><div class="tx-main">'+body+"</div>"+pn+"</div>":body)})()+
     '<div class="agw-f"><span><i></i>Built from an agent idea</span><a class="agw-a" href="'+esc(idea)+'" target="_blank" rel="noopener">Open the agent ›</a></div></section>'}
 /* a case tracker built from an agent (from_agent + case_kinds), on its Overview: one bar with the workflow's parts
    (its starts) and its kinds, and for the one picked a card with How it goes · Versions · Past runs. How it goes has the
@@ -2438,6 +2439,26 @@ function txPanel(v,ek){var cur=(UI.tryEx||{})[UI.view];if(cur==null)return"";var
     return'<div class="tx-s'+(reached?"":" off")+'"><span class="tx-n">'+(n+1)+"</span><span><b>"+esc(g.t)+"</b><span>"+(reached?esc(t.join(" \u00b7 ")||"runs"):"not reached")+"</span></span></div>"}).join("");
   return'<aside class="tx-p" aria-label="Example: '+esc(x.title)+'"><div class="tx-h"><b>e.g. '+esc(x.title)+'</b><button type="button" data-tryex="'+o.i+'" aria-label="Close">\u2715</button></div>'+
     (x.gets?'<p class="tx-in"><i>Comes in</i>'+esc(x.gets)+"</p>":"")+rows+(okText(x.ok)?'<p class="tx-out"><i>Ends</i>'+esc(okText(x.ok))+"</p>":"")+"</aside>"}
+/* Try an example on a kind's tab: real claims of that kind (open ones first, then the latest closed), each walked
+   through the kind's steps from its history: which step each change matched (the same word match as ckAtSteps),
+   with its date; a step no change matched and nothing after it reached is "not reached yet" */
+function ckMatch(k,text){var st=(k.steps||[]).map(function(x){return x.label}),wd=function(t){return String(t||"").toLowerCase().match(/[a-z]{4,}/g)||[]},s=String(text||"").toLowerCase(),best="",sc=0;
+  st.forEach(function(l){var n=s.indexOf(l.toLowerCase())>=0?99:wd(l).filter(function(w){return wd(s).some(function(x){return x.indexOf(w.slice(0,5))===0})}).length;if(n>sc){sc=n;best=l}});return best}
+function ckTryList(v,k){var C=ckCases(v,k).slice().sort(function(a,b){return(a.status==="closed")-(b.status==="closed")||String(b.updated||"").localeCompare(String(a.updated||""))});return C.slice(0,4)}
+function ckTryBar(v,ki){var k=(v.case_kinds||[])[ki],L=k?ckTryList(v,k):[];if(!L.length)return"";var cur=(UI.tryCk||{})[UI.view+":"+ki];
+  return'<div class="tx-bar"><span class="tx-l">Try an example</span>'+L.map(function(c){var on=c.key===cur,w=String(c.what||"");return'<button type="button" data-trycase="'+esc(c.key)+'" data-tryki="'+ki+'" aria-pressed="'+on+'" title="'+esc(w)+'">'+esc(c.key)+(w?" \u00b7 "+esc(w.length>22?w.slice(0,21)+"\u2026":w):"")+"</button>"}).join("")+"</div>"}
+function ckTryPanel(v,ki){var k=(v.case_kinds||[])[ki],key=(UI.tryCk||{})[UI.view+":"+ki];if(!k||!key)return"";var c=ckCases(v,k).filter(function(x){return x.key===key})[0];if(!c)return"";
+  var H=(c.history||[]).slice().sort(function(a,b){return String(a.at||"").localeCompare(String(b.at||""))}),by={},other=[],last=-1,st=(k.steps||[]).map(function(x){return x.label});
+  H.forEach(function(e){var m=ckMatch(k,e.step)||ckMatch(k,e.text);if(m){(by[m]=by[m]||[]).push(e);last=Math.max(last,st.indexOf(m))}else other.push(e)});
+  if(c.status==="closed")last=st.length-1;
+  var day=function(t){t=String(t||"");return t?t.slice(8,10).replace(/^0/,"")+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+t.slice(5,7)-1]:""};
+  var rows=st.map(function(l,i){var es=by[l]||[],reached=i<=last;
+    return'<div class="tx-s'+(reached?"":" off")+'"><span class="tx-n">'+(i+1)+"</span><span><b>"+esc(l)+"</b><span>"+(es.length?es.map(function(e){return esc(day(e.at)+": "+(e.text||e.step||""))}).join("<br>"):reached?"no change logged":"not reached yet")+"</span></span></div>"}).join("");
+  var now=c.status==="closed"?"Closed"+(c.step?": "+c.step:""):"Open \u00b7 now "+(c.step||"on no step yet")+(c.waiting_on?" \u00b7 waiting on "+c.waiting_on:"");
+  return'<aside class="tx-p" aria-label="Claim '+esc(c.key)+'"><div class="tx-h"><b>'+esc(c.key)+'</b><button type="button" data-trycase="'+esc(c.key)+'" data-tryki="'+ki+'" aria-label="Close">\u2715</button></div>'+
+    '<p class="tx-in"><i>Came in</i>'+esc(c.what||"")+(c.since?" \u00b7 "+esc(day(c.since)):"")+"</p>"+rows+
+    (other.length?'<p class="tx-in"><i>Other changes</i>'+other.map(function(e){return esc(day(e.at)+": "+(e.text||""))}).join("<br>")+"</p>":"")+
+    '<p class="tx-out"><i>'+(c.status==="closed"?"Ended":"So far")+"</i>"+esc(now)+(c.you_promised?"<br>You promised "+esc(c.you_promised):"")+"</p></aside>"}
 function ptDecFold(decH){if(!decH)return'<div class="pt-dec"><div class="pt-dh"><i>◆</i><b>Decisions</b><span>none: it runs the same steps every time</span></div></div>';var R=UI.ptR||{rows:[]},v=UI.curV||{},none=!!UI.noneNow;
   var main=R.rows.filter(function(r){return routeChanging(v,r.s.key)}),open=!!UI.agDec;
   var chips=main.map(function(r){return"<em>"+esc(none?"any answer":r.s.alts[r.pick].when)+"</em>"}).join("");
@@ -3111,7 +3132,7 @@ document.addEventListener("click",function(ev){
   if(ck.dataset.rselact==="del"){TopBar.copy(rselLine(L),ck);return}
 },true);
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest&&ev.target.closest("[data-tryex],[data-casef],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
+  var t=ev.target.closest&&ev.target.closest("[data-tryex],[data-trycase],[data-casef],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
   /* a click outside an open menu closes it */
   if(UI.menu&&!(ev.target.closest&&ev.target.closest(".xm,.c-dlb"))){UI.menu=null;if(!t){render();return}}
   if(UI.lmenu&&!(ev.target.closest&&ev.target.closest(".c-lmenu,.c-lpick"))){UI.lmenu=null;if(!t){render();return}} /* a decision's own row toggles it below */
@@ -3151,6 +3172,7 @@ document.addEventListener("click",function(ev){
     var on1=t.getAttribute("aria-pressed")==="true";UI.exPick=UI.exPick||{};UI.exPick[UI.view]=on1||!x1?null:x1.path;
     if(on1){UI.noRoute[UI.view]=true;UI.ans[UI.view]={}}else{UI.noRoute[UI.view]=false;if(p1)UI.ans[UI.view]=pathAnswers(ev1,p1)}
     UI.menu=null;render();return}
+  if(t.dataset.trycase!=null){UI.tryCk=UI.tryCk||{};var k9=UI.view+":"+t.dataset.tryki;UI.tryCk[k9]=UI.tryCk[k9]===t.dataset.trycase?null:t.dataset.trycase;render();return}
   if(t.dataset.tryex!=null){UI.tryEx=UI.tryEx||{};var i9=+t.dataset.tryex;UI.tryEx[UI.view]=UI.tryEx[UI.view]===i9?null:i9;render();return}
   if(t.dataset.xmore){UI.xmore=!UI.xmore;render();return}
   if(t.dataset.outmore){UI.outMore=!UI.outMore;render();return}
