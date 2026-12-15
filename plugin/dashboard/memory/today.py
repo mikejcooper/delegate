@@ -1014,10 +1014,12 @@ def implement_start(src, name, off):
 
 def made_of(data_dir, d, u):
     """The change being made (make.json), and whether it's published: the workflow's version moved on from the one
-    it was made against."""
+    it was made against, or Implement finished (Memory's copy of the workflows can be a day behind)."""
     m = _json(d / "make.json", None)
     if m and u and m.get("base") and u.get("version") and u["version"] != m["base"] and m.get("status") == "done":
         m["published"] = u["version"]
+    elif m and (m.get("implement") or {}).get("status") == "done" and m.get("version"):   # Implement published it; Memory's
+        m["published"] = m["version"]                                                     # copy of the workflows may lag
     return m
 
 

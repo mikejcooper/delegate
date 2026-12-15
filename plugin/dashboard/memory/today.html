@@ -2250,7 +2250,7 @@ function pageUpdate(a) {
       ${is === 'stopped' ? `<div class="xdp-st">Stopped: ${esc(im.why || 'see the chat')}</div>` : is === 'running' ? `<div class="xdp-st"><span class="spin"></span>${esc(im.now || 'Working…')}</div>` : ''}</section>`;
     const foot = live ? `<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div>`
       : is === 'starting' ? `<div class="xdp-next"><span>Paste the copied line into the Claude chat to implement it. This page follows along.</span><button type="button" class="jbtn" data-copy="${esc(L.implement || '')}" data-chat="1">Copy it again</button></div>` : '';
-    return `<div class="up">${head}${prog}<section class="card xag"><div class="xag-h"><h2>The changes</h2><span>${plural(rows.length - out.size, 'change', 'changes')} going into ${esc(ver)}</span></div>${list}</section>${foot}</div>`;
+    return `<div class="up">${head}${prog}<section class="card xag"><div class="xag-h"><h2>The changes</h2><span>${plural(rows.length - out.size, 'change', 'changes')} ${live ? 'in' : 'going into'} ${esc(ver)}</span></div>${list}</section>${foot}</div>`;
   }
   if (live) return `<div class="up">${head}${tabs}${part}<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div></div>`;
   const keep = rows.filter((r) => !off[r.what]), out = rows.filter((r) => off[r.what]);
