@@ -1003,7 +1003,22 @@ body.tb-has-act .selbar{bottom:60px}
 .pt-dec .c-dw{border-top:1px solid var(--line2);background:var(--card);padding:4px 0 6px}.pt-dec .c-decs{margin:0;border:0;padding:0;background:none}
 .pt-rule{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line2);background:var(--card);font-size:13.5px}.pt-rule b{font-weight:500}.pt-rule span{color:var(--ink)}.pt-rule em{font-style:normal;font-size:12px;color:var(--mute)}
 .ck-here,.ck-off{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 0 10px 48px}.ck-here button,.ck-off button{font:inherit;font-size:12px;border:1px solid #f0dcb4;background:#fff7e8;color:#6b4a10;border-radius:14px;padding:3px 10px;cursor:pointer}.ck-off{padding:8px 0 10px 22px}.ck-off>span{font-size:12.5px;color:var(--mute);margin-right:4px}
-.fl-card>.pt-dec{margin:0 0 12px}.pt-sug{margin:0 0 14px}.pt-sug .upc{margin:0}
+.fl-card>.pt-dec{margin:0 0 12px}
+.tx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 22px 10px}.pb>.tx-bar{margin:0 0 10px}.tx-grid.tx-pl{margin:0}
+.tx-l{font-size:12.5px;font-weight:600;color:#8a5a10;margin-right:2px}
+.tx-bar button{border:1px solid #f0dcb4;background:var(--card);color:#6b4a10;border-radius:16px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.tx-bar button[aria-pressed=true]{border:1.5px solid #e9a93a;background:#fff7e8;font-weight:600}
+.tx-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start;margin-right:22px}.tx-main{min-width:0}
+.tx-p{background:#fffaf0;border:1px solid #f0dcb4;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:12.5px;line-height:1.4;color:var(--ink)}
+.fl-card>.tx-p{margin:0 0 12px}
+.tx-h{display:flex;justify-content:space-between;align-items:baseline}.tx-h b{color:#6b4a10;font-size:13.5px}.tx-h button{border:0;background:none;color:#8a5a10;cursor:pointer}
+.tx-in,.tx-out{margin:0}.tx-in i,.tx-out i{display:block;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.tx-out{background:#e6f2ea;border-radius:8px;padding:7px 9px}.tx-out i{color:#1f6b3a}
+.tx-s{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}.tx-s>span:last-child{display:flex;flex-direction:column;gap:1px}.tx-s>span:last-child>span{color:var(--mut)}
+.tx-n{width:20px;height:20px;border-radius:50%;background:#e9a93a;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tx-s.off{opacity:.5}.tx-s.off .tx-n{background:var(--mut)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tx-p{background:#2e2618;border-color:#5a4520}:root:not([data-theme=light]) .tx-h b,:root:not([data-theme=light]) .tx-l{color:#e9c27a}:root:not([data-theme=light]) .tx-bar button{border-color:#5a4520;color:#e9c27a}:root:not([data-theme=light]) .tx-bar button[aria-pressed=true]{background:#3a2e18}:root:not([data-theme=light]) .tx-out{background:#1e3326}}
+[data-theme=dark] .tx-p{background:#2e2618;border-color:#5a4520}[data-theme=dark] .tx-h b,[data-theme=dark] .tx-l{color:#e9c27a}[data-theme=dark] .tx-bar button{border-color:#5a4520;color:#e9c27a}[data-theme=dark] .tx-bar button[aria-pressed=true]{background:#3a2e18}[data-theme=dark] .tx-out{background:#1e3326}.pt-sug{margin:0 0 14px}.pt-sug .upc{margin:0}
 .pt-body{padding:4px 22px 18px}.pt-body .hist,.pt-body .runs{margin:0}.pt-note{font-size:12.5px;color:var(--mute);margin:0 0 10px}
 
 .agw .sv-lvl button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:5px 11px;border-radius:7px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
@@ -1378,7 +1393,7 @@ function outcomeHtml(v,ex,items){var K=kindWord(v),all=!!ex.all,k=all?"info":(ex
   if(rs.some(function(r){return r.k==="mail"})&&!G.you.length)G.you.push({k:"ask",t:"Read the drafts and send them, if they look right"});
   var grp=function(lab,cls,list){return list.length?'<span class="og-k '+cls+'">'+lab+'</span><div class="og-v">'+list.map(function(r){return'<span><i aria-hidden="true">'+(RI[r.k]||"·")+"</i>"+(r.label&&r.k!=="untouched"?"<b>"+esc(r.label)+"</b> ":"")+esc(r.t)+"</span>"}).join("")+"</div>":""};
   var open=!!UI.outMore,has=rs.length>0;
-  return'<section class="pb outb plano" aria-label="'+K+' outcome"><div class="pbh">'+Steps.SECI.out+"<b>"+K+" outcome</b><span>"+(all?"every route":"for the answers above")+'</span></div><div class="ocard2"><p class="osum2">'+esc(all?"Depends on the answers: pick an example to see what one route makes, does and leaves for you.":sum)+"</p>"+
+  return'<section class="pb outb plano" aria-label="'+K+' outcome"><div class="pbh">'+Steps.SECI.out+"<b>"+K+" outcome</b><span>"+(all?"every route":"for the answers above")+'</span></div><div class="ocard2"><p class="osum2">'+esc(all?"Depends on the route: try an example in the steps above to see what one route makes, does and leaves for you.":sum)+"</p>"+
     (has&&!all?'<button type="button" class="lnk ogt" data-outmore="1" aria-expanded="'+open+'">'+(open?"Hide what it makes, does and leaves for you ▴":"What it makes, does and leaves for you ▾")+"</button>":"")+
     (open&&has&&!all?'<div class="ogrid">'+grp("Makes","",G.makes)+grp("Does","",G.does)+grp("Then you","you",G.you)+"</div>":"")+"</div></section>";
   return Steps.flowBox({summary:esc(sum),facts:facts,nodes:ns,st:st,stl:all?"Depends on the answers":OSTAT[k]||"Result",plan:true,pill:'<span class="opill '+esc(k)+'">'+esc(all?"Depends":OSTAT[k]||"Result")+"</span>"},
@@ -1938,7 +1953,7 @@ function headHtml(v){
   var h=headBox({cat:c==="_none"?"":catPath(c).map(function(k){return cat(k).name}).join(" › "),tone:cat(c).tone,kind:kind,title:shortOf(v),
     badge:kind==="core"?"Built in":"",badgeCls:kind==="core"?"core":"",
     hist:acts,ver:(v.debug?'<span class="ktag k-debug">Debugging copy</span>':v.shared&&v.edited?'<span class="ktag k-imported">'+(v.shared.plan==="new"?"Imported":"Update merged")+"</span>":"")+(v.debug?"":verLabel(v)),
-    summary:summaryOf(v),skill:v.skill,examples:UI.exCtx?exBlock(v,UI.exCtx,(v.simulated||[]).map(function(x){return Object.assign({kind:"inf"},x)})):"",
+    summary:summaryOf(v),skill:v.skill,examples:"", /* in the steps card: Try an example */
     extra:""}); /* "more": its skill name only; the examples explain it (rule 31) */
   if(v.unnamed)h+='<p class="warn">This workflow needs a category and a short name in workflows.json.</p>';
   if(UI.hist&&(hs.length||v.edited)&&!UI.tabsHtml)h+=histHtml(v); /* pages without tabs (core, shared) keep it under the header */
@@ -2325,7 +2340,7 @@ function agentSteps(v,kix,o){o=o||{};
     return'<div class="is-b"><p class="is-d">'+esc(s.what||s.tip||"")+'</p><span class="is-m">'+meta+"</span>"+q+kl+"</div>"}};
   var list;
   if(lv==="overview"&&stages.length>1)list=stages.map(function(S,i){var own=steps.slice(S.a,S.b),nw=own.reduce(function(t,s){return t+(ways(s)?1:0)},0);
-    return row("s"+i,i+1,S.title,agPlural(own.length,"step","steps")+(nw?' · <span class="is-q">◆ '+agPlural(nw,"choice","choices")+"</span>":""),S.achieves,function(){
+    return row("s"+i,i+1,S.title,agPlural(own.length,"step","steps"),S.achieves,function(){
       return'<div class="is-b is-tree">'+own.map(function(s,x){return'<div class="is-k"><span class="is-kn">'+(S.a+x+1)+'</span><span class="is-t"><b>'+agName(s.title,s.what||s.tip)+'</b><span class="is-s">'+stepSub(s)+'</span></span><span class="is-o">'+esc(s.makes||"")+"</span></div>"}).join("")+"</div>"},S.note||own.map(function(s){return s.title}).join(" → "))}).join("");
   else list=steps.map(function(s,i){return(i&&starts[i]?'<div class="is-sep"></div>':"")+row("m"+i,i+1,s.title,stepSub(s),s.makes,stepBody(s,i),s.what||s.tip)}).join("");
   /* what goes in: the trigger (its name, when it runs, what it takes); what comes out: each path's result, then where
@@ -2337,7 +2352,7 @@ function agentSteps(v,kix,o){o=o||{};
   var inBox='<button type="button" class="sv-io sv-in" data-agrow="'+esc(K+"in")+'" aria-expanded="'+oin+'"><span class="sv-iok">GOES IN</span><b>'+agName(E.name||"Starts",E.desc||E.takes)+'</b><span class="sv-iow">'+esc(sch)+'</span><span class="is-c" aria-hidden="true">›</span>'+(oin&&inMore.length?'<span class="is-more">'+inMore.map(function(t){return"<span>"+esc(t)+"</span>"}).join("")+"</span>":"")+"</button>";
   var outBox=ends.length?'<button type="button" class="sv-io sv-out" data-agrow="'+esc(K+"out")+'" aria-expanded="'+oout+'"><span class="sv-iok">COMES OUT</span><b>'+esc(ends[0].text)+'</b><span class="sv-iow">'+(ends.length>1&&!oout?"+"+agPlural(ends.length-1,"other ending","other endings"):esc(ends[0].when))+'</span><span class="is-c" aria-hidden="true">›</span>'+
     (oout?'<span class="is-more">'+(ends.length>1?ends.slice(1).map(function(e){return'<span class="is-end"><i></i><span>'+esc(e.text)+"</span><em>"+esc(e.when)+"</em></span>"}).join(""):"It always ends this way.")+"</span>":"")+"</button>":"";
-  var line=[stages.length>1?agPlural(stages.length,"stage","stages"):"",agPlural(steps.length,"step","steps"),(function(n){return n?agPlural(n,"choice","choices"):""})(steps.filter(function(s){return ways(s)}).length)].filter(Boolean).join(" · ");
+  var line=[stages.length>1?agPlural(stages.length,"stage","stages"):"",agPlural(steps.length,"step","steps")].filter(Boolean).join(" · ");
   if(ki>=0){var ck=CK[ki],fc=(ck.from_cases||[]).length,CB=casesOf(v),no=ckOpen(v,ck).length;
     var kAsk=function(x){return x.asks==="always"?'<span class="ck-a al">always asks you</span>':x.asks==="if_new"?'<span class="ck-a">asks if new</span>':""};
     var kSub=function(x){return[x.by?esc(x.by):"",x.waits?"waits "+esc(x.waits):"",x.where?esc(x.where):""].filter(Boolean).join(" · ")};
@@ -2359,7 +2374,8 @@ function agentSteps(v,kix,o){o=o||{};
   var shut=lv==="full"?'<button type="button" class="is-tgl" data-agshut="1" aria-pressed="'+!A.shut+'"><span class="is-tc'+(A.shut?"":" on")+'" aria-hidden="true">›</span>'+(A.shut?"Open all":"Close all")+"</button>":"";
   var idea="/today?p=idea&idea="+encodeURIComponent(v.from_agent);
   return'<section class="agw" aria-label="'+(ki>=0?"How it goes":"Workflow steps")+'">'+(o.head?'<div class="agw-h pt-h">'+o.head+'<span class="agw-c">'+seg+shut+"</span></div>"+(o.meta?'<div class="pt-meta">'+esc(o.meta)+"</div>":""):'<div class="agw-h"><h2>'+(ki>=0?"How it goes":"Workflow steps")+'</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c">'+seg+shut+"</span></div>")+picker+
-    (o.pre||"")+inBox+'<div class="is-l">'+list+"</div>"+outBox+
+    (o.pre||"")+(function(){var ek=o.tryx?trigEntry(v,null).ek:"",pn=o.tryx?txPanel(v,ek):"",body=inBox+'<div class="is-l">'+list+"</div>"+outBox;
+      return(o.tryx?txBar(v,ek):"")+(pn?'<div class="tx-grid"><div class="tx-main">'+body+"</div>"+pn+"</div>":body)})()+
     '<div class="agw-f"><span><i></i>Built from an agent idea</span><a class="agw-a" href="'+esc(idea)+'" target="_blank" rel="noopener">Open the agent ›</a></div></section>'}
 /* a case tracker built from an agent (from_agent + case_kinds), on its Overview: one bar with the workflow's parts
    (its starts) and its kinds, and for the one picked a card with How it goes · Versions · Past runs. How it goes has the
@@ -2382,7 +2398,7 @@ function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.kindPg!=null&&UI.kindP
   var nv=(v.history||[]).length,head='<div class="pt-sub" role="tablist" aria-label="This part">'+[["steps","How it goes",""]].concat(ki>=0?[["cases",cN(v,1,1),ckOpen(v,CK[ki]).length||""]]:[]).concat([["vers","Versions",nv||""],["runs","Past runs",mine.length||""]]).map(function(x){var on=sub===x[0];
     return'<button type="button" role="tab" data-agsub="'+({steps:"ov"}[x[0]]||x[0])+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+x[1]+(x[2]!==""?"<small>"+x[2]+"</small>":"")+"</button>"}).join("")+"</div>";
   var meta=ki>=0&&CK[ki].takes?"Usually "+CK[ki].takes:""; /* a part's schedule is on its GOES IN already */
-  if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,pre:ki>=0?ptKindRules(v,CK[ki]):ptDecFold(decH)});
+  if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,pre:ki>=0?ptKindRules(v,CK[ki]):"",tryx:ki<0});
   var body;
   if(sub==="vers")body=(ki<0?ptSugs(v,SS):"")+'<p class="pt-note">Versions of the whole agent: every part and kind changes together for now.</p>'+(nv||v.edited?histHtml(v):'<div class="kp-e">No versions yet.</div>');
   else if(sub==="cases")body=ptCases(v,CK[ki]);
@@ -2402,6 +2418,25 @@ function ptCases(v,k){var cs=ckCases(v,k),op=cs.filter(function(c){return c.stat
   return'<div class="kp" style="gap:14px"><section class="kp-c"><h2>Open '+esc(cN(v,1))+'<span>where each one is on its route</span></h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now.</div>')+"</section>"+
     (cl.length?'<section class="kp-c"><h2>Closed<span>'+cl.length+"</span></h2>"+cl.map(function(c){return kpCaseRow(v,c)}).join("")+"</section>":"")+"</div>"}
 /* a part's decisions, folded: closed, the answers the route shows; open, decHtml's own lines (pick an answer there) */
+/* Try an example (the steps card): one picker above GOES IN. Picking an example opens a panel beside the steps that
+   walks that claim through each stage, from its path (what each step made, the answer each decision gave, where it
+   stopped); the steps themselves never change. The picked one, clicked again, closes it. Replaces the decisions control
+   and the Overview's Examples. */
+function txList(v,ek){return examplesOf(v).map(function(x,i){return{x:x,i:i}}).filter(function(o){return!ek||!o.x.start||o.x.start===ek})}
+function txBar(v,ek){var L=txList(v,ek);if(!L.length)return"";var cur=(UI.tryEx||{})[UI.view];
+  return'<div class="tx-bar"><span class="tx-l">Try an example</span>'+L.map(function(o){var on=o.i===cur;return'<button type="button" data-tryex="'+o.i+'" aria-pressed="'+on+'"'+(on?' title="Click again to close"':"")+">"+esc(o.x.title)+"</button>"}).join("")+"</div>"}
+function txPanel(v,ek){var cur=(UI.tryEx||{})[UI.view];if(cur==null)return"";var o=txList(v,ek).filter(function(z){return z.i===cur})[0];if(!o)return"";var x=o.x;
+  var p=(v.simulated||[]).filter(function(q){return q.label===x.path})[0]||{res:{},taken:{}},tk=p.taken||{},res=p.res||{};
+  var steps=v.steps.filter(function(s){if(!s.on)return true;var t=tk[s.on.step];return!!t&&[].concat(s.on.alt).indexOf(t[0])>=0}),stop=steps.length;
+  steps.forEach(function(s,i){var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];if(stop===steps.length&&a&&a.ends)stop=i+1});
+  if(!Object.keys(tk).length&&!Object.keys(res).length)stop=0;
+  var did=function(s,i){if(i>=stop)return"";var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];if(a)return"\u2192 "+(a.when||"");return okText(res[s.key]||"")};
+  var groups=[];(v.stages||[]).forEach(function(S){var ix=[];steps.forEach(function(s,i){if(s.stage===S.key)ix.push(i)});if(ix.length)groups.push({t:S.title,ix:ix})});
+  if(groups.length<2)groups=steps.map(function(s,i){return{t:s.title,ix:[i]}});
+  var rows=groups.map(function(g,n){var t=g.ix.map(function(i){return did(steps[i],i)}).filter(Boolean),reached=g.ix[0]<stop;
+    return'<div class="tx-s'+(reached?"":" off")+'"><span class="tx-n">'+(n+1)+"</span><span><b>"+esc(g.t)+"</b><span>"+(reached?esc(t.join(" \u00b7 ")||"runs"):"not reached")+"</span></span></div>"}).join("");
+  return'<aside class="tx-p" aria-label="Example: '+esc(x.title)+'"><div class="tx-h"><b>e.g. '+esc(x.title)+'</b><button type="button" data-tryex="'+o.i+'" aria-label="Close">\u2715</button></div>'+
+    (x.gets?'<p class="tx-in"><i>Comes in</i>'+esc(x.gets)+"</p>":"")+rows+(okText(x.ok)?'<p class="tx-out"><i>Ends</i>'+esc(okText(x.ok))+"</p>":"")+"</aside>"}
 function ptDecFold(decH){if(!decH)return'<div class="pt-dec"><div class="pt-dh"><i>◆</i><b>Decisions</b><span>none: it runs the same steps every time</span></div></div>';var R=UI.ptR||{rows:[]},v=UI.curV||{},none=!!UI.noneNow;
   var main=R.rows.filter(function(r){return routeChanging(v,r.s.key)}),open=!!UI.agDec;
   var chips=main.map(function(r){return"<em>"+esc(none?"any answer":r.s.alts[r.pick].when)+"</em>"}).join("");
@@ -2668,6 +2703,7 @@ function renderPage(){UI.openRun="";
   var runMode=!!(ex&&ex.kind==="seen"),rr=runMode?B.runs.filter(function(z){return z.id===ex.run})[0]:null,isReq=!!(runMode&&ex.req);
   var bat=runMode&&isBatch(rr)?rr:null,req0=bat?B.runs.filter(function(z){return z.id===bat.group})[0]||null:null; /* a loop workflow's run as a whole (rule 33) */
   if(!runMode){R=route(v,paths);ex=paths[R.idx]||{kind:"inf",label:"",res:{},taken:{},out:["next","No examples yet"]};
+    if(!isD(UI.view)){UI.noRoute[UI.view]=true;UI.ans[UI.view]={};if(UI.exPick)UI.exPick[UI.view]=null} /* no route picking: Try an example shows a route beside the steps */
     UI.noneNow=UI.noRoute[UI.view]!==false&&R.rows.length>0&&!Object.keys(UI.ans[UI.view]||{}).length;
     if(!R.rows.length&&paths.length>1){var pk=(UI.exPick||{})[UI.view],pp=paths.filter(function(q){return q.label===pk})[0]; /* no questions to answer: the picked example alone says which route shows; none picked, every step */
       if(pp)ex=pp;else UI.noneNow=true}
@@ -2810,9 +2846,9 @@ function renderPage(){UI.openRun="";
   if(noItem){var nSeen=RunPath.seenSteps(rr).length,nn=((W.entries||{})[trigEntry(v,null).ek]||{}).noun||"item";
     h+='<div class="sincebar noitem"><b>No item reached these steps.</b> '+esc(nSeen?(nSeen===1?"The one "+nn+" it kept was already handled in an earlier run.":"The "+nSeen+" "+nn+"s it kept were already handled in earlier runs."):"The trigger kept nothing this time.")+"</div>"}
   var agView=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0; /* built from an agent idea: the Agents page's tree */
-  if(agView)h+=ptOn?ptBar(v,ptDec,runs)+ckOverview(v,1):agentSteps(v,null,{pre:ptDec&&ptDecFold(ptDec)})+(tab==="overview"?ckOverview(v):"");else h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div><div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(decIn&&ptDec?ptDecFold(ptDec):"")+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
+  if(agView)h+=ptOn?ptBar(v,ptDec,runs)+ckOverview(v,1):agentSteps(v,null,{tryx:true})+(tab==="overview"?ckOverview(v):"");else h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div>'+(decIn?txBar(v,""):"")+(decIn&&txPanel(v,"")?'<div class="tx-grid tx-pl"><div class="tx-main">':"")+'<div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
     (oneRow&&runMode&&notRun.length&&stg?'<button class="c-skip" type="button" data-notrun="1" aria-pressed="'+!!UI.showNotRun+'"><span aria-hidden="true">⋯</span>'+(UI.showNotRun?"Hide the "+notRun.length+" it didn’t run":notRun.length+(unit?unit+(notRun.length===1?"":"s"):"")+" skipped"+(skipWhy?": only "+esc(skipWhy):"")+" · show")+"</button>":"")+
-    "</div></section>";
+    "</div>"+(decIn&&txPanel(v,"")?"</div>"+txPanel(v,"")+"</div>":"")+"</section>";
   if(!runMode&&!agView&&(paths.length||R.rows.length))h+=outcomeHtml(v,ex,items); /* an agent's view says what comes out itself */
   if(runMode&&UI.runInfo)h+=UI.runInfo;
   if(!runMode&&!UI.tabsHtml&&!v.draft)h+=runsHtml(runs,paths,null); /* an open run doesn't list the others: Back or ✕ returns to them */
@@ -3074,7 +3110,7 @@ document.addEventListener("click",function(ev){
   if(ck.dataset.rselact==="del"){TopBar.copy(rselLine(L),ck);return}
 },true);
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest&&ev.target.closest("[data-casef],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
+  var t=ev.target.closest&&ev.target.closest("[data-tryex],[data-casef],[data-caseopen],[data-start],[data-sharerun],[data-shimp],[data-lmenu],[data-lpick],[data-detail],[data-cfold],[data-ckids],[data-stchtog],[data-stchall],[data-amore],[data-chghl],[data-cdet],[data-cubmore],[data-crun],[data-ctab],[data-view],[data-ex],[data-why],[data-rule],[data-folder],[data-allruns],[data-stage],[data-allstages],[data-hist],[data-restore],[data-verruns],[data-closever],[data-showrun],[data-revopen],[data-q],[data-qmore],[data-qreset],[data-pickpath],[data-runclose],[data-notrun],[data-descmore],[data-navtab],[data-navfold],[data-hmore],[data-menu],[data-copy],[data-newtrig],[data-impcopy],[data-desccopy],[data-nwtab],[data-nwopen],[data-ptab],[data-exgo],[data-extog],[data-xmore],[data-outmore],[data-qtog],[data-allf],[data-odet],[data-details],[data-editoff],[data-itab],[data-dview],[data-iclose],[data-gostep],[data-stepkey],[data-runf],[data-sibf],[data-sibpg],[data-wfstages]");
   /* a click outside an open menu closes it */
   if(UI.menu&&!(ev.target.closest&&ev.target.closest(".xm,.c-dlb"))){UI.menu=null;if(!t){render();return}}
   if(UI.lmenu&&!(ev.target.closest&&ev.target.closest(".c-lmenu,.c-lpick"))){UI.lmenu=null;if(!t){render();return}} /* a decision's own row toggles it below */
@@ -3114,6 +3150,7 @@ document.addEventListener("click",function(ev){
     var on1=t.getAttribute("aria-pressed")==="true";UI.exPick=UI.exPick||{};UI.exPick[UI.view]=on1||!x1?null:x1.path;
     if(on1){UI.noRoute[UI.view]=true;UI.ans[UI.view]={}}else{UI.noRoute[UI.view]=false;if(p1)UI.ans[UI.view]=pathAnswers(ev1,p1)}
     UI.menu=null;render();return}
+  if(t.dataset.tryex!=null){UI.tryEx=UI.tryEx||{};var i9=+t.dataset.tryex;UI.tryEx[UI.view]=UI.tryEx[UI.view]===i9?null:i9;render();return}
   if(t.dataset.xmore){UI.xmore=!UI.xmore;render();return}
   if(t.dataset.outmore){UI.outMore=!UI.outMore;render();return}
   if(t.dataset.allf){UI.allf=UI.allf||{};UI.allf[t.dataset.allf]=!UI.allf[t.dataset.allf];render();return}
