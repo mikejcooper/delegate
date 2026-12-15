@@ -250,6 +250,23 @@ def loop_sentence(w):
     return lead + "; ".join(parts) + once + "."
 
 
+def case_fields(d):
+    """A case tracker's case file: the fields its board page reads (See a claim marks a kind's steps from "step"), so
+    every run writes them the same way. "" for a workflow with no kinds of case."""
+    kinds = [k for k in d.get("case_kinds") or [] if k.get("label")]
+    if not kinds:
+        return ""
+    routes = "; ".join(f"{k['label']}: " + " → ".join(f'"{s["label"]}"' for s in k.get("steps") or [] if s.get("label"))
+                       for k in kinds)
+    return (" Each case keeps these fields, the same way on every run (the board draws its page from them): \"key\" "
+            "(its own ID), \"kind\" (one of " + ", ".join(f'"{k["label"]}"' for k in kinds) + ", exactly), "
+            "\"step\" (the step of its kind's route it is on now, its name exactly as written here: " + routes +
+            "), \"status\" (\"open\" or \"closed\"), \"what\" (what it is about, in a few words), \"since\" "
+            "(the date it came in, YYYY-MM-DD) and, while it waits, \"waiting_on\" (who, or \"you\"), \"owed\" "
+            "(what) and \"due\" (YYYY-MM-DD); anything more, such as what just happened, goes in \"last_event\". A "
+            "step written any other way shows as not on a step.")
+
+
 def skill_md(name, w, d):
     sk, tr, needs, uses = d.get("skill") or {}, d.get("trigger"), d.get("needs") or {}, d.get("uses") or []
     for k in ("title", "plain", "description"):
@@ -368,7 +385,7 @@ def skill_md(name, w, d):
                       "file: `case_file.py update <file> --run <this run's ID> --cases '<the changed cases, each with its "
                       "key>'` (`--set '<top-level fields>'` for anything else, e.g. a kind's seen count). It merges them in "
                       "under a lock, so runs going at once never undo each other, and stamps each case with this run; in a "
-                      "test run it writes nothing. (`case_file.py` sits next to `paths.py`.)" if x.get("keeps") else
+                      "test run it writes nothing. (`case_file.py` sits next to `paths.py`.)" + case_fields(d) if x.get("keeps") else
                      f"- `{x['file']}`: {x['what']}, from {x['from']}. Changes {x['changes']}.")
                      + (f" To refresh it, on \"{x['refresh']}\": read it again from {x['from']} the same way and "
                         f"write it over `{x['file']}`; say what changed." if x.get("refresh") else "")
