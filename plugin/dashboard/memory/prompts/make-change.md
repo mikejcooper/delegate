@@ -1,9 +1,10 @@
 # Make the change
 
-The line names an agent idea's folder. Its page suggests changes to one of the user's Delegate workflows, from
+The line names an agent idea's folder. A line ending "(make the change)" is the deep dive, below; one ending
+"(implement)" is **Implement**, at the end. Its page suggests changes to one of the user's Delegate workflows, from
 things they did by hand after it ran, and they pressed Start the deep dive. Make those changes as one draft of that
 workflow, try each on the case it came from, and stop. The page follows along from `make.json`; once it's done the
-page shows the steps with each change in place, the user unticks any they don't want, and publishes from there.
+page shows the steps with each change in place, the user unticks any they don't want, and presses Implement.
 
 ## What's in the folder
 - `make.json`: `skill`, `title`, `base` (the version running now), and `changes`, the ones to make, each with
@@ -50,3 +51,22 @@ board tab back to this idea's page, `<board>/memory.html?at=/today?p=agent%26ag=
 (with `src=<name>%26` first when the folder is under `~/.day-recorder-sim/<name>/`), and show the preview pane, so it
 opens on What I'd change. In the chat, one line: "Ready. Press See what I'd change on the page."
 Never publish it yourself: the page's Publish is the user's yes.
+
+# Implement
+
+A line ending "(implement)" comes from What I'd change's **Implement** button, once the steps above are done. The
+user has looked at the changes, unticked any they don't want, and pressed it: that is their yes to publish.
+`make.json` now has `implement`: `off` (the changes they unticked, by their `what`), a `plan` of rows and `status`
+"starting". Keep it current the same way as above (`implement.status` "running", then "done", or "stopped" with
+`why`; each row's `st` and `d`; `implement.now`; `implement.updated`). Never redo the deep dive.
+
+1. **Took out the ones you unticked** (only when `off` lists any): invoke the core-architect skill and take those
+   changes out of the draft in its Change mode, nothing else.
+2. **Checked it against earlier runs:** the architect's Publish mode, Validate: its checks and its review against
+   earlier runs. When it asks for approval (something will no longer happen), ask in this chat as it says.
+3. **Published:** its save, with a note in plain words naming the changes. Then record each change as made in the
+   idea's folder (the architect's `made.py`, as it says for a change from an agent idea).
+4. **Opened it in the Builder:** take the board tab to the workflow's page, `<board>/workflow-viewer.html?w=<its
+   board_id>`, and show the preview pane.
+
+Then `implement.status` "done", and one line in the chat: "<title> <version> is live."

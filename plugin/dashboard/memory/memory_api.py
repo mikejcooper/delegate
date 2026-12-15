@@ -148,6 +148,8 @@ def post(path, body):
     if path == "/memory/make-start":                    # an update's Make: the changes ticked, into make.json
         import today
         try:
+            if d.get("implement"):                       # What I'd change's Implement: the changes unticked come out first
+                return _json(today.implement_start(d.get("src", ""), d["name"], [str(x)[:300] for x in (d.get("off") or [])][:20]))
             picks = "reset" if d.get("reset") else {str(k)[:4]: v for k, v in (d.get("picks") or {}).items() if v in ("tick", "cross")}
             return _json(today.make_start(d.get("src", ""), d["name"], picks))
         except (KeyError, ValueError, FileNotFoundError):

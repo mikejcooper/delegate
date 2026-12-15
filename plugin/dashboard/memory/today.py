@@ -739,6 +739,7 @@ def with_deep(ai, mem, weeks=None, data_dir=None):
             a["update"] = update_of(data_dir, a)
             if a["update"]:
                 a["lines"]["make"] = make_line(a.get("name") or "", d)
+                a["lines"]["implement"] = implement_line(a.get("name") or "", d)
                 a["make"] = made_of(data_dir, d, a["update"])
         a["made"] = made_since(d, a, ai.get("found", ""))
         if built_its_target(a, d):   # its earlier deep dive built the workflow it now improves: start afresh
@@ -979,6 +980,36 @@ def make_start(src, name, picks):
     tmp.write_text(json.dumps(m, indent=2, ensure_ascii=False))
     tmp.replace(d / "make.json")
     return {"folder": _tilde(d) + "/", "line": make_line(name, d)}
+
+
+def implement_line(name, folder):
+    q = name.replace('"', "'")
+    return f'Implement the change from the agent idea "{q}". Follow {_tilde(MAKE_PROMPT)}, folder {_tilde(folder)}/ (implement).'
+
+
+def implement_start(src, name, off):
+    """What I'd change's Implement: the changes the user unticked (by their wording) and the plan the chat follows,
+    written under make.json's `implement`, so the copied line is enough. Only once the deep dive is done."""
+    import datetime as dt
+    data_dir, mem = _roots(src)
+    d = deep_folder(mem, name)
+    f = d / "make.json"
+    m = _json(f, None)
+    if not m or m.get("status") != "done":
+        raise ValueError("the deep dive isn't done")
+    keep = [c for c in m.get("changes", []) if c.get("what") not in off]
+    if not keep:
+        raise ValueError("nothing ticked")
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    plan = ([{"t": "Took out the ones you unticked", "st": "todo"}] if off else []) + [
+        {"t": "Checked it against earlier runs", "st": "todo"}, {"t": f"Published {m.get('version') or 'it'}", "st": "todo"},
+        {"t": "Opened it in the Builder", "st": "todo"}]
+    m["implement"] = {"status": "starting", "started": now, "updated": now, "off": [c["what"] for c in m.get("changes", []) if c.get("what") in off],
+                      "plan": plan, "now": "Waiting for the chat to start"}
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(m, indent=2, ensure_ascii=False))
+    tmp.replace(f)
+    return {"line": implement_line(name, d)}
 
 
 def made_of(data_dir, d, u):

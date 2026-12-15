@@ -931,6 +931,7 @@ button.r8.sg8,div.r8.sg8{grid-template-columns:12px 260px minmax(0,1fr) 72px}but
 .up-turn{padding:0 !important;overflow:hidden}.up-tn{padding:12px 22px;background:var(--pbg2);font-size:13.5px;color:var(--pfg)}.up-turn .xag-h{padding:14px 22px 0;margin:0}
 .up-pk{display:flex;gap:12px;align-items:flex-start;padding:10px 22px;cursor:pointer}.up-pk+.up-pk{border-top:1px solid var(--line2)}.up-pk input{margin-top:3px;width:17px;height:17px;accent-color:var(--purple)}
 .up-pk span{display:flex;flex-direction:column;gap:2px;font-size:14.5px}.up-pk small{font-size:12.5px;color:var(--mute)}.up-turn .xdp-next{margin:6px 14px 14px}
+.up-hd b.up-out{text-decoration:line-through;color:var(--mute)}
 .ximp-c.up-live{background:#dff1e6;border-color:#b9dfc6;color:#1e6b3e}
 .xdp-dn{gap:0}.xdp-dn.open{gap:10px}.xdp-dl{display:flex;align-items:center;gap:12px}
 .xdp-dx{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer}.xdp-dx .ok{color:var(--purple);align-self:center;display:flex}
@@ -2181,9 +2182,12 @@ function pageUpdate(a) {
   const live = !!(m && m.published), ver = (m && m.version) || 'the new version';
   // two stages, like an agent idea's; What I'd change opens once the deep dive is done, and a stage you clicked
   // holds until make.json's status moves on
-  const STG = ['Look into it', "What I'd change"], reach = [true, ms === 'done'], nat = ms === 'done' ? 1 : 0, pin = (S.stg || {})[a.name];
+  // three stages, like an agent idea's and its Build it: Look into it, What I'd change, then Implement (which
+  // publishes the draft and opens the workflow in the Builder)
+  const im = (m && m.implement) || null, impl = !!im || live;
+  const STG = ['Look into it', "What I'd change", 'Implement'], reach = [true, ms === 'done', impl], nat = impl ? 2 : ms === 'done' ? 1 : 0, pin = (S.stg || {})[a.name];
   const st = pin && pin.at === ms && reach[pin.i] ? pin.i : nat;
-  const trail = STG.map((l, i) => { const cur = i === st, done = (!cur && i < nat) || (i === 0 && ms === 'done') || (i === 1 && live), can = reach[i] && !cur;
+  const trail = STG.map((l, i) => { const cur = i === st, done = (!cur && i < nat) || (i === 0 && ms === 'done') || (i === 2 && live), can = reach[i] && !cur;
     return `<${can ? `button type="button" data-ustg="${i}"` : 'span'} class="xdp-t${cur ? ' cur' : done ? ' done' : ''}">${done ? TKS : '<i></i>'}${l}</${can ? 'button' : 'span'}>`; }).join('<span class="xdp-ts">›</span>');
   const sv = a.saved || {}, wk = Object.values(sv).reduce((t, x) => t + x, 0) * 7 / Math.max(7, Object.keys(D.days || {}).length || 7);
   const VAL = {money: 'Saves money', risk: 'Reduces risk', 'follow-through': 'Stops things slipping', decisions: 'Better decisions'}, k = a.stakes || {};
@@ -2236,13 +2240,23 @@ function pageUpdate(a) {
         return `<div class="up-r${rs.length ? ' ch' : ''}"><span class="up-n" aria-hidden="true">${j + 1}</span><div class="up-b"><span class="up-t">${esc(t)}${rs.length ? '<em>Change</em>' : ''}</span>${rs.map(box).join('')}</div></div>`; }).join('')}</div>
       <div class="agt-f"><span style="flex:1">Change a step, or ask why it goes this way</span><button type="button" class="jbtn xbtn2" data-copy="${esc(L.chat || '')}" data-chat="1" data-dstart="chat" data-toast="Copied. <b>Paste it into the Claude chat</b>; this page follows along.">${CHAT}Change in the chat</button></div></section>`;
   }
+  if (st === 2) {   // Implement: the chat takes out what was unticked, validates and publishes, then opens the Builder
+    const plan = (im && im.plan) || [{t: `Published ${ver}`, st: 'done'}], is = live ? 'done' : (im && im.status) || '', nd = plan.filter((p) => p.st === 'done' || live).length;
+    const mark = (p) => p.st === 'done' || live ? `<span class="ok">${TKS}</span>` : p.st === 'now' ? '<span class="spin"></span>' : '<i></i>';
+    const out = new Set((im && im.off) || []), list = rows.map((r) => `<div class="up-hd"><b${out.has(r.what) ? ' class="up-out"' : ''}>${out.has(r.what) ? '' : '+ '}${esc(r.what)}</b><span>${out.has(r.what) ? 'Left out: you unticked it' : esc(((u.starts[r.start] || {}).name || '') + ' · ' + (r.step || '')) + (made[r.what] && made[r.what].tried ? ' · ✓ ' + esc(made[r.what].tried) : '')}</span></div>`).join('');
+    const prog = `<section class="card xag xdp-dd"><div class="xag-h"><h2>${live ? `${esc(m.published)} is live` : `Implementing ${esc(ver)}`}</h2><span>${nd} of ${plan.length}</span></div>
+      <div class="jn-pg"><i style="width:${Math.round(100 * nd / Math.max(1, plan.length))}%"></i></div>
+      ${plan.map((p) => `<div class="xdp-p ${live ? 'done' : p.st || ''}">${mark(p)}<span><b>${esc(p.t || '')}</b>${p.d ? ` · ${esc(p.d)}` : ''}</span></div>`).join('')}
+      ${is === 'stopped' ? `<div class="xdp-st">Stopped: ${esc(im.why || 'see the chat')}</div>` : is === 'running' ? `<div class="xdp-st"><span class="spin"></span>${esc(im.now || 'Working…')}</div>` : ''}</section>`;
+    const foot = live ? `<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div>`
+      : is === 'starting' ? `<div class="xdp-next"><span>Paste the copied line into the Claude chat to implement it. This page follows along.</span><button type="button" class="jbtn" data-copy="${esc(L.implement || '')}" data-chat="1">Copy it again</button></div>` : '';
+    return `<div class="up">${head}${prog}<section class="card xag"><div class="xag-h"><h2>The changes</h2><span>${plural(rows.length - out.size, 'change', 'changes')} going into ${esc(ver)}</span></div>${list}</section>${foot}</div>`;
+  }
   if (live) return `<div class="up">${head}${tabs}${part}<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div></div>`;
   const keep = rows.filter((r) => !off[r.what]), out = rows.filter((r) => off[r.what]);
-  const id = u.board_id || String(u.skill).replace(/^workflow-[a-z]+-/, '');
-  const pub = out.length ? `Take ${out.length > 1 ? 'these changes' : 'this change'} out of the ${u.title} draft: ${out.map((r) => '"' + r.what.replace(/"/g, "'") + '"').join('; ')}. Then delegate publish workflow ${id}` : `delegate publish workflow ${id}`;
-  const turn = `<section class="card xag up-turn"><div class="up-tn"><b>Your turn.</b> Untick any change you don't want; the rest go into ${esc(ver)}.</div><div class="xag-h"><h2>The changes</h2></div>
+  const turn = `<section class="card xag up-turn"><div class="up-tn"><b>Your turn.</b> Untick any change you don't want; Implement puts the rest into ${esc(ver)} and publishes it.</div><div class="xag-h"><h2>The changes</h2></div>
     ${rows.map((r) => `<label class="up-pk"><input type="checkbox" data-uoff="${esc(r.what)}"${off[r.what] ? '' : ' checked'}><span><span><b>${esc(((u.starts[r.start] || {}).name || 'Other') + ' · ' + (r.step || ''))}:</b> ${esc(r.what)}</span><small>You did it: ${esc(who(r))}${made[r.what] && made[r.what].tried ? ' · ✓ tried' : ''}</small></span></label>`).join('')}
-    <div class="xdp-next"><span>${keep.length ? `Next: publish ${esc(ver)} with ${keep.length === rows.length ? (keep.length > 1 ? 'all ' : '') + plural(keep.length, 'change', 'changes') : 'these ' + keep.length}. ${esc(m.base || 'The last version')} keeps running until you do.` : `Nothing ticked: ${esc(m.base || 'the last version')} stays as it is.`}</span>${keep.length ? `<button type="button" class="jbtn" data-copy="${esc(pub)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b> to publish.">Publish ${esc(m.version || '')} with ${plural(keep.length, 'change', 'changes')}</button>` : ''}</div></section>`;
+    <div class="xdp-next"><span>${keep.length ? `Next: implement ${esc(ver)} with ${keep.length === rows.length ? (keep.length > 1 ? 'all ' : '') + plural(keep.length, 'change', 'changes') : 'these ' + keep.length}. ${esc(m.base || 'The last version')} keeps running until you do.` : `Nothing ticked: ${esc(m.base || 'the last version')} stays as it is.`}</span>${keep.length ? `<button type="button" class="jbtn" data-uimpl="1" data-copy="${esc(L.implement || '')}" data-chat="1">Implement ${plural(keep.length, 'change', 'changes')}</button>` : ''}</div></section>`;
   return `<div class="up">${head}${tabs}${part}${turn}</div>`;
 }
 function pageAgentIdea() {
@@ -2784,7 +2798,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest('[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-thread],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-umreset],[data-ustg]');
+  const t = ev.target.closest('[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-thread],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-uimpl],[data-umreset],[data-ustg]');
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
   if (t.dataset.ag) { go('agent', {ag: t.dataset.ag}); return; }
@@ -2820,6 +2834,11 @@ document.addEventListener('click', async (ev) => {
     const a = agNow(); (S.stg = S.stg || {})[S.ag] = {i: +t.dataset.ustg, at: ((a && a.make) || {}).status || ''}; render(); window.scrollTo(0, 0); return; }
   if (t.dataset.utab != null) {     // What I'd change: Overview, or one start's steps
     const a = agNow(); (S.utab = S.utab || {})[a.name] = +t.dataset.utab; render(); return; }
+  if (t.dataset.uimpl) {            // Implement: the unticked changes go to make.json, then the line is copied below
+    const a = agNow(), O = (S.uoff || {})[a.name] || {};
+    fetch('/memory/make-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: a.name, implement: true, off: Object.keys(O).filter((k) => O[k]), src: SRC || ''})})
+      .then(() => load()).catch(() => {});
+  }
   if (t.dataset.uoff != null) {     // Your turn: untick a change to leave it out of what's published
     const a = agNow(), O = ((S.uoff = S.uoff || {})[a.name] = S.uoff[a.name] || {});
     O[t.dataset.uoff] = !t.checked; render(); return; }
