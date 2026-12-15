@@ -991,6 +991,18 @@ body.tb-has-act .selbar{bottom:60px}
 .agw-l{font-size:12.5px;color:var(--mute)}.agw-a{font-size:12.5px;color:var(--purple);text-decoration:none;font-weight:600}.agw-a:hover{text-decoration:underline}
 .agw-c{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.agw-dk{font-size:12.5px;font-weight:500;color:var(--mute)}
 .agw .sv-lvl{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--deep);border:1px solid var(--line2)}
+/* a case tracker built from an agent: its parts and kinds as one bar, each with How it goes · Versions · Past runs (ptBar) */
+.pt-bar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;margin:16px 0 4px}.pt-g{display:flex;flex-direction:column;gap:6px}.pt-gl{font-size:12px;font-weight:600;color:var(--mute)}
+.pt-seg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--deep);border:1px solid var(--line2);flex-wrap:wrap}.pt-seg button{font:inherit;font-size:13.5px;border:0;background:none;padding:6px 13px;border-radius:7px;color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.pt-seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}.pt-seg .kp-dot{margin:0}
+.pt-sub{display:flex;gap:20px;align-items:flex-end;border-bottom:1px solid var(--line2);flex:1 1 auto;min-width:0}.pt-sub button{font:inherit;font-size:15.5px;font-weight:500;border:0;background:none;padding:6px 0 10px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--mute);cursor:pointer}.pt-sub button.on{font-weight:700;color:var(--ink);border-bottom-color:var(--purple)}.pt-sub button small{font-size:12px;font-weight:500;color:var(--mute2);margin-left:5px}
+.agw-h.pt-h{align-items:flex-end;padding-top:12px}.pt-meta{font-size:12.5px;color:var(--mute);padding:0 22px 8px}
+.pt-dec{margin:2px 22px 10px;border:1px solid var(--pbd);border-radius:12px;background:var(--soft);overflow:hidden}.pt-dh{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:inherit;text-align:left;padding:10px 14px;cursor:pointer;color:var(--ink)}
+.pt-dh i{font-style:normal;color:var(--purple)}.pt-dh>span{color:var(--mute);font-size:13px}.pt-dh .pt-ch{display:flex;gap:6px;flex-wrap:wrap;flex:1}.pt-ch em{font-style:normal;font-size:12px;background:var(--pbg2);color:var(--pfg);border-radius:10px;padding:2px 8px}.pt-dh .pt-cd{margin-left:auto;color:var(--mute)}
+.pt-dec .c-dw{border-top:1px solid var(--line2);background:var(--card);padding:4px 0 6px}.pt-dec .c-decs{margin:0;border:0;padding:0;background:none}
+.pt-rule{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line2);background:var(--card);font-size:13.5px}.pt-rule b{font-weight:500}.pt-rule span{color:var(--ink)}.pt-rule em{font-style:normal;font-size:12px;color:var(--mute)}
+.pt-body{padding:4px 22px 18px}.pt-body .hist,.pt-body .runs{margin:0}.pt-note{font-size:12.5px;color:var(--mute);margin:0 0 10px}
+
 .agw .sv-lvl button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:5px 11px;border-radius:7px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
 .agw .sv-lvl button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .agw .sv-bars{display:inline-flex;align-items:flex-end;gap:2px;height:11px}.agw .sv-bars b{display:block;width:3px;border-radius:1px;background:currentColor;opacity:.25}
@@ -2277,7 +2289,7 @@ function agLow(t){t=String(t||"");return/^[A-Z]{2}/.test(t)?t:t.charAt(0).toLowe
 function agName(n,t){n=String(n||"");var i=agTip(t);if(!i)return esc(n);var k=n.lastIndexOf(" ");return esc(n.slice(0,k+1))+'<span style="white-space:nowrap">'+esc(n.slice(k+1))+i+"</span>"} /* the name with its ⓘ kept on the last word's line */
 function agTip(t){t=String(t||"").trim();return t?'<span class="c-ii" data-tip="'+esc(t)+'" tabindex="0" aria-label="'+esc(t)+'">i</span>':""} /* the ⓘ every step has (steps.js tipHtml, its tooltip) */
 function ckShort(l){return String(l).split(/ and |, /)[0]}
-function agentSteps(v,kix){
+function agentSteps(v,kix,o){o=o||{};
   var A=UI.ag||(UI.ag={lv:"overview",open:{}}),K=v.id+":",E=(W.entries||{})[trigEntry(v,null).ek]||{};
   var CK=v.case_kinds||[],ki=CK.length&&kix!=null&&kix<CK.length?kix:-1;   /* a case tracker's kind page: that kind's route in the same card */
   var steps=v.steps.filter(function(s){return!s.on}),labs=steps.map(function(s){return s.title});
@@ -2328,14 +2340,52 @@ function agentSteps(v,kix){
       (oi&&(sp.signs||[]).length?'<span class="is-more">'+(sp.arrives?"<span><b>Arrives via</b> "+esc(sp.arrives)+"</span>":"")+'<span><b>A '+esc(cN(v))+' belongs here when</b> '+sp.signs.map(esc).join(" <i>or</i> ")+"</span>"+(sp.not?"<span><b>Not this kind:</b> "+esc(sp.not)+"</span>":"")+"</span>":"")+"</button>";
     outBox=ck.ends?'<div class="sv-io sv-out"><span class="sv-iok">COMES OUT</span><b>'+esc(ck.ends)+'</b><span class="sv-iow">'+(no?no+" open now":"none open now")+"</span></div>":"";
     line=["Kind of "+cN(v),agPlural((ck.steps||[]).length,"step","steps"),ck.takes?"usually "+ck.takes:"",fc<3?"first guess":""].filter(Boolean).join(" · ")}
-  var picker=CK.length&&ki<0&&(v.allStarts||[]).length>1?'<div class="ck-sel"><span class="ck-gl">Starts when</span><span class="sv-lvl" role="tablist" aria-label="Starts when">'+(v.allStarts||[]).map(function(k){var e=(W.entries||{})[k]||{},on=v.start===k;
+  var picker=!o.head&&CK.length&&ki<0&&(v.allStarts||[]).length>1?'<div class="ck-sel"><span class="ck-gl">Starts when</span><span class="sv-lvl" role="tablist" aria-label="Starts when">'+(v.allStarts||[]).map(function(k){var e=(W.entries||{})[k]||{},on=v.start===k;
       return'<button type="button" role="tab" data-start="'+esc(k)+'" aria-selected="'+on+'" class="'+(on?"on":"")+'"><span>'+esc(e.name||k)+"</span><small>"+esc(e.schedule&&e.schedule.text?e.schedule.text:"as it comes in")+"</small></button>"}).join("")+"</span></div>":"";
   var seg='<span class="agw-dk">Detail</span><span class="sv-lvl" role="radiogroup" aria-label="How much detail to show">'+[["overview","Summary",1],["full","All",3]].map(function(o){return'<button type="button" role="radio" data-aglv="'+o[0]+'" aria-checked="'+(o[0]===lv)+'" class="'+(o[0]===lv?"on":"")+'"><i class="sv-bars" aria-hidden="true">'+[0,1,2].map(function(b){return'<b class="'+(b<o[2]?"f":"")+'"></b>'}).join("")+"</i>"+o[1]+"</button>"}).join("")+"</span>";
   var shut=lv==="full"?'<button type="button" class="is-tgl" data-agshut="1" aria-pressed="'+!A.shut+'"><span class="is-tc'+(A.shut?"":" on")+'" aria-hidden="true">›</span>'+(A.shut?"Open all":"Close all")+"</button>":"";
   var idea="/today?p=idea&idea="+encodeURIComponent(v.from_agent);
-  return'<section class="agw" aria-label="'+(ki>=0?"How it goes":"Workflow steps")+'"><div class="agw-h"><h2>'+(ki>=0?"How it goes":"Workflow steps")+'</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c">'+seg+shut+"</span></div>"+picker+
-    inBox+'<div class="is-l">'+list+"</div>"+outBox+
+  return'<section class="agw" aria-label="'+(ki>=0?"How it goes":"Workflow steps")+'">'+(o.head?'<div class="agw-h pt-h">'+o.head+'<span class="agw-c">'+seg+shut+"</span></div>"+(o.meta?'<div class="pt-meta">'+esc(o.meta)+"</div>":""):'<div class="agw-h"><h2>'+(ki>=0?"How it goes":"Workflow steps")+'</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c">'+seg+shut+"</span></div>")+picker+
+    (o.pre||"")+inBox+'<div class="is-l">'+list+"</div>"+outBox+
     '<div class="agw-f"><span><i></i>Built from an agent idea</span><a class="agw-a" href="'+esc(idea)+'" target="_blank" rel="noopener">Open the agent ›</a></div></section>'}
+/* a case tracker built from an agent (from_agent + case_kinds), on its Overview: one bar with the workflow's parts
+   (its starts) and its kinds, and for the one picked a card with How it goes · Versions · Past runs. How it goes has the
+   decisions folded above GOES IN: a part's forks (decHtml's lines), a kind's rules and guesses. Versions are the whole
+   agent's for now (one skill, one history); per-part and per-kind versions are for later (NOTES.md). UI.agKind: the
+   kind picked (null: a part, UI.start); UI.agSub: steps|vers|runs; UI.agDec: the decisions open */
+function runStartOf(r){if(!r)return"";if(r.entry)return r.entry;var b=r.batch&&B.runs.filter(function(x){return x.id===r.batch})[0];return b&&b.entry||""}
+function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.agKind!=null&&UI.agKind<CK.length?UI.agKind:-1,sub=UI.agSub||"steps",SS=v.allStarts||[v.start];
+  var bar='<div class="pt-bar"><div class="pt-g"><span class="pt-gl">The workflow</span><span class="pt-seg" role="tablist" aria-label="The workflow">'+SS.map(function(k){var e=(W.entries||{})[k]||{},on=ki<0&&v.start===k;
+      return'<button type="button" role="tab" data-agpart="s:'+esc(k)+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(e.name||k)+"</button>"}).join("")+"</span></div>"+
+    '<div class="pt-g"><span class="pt-gl">Kinds of '+esc(cN(v))+" · "+CK.length+'</span><span class="pt-seg" role="tablist" aria-label="Kinds of '+esc(cN(v))+'">'+CK.map(function(k,i){var on=ki===i,fc=(k.from_cases||[]).length;
+      return'<button type="button" role="tab" data-agpart="k:'+i+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(ckShort(k.label))+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+"</button>"}).join("")+"</span></div></div>";
+  /* the runs of the part picked (by the start each ran from), or those that last moved a claim of the kind picked */
+  var mine;if(ki<0)mine=runs.filter(function(x){var r=B.runs.filter(function(z){return z.id===x.run})[0];return!r||(runStartOf(r)||SS[0])===v.start});
+  else{var ids={};ckCases(v,CK[ki]).forEach(function(c){if(c.last_run)ids[c.last_run]=1});mine=runs.filter(function(x){return ids[x.run]})}
+  var nv=(v.history||[]).length,head='<div class="pt-sub" role="tablist" aria-label="This part">'+[["steps","How it goes",""],["vers","Versions",nv||""],["runs","Past runs",mine.length||""]].map(function(x){var on=sub===x[0];
+    return'<button type="button" role="tab" data-agsub="'+x[0]+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+x[1]+(x[2]!==""?"<small>"+x[2]+"</small>":"")+"</button>"}).join("")+"</div>";
+  var meta=ki>=0&&CK[ki].takes?"Usually "+CK[ki].takes:""; /* a part's schedule is on its GOES IN already */
+  if(sub==="steps")return bar+agentSteps(v,ki>=0?ki:null,{head:head,meta:meta,pre:ki>=0?ptKindRules(v,CK[ki]):ptDecFold(decH)});
+  var body;
+  if(sub==="vers")body='<p class="pt-note">Versions of the whole agent: every part and kind changes together for now.</p>'+(nv||v.edited?histHtml(v):'<div class="kp-e">No versions yet.</div>');
+  else body=mine.length?runsHtml(mine,(v.simulated||[]),null,true):'<div class="kp-e">'+(ki>=0?"No run has moved a "+esc(cN(v))+" of this kind yet.":"No runs of this part yet.")+"</div>";
+  return bar+'<section class="agw"><div class="agw-h pt-h">'+head+"</div>"+'<div class="pt-body">'+body+"</div></section>"}
+/* a part's decisions, folded: closed, the answers the route shows; open, decHtml's own lines (pick an answer there) */
+function ptDecFold(decH){if(!decH)return'<div class="pt-dec"><div class="pt-dh"><i>◆</i><b>Decisions</b><span>none: it runs the same steps every time</span></div></div>';var R=UI.ptR||{rows:[]},v=UI.curV||{},none=!!UI.noneNow;
+  var main=R.rows.filter(function(r){return routeChanging(v,r.s.key)}),open=!!UI.agDec;
+  var chips=main.map(function(r){return"<em>"+esc(none?"any answer":r.s.alts[r.pick].when)+"</em>"}).join("");
+  var i=decH.indexOf('<div class="c-dw">'),inner=i>=0?decH.slice(i,decH.lastIndexOf("</section>")):"";
+  return'<div class="pt-dec"><button type="button" class="pt-dh" data-agdec="1" aria-expanded="'+open+'"><i>◆</i><b>Decisions</b><span>'+main.length+" fork"+(main.length===1?"":"s")+'</span><span class="pt-ch">'+(open?"pick answers to see a route":chips)+'</span><span class="pt-cd">'+(open?"▴":"▾")+"</span></button>"+(open?inner:"")+"</div>"}
+/* a kind's decisions: the rules it decides by at its steps, and its guesses still to check */
+function ptKindRules(v,k){var D=k.decisions||[],A=k.assumed||[],n=D.length+A.length,open=!!UI.agDec;
+  var h='<div class="pt-dec"><button type="button" class="pt-dh" data-agdec="1" aria-expanded="'+open+'"><i>◆</i><b>Decisions</b><span>'+(n?n+" rule"+(n===1?"":"s"):"none yet")+'</span><span class="pt-ch">'+(open?"the rules each step decides by":"")+'</span><span class="pt-cd">'+(n?open?"▴":"▾":"")+"</span></button>";
+  if(open&&n)h+=D.map(function(d){return'<div class="pt-rule"><b>'+esc(d.at||"")+"</b><span>"+esc(d.question||d.text||"")+"</span><em></em></div>"}).join("")+A.map(function(a){var mine=a.basis==="mine";return'<div class="pt-rule"><b>'+esc(a.tag||"")+"</b><span>"+esc(a.text)+"</span><em>"+(mine?"my guess, to check":"from your "+esc(cN(v,1)))+"</em></div>"}).join("");
+  return h+"</div>"}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-agpart],[data-agsub],[data-agdec]");if(!b)return;ev.preventDefault();ev.stopPropagation();
+  if(b.dataset.agpart){var p=b.dataset.agpart;if(p[0]==="k")UI.agKind=+p.slice(2);else{UI.agKind=null;UI.start=p.slice(2);UI.ex=null;UI.exRun=null;UI.wantRun="";UI.open={};UI.why={}}UI.ag={lv:(UI.ag||{}).lv||"overview",open:{}};UI.agDec=false}
+  else if(b.dataset.agsub)UI.agSub=b.dataset.agsub;
+  else UI.agDec=!UI.agDec;
+  render()},true);
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-agrow],[data-aglv],[data-agshut]");if(!b||!b.closest(".agw"))return;
   var A=UI.ag||(UI.ag={lv:"overview",open:{}});ev.preventDefault();
   if(b.dataset.aglv){A.lv=b.dataset.aglv;A.open={};A.shut=false}
@@ -2421,8 +2471,8 @@ function ckOf(v,c){var CK=v.case_kinds||[];for(var i=0;i<CK.length;i++)if(String
 function kpCrumb(v,parts){return'<div class="kp-bc"><button type="button" data-kindsel="-1">'+esc(shortOf(v))+"</button>"+parts.map(function(x){return"<span>›</span>"+(x[1]!=null?'<button type="button" data-kindsel="'+x[1]+'">'+esc(x[0])+"</button>":"<b>"+esc(x[0])+"</b>")}).join("")+"</div>"}
 function kpCaseRow(v,c){return'<button type="button" class="kp-r" data-casepg="'+esc(c.key)+'"><span><b>'+esc(c.key)+"</b><em>"+esc(c.what||"")+'</em></span><span><i>At</i>'+esc(c.step||"—")+'</span><span><i>Waiting on</i>'+esc(c.waiting_on||"—")+'</span><span><i>Due</i>'+esc(c.due||"—")+"</span></button>"}
 /* the workflow's Overview, under its steps: the kinds of case (each opens its page) and the promises made on open cases */
-function ckOverview(v){var CK=v.case_kinds||[],C=casesOf(v);if(!CK.length)return"";
-  var h='<section class="kp kp-c" style="gap:0"><h2>Kinds of '+esc(cN(v))+'<span>each its own page</span></h2>'+CK.map(function(k,i){var n=ckOpen(v,k).length,fc=(k.from_cases||[]).length;
+function ckOverview(v,barred){var CK=v.case_kinds||[],C=casesOf(v);if(!CK.length)return"";
+  var h=barred?"":'<section class="kp kp-c" style="gap:0"><h2>Kinds of '+esc(cN(v))+'<span>each its own page</span></h2>'+CK.map(function(k,i){var n=ckOpen(v,k).length,fc=(k.from_cases||[]).length;
     return'<button type="button" class="kp-r" data-kindsel="'+i+'"><span><b>'+esc(k.label)+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+"</b><em>learned from "+cNs(v,fc)+(fc<3?" · first guess":"")+"</em></span><span><i>Route</i>"+esc((k.steps||[]).map(function(x){return x.label}).slice(0,3).join(" → ")+((k.steps||[]).length>3?" …":""))+"</span><span><i>Usually</i>"+esc(k.takes||"—")+"</span><span><i>Open</i>"+n+"</span></button>"}).join("")+"</section>";
   var pr=C?C.cases.filter(function(c){return c.status!=="closed"&&c.you_promised}).sort(function(a,b){return String(caseDay(a.due)||"9").localeCompare(String(caseDay(b.due)||"9"))}):[];
   if(pr.length)h+='<section class="kp kp-c" style="gap:0"><h2>Promises you’ve made<span>soonest first</span></h2>'+pr.map(function(c){var i=ckOf(v,c);
@@ -2608,7 +2658,8 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(tabbed&&tab==="overview")h+=memStrip(v);
-  h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);
+  var ptOn=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0&&(v.case_kinds||[]).length>0&&tab==="overview",ptDec=""; /* a case tracker from an agent: its parts and kinds bar (ptBar) holds the decisions */
+  if(ptOn){UI.ptR=R;ptDec=decHtml(v,R,ex,paths)}else h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);
   var stg=v.stages&&v.stages.length?v.stages:null,stOf=function(k){return(stg||[]).filter(function(x){return x.key===k})[0]||{key:k,title:k,notes:[]}};
   /* a step with "on":{"step":k,"alt":j} belongs to branch j of decision k: hidden when this example took another branch;
      an option with "ends":true stops the flow there: later steps are hidden */
@@ -2724,7 +2775,7 @@ function renderPage(){UI.openRun="";
   if(noItem){var nSeen=RunPath.seenSteps(rr).length,nn=((W.entries||{})[trigEntry(v,null).ek]||{}).noun||"item";
     h+='<div class="sincebar noitem"><b>No item reached these steps.</b> '+esc(nSeen?(nSeen===1?"The one "+nn+" it kept was already handled in an earlier run.":"The "+nSeen+" "+nn+"s it kept were already handled in earlier runs."):"The trigger kept nothing this time.")+"</div>"}
   var agView=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0; /* built from an agent idea: the Agents page's tree */
-  if(agView)h+=agentSteps(v)+(tab==="overview"?ckOverview(v):"");else h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div><div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
+  if(agView)h+=ptOn?ptBar(v,ptDec,runs)+ckOverview(v,1):agentSteps(v)+(tab==="overview"?ckOverview(v):"");else h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div><div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
     (oneRow&&runMode&&notRun.length&&stg?'<button class="c-skip" type="button" data-notrun="1" aria-pressed="'+!!UI.showNotRun+'"><span aria-hidden="true">⋯</span>'+(UI.showNotRun?"Hide the "+notRun.length+" it didn’t run":notRun.length+(unit?unit+(notRun.length===1?"":"s"):"")+" skipped"+(skipWhy?": only "+esc(skipWhy):"")+" · show")+"</button>":"")+
     "</div></section>";
   if(!runMode&&!agView&&(paths.length||R.rows.length))h+=outcomeHtml(v,ex,items); /* an agent's view says what comes out itself */
