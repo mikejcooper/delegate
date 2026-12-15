@@ -2604,13 +2604,11 @@ function ckOpen(v,k){return ckCases(v,k).filter(function(c){return c.status!=="c
 function ckOf(v,c){var CK=v.case_kinds||[],n=String(c.kind||"").toLowerCase();for(var i=0;i<CK.length;i++)if([CK[i].label].concat(CK[i].also||[]).some(function(x){return String(x).toLowerCase()===n}))return i;return -1}
 function kpCrumb(v,parts){return'<div class="kp-bc"><button type="button" data-kindsel="-1">'+esc(shortOf(v))+"</button>"+parts.map(function(x){return"<span>›</span>"+(x[1]!=null?'<button type="button" data-kindsel="'+x[1]+'">'+esc(x[0])+"</button>":"<b>"+esc(x[0])+"</b>")}).join("")+"</div>"}
 function kpCaseRow(v,c){return'<button type="button" class="kp-r" data-casepg="'+esc(c.key)+'"><span><b>'+esc(c.key)+"</b><em>"+esc(c.what||"")+'</em></span><span><i>At</i>'+esc(c.step||"—")+'</span><span><i>Waiting on</i>'+esc(c.waiting_on||"—")+'</span><span><i>Due</i>'+esc(c.due||"—")+"</span></button>"}
-/* the workflow's Overview, under its steps: the kinds of case (each opens its page) and the promises made on open cases */
+/* the workflow's Overview, under its steps: the kinds of case (each opens its page) */
 function ckOverview(v,barred){var CK=v.case_kinds||[],C=casesOf(v);if(!CK.length)return"";
   var h=barred?"":'<section class="kp kp-c" style="gap:0"><h2>Kinds of '+esc(cN(v))+'<span>each its own page</span></h2>'+CK.map(function(k,i){var n=ckOpen(v,k).length,fc=(k.from_cases||[]).length;
     return'<button type="button" class="kp-r" data-kindsel="'+i+'"><span><b>'+esc(k.label)+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+"</b><em>learned from "+cNs(v,fc)+(fc<3?" · first guess":"")+"</em></span><span><i>Route</i>"+esc((k.steps||[]).map(function(x){return x.label}).slice(0,3).join(" → ")+((k.steps||[]).length>3?" …":""))+"</span><span><i>Usually</i>"+esc(k.takes||"—")+"</span><span><i>Open</i>"+n+"</span></button>"}).join("")+"</section>";
-  var pr=C?C.cases.filter(function(c){return c.status!=="closed"&&c.you_promised}).sort(function(a,b){return String(caseDay(a.due)||"9").localeCompare(String(caseDay(b.due)||"9"))}):[];
-  if(pr.length)h+='<section class="kp kp-c" style="gap:0"><h2>Promises you’ve made<span>soonest first</span></h2>'+pr.map(function(c){var i=ckOf(v,c);
-    return'<button type="button" class="kp-r" data-casepg="'+esc(c.key)+'"><span><b>'+esc(c.you_promised)+"</b><em>"+esc(c.key)+"</em></span><span><i>Kind</i>"+esc(i>=0?CK[i].label:c.kind||"—")+"</span><span><i>Waiting on</i>"+esc(c.waiting_on||"—")+"</span><span><i>Due</i>"+esc(c.due||"—")+"</span></button>"}).join("")+"</section>";
+  /* promises show inside their claim on the Claims tab, and in the morning list; not here */
   return h}
 function kindPage(v,i){var k=v.case_kinds[i],t=UI.kTab||"ov",cs=ckCases(v,k),op=cs.filter(function(c){return c.status!=="closed"}),fc=(k.from_cases||[]).length;
   var dec=(k.assumed||[]).length+(k.decisions||[]).length;
