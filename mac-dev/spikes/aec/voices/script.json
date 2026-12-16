@@ -1,0 +1,38 @@
+[
+ {
+  "who": "them",
+  "start": 1.0,
+  "end": 5.84,
+  "text": "So the limiting factor is the mortgage lender. We are waiting for the offers to be issued."
+ },
+ {
+  "who": "you",
+  "start": 7.5,
+  "end": 10.39,
+  "text": "Is the hold up the legal process, or the capital?"
+ },
+ {
+  "who": "them",
+  "start": 12.0,
+  "end": 16.85,
+  "text": "I had a call with the second charge lenders this morning, and another one this afternoon."
+ },
+ {
+  "who": "you",
+  "start": 19.0,
+  "end": 22.47,
+  "text": "Fine, I just did not want to sound cold in my message."
+ },
+ {
+  "who": "them",
+  "start": 24.0,
+  "end": 28.44,
+  "text": "Once that is agreed, we put the lawyers in funds for five hundred pounds."
+ },
+ {
+  "who": "you",
+  "start": 27.0,
+  "end": 30.24,
+  "text": "And the servicing payments get paid on redemption in January?"
+ }
+]

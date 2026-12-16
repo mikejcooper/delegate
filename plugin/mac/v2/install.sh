@@ -21,7 +21,7 @@ BASE="$HOME/.delegate"
 if [ -w /Applications ]; then APP_DIR="/Applications"; else APP_DIR="$HOME/Applications"; fi
 APP="$APP_DIR/$NAME.app"
 AGENT="$HOME/Library/LaunchAgents/$LABEL.plist"
-DEPS="pyobjc-framework-Quartz pyobjc-framework-Vision pyobjc-framework-Cocoa pyobjc-framework-ApplicationServices pillow pynput"
+DEPS="pyobjc-framework-Quartz pyobjc-framework-Vision pyobjc-framework-Cocoa pyobjc-framework-ApplicationServices pillow pynput numpy livekit"   # numpy, livekit: echo_cancel.py (WebRTC echo canceller)
 
 PLAN=""
 for a in "$@"; do case "$a" in --plan) PLAN=1 ;; esac; done

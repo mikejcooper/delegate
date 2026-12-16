@@ -1,0 +1,38 @@
+[
+ {
+  "who": "them",
+  "start": 1.0,
+  "end": 6.07,
+  "text": "Echo test, part one. The orange bicycle is parked beside the blue fence."
+ },
+ {
+  "who": "them",
+  "start": 14.0,
+  "end": 18.89,
+  "text": "Echo test, part two. Seven green parrots landed on the library roof."
+ },
+ {
+  "who": "them",
+  "start": 27.0,
+  "end": 32.6,
+  "text": "Echo test, part three. The kettle boiled while the radio played quiet jazz in the kitchen."
+ },
+ {
+  "who": "you",
+  "start": 7.0,
+  "end": 10.0,
+  "text": "I can hear the orange bicycle clearly."
+ },
+ {
+  "who": "you",
+  "start": 20.0,
+  "end": 23.0,
+  "text": "Testing my own voice, number two."
+ },
+ {
+  "who": "you",
+  "start": 28.0,
+  "end": 31.0,
+  "text": "This is my third line, spoken over the test voice."
+ }
+]

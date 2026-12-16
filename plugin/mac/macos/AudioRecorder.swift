@@ -13,7 +13,8 @@
 // Each track is cut into ~1 minute files (at a pause in the sound, so words aren't split). As each
 // file is finished it's turned into text on this Mac (Transcriber.swift), saved next to it as
 // <file>.lines.json (times from the session's start), and its audio deleted: recorder.py logs those
-// lines while the session is still going. When a session ends, the rest is turned into text and
+// lines while the session is still going. On a call, a mic file first has the app's own sound taken out
+// (echo_cancel.py, see Transcripts), so it waits for that sound over its time. When a session ends, the rest is turned into text and
 // everything is saved as transcript.json (each line: when, who = you / them / audio, text).
 // If that fails the audio is kept and retried (up to 3 times, also at the next start).
 // meta.json is written at the start, at the end (ended_ts) and once transcribed ("transcript":
@@ -42,6 +43,7 @@ private let MIC_DEAD_WARN = 0.25      // a call whose mic gave no sound at all f
 private let TICK_S = 0.25      // how often apps are checked: sound before the first check is lost
 private let BITRATE = 48_000    // AAC, mono, per track
 private let ROTATE_S = 60.0     // start a new file after a minute, at the next pause in the sound...
+private let MIC_WAIT_MAX_S = 120.0   // on a call, a mic file waits at most this long for the app's sound over its time
 private let ROTATE_MAX_S = 75.0 // ...or at this, if there's no pause. Each file is turned into text as
                                 // soon as it's finished, so text appears ~1 min after it was said
 private let PAUSE_LEVEL = Float(0.01)   // quieter than this (-40 dBFS), or than PAUSE_DIP of the recent level
@@ -973,15 +975,27 @@ final class AudioWatcher {
 
 /// Turns finished sessions into transcript.json, one at a time in the background, then deletes their
 /// audio. Audio is only deleted once its text is saved.
+///
+/// On a call, your mic also hears the other side from the speakers. Before a mic file is turned into text,
+/// echo_cancel.py takes the app's own sound (the out files over the same time) out of it with WebRTC's echo
+/// canceller, on this Mac. It only does so when it finds that sound in the mic (not with headphones); otherwise,
+/// or if anything fails, the mic is transcribed as it is, as before. So while a session has app sound, each mic
+/// file waits until the app's sound over its time is finished too (up to ~1 min longer), and the app's audio is
+/// kept until the session ends. What it did is noted per file (<file>.echo.json, then meta.json "echo_cancel").
 final class Transcripts {
     static let shared = Transcripts()
     static let maxAttempts = 3
     private var chain: Task<Void, Never>?
     private let lock = NSLock()
+    /// Mic files of a session still recording, waiting for the app's sound over their time: by folder.
+    private var waiting: [String: [(file: String, offset: Double, seconds: Double)]] = [:]
+    private var outUntil: [String: Double] = [:]   // up to when (seconds from its start) a session's app sound is finished
 
     /// Queue a finished session (meta.json has ended_ts).
     func add(_ dir: URL) {
         lock.lock(); defer { lock.unlock() }
+        waiting[dir.path] = nil   // its waiting mic files are done with the rest, below
+        outUntil[dir.path] = nil
         let previous = chain
         chain = Task.detached(priority: .utility) {
             await previous?.value
@@ -994,27 +1008,112 @@ final class Transcripts {
     /// the audio stays, and is turned into text with the rest when the session ends.
     func addPiece(_ dir: URL, file: String, track: String, offset: Double, seconds: Double) {
         lock.lock(); defer { lock.unlock() }
+        let key = dir.path
+        var ready: [(file: String, offset: Double, seconds: Double)] = []
+        if track == "mic" && Transcripts.hasAppSound(dir) {
+            // a call: wait for the app's sound over this file's time, to take it out first
+            waiting[key, default: []].append((file, offset, seconds))
+        } else if track == "mic" {
+            ready = [(file, offset, seconds)]
+        } else {
+            outUntil[key] = max(outUntil[key] ?? 0, offset + seconds)
+        }
+        if let w = waiting[key] {
+            // ready: the app's sound over its time is finished, or it has waited 2 min (the app went quiet:
+            // its silent files aren't kept, so nothing more is coming for a while)
+            let until = outUntil[key] ?? -1, now = track == "mic" ? offset + seconds : until
+            let isReady = { (m: (file: String, offset: Double, seconds: Double)) in
+                m.offset + m.seconds <= until + 1 || m.offset + m.seconds + MIC_WAIT_MAX_S <= now }
+            ready += w.filter(isReady)
+            waiting[key] = w.filter { !isReady($0) }
+        }
         let previous = chain
         chain = Task.detached(priority: .utility) {
             await previous?.value
             guard #available(macOS 26.0, *) else { return }
-            let url = dir.appendingPathComponent(file)
-            guard FileManager.default.fileExists(atPath: url.path) else { return }
-            var spoken: [SpokenLine]?
-            for attempt in 1...2 where spoken == nil {   // a one-off stall: try once more; else with the rest at the end
-                do { spoken = try await Transcriber.transcribe(url) } catch {
-                    NSLog("Day Recorder: text of \(dir.lastPathComponent)/\(file) failed (\(attempt)): \(error)")
-                }
+            if track == "out" {
+                // its audio is kept while the session may be a call: the mic files are cleaned with it
+                await Transcripts.piece(dir, file: file, track: track, offset: offset, seconds: seconds,
+                                        keepAudio: Transcripts.hasMic(dir))
             }
-            guard let spoken else { return }
-            let piece: [String: Any] = [
-                "file": file, "track": track, "start": offset, "until": offset + seconds,
-                "lines": spoken.map { ["start": offset + $0.start, "end": offset + $0.end, "text": $0.text] },
-            ]
-            guard let data = try? JSONSerialization.data(withJSONObject: piece, options: [.prettyPrinted, .sortedKeys]),
-                  (try? data.write(to: Transcripts.pieceURL(dir, file), options: .atomic)) != nil else { return }
-            try? FileManager.default.removeItem(at: url)
+            for m in ready {
+                await Transcripts.piece(dir, file: m.file, track: "mic", offset: m.offset, seconds: m.seconds, keepAudio: false)
+            }
         }
+    }
+
+    /// One finished file to text (<file>.lines.json), its audio then deleted unless `keepAudio`. A mic file
+    /// is first cleaned of the app's sound when there is some. Fails quietly: the end of the session retries.
+    @available(macOS 26.0, *)
+    private static func piece(_ dir: URL, file: String, track: String, offset: Double, seconds: Double, keepAudio: Bool) async {
+        let url = dir.appendingPathComponent(file)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        let clean = track == "mic" && hasAppSound(dir) ? cleanMic(dir, file) : nil
+        var spoken: [SpokenLine]?
+        for attempt in 1...2 where spoken == nil {   // a one-off stall: try once more; else with the rest at the end
+            do { spoken = try await Transcriber.transcribe(clean ?? url) } catch {
+                NSLog("Day Recorder: text of \(dir.lastPathComponent)/\(file) failed (\(attempt)): \(error)")
+            }
+        }
+        if let clean, !keepCallAudio(dir) { try? FileManager.default.removeItem(at: clean) }
+        guard let spoken else { return }
+        var piece: [String: Any] = [
+            "file": file, "track": track, "start": offset, "until": offset + seconds,
+            "lines": spoken.map { ["start": offset + $0.start, "end": offset + $0.end, "text": $0.text] },
+        ]
+        if clean != nil { piece["echo_cancelled"] = true }
+        guard let data = try? JSONSerialization.data(withJSONObject: piece, options: [.prettyPrinted, .sortedKeys]),
+              (try? data.write(to: Transcripts.pieceURL(dir, file), options: .atomic)) != nil else { return }
+        if !keepAudio && !(track == "mic" && keepCallAudio(dir)) { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Debugging the echo canceller: while data/keep-call-audio exists, a call's audio (mic, the app's sound and the
+    /// cleaned mic) is kept after it's turned into text, not deleted. Remove the file to go back to deleting it.
+    static func keepCallAudio(_ dir: URL) -> Bool {
+        FileManager.default.fileExists(atPath: dir.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("keep-call-audio").path)
+    }
+
+    /// The session has the app's sound to clean a mic file with.
+    static func hasAppSound(_ dir: URL) -> Bool {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+            .contains { $0.hasPrefix("out") && $0.hasSuffix(".caf") }
+    }
+
+    static func hasMic(_ dir: URL) -> Bool {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).contains { $0.hasPrefix("mic") }
+    }
+
+    /// The mic file with the app's sound taken out (echo_cancel.py, in the app's Python), or nil to use it as it
+    /// is: no echo found (headphones), or the script, Python or its packages are missing, or it failed or hung.
+    /// What happened goes in <file>.echo.json.
+    static func cleanMic(_ dir: URL, _ file: String) -> URL? {
+        let base = dir.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()   // ~/.delegate
+        let python = base.appendingPathComponent(".venv/bin/python"), script = base.appendingPathComponent("app/echo_cancel.py")
+        let out = dir.appendingPathComponent(file.replacingOccurrences(of: ".caf", with: ".clean.wav"))
+        let note = dir.appendingPathComponent(file.replacingOccurrences(of: ".caf", with: ".echo.json"))
+        func done(_ r: [String: Any]) -> URL? {
+            if let data = try? JSONSerialization.data(withJSONObject: r, options: [.sortedKeys]) { try? data.write(to: note, options: .atomic) }
+            return (r["cleaned"] as? Bool == true && FileManager.default.fileExists(atPath: out.path)) ? out : nil
+        }
+        guard FileManager.default.isExecutableFile(atPath: python.path), FileManager.default.fileExists(atPath: script.path) else {
+            return done(["cleaned": false, "why": "echo_cancel.py or its Python is missing"])
+        }
+        let p = Process()
+        p.executableURL = python
+        p.arguments = [script.path, dir.path, file, out.path]
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return done(["cleaned": false, "why": "couldn't start: \(error)"]) }
+        let deadline = Date().addingTimeInterval(120)   // a minute of audio takes ~1 s: anything this long is stuck
+        while p.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        if p.isRunning { p.terminate(); return done(["cleaned": false, "why": "took over 120 s"]) }
+        let text = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        guard let r = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else {
+            return done(["cleaned": false, "why": "no answer (exit \(p.terminationStatus))"])
+        }
+        return done(r)
     }
 
     static func pieceURL(_ dir: URL, _ file: String) -> URL {
@@ -1061,8 +1160,10 @@ final class Transcripts {
                     guard let name = track["file"] as? String, !done.contains(name) else { continue }
                     let offset = track["starts_at_s"] as? Double ?? 0
                     let spoken: [SpokenLine]
+                    let clean = key == "mic" && hasAppSound(dir) ? cleanMic(dir, name) : nil
+                    defer { if let clean, !keepCallAudio(dir) { try? fm.removeItem(at: clean) } }
                     do {
-                        spoken = try await Transcriber.transcribe(dir.appendingPathComponent(name))
+                        spoken = try await Transcriber.transcribe(clean ?? dir.appendingPathComponent(name))
                     } catch TranscribeError.unreadable(let why) {
                         unreadable.append(name)   // e.g. cut off by a crash: nothing to read, try the rest
                         errorsSeen.append("\(name): \(why)")
@@ -1092,12 +1193,26 @@ final class Transcripts {
         let transcript: [String: Any] = ["lines": lines]
         guard let data = try? JSONSerialization.data(withJSONObject: transcript, options: [.prettyPrinted, .sortedKeys]),
               (try? data.write(to: dir.appendingPathComponent("transcript.json"), options: .atomic)) != nil else { return }
+        // What the echo canceller did to each mic file, for meta.json (its notes go with the audio).
+        var echo: [[String: Any]] = []
+        for f in ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [])
+            .sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+        where f.lastPathComponent.hasSuffix(".echo.json") {
+            if let data = try? Data(contentsOf: f), var r = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                r["file"] = f.lastPathComponent.replacingOccurrences(of: ".echo.json", with: ".caf")
+                echo.append(r)
+            }
+        }
         // The text is saved: now the audio can go. Unreadable files are kept (and listed): there was
-        // no text to save from them.
+        // no text to save from them. A call's audio is kept while data/keep-call-audio exists (debugging).
+        let keep = kind == "call" && keepCallAudio(dir)
         for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-        where (f.pathExtension == "caf" && !unreadable.contains(f.lastPathComponent)) || f.lastPathComponent.hasSuffix(".lines.json") {
+        where (!keep || f.lastPathComponent.hasSuffix(".lines.json") || f.lastPathComponent.hasSuffix(".echo.json"))
+            && ((f.pathExtension == "caf" && !unreadable.contains(f.lastPathComponent)) || f.lastPathComponent.hasSuffix(".lines.json")
+                || f.lastPathComponent.hasSuffix(".echo.json") || f.lastPathComponent.hasSuffix(".clean.wav")) {
             try? FileManager.default.removeItem(at: f)
         }
+        if !echo.isEmpty { meta["echo_cancel"] = echo }
         if !unreadable.isEmpty {
             meta["unreadable"] = unreadable
             meta["errors"] = ((meta["errors"] as? [String]) ?? []) + errorsSeen
@@ -1109,7 +1224,7 @@ final class Transcripts {
                 "transcript: \(micLines.count) of your lines against \(appLines.count) of theirs: your side may be missing"]
         }
         meta["transcript"] = "done"
-        meta["audio_deleted"] = true
+        meta["audio_deleted"] = !keep
         meta["spoken_lines"] = lines.count
         writeMeta(dir, meta)
     }

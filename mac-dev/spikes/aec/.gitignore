@@ -1,0 +1,8 @@
+out/
+build/
+.venv/
+__pycache__/
+voices/*.wav
+voices/*.aiff
+voices_live/*.wav
+voices_live/*.aiff
