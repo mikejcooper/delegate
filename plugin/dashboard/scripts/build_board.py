@@ -264,7 +264,7 @@ def load_pages():
 
 
 CASE_FIELDS = ("key", "kind", "what", "status", "step", "waiting_on", "owed", "since", "due", "you_promised",
-               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed", "history")
+               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed", "history", "trail")
 
 
 def load_cases():

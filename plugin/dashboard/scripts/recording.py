@@ -6,7 +6,7 @@ read for real with every write refused. Only the newest few per path are kept, n
   workflow  <skill>/tests/recordings/<id>.json  one item's run: the fields it was handed, what each step really
             read or worked out, what each write would have done, the path it took and which systems it reached.
             The first recording of a path also becomes that path's test case: <skill>/tests/<id>.json
-            {"path": ..., "recording": <id>}. --sample: the run was on a sample item (its steps ran for real where
+            {"path": ..., "recording": <id>, "version": <the version the run used: the test is pinned to it>}. --sample: the run was on a sample item (its steps ran for real where
             they could); its recording and case are marked "sample", and the first real recording of that
             path replaces the sample's case.
   trigger   <skill>/tests/recordings/<id>.json (a workflow's own trigger: <workflow>/tests/trigger/recordings/)  one get-and-sort: the items that carried on (only the fields the
@@ -141,6 +141,13 @@ def workflow(skill, run, path, systems, sample=False):
             "path": path, "item": item, "reads": reads, "writes": writes, "systems": systems or {},
             **({"sample": True} if sample else {})})
     case = None
+    ver = None
+    try:   # the version the run used: a test is pinned to it, so a later change that moves its path reads as a change
+        import case_file
+        ver = case_file.run_version(run)
+    except Exception:
+        pass
+    pin = {"version": ver} if ver else {}
     cases = {}
     for f in (os.listdir(d) if os.path.isdir(d) else []):
         if f.endswith(".json"):
@@ -150,12 +157,13 @@ def workflow(skill, run, path, systems, sample=False):
     have = cases.get(path, [])
     if not have:   # the first example of a path becomes its test (a sample's is marked)
         case = rid
-        _write(os.path.join(d, rid + ".json"), {"path": path, "recording": rid, **({"sample": True} if sample else {})})
+        _write(os.path.join(d, rid + ".json"), {"path": path, "recording": rid, **pin,
+                                                **({"sample": True} if sample else {})})
     elif not sample and all(c.get("sample") for _f, c in have):   # real data takes over from a sample
         for f, _c in have:
             os.remove(os.path.join(d, f))
         case = rid
-        _write(os.path.join(d, rid + ".json"), {"path": path, "recording": rid})
+        _write(os.path.join(d, rid + ".json"), {"path": path, "recording": rid, **pin})
     _prune(d, "path", path)
     return {"saved": True, "recording": rid, "test_case": case, "path": path}
 

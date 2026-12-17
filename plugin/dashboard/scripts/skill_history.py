@@ -19,7 +19,9 @@ a draft: nothing saves them on its own, and a run on a draft is stamped "vN+draf
                                         hook runs it before every request; does nothing once started)
     skill_history.py status             skills with a draft (changed since their last version)
     skill_history.py versions [SKILL]   every skill's versions (or one skill's), newest last, as JSON
-    skill_history.py current SKILL      the version a run uses now: "vN", or "vN+draft" when it has unsaved edits
+    skill_history.py current SKILL      the version a test or try uses now: "vN", or "vN+draft" when it has unsaved edits
+    skill_history.py published SKILL    what a real run reads: {"version": "vN", "draft": bool, "folder"}: the skill's
+                                        own folder, or, while it has a draft, its last version's copy
     skill_history.py diff SKILL         what changed since its last version: its files and its board definition
     skill_history.py runs SKILL [--max N]  earlier runs to review a change against: the latest test per case,
                                         every unusual run, then recent ordinary ones with different outcomes
@@ -289,6 +291,33 @@ def save(via="outside", message="", notes=None, quiet=False, review=None, only=N
                 os.remove(f)
             except OSError:
                 pass
+    moved = move_cases(skills)
+    if moved:
+        out["cases"] = moved
+    return out
+
+
+def move_cases(skills):
+    """A case workflow's open cases move to the version just saved (decision 11): each is stamped with it, and one
+    whose kind or step the new version no longer has is flagged as a clash for you, not moved along its path."""
+    out = {}
+    try:
+        import skill_kinds
+    except Exception:
+        return out
+    for sk in skills:
+        cf = skill_kinds.case_file(sk)
+        if not cf or not os.path.exists(cf):
+            continue
+        vs = _versions(sk).get(sk) or []
+        if not vs:
+            continue
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "case_file.py"), "move", cf, "--skill", sk,
+                            "--version", vs[-1]["v"]], capture_output=True, text=True)
+        try:
+            out[sk] = json.loads(r.stdout)
+        except ValueError:
+            out[sk] = {"error": (r.stderr or r.stdout).strip()[-200:]}
     return out
 
 
@@ -1065,6 +1094,36 @@ def current(skill):
     return v + "+draft" if is_draft(skill) else v
 
 
+def published(skill):
+    """What a real run reads: the skill's last version. Not a draft: its own folder. A draft: its last version's
+    folder, put aside under the history's published/ folder (once per version), so a real run never runs on edits
+    that aren't published yet; tests and tries use the draft itself."""
+    start()
+    vs = versions(skill).get(skill) or []
+    live = os.path.join(PROJECT, SKILLS_REL, skill)
+    if not vs:
+        return {"skill": skill, "version": "v0", "draft": True, "folder": live, "note": "never published: the draft"}
+    v = vs[-1]
+    if not is_draft(skill):
+        return {"skill": skill, "version": v["v"], "draft": False, "folder": live}
+    dest = os.path.join(os.path.dirname(GIT_DIR), "published", skill, v["v"])
+    if not os.path.exists(os.path.join(dest, "SKILL.md")):
+        tmp = dest + ".tmp"
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp)
+        rel = f"{SKILLS_REL}/{skill}"
+        for f in git("ls-tree", "-r", "--name-only", v["commit"], "--", rel).splitlines():
+            out = os.path.join(tmp, f[len(rel) + 1:])
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            data = subprocess.run(["git", "show", f"{v['commit']}:{f}"], cwd=PROJECT, capture_output=True,
+                                  env=dict(os.environ, GIT_DIR=GIT_DIR, GIT_WORK_TREE=PROJECT)).stdout
+            with open(out, "wb") as fh:
+                fh.write(data)
+        shutil.rmtree(dest, ignore_errors=True)
+        os.replace(tmp, dest)
+    return {"skill": skill, "version": v["v"], "draft": True, "folder": dest}
+
+
 # ---------- the impact review: what changed, and which earlier runs to check it against ----------
 def diff(skill):
     """What changed since the skill's last version: a unified diff of its folder and of its board definition."""
@@ -1447,6 +1506,8 @@ def main(argv):
     v.add_argument("skill", nargs="?")
     c = sub.add_parser("current")
     c.add_argument("skill")
+    pb = sub.add_parser("published")
+    pb.add_argument("skill")
     pp = sub.add_parser("prepare")
     pp.add_argument("skill")
     pp.add_argument("--max", type=int, default=20)
@@ -1500,6 +1561,8 @@ def main(argv):
         out = prepare(a.skill, a.max)
     elif a.cmd == "pending":
         out = pending(a.skill, a.review, a.confirm) or {"skill": a.skill, "review": None}
+    elif a.cmd == "published":
+        out = published(a.skill)
     elif a.cmd == "current":
         out = {"skill": a.skill, "version": current(a.skill)}
     elif a.cmd == "updating":

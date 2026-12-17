@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inbox</title>
 <link rel="stylesheet" href="steps.css">
+<link rel="stylesheet" href="path.css">
 <style>
 :root{--bg:#F6F5F2;--card:#FFFFFF;--line:#E4E2DC;--soft:#F1EFEA;--side:#F5F4F0;--pill:#EAE8E3;--ink:#1C1C1A;--ink2:#3A3935;--mut:#65635D;--faint:#B9B6AD;
   --blue:#1D4ED8;--bluebg:#F5F8FF;--blueline:#C9D6F8;--green:#1F6B3A;--amber:#8A4B00;--amberdot:#C98A1F;--red:#9B2C22;--grey:#8F8C84}
@@ -351,6 +352,7 @@ body.tb-has-act .selbar{bottom:60px}body.tb-has-act .panel{bottom:56px} /* above
 <script>/* old links: workflows.html?w=… was the Workflow Viewer until 0.11.0, and the old dispatcher.html board used ?run=<request> and ?wf=<item> */(function(q){if(q.has("w"))return location.replace("workflow-viewer.html"+location.search+location.hash);var to=q.has("wf")?"item="+encodeURIComponent(q.get("wf")):q.has("run")?"pullin="+encodeURIComponent(q.get("run")):"";if(to)location.replace("workflows.html?"+to)})(new URLSearchParams(location.search))</script>
 <script src="runpath.js"></script>
 <script src="steps.js"></script>
+<script src="path.js"></script>
 <script>
 /* Items: every item Delegate has seen, run or not, in one table.
    Data: board-data.js (traces + done list), workflows-data.js (workflow names), views.json (views Claude writes).

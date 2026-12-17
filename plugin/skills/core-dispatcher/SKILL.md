@@ -78,7 +78,7 @@ The core below covers a plain run: a trigger's phrase, its items, each through i
 | "run workflow manager", "run all triggers", a named list; a scheduled run ("(scheduled: …)"); "Context: …" | `references/run-many.md` |
 | "run workflow …", "rerun workflow wf-…", several such lines, "answer wf-…: yes/no"; a workflow hands back follow-up items; how each item is recorded (`run_item.py start`, `line`, `end`) | `references/one-item.md` |
 | "test workflow …", "test trigger …", a new workflow's try (still in category `new`), nothing to test on, recordings | `references/tests-and-tries.md` |
-| "skip / mark / delete wf-…", "delete request …", "turn … on / off" | `references/by-hand.md` |
+| "skip / mark / delete wf-…", "delete request …", "turn … on / off", "case <key> of workflow …: …" | `references/by-hand.md` |
 | a workflow step asks for the user's yes (send, post, pay, delete) | `references/approvals.md` |
 
 ## What to run
@@ -97,6 +97,7 @@ The core below covers a plain run: a trigger's phrase, its items, each through i
 | "answer wf-…: yes" or "answer wf-…: no" (one or more lines, usually copied from the Inbox's Yes / No buttons) | **Answer a waiting run** |
 | several "run workflow <name> on wf-…" / "rerun workflow wf-…" lines in one request | **Run several items** |
 | "skip wf-…", "mark wf-… done" / "needs you" / "not run", "delete wf-…" (one or more workflow IDs), "delete request dispatch-…" (one or more requests that ran nothing, or under "delete these requests …"), "turn Run each item once on" / "off", "turn Approve automatically on" / "off", or "turn Lean reads on" / "off" | **Change items by hand** |
+| "case <key> of workflow <name>: <what>" (one or more lines; a case workflow's case page and Cases tab copy them) | **A case, by hand** |
 | none of these | say nothing matches, list the triggers and workflows there are, and stop |
 
 `<name>` matches a trigger's or workflow's id, its skill name, or a word from it (`guardian` finds `trigger-news-guardian-front-page`). Several match: ask which, and wait. A trigger phrase and another level both match: the more specific wins (a named workflow over a trigger phrase).
@@ -126,6 +127,12 @@ Four steps, always in this order. The last one is the dispatch.
 **Step 4: Dispatch.** A workflow with a `loop:` line runs all its items as one run (**A workflow with a loop**,
 below). Otherwise, first list every item whose action is `run` on the Inbox at once, before running any: `run_item.py queue <request ID> --entry <trigger id> --skill <workflow skill> --items '[{"wf", "item", "label", "input"}, …]'` (add `--try` for a new workflow's try), one call for all of them; each row shows Queued until its turn. Then, for each item whose action is `run`, one at a time: a workflow's own trigger hands it to that workflow; an older trigger skill's items go to the available workflow whose `needs` and description fit their fields (its `each item has`; no skill fits: say so and move on). Record it as started, hand only its fields to
 that workflow, then record how it ended.
+
+**Which version a run reads.** A real run reads the workflow's published version, never a draft open on the board:
+`python3 -I <paths.py folder>/skill_history.py published <workflow skill>` gives its `folder` (the skill's own folder,
+or its last version's copy while a draft is open); read and follow the skill from there, the whole folder (its
+`kinds/` and `knowledge.md` too, as its steps say). A test or a try reads the draft. A run never edits the skill
+folder: what a case teaches goes in its end line's `case.suggest` (RUN-TRACE.md, A case workflow's report-back).
 
 **After each run: review it.** Once a real run has ended (not a test or a try, which have their own pass / fail),
 first run the script check: `python3 -I <paths.py folder>/review_gate.py <run ID>`. When it says `"review": false`

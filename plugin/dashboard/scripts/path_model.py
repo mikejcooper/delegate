@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""One Path: the steps of a kind of case, of a workflow and of a run, in one shape the board draws one way
+(path.js). A kind's steps come from its kind file (skill_kinds.py), a workflow's from its board definition.
+
+    a Path is a list of steps, at most MAX_TOP at the top; a step's sub-steps (2.1) are the only nesting, and a
+    decision's ways, a loop and a long stretch are all sub-steps.
+
+    step = {"n": "2" | "2.1",            its number; never shifts
+            "key": "<label>",            what a case's "step" names (a kind's step label, a workflow's step key)
+            "title": "<up to 6 words>",
+            "face": {"k": "ag" | "you" | "oth", "t": "✦" | "You" | "J", "name": "Jamie"},   who moves it
+            "line": "<the grey line>",   who · how long · when it applies · whether it asks you; no tags
+            "out": "<the right side>",   what it makes, or "3 steps", "4 ways"
+            "ask": "handle" | "ask",     where its switch starts: decisions, replies and anything that always
+                                         asks start on "ask"; it can always be switched
+            "always": true,              its kind says it always asks (the switch still starts on "ask")
+            "if_new": true,              it asks only when the case is new to the agent
+            "why": [{"g", "t", "f"}],    what it is built from (rules, decisions, Knowledge, the reply it writes like):
+                                         shown under the opened step as "Why it works this way"
+            "detail": {what, where, tracker, done_when, template},
+            "kids": [step, ...]}
+
+    python3 -I path_model.py kind <skill> [<kind label>]   a kind's Path as JSON
+    python3 -I path_model.py workflow <workflow id>        a board workflow's Path as JSON
+Read only.
+"""
+import json
+import os
+import re
+import sys
+
+MAX_TOP = 6
+OWN = ("the tracker", "tracker", "claude", "the agent", "agent", "delegate")
+
+
+def _cap(s):
+    s = str(s or "").strip()
+    return s[:1].upper() + s[1:]
+
+
+def _low(s):
+    s = str(s or "").strip()
+    return s[:1].lower() + s[1:] if s[1:2].islower() or len(s) < 2 else s
+
+
+def _plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def face(by):
+    b = str(by or "").strip()
+    low = b.lower()
+    if low.startswith("you"):
+        return {"k": "you", "t": "You", "name": "You"}
+    if not low or low in OWN or re.search(r"tracker|claude|agent|delegate", low):
+        return {"k": "ag", "t": "✦", "name": "The agent"}
+    name = re.sub(r"^the\s+", "", b, flags=re.I)
+    return {"k": "oth", "t": name[:1].upper(), "name": _cap(name)}
+
+
+def _when(w):
+    w = str(w or "").strip().rstrip(".")
+    if not w:
+        return ""
+    return w if re.match(r"^(only|when|if|unless|after|before)\b", w, re.I) else "only for " + w
+
+
+def _kind_line(st):
+    f = face(st.get("by"))
+    parts = []
+    if f["k"] == "ag":
+        parts.append(_low(st.get("tracker") or st.get("what") or ""))
+    elif f["k"] == "you":
+        lab = str(st.get("label") or "")
+        parts.append(("you decide" if re.match(r"^(decide|choose|pick)\b", lab, re.I) else "you")
+                     + (" · usually " + st["waits"] if st.get("waits") else ""))
+    else:
+        parts.append(str(st.get("by") or "").strip() + (" · " + st["waits"] if st.get("waits") else ""))
+    if st.get("when"):
+        parts.append(_when(st["when"]))
+    if st.get("asks") == "if_new":
+        parts.append("asks you first if it’s new")
+    return " · ".join(p for p in parts if p)
+
+
+def _kind_why(k, st, knowledge):
+    lab, out = st.get("label"), []
+    for a in k.get("assumed") or []:
+        if a.get("step") == lab:
+            out.append({"g": a.get("tag") or "Rule", "t": a.get("text", ""), "f": a.get("from", "")})
+    for d in k.get("decisions") or []:
+        if d.get("at") == lab:
+            out.append({"g": "Decides", "t": d.get("question") or d.get("text") or "", "f": ""})
+    for e in knowledge or []:
+        ap = e.get("applies") or []
+        if any(a.get("kind") == k.get("label") and (not a.get("step") or a.get("step") == lab) for a in ap):
+            out.append({"g": "Knowledge", "t": e.get("title", ""),
+                        "f": "; ".join(e.get("evidence") or [])})
+    t = st.get("template") or {}
+    if t.get("from"):
+        out.append({"g": "Writes like", "t": "your reply to " + t["from"], "f": ""})
+    return out
+
+
+def _kind_step(k, st, n, knowledge):
+    f = face(st.get("by"))
+    always = st.get("asks") == "always"
+    node = {"n": n, "key": st.get("label", ""), "title": st.get("label", ""), "face": f,
+            "line": _kind_line(st), "out": "",
+            "ask": "ask" if always or f["k"] == "you" else "handle",
+            "why": _kind_why(k, st, knowledge),
+            "detail": {x: st[x] for x in ("what", "where", "tracker", "done_when", "template") if st.get(x)}}
+    # an opened step's explainer (Core steps UI 1b): what happens there in plain words (its "In short:", else its
+    # "What:"), then the facts the row doesn't already show: where, done when (who and how long are in its grey line)
+    node["short"] = st.get("short") or st.get("what") or ""
+    node["facts"] = [[k, st[x]] for k, x in (("Where", "where"), ("Done when", "done_when")) if st.get(x)]
+    if always:
+        node["always"] = True
+    if st.get("asks") == "if_new":
+        node["if_new"] = True
+    kids = st.get("kids") or []
+    if kids:
+        node["kids"] = [_kind_step(k, x, f"{n}.{j}", knowledge) for j, x in enumerate(kids, 1)]
+        node["out"] = _plural(len(kids), "step")
+    elif any(d.get("at") == st.get("label") for d in k.get("decisions") or []):
+        node["out"] = "decides"
+    return node
+
+
+def from_kind(k, knowledge=None):
+    """A kind (skill_kinds.parse_kind) as a Path."""
+    return [_kind_step(k, st, str(i), knowledge) for i, st in enumerate(k.get("steps") or [], 1)]
+
+
+def _wf_step(w, s, n):
+    asks = s.get("type") == "ask" or any(a.get("k") == "ask" for a in s.get("alts") or [])
+    tip, what = (s.get("tip") or "").strip(), (s.get("what") or "").strip()
+    if tip.endswith("…") and what.lower().startswith(tip.rstrip("…").rstrip().lower()):
+        tip = what   # a tip cut from its what: the whole sentence is the line
+    node = {"n": n, "key": s.get("key", ""), "title": s.get("title", ""),
+            "face": face("you" if s.get("type") == "ask" else ""),
+            "line": tip or what, "out": s.get("makes") or "",
+            "ask": "ask" if asks else "handle", "why": [], "detail": {}}
+    if tip and what:   # the grey line says what it is for; opened, what exactly it does, never the line again
+        t = tip.rstrip(". …").lower()
+        more = what[len(t):].lstrip(" .:;,—-") if what.lower().startswith(t) else what
+        if tip != what and more and more.rstrip(".").lower() != t:
+            node["short"] = more[:1].upper() + more[1:]
+    if s.get("type") == "dec" and s.get("alts"):
+        branch = lambda j: [b for b in w.get("steps") or []
+                            if (b.get("on") or {}).get("step") == s.get("key")
+                            and j in ([b["on"]["alt"]] if not isinstance(b["on"].get("alt"), list) else b["on"]["alt"])]
+        node["kids"] = []
+        for j, a in enumerate(s["alts"]):
+            then = [b.get("title", "") for b in branch(j)]
+            node["kids"].append({"n": f"{n}.{j + 1}", "key": f"{s.get('key')}#{j}", "title": a.get("when", ""),
+                                 "face": face(""), "line": " → ".join(then + [_low(a.get("then", ""))]).strip(" →"),
+                                 "out": "ends" if a.get("ends") or a.get("k") == "stop" else "",
+                                 "ask": "ask" if a.get("k") == "ask" else "handle", "why": [], "detail": {}})
+        node["out"] = _plural(len(s["alts"]), "way")
+    return node
+
+
+def from_workflow(w):
+    """A board workflow as a Path: its stages at the top with their steps as sub-steps, or, with one stage or none,
+    its steps at the top with each decision's ways as sub-steps."""
+    main = [s for s in w.get("steps") or [] if not s.get("on")]
+    stages = [S for S in w.get("stages") or [] if any(s.get("stage") == S.get("key") for s in main)]
+    if len(stages) > 1:
+        out = []
+        for i, S in enumerate(stages, 1):
+            own = [s for s in main if s.get("stage") == S.get("key")]
+            keys = {s.get("key") for s in own}
+            n_all = len(own) + sum(1 for b in w.get("steps") or [] if (b.get("on") or {}).get("step") in keys)
+            kids = []
+            for j, s in enumerate(own, 1):   # one level of nesting: a decision's ways stay its right side
+                k = _wf_step(w, s, f"{i}.{j}")
+                k.pop("kids", None)
+                kids.append(k)
+            node = {"n": str(i), "key": "stage:" + str(S.get("key")), "title": S.get("title", ""),
+                    "face": face(""), "line": S.get("makes") or S.get("note") or "", "out": _plural(n_all, "step"),
+                    "ask": "ask" if any(s.get("type") == "ask" for s in own) else "handle", "why": [], "detail": {},
+                    "kids": kids}
+            out.append(node)
+        return out
+    # a loop's steps are one step at the top ("For each saved link", N steps) and its steps are its sub-steps; a loop
+    # inside a loop stays in its outer loop's sub-steps (one level of nesting)
+    loops = w.get("loops") or []
+    outer = {}
+    for L in loops:
+        if not L.get("in"):
+            for k in L.get("steps") or []:
+                outer[k] = L
+    out, i, seen = [], 0, set()
+    for s in main:
+        L = outer.get(s.get("key"))
+        if not L:
+            i += 1
+            out.append(_wf_step(w, s, str(i)))
+            continue
+        if L.get("key") in seen:
+            continue
+        seen.add(L.get("key"))
+        i += 1
+        own = [x for x in main if outer.get(x.get("key")) is L]
+        kids = []
+        for j, x in enumerate(own, 1):
+            k = _wf_step(w, x, f"{i}.{j}")
+            k.pop("kids", None)
+            kids.append(k)
+        each = L.get("each") or "item"
+        out.append({"n": str(i), "key": "loop:" + str(L.get("key")), "title": L.get("title") or "For each " + each,
+                    "face": face(""), "line": "Each " + each + " in turn" + (f", up to {L['max']}" if L.get("max") else ""),
+                    "out": _plural(len(own), "step"), "ask": "ask" if any(k["ask"] == "ask" for k in kids) else "handle",
+                    "why": [], "detail": {}, "kids": kids, "loop": True})
+    return out
+
+
+def too_long(path):
+    return len(path) > MAX_TOP
+
+
+def find(path, key):
+    """The step (or sub-step) a case's step names, by key or title; None when it isn't on the Path."""
+    for st in path:
+        for x in [st] + (st.get("kids") or []):
+            if key and key in (x.get("key"), x.get("title")):
+                return x
+    return None
+
+
+def main(argv):
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, here)
+    if len(argv) >= 2 and argv[0] == "kind":
+        import skill_kinds
+        ks = skill_kinds.kinds(argv[1])
+        kn = skill_kinds.knowledge(argv[1])
+        out = {k["label"]: from_kind(k, kn) for k in ks if len(argv) < 3 or k["label"] == argv[2]}
+    elif len(argv) == 2 and argv[0] == "workflow":
+        with open(os.path.join(os.path.dirname(here), "workflows.json"), encoding="utf-8") as fh:
+            ws = [w for w in json.load(fh).get("workflows") or [] if w.get("id") == argv[1]]
+        if not ws:
+            sys.exit(f"no workflow {argv[1]!r} in workflows.json")
+        out = from_workflow(ws[0])
+    else:
+        sys.exit(__doc__)
+    print(json.dumps(out, indent=1, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

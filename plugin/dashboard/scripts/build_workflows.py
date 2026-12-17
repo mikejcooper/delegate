@@ -1309,10 +1309,24 @@ def main():
         defs = json.load(fh)
     merge_errs = []
     merge_user(defs, merge_errs)
+    try:   # a case workflow's kinds and knowledge come from its skill folder (kinds/*.md, knowledge.md)
+        import skill_kinds
+        skill_kinds.attach(defs)
+    except Exception as err:
+        merge_errs.append(f"kinds: can't read a skill's kind files ({err})")
     merge_code(defs)
     merge_drafts(defs, merge_errs)
     new_category(defs)
     compose_dispatcher(defs)
+    try:   # One Path: every workflow's steps (and each kind's, in skill_kinds.attach) in the shape path.js draws
+        import path_model
+        for w in defs["workflows"]:
+            w["path"] = path_model.from_workflow(w)
+            if path_model.too_long(w["path"]) and not w.get("draft"):
+                print(f"WARN {w['id']}: {len(w['path'])} steps at the top; at most {path_model.MAX_TOP} "
+                      "(group neighbours into stages, which become steps with sub-steps)")
+    except Exception as err:
+        merge_errs.append(f"path: can't build a workflow's Path ({err})")
     users = {}
     for w in defs["workflows"]:
         own = (w.get("match") or {}).get("skill")

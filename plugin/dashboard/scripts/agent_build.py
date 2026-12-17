@@ -370,7 +370,7 @@ def case_kinds(folder):
         return []
     routes = (D.get("map") or {}).get("routes") or []
     low = lambda t: str(t or "").strip().lower()
-    keep = ("label", "what", "where", "by", "tracker", "waits", "done_when", "asks", "template", "who")
+    keep = ("label", "short", "what", "where", "by", "tracker", "waits", "done_when", "asks", "template", "who")
     stp = lambda ss: [{k: s[k] for k in keep if s.get(k)} for s in ss or []]
     decs = (D.get("map") or {}).get("decisions") or []
     out = []

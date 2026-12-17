@@ -189,11 +189,12 @@ def cmd_check(a):
             "attempt": attempt, "last": last, "skip_done": skip, "action": action, "why": why}
 
 
-def skill_version(skill):
-    """The skill's current version from the hidden skill history (unsaved changes are saved first), or None."""
+def skill_version(skill, real=False):
+    """The version a run uses, from the hidden skill history, or None. A real run reads the published version
+    (skill_history.published: "vN", even while a draft is open); a test or a try reads the draft ("vN+draft")."""
     try:
         import skill_history
-        return skill_history.current(skill)
+        return skill_history.published(skill)["version"] if real else skill_history.current(skill)
     except (Exception, SystemExit):  # no history installed, or git missing: the run is still recorded
         return None
 
@@ -210,7 +211,7 @@ def cmd_record(a):
         if v:
             row[k] = v
     if a.status == "started" and a.skill:   # tests too: a path passes "on v3"
-        v = skill_version(a.skill)
+        v = skill_version(a.skill, real=not (a.test or getattr(a, "try_", False)))
         if v:
             row["version"] = v   # the skill's version this run used (skill_history.py)
             if v.endswith("+draft"):   # a run on a draft: which iteration of it, so the next run can be compared

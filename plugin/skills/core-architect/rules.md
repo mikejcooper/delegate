@@ -142,4 +142,24 @@
     user's own work. A file the user asked for somewhere else (their Downloads, a folder they named) goes there. A
     step names the folder by its `paths.py` key, never by a path it invents in the working directory.
 
+35. **A workflow is a readable skill folder.** Its logic is its folder, and nothing else: `SKILL.md` (the steps,
+    the Definition, `## Always asks`), and for a case workflow `kinds/<kind>.md` (one per kind of case: `## Spot it`,
+    its default `## Path` with each step's `asks: no | if new | always`, an optional `In short:` line first (what
+    happens there in one or two plain sentences, **bold** on the few words that matter, shown when the step is opened
+    right under the step's row, so it never repeats the row: not its title, not who does it or how long it waits,
+    not its `Tracker:` text, and not a rule or decision shown under it; say what the step is for or settles; without
+    it the board shows its `What:`), an optional `When:` line (when the step
+    applies: "only after Replace") and optional sub-steps (`2.1 **…**`, indented under their step; One Path: at most 6
+    steps at the top, sub-steps the only nesting, `skill_kinds.py check` refuses more), `## Decisions`, `## Rules`, a short
+    `## Example`) and `knowledge.md` (what its cases taught it: each entry with `Applies to:`, `Evidence:`, `Since:`).
+    Light markdown, no JSON source of truth: the board's `case_kinds` is built from the kind files
+    (`skill_kinds.py`), and the data folder keeps only evidence (memory findings, cases, runs). Delegate adds only the
+    case, the input and the report-back format. A run reads the published version and never edits the folder: what
+    it learns comes back as a suggestion, and every change (a step-in, a suggestion, a path rebuilt, an import, a
+    restore) goes into the one draft and one Publish. What `## Always asks` lists, and every `asks: always` step,
+    waits for the user's yes whatever Approve automatically says (a setting for testing); the runner enforces it. An
+    `asks: always` step starts on "Ask me first" on a case and the user can switch it to "Handle it" for that case
+    (case_file.py set); `## Always asks` actions wait for a yes whatever the switch.
+    Publishing moves open cases to the new version, flagging any whose kind or step is gone. Share sends the folder.
+
 Exception: the `core` skills (`core-architect`, `core-dispatcher`) may be named in CLAUDE.md (the guardian for skill changes, the front door for work requests), and `trigger-` skills may say they are used only through the work dispatcher.

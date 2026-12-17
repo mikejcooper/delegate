@@ -457,7 +457,19 @@ var Steps=(function(){
     if(m.summary)h+='<p class="osum">'+m.summary+"</p>";
     if(d&&m.facts&&m.facts.length)h+='<ul class="ofl ofacts">'+m.facts.map(function(x){return"<li>"+x+"</li>"}).join("")+"</ul>";
     var tl="";
+    /* One Path (path.js, Core steps UI): a run's steps as the same rows as a kind's or a case's, numbered, with who
+       moved each, a grey line, what it made on the right, and its state (done ✓, waits for your yes, failed, worth a
+       look). Its Copy buttons and what waits for your yes sit under their step. A plan's outcome keeps its timeline. */
+    var PH="";if(!P&&typeof Path!=="undefined"&&ns.length){var i=0,SKN={error:"fail",ask:"you",issue:"check",stop:"fail"};
+      var rows=ns.map(function(n){var q=n.k==="quiet",x={n:String(++i),key:"o"+i,face:n.k==="ask"?{k:"you",t:"You"}:{k:"ag",t:"\u2726"},_n:n,
+        title:q?n.n+" step"+(n.n>1?"s":"")+" ran fine":n.t,line:q?(n.n>1&&n.from?n.from+" \u2192 "+n.to:n.from||""):String(n.d||"").replace(/<[^>]+>/g,""),out:n.kw||""};return x});
+      var btn=function(n){return n.href?'<button class="olk" type="button" data-copy-path="'+esc(n.href)+'" data-copy-msg="Link copied" title="'+esc(n.href)+'">Copy link</button>':n.copy?'<button class="olk" type="button" data-copy-path="'+esc(n.copy)+'" title="'+esc(n.copy)+'">'+esc(n.lab||"Copy path")+"</button>":""};
+      PH=Path.list(rows,{id:"run:"+(o.wkey||m.summary||""),state:function(st){return SKN[st._n.k]||"done"},
+        right:function(st){var n=st._n,k=NK[n.k]||NK.made;return btn(n)||(n.k==="quiet"?"":'<span class="pa-k">'+esc(n.kw||k[1])+"</span>")},
+        under:function(st){var n=st._n;return(pvHtml(n.pv)||"")+(n.acts?'<div class="efa">'+n.acts+"</div>":"")}}).replace('class="pa-l"','class="pa-l pa-run"').replace(/class="pa-g pa-done"([^>]*)>(<div class="pa-r"><span class="pa-n">\d+<\/span><span class="pa-f pa-ag"[^>]*>\u2726<i class="pa-ok"[^>]*>\u2713<\/i><\/span><span class="pa-t"><b>\d+ steps? ran fine)/g,'class="pa-g pa-done pa-quiet"$1>$2');
+}
     ns.forEach(function(n){
+      if(PH)return;
       if(n.k==="quiet"){tl+='<div class="efn quiet"><span class="efd">✓</span><div><small>'+n.n+" step"+(n.n>1?"s":"")+(d?(P?" with nothing to note":" ran with nothing to note")+(n.n>1&&n.from?" · "+esc(n.from)+" → "+esc(n.to):n.from?" · "+esc(n.from):""):P?"":" fine")+"</small></div></div>";return}
       var k=NK[n.k]||NK.made,dd=String(n.d||"").replace(/<[^>]+>/g,""),pv=pvHtml(n.pv);
       tl+='<div class="efn '+n.k+(pv?" haspv":"")+'"><span class="efd">'+k[0]+"</span>"+(pv?'<div class="efm">'+pv:"")+"<div>"+(d?'<span class="efk">'+(n.kw||(P?k[2]:k[1]))+"</span>":"")+"<b>"+esc(n.t)+"</b>"+(dd?"<small>"+esc(dd)+"</small>":"")+(n.acts?'<div class="efa">'+n.acts+"</div>":"")+"</div>"+(pv?"</div>":"")+
@@ -470,6 +482,7 @@ var Steps=(function(){
     var NS=ns.notSent;if(NS)parts.push("Not sent: you didn’t say yes");
     if((ns.length||!P)&&m.st!=="run")tl+='<div class="efn end"><span class="efd">'+(parts.length?"■":"✓")+"</span><div>"+(d?'<span class="efk">'+(P?"At the end":"End")+"</span>":"")+'<span class="tally">'+(parts.length?parts.join(" · "):P?"Makes and changes nothing, and asks nothing":"Nothing made or sent")+"</span></div>"+
       (NS&&NS.msg?'<button class="olk" type="button" data-occopy="'+esc(NS.msg)+'" title="'+esc(NS.msg)+'">Copy message</button>':"")+"</div>";
+    if(PH)return h+PH+(tl?'<div class="ef'+(d?"":" sm")+'">'+tl+"</div>":"")+(o.acts||"");
     return h+(tl?'<div class="ef'+(d?"":" sm")+'">'+tl+"</div>":"")+(o.acts||"")}
   var BANDI={ok:'<path d="M20 6L9 17l-5-5"/>',need:'<path d="M12 7v6M12 17v.5"/>',fail:'<path d="M6 6l12 12M18 6L6 18"/>',run:'<circle cx="12" cy="12" r="3"/>'};
   /* Warnings: where the run reviewer (core-run-reviewer) found the run went off its path. A tab of the outcome box, next

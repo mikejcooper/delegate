@@ -62,6 +62,11 @@ on: only their handed-on fields, with their item key>' --others <how many stoppe
 becomes its test; only the newest few per path are kept.
 
 ## Tests
+**A test is pinned to its version.** Each test case keeps the `version` of the run it was recorded from. In the test's
+report, say the version it was pinned to; a test pinned before a change that rewrote its path (`skill_history.py
+versions`) that now takes another path is reported as changed by that version ("pinned to v3; v5 rewrote this path"),
+not as a break, and offered to be recorded again on its next real run.
+
 A test runs the real skills in test mode, on one **source**, and never counts as handled, so real items still run.
 Recorded runs are the default; the others give a workflow something to run on when nothing has been recorded yet.
 
@@ -70,7 +75,7 @@ Recorded runs are the default; the others give a workflow something to run on wh
 | **recorded runs** (default) | each test case's recording (steps 1 to 6 below) | on: every outside call refused | never: it replays one |
 | **real data** | the workflow's own trigger, its window (or "last 7 days" / "last 30 days": it reads "since" that time, like a scheduled run), each item it keeps | live: reads real, every send held back; a try for real: off, every step runs (**A new workflow's runs**) | yes, as a try (`--try`; for real `--try --real`) |
 | **an item you name** | that one item: by its ID or link, through its connection's one-item read when it has one; or the text you paste, matched to the `needs` fields (a required field missing: ask for it) | live, or on for pasted text | yes, as a try (`--try`) |
-| **a sample** | a sample item for the path asked for (or the most common path): built from the workflow's own examples (its `needs` examples, or one path's values from its board `simulated`); where the item stands for something public that the steps look up (an address, a listing, a company, an article), a real one found on the public web that fits that path, saying where it came from | live: every step that can run for real does; only a read of the item itself from the user's own account (the email, the message) uses the sample's values; every send held back | yes, marked sample (`--try --sample`); a real recording of the same path later takes over its test |
+| **a sample** | a sample item for the path asked for (or the most common path): built from the workflow's own examples (a case workflow's kind files: `skill_kinds.py examples <skill>`, each kind's `## Example`; else its `needs` examples, or one path's values from its board `simulated`); where the item stands for something public that the steps look up (an address, a listing, a company, an article), a real one found on the public web that fits that path, saying where it came from | live: every step that can run for real does; only a read of the item itself from the user's own account (the email, the message) uses the sample's values; every send held back | yes, marked sample (`--try --sample`); a real recording of the same path later takes over its test |
 
 Real data, an item or a sample: write the request's trigger line (`entry_match` the trigger for real data, null with
 the source in `why` otherwise), give each item its ID (real data: `check <trigger id> <item key>`; an item:

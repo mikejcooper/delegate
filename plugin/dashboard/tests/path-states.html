@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Core steps: every state</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../steps.css">
+<link rel="stylesheet" href="../path.css">
+<style>
+/* A dev page, not part of the board: every state of the One Path steps, each drawn by the board's own code
+   (workflow-viewer.html in a frame, with made-up cases put into it; run outcomes by steps.js). Nothing is saved. */
+body{margin:0;background:#f3f1ec;font-family:Inter,system-ui,sans-serif;color:#1d1b16}
+header{padding:28px 40px 8px}h1{margin:0 0 6px;font-size:24px}header p{margin:0;color:#6b6658;font-size:14px;max-width:820px;line-height:20px}
+nav{padding:8px 40px 0;display:flex;gap:8px;flex-wrap:wrap}nav a{font-size:13px;color:#4a3aa8;text-decoration:none;background:#fff;border:1px solid #d9d3f2;border-radius:999px;padding:3px 10px}
+h2{margin:34px 40px 4px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#6b6658}
+.st{margin:14px 40px;overflow:auto;background:#fff;border:1px solid #e4e0d6;border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:260px 1fr;gap:22px}
+.st .lab b{display:block;font-size:12px;color:#5b45c9;letter-spacing:.06em;margin-bottom:4px}
+.st .lab h3{margin:0 0 6px;font-size:17px}.st .lab p{margin:0;font-size:13.5px;line-height:19px;color:#57534a}
+.st iframe{width:1100px;max-width:100%;border:0;height:300px;display:block;background:#fff}
+.st .run{max-width:720px}
+</style>
+</head>
+<body>
+<header><h1>Core steps: every state</h1>
+<p>Each box is drawn by the board's own code with a made-up case. Nothing here is saved. Point at a state by its number (e.g. "B4") to say what you'd change.</p></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script src="../topbar.js"></script>
+<script src="../steps.js"></script>
+<script src="../path.js"></script>
+<script>
+var WF="customer-cases",DAY="2026-12-17T09:10";
+function hist(step,text){return[{at:"2026-12-15T10:02",run:"wf-demo-a1",text:"Customer wrote in",step:"Check the order"},{at:DAY,run:"wf-demo-a2",text:text||"Moved on",step:step}]}
+var KIDS=[{n:"4.1",key:"Pack it",title:"Pack it",face:{k:"oth",t:"J",name:"Jamie"},line:"Jamie · same day"},
+  {n:"4.2",key:"Book the courier",title:"Book the courier",face:{k:"ag",t:"✦"},line:"books a ParcelRun collection"},
+  {n:"4.3",key:"Send tracking",title:"Send tracking",face:{k:"ag",t:"✦"},line:"emails the tracking link"}];
+var S=[
+ {g:"A",h:"A kind on its own (the usual path, no case)"},
+ {id:"A1",t:"Kind page: summary",d:"Returns. Each step closed: number, who does it, title, grey line, what it decides on the right.",url:"kind=2"},
+ {id:"A2",t:"Kind page: a step opened",d:"Send a label clicked open: only 'Why it works this way', with where each rule came from.",url:"kind=2",open:["k:customer-cases:2|2"]},
+ {id:"A3",t:"Kind page: All",d:"The All switch: every step with sub-steps opens (here Ship the replacement has three).",url:"kind=0",kids:true,all:true},
+ {id:"A4",t:"Kind page: open cases on it",d:"Warranty faults with two open cases sitting on its steps: a chip on the right of each.",url:"kind=0",cases:[
+   {key:"KO-D101",kind:"Warranty faults",what:"Burner won't light",status:"open",step:"Photo in hand?",waiting_on:"Hannah Lee",history:hist("Photo in hand?")},
+   {key:"KO-D102",kind:"Warranty faults",what:"Cracked lid",status:"open",step:"Decide the answer",waiting_on:"you",history:hist("Decide the answer")}]},
+ {g:"B",h:"One case on its path"},
+ {id:"B1",t:"Waiting on someone else",d:"Steps behind it done (✓), the current one highlighted with who it waits on, later steps faded with their switches.",
+   c:{key:"KO-D201",kind:"Warranty faults",what:"Burner won't light",status:"open",step:"Photo in hand?",waiting_on:"Hannah Lee",history:hist("Photo in hand?","Asked Hannah for a photo")}},
+ {id:"B2",t:"Waiting on you, with a draft",d:"The step is gold; the draft it wrote sits under it and can be edited in place; Approve at the bottom.",
+   c:{key:"KO-D202",kind:"Warranty faults",what:"Cracked lid",status:"open",step:"Reply to the customer",waiting_on:"you",history:hist("Reply to the customer","Drafted the reply"),
+     drafts:[{to:"Marcus Webb",via:"Outlook",step:"Reply to the customer",text:"Hi Marcus, sorry about the lid. A replacement is on its way today and should reach you by Friday."}]}},
+ {id:"B3",t:"New to it: asks first",d:"A kind of case it hasn't seen before: steps marked 'asks you first if it's new' switch to Ask me first for this case.",
+   c:{key:"KO-D203",kind:"Delivery problems",what:"Parcel left at wrong address",status:"open",step:"Trace or replace",waiting_on:"you",new_to_me:true,history:hist("Trace or replace")}},
+ {id:"B4",t:"It made its own call",d:"It changed the path for this case: the green 'its call' line, the steps it moved or added, with undo.",
+   c:{key:"KO-D204",kind:"Warranty faults",what:"Burner won't light (batch R-0322)",status:"open",step:"Ship the replacement",waiting_on:"Jamie",history:hist("Ship the replacement","Skipped the photo: known batch fault"),
+     call:{title:"replace now, tell Fellpole later",why:"batch R-0322 is a known fault",used:["A known batch fault skips the photo"],
+       changes:[{step:"Photo in hand?",what:"skipped",was:"ask for a photo",now:"skipped"},{step:"Ship the replacement",what:"when",was:"Jamie · same day",now:"Jamie · today, before the reply"}]}}},
+ {id:"B5",t:"Live on a sub-step",d:"A step with sub-steps, running now: green LIVE on the sub-step it's on.",kids:true,
+   c:{key:"KO-D205",kind:"Warranty faults",what:"Cracked lid",status:"open",step:"Ship the replacement",sub:"Book the courier",waiting_on:"",history:hist("Ship the replacement","Jamie packed it")}},
+ {id:"B6",t:"Switches changed for this case",d:"You flipped two later steps (Handle it / Ask me first); the foot offers to keep them for new cases of this kind.",
+   c:{key:"KO-D206",kind:"Returns and refunds",what:"Jacket too small",status:"open",step:"Send a label",waiting_on:"you",modes:{"Laura's OK":"own","Refund it":"own"},history:hist("Send a label")}},
+ {id:"B7",t:"Closed",d:"Every step done.",
+   c:{key:"KO-D207",kind:"Order changes",what:"Change of size",status:"closed",step:"Reply to the customer",waiting_on:"",history:hist("Reply to the customer","Closed")}},
+ {g:"C",h:"A run's outcome (Inbox and the run's page)"},
+ {id:"C1",t:"Ran fine",d:"Quiet steps fold into one line.",run:function(R){return R.find(function(r){return r.wf&&r.state!=="running"&&(r.steps||[]).length>2&&(r.steps||[]).every(function(z){return z.status==="done"})})}},
+ {id:"C2",t:"Waiting on you",d:"The step that waits is gold, with its Yes / No lines.",run:function(R){return R.find(function(r){return r.id==="wf-00118fd4-a1"})}},
+ {id:"C3",t:"Failed",d:"The failed step red, its fix under it; a check worth a look amber.",run:function(R){return R.find(function(r){return r.id==="wf-ffef18c3-a1"})}},
+ {id:"C4",t:"Made something",d:"What it made, with Copy link.",run:function(R){return R.find(function(r){return r.id==="wf-ead5b530-a1"})}}
+];
+var nav=document.getElementById("nav"),main=document.getElementById("main");
+S.forEach(function(s){
+  if(s.g){var h=document.createElement("h2");h.id=s.g;h.textContent=s.g+" · "+s.h;main.appendChild(h);var a=document.createElement("a");a.href="#"+s.g;a.textContent=s.g+" "+s.h;nav.appendChild(a);return}
+  var d=document.createElement("section");d.className="st";d.id=s.id;
+  d.innerHTML='<div class="lab"><b>'+s.id+'</b><h3>'+Steps.esc(s.t)+'</h3><p>'+Steps.esc(s.d)+'</p></div><div class="body"></div>';main.appendChild(d);s.el=d.querySelector(".body")});
+/* the frames: one board page each, with its made-up cases put in, then cut down to the steps box */
+function frame(s,done){var f=document.createElement("iframe");s.el.appendChild(f);
+  f.src="../workflow-viewer.html?w="+WF+"&"+(s.url||"case="+s.c.key);
+  f.onload=function(){var w=f.contentWindow,t=0;(function wait(){if(!(w.B&&w.B.cases&&w.W&&w.render)){if(t++<80)return setTimeout(wait,150);return done()}
+    w.load=function(){};var v=w.W.workflows.filter(function(x){return x.id===WF})[0];
+    if(s.kids){var k=v.case_kinds[0],st=k.path.filter(function(x){return x.key==="Ship the replacement"})[0];if(st&&!st.kids)st.kids=KIDS.map(function(x){return Object.assign({},x)})}
+    var C=w.B.cases[v.from_agent].cases;(s.cases||(s.c?[s.c]:[])).forEach(function(c){C.unshift(c)});
+    (s.open||[]).forEach(function(id){w.Path.state.open[id]=true});
+    if(s.c){w.history.replaceState(null,"","workflow-viewer.html?w="+WF+"&case="+s.c.key);w.dispatchEvent(new w.PopStateEvent("popstate"))}
+    w.render();
+    setTimeout(function(){var D=w.document;
+      if(s.all){var b=[].slice.call(D.querySelectorAll("button")).filter(function(x){return x.textContent.trim()==="All"})[0];if(b)b.click()}
+      /* the board's own bars and sidebar stay out of the crop */
+      [].slice.call(D.body.querySelectorAll("*")).forEach(function(e){var p=w.getComputedStyle(e).position;if(p==="fixed"||p==="sticky")e.style.display="none"});
+      setTimeout(function(){var st=D.createElement("style");st.textContent="body{background:#fff!important}";D.head.appendChild(st);
+        var l=D.querySelector(".pa-l");
+        if(!l){f.style.height="80px";done();return}
+        var top=l.getBoundingClientRect(),bot=top.bottom,lft=top.left,wid=top.width;
+        [].slice.call(D.querySelectorAll(".is-band,.cx-band,.kband,[class*=band],.cx-foot,.pa-foot,.cx-ap")).forEach(function(e){var q=e.getBoundingClientRect();if(q.height&&q.top>=top.top-120&&q.top<bot+200&&q.left>=lft-40){if(q.bottom>bot)bot=q.bottom;if(q.top<top.top-0&&q.top>top.top-120)top={top:q.top,left:lft,width:wid}}});
+        var r={top:top.top,left:lft,width:wid,height:bot-top.top},y=r.top+w.scrollY,x=r.left;f.style.height=Math.ceil(r.height+16)+"px";
+        D.documentElement.style.overflow="hidden";w.scrollTo(0,y-8);D.body.style.marginLeft=(-x+4)+"px";f.style.width=Math.ceil(r.width+12)+"px";f.style.maxWidth="none";done()},300)},300)})()}}
+var q=S.filter(function(s){return!s.g&&!s.run});
+runs();(function next(i){if(i>=q.length)return;frame(q[i],function(){next(i+1)})})(0);
+/* a run's outcome: drawn inside a board page too, so its buttons keep the board's look; emails are blanked */
+function runs(){S.filter(function(s){return s.run}).forEach(function(s){var f=document.createElement("iframe");s.el.appendChild(f);f.src="../workflow-viewer.html?w="+WF;
+  f.onload=function(){var w=f.contentWindow;(function wait(){if(!(w.B&&w.B.runs&&w.Steps))return setTimeout(wait,150);w.load=function(){};
+    var r=s.run(w.B.runs),D=w.document;[].slice.call(D.body.querySelectorAll("*")).forEach(function(e){var p=w.getComputedStyle(e).position;if(p==="fixed"||p==="sticky")e.style.display="none"});
+    var h=r?w.Steps.outcome(r,{kind:"Workflow",bare:true,boxed:true,inInbox:true}):"<p>No run like this on the board.</p>";
+    h=h.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,"you@example.com");
+    D.body.innerHTML='<div id="cut" style="padding:12px 16px;width:900px;background:#fff">'+h+"</div>";D.body.style.cssText="margin:0;background:#fff";
+    setTimeout(function(){var c=D.getElementById("cut");f.style.height=Math.ceil(c.getBoundingClientRect().height+4)+"px";f.style.width="940px";f.style.maxWidth="none";f.dataset.done="1"},300)})()}})}
+</script>
+</body>
+</html>

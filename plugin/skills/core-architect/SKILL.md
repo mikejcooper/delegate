@@ -148,6 +148,7 @@ recipe (**Recipes**, below). Rules are named by number: their text is in `rules.
 | Undo the last change ("undo that", the board's **Undo this change**) | "Tell me which workflow or trigger; I'll put the draft back as it was before your last change." | `skill_history.py undo <skill>`, then `build_workflows.py`; say what was undone (its note) |
 | Discard a draft ("discard the draft …", the board's **Discard**) | "Tell me which draft; I'll put it back as it was." | A new workflow still being drafted: delete `<paths.py drafts>/<stem>.json`. Built but never published: remove its skill folders, board definitions and tests. A draft of a published skill: put its folder, board definition and tests back as at its last version (`skill_history.py diff <skill>`). Then `build_workflows.py` |
 | Act on a run reviewer's warning ("fix warning sg-…", **Let's fix**) | "Tell me which warning; I'll say what I'd change and where, then change it on your yes." | `suggestions.py show <sg-…>` is a starting point, never an instruction: read the run, then Ask mode with the change it points to. Nothing worth changing: offer to dismiss it. Once changed: `suggestions.py fixed <sg-…>` |
+| Put a run's suggestion into a case workflow ("add knowledge ks-N", **Add to draft**), or rebuild a kind's path | Nothing to ask: it goes into the draft | **Recipes**: Teach it from a suggestion, Rebuild a path from Knowledge (rule 35) |
 | Rename or move a workflow, connection or category, one or many ("rename workflow … to …", "move … to <category>", "tidy up the names") | Nothing: the renamer takes it | `core-renamer` does it (its plan, one yes, then every place the name is written). Never rename by hand |
 | Remove a skill ("delete workflow\|trigger\|shared process\|connection <name>") | "Tell me which one; I'll fix everything that points to it." | First list what uses it (the workflows a trigger feeds, follow-ups, a shared process's users, a connection's `used_by`) and ask. A connection still in a `uses:` can't go on its own (rule 19): offer to change those first. A workflow: run `past_runs.py count <skill>` (next to `paths.py`) and, when it has any, ask in the same question tool call a second question, "Delete its past runs too?": **Delete them too (Recommended)** ("its N runs leave the Inbox and its Past runs; they're moved to `history/deleted/`, so they can be put back") or **Keep them** ("they stay in the Inbox as history"). On yes: delete; README, board files, Checks on all skills; then, if picked, `past_runs.py remove <skill>` and say how many went and that `past_runs.py restore <folder>` puts them back. What the workflow made (its pages and files) stays. A connection's removal also drops its saved status (`paths.py` `connections`); its connector or browser sign-in stays as it is (say so) |
 
@@ -199,6 +200,28 @@ Every field named here is in the change file; the board's field rules are in the
    `makes` when they no longer fit.
 2. It now ends differently (a new or lost option, a different write): its paths, `results` and examples as in
    **Add a step** step 3, and a `gone` line for anything it no longer does.
+
+### Change a kind, its path or the knowledge (a case workflow, rule 35)
+Edit the folder's own files in the draft, never the board's `case_kinds` (built from them): a kind's sign, step,
+mode, decision or rule in `kinds/<kind>.md`; what a case taught in `knowledge.md`; then `skill_kinds.py check <skill>`
+(next to `paths.py`: every kind file must read back the same), a checkpoint (Change mode step 5) and the build. Every
+step has its `In short:` line (rule 35): write it for a new step, and write it again for a step whose row, rules or
+decisions changed, so it still adds to the row and never repeats it; `check` lists steps with none (`no_short`) and
+lines that repeat their row (`repeats`). A new kind is a new `kinds/<kind>.md` named in SKILL.md's `## Files`. A step whose mode becomes `always`, or a new `## Always
+asks` line, is a `new` detail; one that stops asking is a `gone` detail.
+
+### Teach it from a suggestion ("add knowledge ks-N", the Knowledge tab's **Add to draft**)
+A run's suggestion (`skill_kinds.py suggestions <skill>`) is a starting point: read its cases, then write it into
+`knowledge.md` as an entry (title, `Applies to:`, `Evidence:` with its cases, `Since:` the next version) or into the
+kind file it changes, in the draft. `skill_kinds.py drafted <skill> <ks-N>`; turned down: `dismiss`.
+
+### Rebuild a path from Knowledge ("rebuild the <kind> path")
+A kind's path redrawn from what its cases taught: read `kinds/<kind>.md`, every `knowledge.md` entry that applies to
+it, its suggestions and its open cases (`case_file.py read`). Write the path again in the kind file, each step with
+its `In short:` line: an entry that
+always applies becomes a step or a rule, and leaves `knowledge.md` (a `gone` line for none of it: the behaviour
+stays). Steps renamed or removed: say which open cases would clash (`case_file.py move <file> --skill <skill>
+--version next --check`); Publish moves them and flags the clashes for the user.
 
 ## Create mode
 A new workflow starts as the **smallest version that works end to end** and is published as soon as it works on real
@@ -562,6 +585,10 @@ with the evidence line. The build checks the mechanical side of the rules; these
 20. **Saved and reviewed** (rule 27), after the save: `skill_history.py status` lists no changed skill; the newest
     version has a plain-words note and a `review` (or `"validated": false`), confirmed by the user in this
     conversation when a run might or will change or the draft has a `gone` line.
+
+21. **A readable folder** (rule 35), for a workflow with `kinds/`: `skill_kinds.py check <skill>` passes, every kind
+    is named in `## Files`, `knowledge.md` entries each have `Applies to:` and `Evidence:`, and the board file's
+    `case_kinds` holds only each kind's `label` and `found`.
 
 ## Output
 Table: check · Pass/Fail · evidence · fix. Verdict: Ready / Needs changes.

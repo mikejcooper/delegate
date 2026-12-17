@@ -147,6 +147,40 @@ def stamp(run, obj):
             f"can't place it: name it as one of {titles}, or add \"wstep\": null if it is not a workflow step")
 
 
+def _run_folder(hdr):
+    """The skill folder a run reads: the published version for a real run, the draft for a test or a try."""
+    skill = (hdr or {}).get("skill")
+    if not skill:
+        return None, None, ""
+    try:
+        import skill_history
+        if hdr.get("test") or hdr.get("try"):
+            return skill, None, skill_history.current(skill)
+        pub = skill_history.published(skill)
+        return skill, pub["folder"], pub["version"]
+    except (Exception, SystemExit):
+        return skill, None, ""
+
+
+def guard(run, obj):
+    """The runner's own check that "always asks" holds (decision 8): an approval line for something the skill always
+    asks for is refused, whatever Approve automatically says; so is one at a step you set a case to ask you, and any
+    write at a step you turned off or kept for yourself on that case (case_file.py set). Returns the reason, or None."""
+    t = str(obj.get("type") or "")
+    if t != "Approved Automatically" and not (obj.get("case") and obj.get("case_step")):
+        return None
+    hdr = next((x for x in lines(run) if x.get("header")), None)
+    skill, folder, _v = _run_folder(hdr)
+    if not skill:
+        return None
+    try:
+        import skill_kinds
+        return (skill_kinds.needs_yes(skill, obj, folder) if t == "Approved Automatically" else None) \
+            or skill_kinds.held_back(skill, obj)
+    except Exception:
+        return None
+
+
 def unmatched(run):
     """The step lines of a run that matched no workflow step."""
     return [x.get("step") or x.get("title") for x in lines(run) if x.get("unmatched")]
@@ -307,6 +341,30 @@ def cmd_end(a):
     end["end"] = True
     if a.path:
         end["path"] = a.path
+    kept = None
+    if hdr.get("wf"):   # a case workflow's report-back: its case checked against the kind files the run read
+        skill, folder, ver = _run_folder(hdr)
+        try:
+            import skill_kinds
+            cases = skill and os.path.isdir(os.path.join(folder or skill_kinds.skill_dir(skill), "kinds"))
+        except Exception:
+            cases = False
+        if cases and "case" in end:
+            errs = skill_kinds.check_case(skill, end["case"], folder)
+            if errs:
+                fail("the report-back's case doesn't fit the kind files: " + "; ".join(errs))
+            end["case"]["version"] = ver
+            if not hdr.get("test"):
+                kept = skill_kinds.suggest(skill, a.run, end["case"].get("key"), end["case"].get("suggest"), ver)
+                if not hdr.get("try") or hdr.get("try_real"):   # the board's Core steps UI reads these from the case file
+                    try:
+                        import case_file
+                        case_file.carry(skill_kinds.case_file(skill), end["case"].get("key"), end["case"], a.run,
+                                        a.status == "needs_user")
+                    except Exception as err:
+                        obj_warn[a.run] = f"couldn't put the case's drafts and call on the case file ({err})"
+        elif cases and a.status != "needs_user":
+            obj_warn[a.run] = "a case workflow's end line carries its `case` (key, kind, step, suggest)"
     append(a.run, end, rebuild=False)
     if not hdr.get("wf"):   # a request (its trigger ran nothing, or only linked): no item to record
         subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_board.py")], capture_output=True)
@@ -329,6 +387,10 @@ def cmd_end(a):
             rec = {"error": (r.stderr or r.stdout).strip()[-200:]}
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_board.py")], capture_output=True)
     out = {"ended": a.run, "status": a.status, "recording": rec}
+    if kept:
+        out["suggestions"] = f"{kept} kept for the Knowledge tab"
+    if obj_warn.get(a.run):
+        out["warning"] = obj_warn[a.run]
     um = unmatched(a.run)
     if um:
         out["unmatched"] = um
@@ -385,7 +447,12 @@ def main(argv):
     e.add_argument("--result", choices=["pass", "fail"])
     a = ap.parse_args(argv)
     if a.cmd == "line":
-        out = {"wrote": append(a.run, parse(a.json))}
+        obj = parse(a.json)
+        why = guard(a.run, obj)
+        if why:
+            fail(f"{why}: it waits for your yes on the Inbox whatever Approve automatically says. Log it as "
+                 "\"Asked You\" with \"status\":\"needs_user\" and end the item --status needs_user instead")
+        out = {"wrote": append(a.run, obj)}
         if obj_warn.get(a.run):
             out["warning"] = obj_warn[a.run]
         print(json.dumps(out, ensure_ascii=False))

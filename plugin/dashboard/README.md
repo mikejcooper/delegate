@@ -48,6 +48,22 @@ Builder, and the step style both pages share.
 
 **One step component (both pages).** Steps are drawn only by `steps.js` with `steps.css`: same rows, same
 stages, same status colours. The Builder draws its own card header, see "The workflow page" below.
+**One Path (Core steps UI).** A kind's usual path, a case on it, and every created workflow's plan (a loop's and an open draft's too, its new and changed steps marked; not one still being drafted, nor a draft that removes a step) are drawn by
+`path.js` with `path.css` from the `path` the build puts on each workflow and kind (`scripts/path_model.py`): number ·
+face (✦ the agent, You, or someone's initial; ✓ when done) · title and one grey line (who · how long · when it applies ·
+whether it asks you; no tags) · the right side. A workflow step's grey line is its `tip` and, opened, its `what` (only the part the tip doesn't already say); a loop is one step, "For each …", with its steps as sub-steps. A step that opens has a quiet grey › that turns purple on hover (board 15). At most 6 steps at the top; sub-steps (2.1) are the only nesting.
+Opening a step explains it (design board 11 · 1b): its `In short:` sentence (else its `What:`), "good to know"
+bullets (what it learnt or decides there: the "when" bold, what happens underlined, who taught it a link to
+Knowledge), the facts the row doesn't show (**Where** · **Done when**), then its sub-steps. The sentence never repeats the
+row (core-architect rule 35). An opened step is a drawer (design board 14): its row tinted, what it opened in a white tray inside it. On a case, a step that has happened opens to its trail instead (design board 13): a dated line
+for each thing a run did or saw there (its report-back's `trail`, kept on the case file), each opening to its
+details and its run, and the usual explainer behind **How it usually goes**. A case with no trail lines shows its
+history lines at that step. On a case: done · now (gold while it waits for your
+yes) · a live sub-step in green, a switch on every step still to come (✦ Handle it | Ask me first), the draft going
+out edited in place, its own call (◇ on each step it touches, one green line, "See all N changes", Undo), and Approve
+at the bottom. A run's outcome (the Inbox and the run's page) draws its steps as the same rows (`Steps.outcome` hands
+them to `Path.list` with each step's state: done, waits for your yes, failed, worth a look); its summary, tally and
+buttons stay `steps.js`'s. Drafts being edited, walked examples and loops still draw with `steps.js`.
 **One outcome box (both pages).** A run's **Workflow outcome** is `Steps.outcome` in `steps.js`, drawn as a short
 timeline by `Steps.flowBox` (a path's outcome on the Builder uses the same): a one- or two-sentence summary, then
 only the steps that mattered (failed, waited on you, uncertain, made, changed, handed on) with the quiet ones as a

@@ -39,6 +39,33 @@ stopped.
 - **Write them with `run_item.py`** (in the scripts folder, next to the rebuild command): `line <run ID> '<json>'` appends one line with the time and the next step ID filled in and rebuilds the board; `queue` lists every kept item on the Inbox at once (Queued) right after the trigger keeps them; `start` and `end` also write the item's header, its done-list lines and its recording. The request shows on the Inbox as a placeholder row from the moment its header exists, so it is never invisible while it looks for items. Hand-writing a line is only for what it can't express.
 - **Real timestamps.** Never type or guess a time. Every `started` and `t` value comes from the clock: run `date -u +%Y-%m-%dT%H:%M:%SZ` in the same Bash call that writes the line (e.g. `T=$(date -u +%Y-%m-%dT%H:%M:%SZ)` then use `$T`). The board's "ago" is computed from these, so invented times make runs look hours old. Don't batch-write a whole trace at the end with one made-up time: write each step as it finishes, or take a fresh `date` per line.
 
+## A case workflow's report-back
+A workflow whose skill folder has `kinds/` (one file per kind of case) reports each case back on its item's end line,
+as `"case"`: `{"key": "<the case key>", "kind": "<a kind file's kind: name>", "step": "<the step of its ## Path it is
+on now>", "new_to_me": true|false, "drafted": ["<each draft, a few words>"], "suggest": [{"kind", "step", "text": "<what
+the folder could learn from this case>"}]}`. `run_item.py end` checks the kind and step against the kind files the run
+read (refused when they don't fit), stamps the version, and keeps each suggestion for the workflow's Knowledge tab:
+the run never edits the skill. The board's case page (Core steps UI) also reads, when there are any:
+- `"sub"`: the sub-step of that step it is on (`2.1`'s name exactly as the kind file writes it);
+- `"drafts"`: `[{"to": "<who>", "via": "<Outlook, Slack…>", "step": "<its step>", "text": "<the whole message, word
+  for word>"}]`, everything going out at the step that waits for your yes. You edit it in place on the board, and
+  what you approve is what is sent (`approve with changes: send the draft as written: «…»`);
+- `"call"`: when the run goes off its kind's usual path, its own call: `{"title": "<a few words>", "why": "<one line,
+  from what it just read>", "used": ["<each Knowledge entry it leaned on>"], "changes": [{"step": "<a step's name>",
+  "what": "when|how|what|who|says|way|order|added|skipped|ask", "was": "<the usual>", "now": "<this case>"}]}`, one
+  change for each step it touches, now or later (an `added` step also has `"after": "<the step it follows>"`; `ask`
+  suggests a step's switch, `now` "ask me first" or "handle it"). Undo puts the case back on the usual path.
+- `"trail"`: what happened on this case at each step this run moved, one line per thing that happened, oldest
+  first: `[{"step": "<a step's name>", "at": "<ISO time, e.g. 2026-12-03T09:12>", "text": "<one plain sentence,
+  **bold** on the words that matter: "Asked Isla for a **photo of the bent pole**">", "details": [["To", "Isla Grant ·
+  Outlook"], ["Why", "the rule: **chase once** after 2 working days"]], "quote": "<the words sent or received, word for
+  word>", "files": ["<an attachment's name>"], "tone": "fail" (only when it went wrong)}]`. Every message sent or
+  received, check made, decision taken or failure is a line; its details say who, what it read and found, what was
+  chosen and by which rule, what was tried and what was left. Opening a step on the case shows these lines, each
+  opening to its details and this run.
+`run_item.py end` puts `sub`, `drafts`, `call`, `new_to_me` and the `trail` lines on the case in the case file (a run that no longer waits on
+you clears its drafts). A run that waits for your yes (`--status needs_user`) reports its case too, with its drafts.
+
 ## One item per workflow
 When a trigger finds a list of items (e.g. emails):
 - The first trace is the **request**: header gets `"kind":"trigger"`, its first step summarises what was found.

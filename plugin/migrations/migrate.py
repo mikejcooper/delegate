@@ -506,7 +506,7 @@ def main():
                 obj["data_version"] = s
             os.makedirs(os.path.dirname(home), exist_ok=True)
             with open(home, "w", encoding="utf-8") as fh:   # always written to its home, .delegate-data/config/board/
-                json.dump(obj, fh, indent=2)
+                json.dump(obj, fh, indent=2, ensure_ascii=False)
                 fh.write("\n")
             if os.path.realpath(path) != os.path.realpath(home):
                 os.remove(path)

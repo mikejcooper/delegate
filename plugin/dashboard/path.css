@@ -1,0 +1,122 @@
+/* path.css: One Path's rows (path.js). Number · face · title and grey line · right side; no tags. */
+.pa-l{display:flex;flex-direction:column;position:relative;gap:2px}
+.is-l:has(>.pa-l):before,.is-l.pa-case:before,.fl-flow:has(>.pa-l):before{display:none}
+.pa-g{border-radius:10px;position:relative}
+.pa-g[data-paopen]{cursor:pointer}
+.pa-g[data-paopen]:hover>.pa-r{background:#f7f5ff}
+/* the design's row: number 28 · face column 44 (face 32; a sub-step's 26) · title 16/500 and a 13px grey line · right */
+.pa-r{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px}
+.pa-n{flex:0 0 28px;font-size:15px;font-weight:600;color:#1d1b16;font-variant-numeric:tabular-nums}
+.pa-kid>.pa-r{padding:7px 12px}
+.pa-kid .pa-n{flex-basis:34px;font-size:14px}
+.pa-f{flex:0 0 auto;position:relative;width:32px;height:32px;margin:0 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-sizing:border-box;z-index:1}
+.pa-kid .pa-f{width:26px;height:26px;margin:0 9px;font-size:13px}
+.pa-f.pa-ag{background:#5b45c9;color:#fff}
+.pa-f.pa-you{background:#fff3d6;border:1.5px solid #d9a441;color:#7a4e00;font-size:10px;font-weight:700}
+.pa-f.pa-oth{background:#f1efe9;border:1.5px solid #d8d3c8;color:#57534a;font-size:12px;font-weight:600}
+.pa-ok{position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;background:#3f8f5a;color:#fff;font-size:9px;font-style:normal;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-sizing:content-box}
+.pa-t{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pa-t b{font-size:16px;font-weight:500;line-height:21px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#1d1b16}
+.pa-kid .pa-t b{font-size:15px;font-weight:400}
+.pa-s{font-size:13px;line-height:18px;color:#6b6658}
+.pa-o{flex:0 0 auto;font-size:13px;color:#6b6658;white-space:nowrap;display:flex;align-items:center;gap:8px;justify-content:flex-end;text-align:right}
+/* an opened step: its sub-steps under a light line, then why it works this way */
+.pa-in{margin:0 0 6px 54px;padding:2px 0 2px 8px;border-left:2px solid #dcd6f3;display:flex;flex-direction:column}
+/* states with a case or a run: done light, now highlighted, later faded */
+.pa-done>.pa-r .pa-n{color:#a09b8f}
+.pa-done>.pa-r .pa-f.pa-ag{background:#a69bdd}
+.pa-later>.pa-r{opacity:.78}
+.pa-now>.pa-r{background:#efebff}.pa-now>.pa-r .pa-n{color:#5b45c9}
+.pa-g.pa-in>.pa-r{background:#faf9fe}
+.pa-you>.pa-r{background:#fff7e6;box-shadow:inset 3px 0 0 #d9a441}.pa-you>.pa-r .pa-n{color:#a8721f}
+.pa-here{font-weight:600;color:#5b45c9}.pa-here.y{color:#a8721f}
+.pa-live>.pa-r{background:#e9f6ee;box-shadow:inset 3px 0 0 #3f8f5a}
+.pa-livep{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#fff;background:#3f8f5a;border-radius:999px;padding:1px 7px}
+.pa-on{font-weight:600;color:#2f7d4a}
+/* the purple rail: the agent goes on alone from here to the first step that asks you */
+.pa-rail>.pa-r{background-image:linear-gradient(#a596ea,#a596ea);background-repeat:no-repeat;background-size:3px 100%;background-position:76px 0}
+/* an opened step: what happens there, good to know, the facts (design board 11 · 1b) */
+.pa-ex{margin:0 0 8px 110px;padding:6px 14px 8px 0;display:flex;flex-direction:column;gap:10px;cursor:default;max-width:820px}
+.pa-in .pa-ex{margin-left:100px}
+.pa-sh{margin:0;font-size:15px;line-height:22px;color:#1d1b16}.pa-sh b{font-weight:600}
+.pa-gk{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:22px;color:#1d1b16}
+.pa-gk b{font-weight:600}
+.pa-gk u{text-decoration:underline;text-decoration-color:#bdb3ee;text-decoration-thickness:2px;text-underline-offset:3px}
+.pa-gk li{color:#1d1b16}.pa-gk li::marker{color:#a09b8f}
+.pa-src{font-size:13px;color:#6b6658;text-decoration:underline;text-decoration-color:#d8d3c8;text-underline-offset:3px}
+.pa-src[data-ptab]{cursor:pointer}.pa-src[data-ptab]:hover{color:#4a3aa8}
+.pa-fx{font-size:13px;line-height:19px;color:#6b6658}.pa-fx b{font-weight:600;color:#3a372f}
+.pa-wk{font-size:13px;font-weight:600;color:#5b45c9;cursor:pointer;white-space:nowrap}
+/* the switch on each step still to come: both always visible */
+.pa-sw{display:inline-flex;background:#f1efe9;border-radius:9px;padding:2px;gap:2px}
+.pa-sw>span{font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:7px;color:#6a665c;cursor:pointer;white-space:nowrap}
+.pa-sw>span:hover{background:#fff}
+.pa-sw>span.on.h{background:#6e4fd6;color:#fff}
+.pa-sw>span.on.a{background:#fff1d6;color:#6b4a10;box-shadow:inset 0 0 0 1.5px #e8c98a}
+.pa-sg{font-size:11.5px;font-weight:600;color:#1f7a6b}
+/* its own call: teal */
+.pa-cc{font-size:11.5px;font-weight:600;color:#1f7a6b;border:1px solid #9fd2c8;border-radius:999px;padding:0 7px}
+.pa-mv{font-size:11.5px;font-weight:600;color:#1f7a6b;border:1px dashed #9fd2c8;border-radius:999px;padding:0 7px}
+.pa-was{color:#9a958a}.pa-now{color:#1f7a6b;font-weight:500}
+.pa-add>.pa-r{outline:1.5px dashed #7cc2b4;outline-offset:-2px}
+.pa-skip>.pa-r .pa-t b,.pa-skip>.pa-r .pa-s{text-decoration:line-through;color:#9a958a}
+.pa-u{margin:0 0 8px 64px;cursor:default}
+/* its call's green line under the waiting step */
+.pa-call-l{border:1.5px solid #9fd2c8;background:#f0faf7;border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:20px;display:flex;flex-direction:column;gap:6px}
+.pa-call-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pa-call-h b{color:#16695c}
+.pa-call-x{font:inherit;font-size:13px;font-weight:600;color:#16695c;background:#fff;border:1px solid #9fd2c8;border-radius:999px;padding:3px 12px;cursor:pointer}
+.pa-call-c{display:flex;flex-direction:column;gap:4px;padding-top:4px;border-top:1px solid #cfe9e2}
+.pa-call-c div{display:grid;grid-template-columns:52px 110px minmax(0,1fr);gap:10px}
+.pa-call-c i{font-style:normal;color:#57534a;font-weight:600}.pa-call-c em{font-style:normal;color:#57534a}
+.pa-call-u{font-size:13px;font-weight:600;color:#16695c;cursor:pointer}
+/* a draft going out: edited in place, what you approve is what is sent */
+.pa-dr{border:1px solid #e2ded3;background:#fff;border-radius:10px;padding:10px 14px;font-size:14px;line-height:21px}
+.pa-drh{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--mute,#77736a);margin-bottom:6px}
+.pa-drh b{color:#57534a;font-weight:600}
+.pa-dt{white-space:pre-wrap;outline:none;border-radius:6px;padding:2px 4px;margin:0 -4px}
+.pa-dt:focus{box-shadow:0 0 0 2px #cfc4f5}
+.pa-dt ins{text-decoration:none;background:#e3f4e8;color:#1f6b3a;border-radius:3px}
+.pa-ed{color:#2f7d4a;font-weight:600}
+/* a run's steps (Inbox and run pages): failed red, worth a look amber */
+.pa-fail>.pa-r{background:#fdf0ee;box-shadow:inset 3px 0 0 #c4493a}
+.pa-check>.pa-r{background:#fff8ea;box-shadow:inset 3px 0 0 #d9a441}
+.pa-ok.pa-x{background:#c4493a}.pa-ok.pa-q{background:#d9a441}
+.pa-run .pa-r{padding:8px 10px}
+.pa-run .pa-u{margin-left:58px}
+.pa-k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#57534a}
+.pa-fail .pa-k{color:#a23a2d}.pa-you .pa-k{color:#8a5a10}
+.pa-quiet .pa-t b{font-weight:400;color:var(--mute,#77736a);font-size:13.5px}
+
+/* a step that has happened on a case: its trail (Core steps UI 13) */
+.pa-ex-tr{gap:8px}
+.pa-tr{display:flex;flex-direction:column;gap:2px}
+.pa-tl>.pa-th,.pa-tl:not(:has(.pa-th)){display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:8px;padding:3px 8px;margin:0 -8px;box-sizing:content-box}
+.pa-th{cursor:pointer}.pa-th:hover,.pa-tl.open>.pa-th{background:#f5f3ff}
+.pa-tw{flex:0 0 52px;font-size:13px;line-height:22px;color:#6b6658;font-variant-numeric:tabular-nums}
+.pa-td{flex:0 0 9px;height:9px;border-radius:50%;background:#cfc9bd;margin-top:7px}.pa-td.l{background:#3f8f5a}.pa-td.f{background:#c4493a}
+.pa-g.pa-now+.pa-ex .pa-td.l{background:#5b45c9}
+.pa-tt{flex:1;font-size:15px;line-height:22px}.pa-tt b{font-weight:600}
+.pa-tc{font-size:13px;line-height:22px;color:#5b45c9;font-weight:600}
+.pa-tb{margin:4px 0 10px 74px;padding:10px 14px;border:1px solid #e4e0d6;border-radius:10px;background:#fff;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:20px;color:#3a372f}
+.pa-tb b{font-weight:600;color:#1d1b16;display:inline-block;min-width:72px}
+.pa-tq{margin:2px 0;border-left:3px solid #dcd6f3;padding:6px 12px;background:#faf9f6;border-radius:0 8px 8px 0;font-size:14px;line-height:21px;color:#1d1b16;white-space:pre-wrap}
+.pa-tf{display:flex;gap:6px;flex-wrap:wrap}.pa-tf span{font-size:12px;padding:3px 8px;border-radius:6px;background:#f1efe9;color:#57534a}
+.pa-tk{display:flex;gap:14px;align-items:center;font-size:13px;color:#6b6658}
+.pa-tu{align-self:flex-start;font:inherit;font-size:13px;font-weight:600;color:#5b45c9;background:none;border:0;padding:0;cursor:pointer}
+.pa-ex-u{margin:4px 0 0!important;padding:0;opacity:.85}
+.pa-tn{margin:0;font-size:14px;line-height:21px;color:#6b6658;font-style:italic}
+.pa-ts{font-size:11px;font-weight:600;letter-spacing:.04em;color:#8a857a;border:1px solid #d8d3c8;border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:1px}
+.pa-tb>div:not([class]){display:grid;grid-template-columns:72px 1fr;gap:8px}.pa-tb>div:not([class])>b{min-width:0}
+/* an opened step is a drawer (Core steps UI 14): the row tinted, what it opened in a white tray inside it */
+.pa-dw{background:#f6f4ff;border-radius:14px;margin:2px 0 10px;padding-bottom:12px}
+.pa-dw>.pa-g>.pa-r,.pa-dw>.pa-g[data-paopen]:hover>.pa-r{background:transparent}
+.pa-dw:has(>.pa-you){background:#fff7e6}.pa-dw:has(>.pa-fail){background:#fdf0ee}
+.pa-dw>.pa-ex{margin:0 12px 0 98px;padding:14px 18px;background:#fff;border-radius:10px;max-width:none}
+.pa-dw>.pa-in{margin:10px 12px 0 54px}
+.pa-dw-k{background:#fff;border:1px solid #ece8fb;margin:2px 0 6px}
+.pa-dw-k>.pa-ex{margin-left:88px;background:#faf9fe}
+/* a step that opens says so (Core steps UI 15 · D): a quiet grey chevron, purple under the pointer, down when open */
+.pa-cv{flex:0 0 18px;text-align:center;font-size:17px;line-height:1;color:#b5afa3;transition:transform .15s,color .15s}
+.pa-g[data-paopen]:hover>.pa-r .pa-cv{color:#5b45c9}
+.pa-g.open>.pa-r .pa-cv{transform:rotate(90deg);color:#5b45c9}

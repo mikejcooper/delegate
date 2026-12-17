@@ -430,7 +430,9 @@ def board_workflow(wid, skill, w, d, entry_id, more=()):
             **({"stages": w["stages"]} if w.get("stages") else {}),   # rule 23: a draft over 7 steps gives them
             **({"starts": ([entry_id] if entry_id else []) + list(more)} if more else {}),
             **({"from_agent": d["from_agent"]} if d.get("from_agent") else {}),   # its page draws it as the agent
-            **({"case_kinds": d["case_kinds"]} if d.get("case_kinds") else {}),
+            # a case tracker's kinds are in its skill (kinds/*.md); the board keeps only each kind's evidence (data)
+            **({"case_kinds": [{"label": k["label"], "found": k.get("found") or []} for k in d["case_kinds"]
+                               if k.get("label")]} if d.get("case_kinds") else {}),
             **({"case_noun": d["case_noun"]} if d.get("case_noun") else {})}   # a case tracker: a tab per kind
 
 
@@ -547,6 +549,25 @@ def cmd_create(stem):
     progress(dpath, parts, "Skill")
     text = skill_md(skill, draft, d)
     os.makedirs(folder)
+    kinds = [k for k in d.get("case_kinds") or [] if k.get("label")]
+    if kinds:   # a case tracker: its kinds live in the skill as kinds/*.md (the board's case_kinds is built from them)
+        import skill_kinds
+        os.makedirs(os.path.join(folder, "kinds"))
+        names = []
+        for k in kinds:
+            names.append(f"kinds/{skill_kinds.slug(k['label'])}.md")
+            with open(os.path.join(folder, names[-1]), "w", encoding="utf-8") as fh:
+                fh.write(skill_kinds.render_kind({x: v for x, v in k.items() if x != "found"}))
+        with open(os.path.join(folder, "knowledge.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Knowledge\nWhat this workflow has learned from its cases: each entry is a conclusion, where it "
+                     "applies (Applies to: <kind> · <step>), and the cases it came from (Evidence:). A run reads this "
+                     "file and never edits it; what a case teaches comes back as a suggestion.\n")
+        text = text.replace("\n## Steps\n", "\n## Files\nThis folder is the workflow's whole logic. Read them as "
+                            "the steps say; never edit them during a run.\n- " + ", ".join(f"`{n}`" for n in names)
+                            + ": one per kind of case: how to spot it, its default path, its decisions and rules.\n"
+                            "- `knowledge.md`: what the cases have taught it.\n\n## Always asks\nWhatever \"Approve "
+                            "automatically\" says, these wait for your yes on the Inbox:\n- any kind step marked "
+                            "`asks: always`\n\n## Steps\n", 1)
     with open(os.path.join(folder, "SKILL.md"), "w", encoding="utf-8") as fh:
         fh.write(text)
     progress(dpath, parts, "Board")

@@ -6,8 +6,13 @@ other files in this folder.
 ## Approvals
 In every real run (started in the chat, by a schedule or from the Inbox), a workflow step that asks the user for a
 yes (a "Send it?" before a send, post, payment, form or deletion) is **never asked in the chat**, whatever the step's
-own wording says. What happens instead depends on the **Approve automatically** switch (`item_id.py setting`,
+own wording says. What happens instead (unless the skill always asks for it: below) depends on the **Approve automatically** switch (`item_id.py setting`,
 `auto_approve`; on unless the user turned it off), read once at the start of the request:
+
+**Always asks: never answered for you.** What the workflow's skill always asks for (its `## Always asks`, and every
+step of a kind file marked `asks: always`) waits on the Inbox whatever the switch says, exactly as **Off** below.
+Approve automatically is a setting for testing workflows; it never covers these. `run_item.py line` refuses an
+"Approved Automatically" line for one of them (a case step's line names it with `"kind"` and `"case_step"`).
 
 **On: answered yes.** Log the step with `run_item.py line`: `{"type":"Approved Automatically","step":"<the step's
 title>","status":"done","result":"Approved automatically: <what it does, a few words>","ask":{"q":"<the question>",

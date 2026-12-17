@@ -263,6 +263,13 @@ differences:
   - "from_cases": the cases this route was learned from, by key (closed
     ones too), so the user and the agent can look at the last time.
   Each step also has:
+  - "short": what happens at this step in one or two plain sentences, with
+    **bold** on the few words that matter. The board shows it when the step
+    is opened, right under the step's row, so it never repeats that row: not
+    the step's label, not who acts or how long it waits, not its "tracker"
+    words, not a rule or decision at the step. Say what the step is for or
+    what it settles ("The **order date** sets whether it's still **in
+    warranty**; an **earlier claim** shows a repeat fault.").
   - "done_when": the sign in the apps that this step is done, so the
     agent can place a case already under way ("the Jira ticket has a fix
     version or a dated comment from engineering").
