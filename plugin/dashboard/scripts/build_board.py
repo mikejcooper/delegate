@@ -264,7 +264,8 @@ def load_pages():
 
 
 CASE_FIELDS = ("key", "kind", "what", "status", "step", "waiting_on", "owed", "since", "due", "you_promised",
-               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed", "history", "trail")
+               "updated", "last_run", "last_event", "drafted", "waits_on_you", "closed", "history", "trail",
+               "drafts", "call", "sub", "new_to_me", "modes")  # drafts: what waits for your yes, shown on the case page
 
 
 def load_cases():

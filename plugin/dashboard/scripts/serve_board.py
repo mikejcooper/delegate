@@ -50,7 +50,7 @@ MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memo
 MEMORY_PAGES = {"/today": "today.html", "/today.html": "today.html", "/raw": "raw.html",
                 "/raw/steps_view.js": "steps_view.js"}
 MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/memory/built", "/memory/improving",
-              "/memory/ready", "/dev/status")
+              "/memory/ready", "/memory/ideas", "/dev/status")
 MEMORY_GET_PREFIX = ("/raw/",)
 MEMORY_POST = ("/memory/pause", "/memory/deep-start", "/memory/look-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision",
                "/memory/suggestion", "/memory/deep-mark", "/memory/real", "/memory/make-start")

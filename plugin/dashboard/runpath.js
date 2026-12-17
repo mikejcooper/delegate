@@ -171,7 +171,13 @@ function loopNodes(b,W,runs){if(!b||b.kind!=="batch"||!W)return[];var def=classi
     var stopped=its.filter(function(r){if(failed.indexOf(r)>=0)return false;var p=nrm((r.end||{}).path),sm=(def.simulated||[]).filter(function(x){return nrm(x.label)===p})[0];return sm&&(sm.out||[])[0]==="stop"});
     var why=function(rs){var w=[];rs.forEach(function(r){var p=String((r.end||{}).path||"").replace(/^If:\s*/,"");if(p&&w.indexOf(p)<0)w.push(p)});return w.join(" · ")};
     if(failed.length)out.push({k:"error",t:failed.length+" "+pl(failed.length)+" failed",d:"in "+(L.title||"the loop")});
-    if(stopped.length)out.push({k:"stop",t:stopped.length+" "+pl(stopped.length)+" stopped",d:[why(stopped),"in "+(L.title||"the loop")].filter(Boolean).join(" · ")})});
+    if(stopped.length)out.push({k:"stop",t:stopped.length+" "+pl(stopped.length)+" stopped",d:[why(stopped),"in "+(L.title||"the loop")].filter(Boolean).join(" · ")});
+    /* what the items made (a draft, a page) and the items that wait on you: counted in the run's tally, since the run
+       made them, never only "Nothing made or sent" */
+    var waiting=its.filter(function(r){return failed.indexOf(r)<0&&((r.status||(r.end||{}).status)==="needs_user"||(r.end||{}).attention==="action"&&(r.end||{}).waiting)});
+    if(waiting.length)out.push({k:"ask",cnt:1,t:waiting.length===1?String((waiting[0].end||{}).waiting||"1 "+each+" waits for your yes").replace(/^you:\s*/i,"").replace(/^./,function(x){return x.toUpperCase()}):waiting.length+" "+pl(waiting.length)+" wait for your yes",d:waiting.map(function(r){return r.label||""}).filter(Boolean).join(" · ")});
+    its.forEach(function(r){stepsOf(r).forEach(function(z){var m=z.made;if(!m||z.status!=="done"||!m.name)return;
+      out.push({k:"made",cnt:1,t:m.name,d:(m.kind?m.kind+" · ":"")+"from "+(r.label||"an item"),href:m.href||"",pv:m.preview||""})})})});
   return out}
 g.RunPath={forStart:forStart,endPath:endPath,loopNodes:loopNodes,reqDeleteLine:reqDeleteLine,runName:runName,runNameOf:runNameOf,richText:richText,relTime:relTime,nextRun:nextRun,whenNext:whenNext,schedText:schedText,linkOf:linkOf,isHand:isHand,mapSteps:mapSteps,matches:matches,lineOf:lineOf,sameTitle:sameTitle,missing:missing,stepsOf:stepsOf,forks:forks,checkOnly:checkOnly,seenSteps:seenSteps,pulledSteps:pulledSteps,altOf:altOf,findStep:findStep,resolve:resolve,runSkills:runSkills,classify:classify,decisions:decisions,pathOf:pathOf,ofRun:ofRun,ofRequest:ofRequest};
 })(window);

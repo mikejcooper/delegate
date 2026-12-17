@@ -387,7 +387,7 @@ var Steps=(function(){
     var ns=running?[]:runNodes(r,e,waits,probs,o);
     made.forEach(function(x){var op=OPN(x),hit=ns.filter(function(n){return(n.k==="made"||n.k==="changed"||n.k==="next")&&(x.step&&n.key===x.step||n.t===x.t||n.d===x.d||n.d===x.t||op[0]&&n.href===op[0])})[0];
       if(hit){if(op[0]&&!hit.href){hit.href=op[0];hit.lab=op[1]}if(x.pv&&!hit.pv)hit.pv=x.pv}else ns.push({k:x.k==="next"?"next":"made",t:x.t,d:x.d,href:op[0],lab:op[1],pv:x.pv})});
-    if(!running&&o.loopNodes&&o.loopNodes.length){var q0=ns.length&&ns[0].k==="quiet"?1:0;Array.prototype.splice.apply(ns,[q0,0].concat(o.loopNodes.map(function(x){var y={};for(var k in x)y[k]=x[k];y.lp=1;return y})))} /* a loop's stopped or failed items (RunPath.loopNodes) */
+    if(!running&&o.loopNodes&&o.loopNodes.length){var q0=ns.length&&ns[0].k==="quiet"?1:0;Array.prototype.splice.apply(ns,[q0,0].concat(o.loopNodes.filter(function(x){return!(x.k==="ask"&&ns.some(function(n){return n.k==="ask"}))}).map(function(x){var y={};for(var k in x)y[k]=x[k];if(!x.cnt)y.lp=1;return y})))} /* a loop's stopped or failed items (RunPath.loopNodes) */
     var nx=o.test||(r&&r.try)?null:nextOf(r,waits,fails,probs),acts=actsHtml(r,o,K,running,nx),holder=nx?ns.filter(function(n){return nx.kind==="ask"?n.k==="ask":n.k==="error"})[0]:null;
     if(holder){holder.acts=acts;acts=""}
     var fs=(e.facts||[]).filter(function(f){return f&&f.k}).slice(0,2).map(function(f){return esc(f.k)+": "+md(f.v==null?"":String(f.v))});

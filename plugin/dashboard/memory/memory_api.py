@@ -105,6 +105,12 @@ def get(path, query):
             return _json({"ideas": today.improving((q.get("src") or [""])[0], q["skill"][0])})
         except (KeyError, FileNotFoundError):
             return _json({"ideas": []})
+    if path == "/memory/ideas":                         # the Builder's Ideas: each suggested agent's page there
+        import today
+        try:
+            return _json({"ideas": today.builder_ideas((q.get("src") or [""])[0])})
+        except FileNotFoundError:
+            return _json({"ideas": []})
     if path == "/memory/ready":                         # + Build's From your memory: ideas ready to build
         import today
         try:

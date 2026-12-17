@@ -654,6 +654,106 @@ def ready_to_build(src=""):
     return out
 
 
+def _idea_kinds(m):
+    """A deep dive's kinds, as the Memory page splits them (agThings): the map's first route under its trigger, then
+    each route with a trigger of its own; the other routes are their off-path ways (by "of", else the first)."""
+    routes = (m or {}).get("routes") or []
+    if not routes:
+        return []
+    main, rest = routes[0], routes[1:]
+    own = [r for r in rest if r.get("trigger")]
+    things = [((m.get("trigger") or {}), main)] + [(r["trigger"], r) for r in own]
+    out = []
+    for i, (t, r) in enumerate(things):
+        label = t.get("label") or r.get("label") or "Usually"
+        ways = [w.get("label", "") for w in rest if not w.get("trigger") and ((w.get("of") == label) if w.get("of") else i == 0)]
+        out.append({"label": label, "what": t.get("what", ""), "where": t.get("where", ""), "takes": r.get("takes", ""),
+                    "ends": r.get("ends", ""), "by": r.get("handled_by", ""), "from_cases": r.get("from_cases") or r.get("seen_in") or [],
+                    "ways": [w for w in ways if w],
+                    "steps": [{"label": x.get("label", ""), "by": x.get("by", ""), "who": x.get("who", ""), "what": x.get("what", ""),
+                               "where": x.get("where", ""), "asks": x.get("asks", ""), "waits": x.get("waits", "")}
+                              for x in r.get("steps") or [] if isinstance(x, dict)]})
+    return out
+
+
+def _idea_paths(m):
+    """A deep dive's paths, every route of its map as the Builder's idea page shows a job's: when it starts (its own
+    trigger, else the map's for the first route, else the moment it branches), its steps, where it ends and the days
+    it was seen on (the times it learned from)."""
+    m = m or {}
+    out = []
+    for i, r in enumerate(m.get("routes") or []):
+        if not isinstance(r, dict):
+            continue
+        t = r.get("trigger") or (m.get("trigger") if i == 0 else None) or {}
+        out.append({"label": r.get("label") or "Usually", "when": t.get("label") or r.get("when") or "",
+                    "own": bool(r.get("trigger")) or i == 0, "from": r.get("from", ""), "rejoins": r.get("rejoins", ""),
+                    "ends": r.get("ends", ""), "seen_in": [x for x in r.get("seen_in") or r.get("from_cases") or [] if isinstance(x, str)],
+                    "steps": [{"label": x.get("label", ""), "by": x.get("by", ""), "who": x.get("who", ""), "what": x.get("what", ""),
+                               "where": x.get("where", ""), "asks": x.get("asks", ""), "waits": x.get("waits", "")}
+                              for x in r.get("steps") or [] if isinstance(x, dict)]})
+    return out
+
+
+def builder_ideas(src=""):
+    """The Builder's Ideas: every suggested agent (agent_ideas.py) as its page there needs it, before it is built.
+    stage 1 = Look into it (no deep dive yet, or one under way), 2 = What I'd build (the deep dive is done). "listed":
+    shown under Ideas in the side bar (a deep dive started); the rest open from Memory's cards. An idea built into a
+    workflow (its skill still there) is left out: the Builder shows the workflow instead. Reads only."""
+    data_dir, mem = _roots(src)
+    ai = with_deep(ideas_now(data_dir, mem), mem, None, data_dir)
+    out = []
+    for a in ai.get("agents") or []:
+        nm = a.get("name") or ""
+        d = deep_folder(mem, nm)
+        b = _json(d / "build.json", None)
+        if (b and not b.get("change") and _still_built(b.get("built"))) or _built_from(d.name):
+            continue
+        dd = a.get("deep") or {}
+        sug, case, ic = dd.get("suggest") or {}, dd.get("case") or {}, a.get("case") or {}
+        stage = 2 if dd.get("status") == "done" else 1
+        L = a.get("lines") or {}
+        build = ""
+        if not (a.get("change") or {}).get("skill"):
+            build = (f'delegate build agent "{nm.replace(chr(34), chr(39))}": folder {a.get("folder", "")}' if b
+                     else (L.get("chat", "").replace("Let's talk about the agent idea", "Build the agent idea").replace("(chat).", "(chat): build it.") if L.get("chat") else ""))
+        cases = dd.get("cases") or [{"key": x.get("key", ""), "what": x.get("what", ""), "kind": x.get("kind", ""), "status": x.get("status", ""),
+                                     "waiting_on": x.get("waiting_on", ""), "owed": x.get("owed", ""), "since": x.get("since", "")}
+                                    for x in ic.get("list") or [] if isinstance(x, dict)]
+        rough = [{"label": k.get("name", ""), "n": k.get("cases", "")} for k in ic.get("kinds") or [] if isinstance(k, dict)]
+        kinds = _idea_kinds(dd.get("map")) if stage == 2 else []
+        out.append({
+            "name": nm, "slug": d.name, "folder": a.get("folder", ""), "topic": a.get("topic", ""), "shape": a.get("shape", ""),
+            "status": a.get("status", ""), "summary": a.get("summary", ""), "stakes": a.get("stakes") or {},
+            "seen_days": len(a.get("days") or []) if isinstance(a.get("days"), list) else a.get("n_days") or 0,
+            "stage": stage, "deep": dd.get("status", "") if dd else "", "deep_now": dd.get("now", ""), "listed": bool(dd) or bool(b),
+            "goal": dd.get("goal") or (nm + ": " + (a.get("summary") or "")[:1].lower() + (a.get("summary") or "")[1:]).rstrip("."),
+            "note": dd.get("note", ""), "short": sug.get("short", ""), "explainer": sug.get("explainer", ""), "saves": sug.get("saves", ""),
+            "needs": [{"app": x.get("app", ""), "ok": bool(x.get("ok"))} for x in sug.get("needs") or [] if isinstance(x, dict)],
+            "runs": [{"when": x.get("when", ""), "does": x.get("does", ""), "why": x.get("why", "")} for x in case.get("runs") or [] if isinstance(x, dict)],
+            "kinds": kinds, "rough_kinds": rough,
+            "cases": [{k: x.get(k, "") for k in ("key", "what", "kind", "status", "waiting_on", "owed", "since", "due")} for x in cases if isinstance(x, dict)],
+            # the deep dive as it goes and what it settled: its plan (each step todo / now / done / blocked), what it
+            # noticed, and each decision with its reason ("yours": your work settles it; "mine": nothing to go on)
+            "plan": [{"t": x.get("t", ""), "d": x.get("d", ""), "st": x.get("st", "")} for x in dd.get("plan") or [] if isinstance(x, dict)],
+            "found": [{"text": x.get("text", ""), "source": x.get("source", "")} for x in dd.get("found") or [] if isinstance(x, dict) and x.get("text")],
+            "decided": [{k: x.get(k, "") for k in ("tag", "text", "kind", "basis", "from", "step")} for x in dd.get("assumed") or [] if isinstance(x, dict) and x.get("text")],
+            "started": dd.get("started", ""),
+            "seen": a.get("seen") or [], "ideas": [{"do": o.get("do", ""), "when": o.get("when", "")} for o in a.get("options") or [] if isinstance(o, dict)],
+            "lines": {"chat": L.get("chat", ""), "deep": L.get("deep", ""), "build": build, "change": L.get("implement", "")},
+            # the default page fits every shape: a case tracker shows kinds and cases, a job its paths and the times it
+            # happened, a change (to a workflow or something outside) what it would change and where that was seen
+            "kind": "change" if a.get("status") == "improves" and a.get("target") else "case" if (a.get("shape") == "case" or cases) else "job",
+            "paths": _idea_paths(dd.get("map")) if stage == 2 else [],
+            "target": {k: (a.get("target") or {}).get(k, "") for k in ("kind", "name", "title", "board_id", "what")} if a.get("target") else None,
+            "changes": [{"what": c.get("what", ""), "step": c.get("step", ""), "for": c.get("for", ""),
+                         "seen": [{"did": x.get("did", ""), "at": x.get("at", ""), "case": x.get("case", "")} for x in c.get("seen") or [] if isinstance(x, dict)]}
+                        for c in a.get("changes") or [] if isinstance(c, dict) and c.get("what")],
+            "deep_changes": [{"step": c.get("step", ""), "text": c.get("text", ""), "was": c.get("was", "")} for c in dd.get("changes") or [] if isinstance(c, dict)],
+        })
+    return out
+
+
 # ---- an agent idea from the weekly finder (mac/agent_ideas.py), taken further on its own page: Observe, then a
 # deep dive that the chat runs (prompts/deep-dive.md), then what it found and the agent's steps, changed by talking
 # in the chat. Its folder, apart from the older ideas' agents/:

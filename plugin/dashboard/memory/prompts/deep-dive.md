@@ -180,10 +180,12 @@ differences:
   are not the tracker's: each goes to the kind's own agent, or is left
   with you, and each is a decision in "assumed" (tag "Kinds").
 - **Stream or handful.** Check the idea's case.flow against what you
-  read: how often new cases of this type started. A handful (a few long
-  cases, new ones rare) gets a weekly check-in, below, instead of the two
-  things; correct "flow" in "case" if the finder got it wrong, and say so
-  in "assumed" (tag "Flow").
+  read: how often new cases of this type started. It says how much there
+  is to file: a stream keeps a case file, filed as news comes in; a
+  handful (a few long cases, new ones rare) keeps none and rereads each
+  case where it lives. It never sets when the tracker runs: that comes
+  from **When it runs**, below. Correct "flow" in "case" if the finder
+  got it wrong, and say so in "assumed" (tag "Flow").
 - **The map is one thing per kind of case** (**One agent, several
   things**), not one per time it runs: what a tracker needs to know, and
   what the user can check, is how each kind of case usually goes. The
@@ -244,8 +246,8 @@ differences:
   (the case file, the runs, one chase per person, when it checks in with you), with "kind" from step 6's list.
   The "never more than 3 things" rule doesn't apply to a tracker. A kind's
   route holds only the steps of one case of that kind: work done across
-  all cases at once (the morning list, the end-of-day notes, a weekly
-  review) is never a step of a kind; it goes in "case.runs", with its
+  all cases at once (a list of what's due, notes, a review) is never a
+  step of a kind; it goes in "case.runs", with its
   template in that run's "template" when you saw one.
 - **Each kind's route is a playbook,** so the next case of that kind is
   recognised and run the same way, picked up at whatever step it has
@@ -284,7 +286,7 @@ differences:
   new case of its kind goes another way, each change put to the user.
 - **It checks in only when a case is new to it.** A tracker learns its
   kinds from your cases, so it asks you only where it hasn't seen this
-  before, and otherwise goes ahead and tells you in the morning list what
+  before, and otherwise goes ahead and tells you in its next list what
   it did. A case is new to it when any of these holds: it fits no kind's
   spot rule, or fits two; its kind was learned from fewer than 3 cases;
   the step's rule is one of your "mine" guesses; the case has gone a way
@@ -299,17 +301,33 @@ differences:
   Say the threshold and the "always" steps in "assumed" (tag "Check-in",
   "kind" "judges"), each on its kind or shared. Leave "check_in" out of
   a tracker's steps: "asks" replaces it.
-- **When it runs is one line,** "case.runs": a stream runs on case news
-  (finds the case by its key, or opens one, and updates its open items),
-  each morning (the list of what's due and late, the chases, one per
-  person owed across all cases, and the updates you promised, for your
-  yes) and, when you write notes, at the end of the day; a handful runs
-  once a week (Monday morning unless the cases' dates say otherwise):
-  rereads each open case where it lives, says what moved and what is
-  due in the next two weeks, drafts the chases, puts finished cases to
-  you, and adds a new case when one turns up. Write it as a list:
-  [{"when": "On case news", "does": "..."}, {"when": "8:30 each weekday",
-  "does": "..."}].
+- **When it runs comes from what you read, never from a default,**
+  "case.runs". Nothing before you decided it: the finder only named the
+  problem. Work it out from the cases:
+  - how often news arrives on a case, and from where;
+  - how fast things change once set (a deadline moved within days, a
+    promise due tomorrow);
+  - how far ahead things fall due, so a check is early enough to act;
+  - when the user did this by hand (the days and times in what you
+    read), so a list arrives when they would look anyway.
+  Pick the fewest runs that would have caught every date, promise and
+  reply in the cases you read in time to act: on case news when things
+  change faster than a fixed check would catch them; at a fixed time
+  when nothing is lost by waiting, at the time the user did it
+  themselves. Test it against the cases: name one date or promise each
+  run would have caught, and drop a run that catches nothing the others
+  miss. Each run does what the cases need: on news it finds the case by
+  its key (or opens one) and updates its open items; a list says what
+  moved, what's due and late, drafts the chases (one per person owed
+  across all cases) and the updates you promised, for your yes, and puts
+  finished cases to you. Write it as a list, each with "why": the
+  finding it rests on, in one line:
+  [{"when": "On case news", "does": "...", "why": "the surveyor moved
+  his deadline within days, on 11 Dec"}, {"when": "<a day and time from
+  their work>", "does": "...", "why": "..."}].
+  Write each in "assumed" (tag "Schedule", "kind" "when") with the same
+  reason: "basis" "yours" when their work settles it, "mine" only when
+  the cases give nothing to go on (then say so).
 - **A handful can be built today.** It keeps no case file between runs
   beyond its case list (key, where to look, the last state seen) in its
   own settings, so write build.json in build_spec's shape, as for any
@@ -338,20 +356,20 @@ differences:
     or close its route's step makes, from that step's template);
     "Update the case file" (act, tag "Update": write the case back,
     with what was drafted and what waits on you). Sends only through
-    your yes or the morning list.
+    your yes or the list of what's due.
     Its "paths" are every pair of those two decisions' answers that can
     happen, one each: a known case moves (fits one kind, seen before),
     something new (fits one kind, asks), a new case of a known kind
     (opened, goes ahead), a new case whose kind is still thin (opened,
     asks), and no kind, or two (asks which kind or how to split it).
-  - **Morning list** ("kind" "schedule", "when" the time from
-    case.runs, "one_item": true): read the case file; "What's due and
-    late" (check); "Chases, one per person" (act); "Send me the list"
-    (send, to you only: what's due, late and waiting, your promises,
-    the chases, and what it did on its own since yesterday, for one
-    yes).
-  - One thing more per other line of case.runs (the end-of-day notes,
-    a weekly review), the same way.
+  - **List of what's due**, when case.runs has one ("kind" "schedule",
+    "when" its time from case.runs, "one_item": true): read the case
+    file; "What's due and late" (check); "Chases, one per person" (act);
+    "Send me the list" (send, to you only: what's due, late and waiting,
+    your promises, the chases, and what it did on its own since the last
+    list, for one yes).
+  - One thing more per other line of case.runs (notes, a review), the
+    same way.
   Each thing's steps read and write the case file only through
   {shared}/cases.json. Every kind's route, its spot rule, its
   templates and its "asks" go in the Case news thing's step "text",
@@ -369,7 +387,7 @@ In deep_dive.json, a tracker adds (with "flow" in "case": "stream" | "handful"):
   "case": {"key": "", "flow": "stream | handful", "items": ["<who: what>"], "ends": "",
            "noun": {"one": "<the user's own word for one, e.g. case, deal, candidate>", "many": "<its plural>"},
            "sources": ["<where cases and their news come from>"],
-           "runs": [{"when": "", "does": "", "template": {"pattern": "", "from": ""}}]}
+           "runs": [{"when": "", "does": "", "why": "<the finding it rests on>", "template": {"pattern": "", "from": ""}}]}
 "noun" is the word the user uses for these in their own work (the
 word on their screens and in their messages): "case" in support,
 "deal" in sales, "candidate" in hiring, "invoice" when chasing payment.
@@ -494,7 +512,9 @@ when it helps. When the user says what they want or don't want, add it to
    no count: its section says how its decisions go). Go through the
    five kinds and make at least one call in each, or skip a kind only when
    there is truly nothing to decide there:
-   - "when": what starts it and how often.
+   - "when": what starts it and how often, worked out from what you read
+     (**When it runs**, above, for a tracker; the same questions for any
+     agent): never a habit or a default; say the finding it rests on.
    - "reads": where it looks, and what it leaves out.
    - "judges": thresholds and rules it decides by.
    - "gives": what the user gets, where and in what form.

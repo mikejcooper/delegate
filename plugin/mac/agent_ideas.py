@@ -181,9 +181,10 @@ For each agent:
   first what everything else needs, then each that does more (a wider
   scope, more steps, or acting for them after their yes).
   "do": a verb first, under 8 words; no "I could", no "also", no
-  examples or figures. "when": when it runs, in 1–3 lower-case words
-  except names (e.g. "on new invoice", "after your yes"). Base every
-  option on what they did.
+  examples or figures. Base every option on what they did.
+  Say what it would take on, never when or how often it runs, on what
+  schedule, or whether it waits for their yes: the deep dive works
+  those out later from the evidence, and a guess here biases it.
 - covers: the goals and patterns it serves, each with the open
   questions it answers as worded ("asked"), or the evidence if there is
   no question.
@@ -200,8 +201,8 @@ two:
 - One tracker per case type (shape "case"): it only keeps cases
   moving, never solves one. It tracks who owes what by when, chases
   others, reminds you of what you promised, closes stale cases, and
-  does the routines across all cases (a morning list, end-of-day notes,
-  a weekly review). Its options are only that bookkeeping. Name it by
+  does the routines across all cases (a list of what's due, notes on
+  what moved). Its options are only that bookkeeping. Name it by
   what it holds, not by its job: the case type, as the person would
   title a page of them ("Customer cases", "Disputes"), never "Keep ...
   moving" or "Check in on ...". Its summary says the job.
@@ -227,23 +228,20 @@ one, even on the same desk and with the same products.
 A single case counts when it runs over several days and waits on others
 (a long dispute, a sale in progress): it gets a tracker, kind
 "specific", rather than being called a one-off.
-How cases arrive decides what the tracker is ("case.flow"):
+How cases arrive ("case.flow") is a fact about the work, counted from
+the lists; it shapes the tracker's options, never when it runs:
 - "stream": new cases keep arriving, about one a week or more (a
-  support queue, a pipeline of candidates). The tracker files each new
-  case as it comes in and keeps them all moving. Every other thing it
-  does reads that list, so its first
-  option is always keeping it: "Keep a list of every open case", when
-  "as news comes in" (who owes what by when, what you promised, filed
-  from every source the cases arrive in). The options after it are
-  what it does with that list (the morning list, the chases, the
-  end-of-day notes, closing stale cases).
+  support queue, a pipeline of candidates). Every other thing the
+  tracker does reads its list of cases, so its first option is always
+  keeping it: "Keep a list of every open case" (who owes what by when,
+  what you promised, from every source the cases arrive in). The
+  options after it are what it does with that list (what's due, the
+  chases, closing stale cases).
 - "handful": a few long cases and new ones are rare (a dispute or two, a
   sale). There is little to file; the work is getting these to the end
-  without a date slipping. The tracker is a check-in: once a week it
-  rereads each open case where it lives, says what moved, what is due
-  and who to chase, and drafts the chases. Its options are that weekly
-  check-in
-  first, then each that does more, never filing each message.
+  without a date slipping. Its first option is keeping up with each
+  open case where it lives (what moved, what is due, who to chase, the
+  chases drafted), then each that does more.
 For the tracker give "case":
 - type: the kind of case, plural, in 1-3 words ("Customer cases",
   "Disputes", "Property sales").
@@ -306,7 +304,7 @@ automations seen running outside them. For each agent give a status:
   anything under £50"), never a vague "catches mistakes" and never the
   whole job. Give "changes": each change, the biggest first, at most 6,
   each {"touches": "<what it changes: 'the tracker' for a tracker's own
-  work (filing, chasing, the morning list), or the kind of case's name
+  work (filing, chasing, the list of what's due), or the kind of case's name
   exactly as the workflow lists it, or the new kind's name>", "adds":
   <true only for a kind of case it doesn't handle yet>, "what": "<the
   change, under 12 words>", "seen": "<what the person did by hand that
@@ -366,7 +364,7 @@ Reply with ONLY JSON:
 {"agents": [{"name": "", "status": "same | improves | new", "same_as": "", "improves": "", "already": "", "missing": "",
   "changes": [{"touches": "", "adds": false, "what": "", "seen": ""}],
   "kind": "general | specific", "why_specific": "", "topic": "", "keywords": [], "apps": [],
-  "options": [{"do": "", "when": ""}], "covers": [{"tags": ["W1 #3"], "asked": [""], "evidence": ""}], "stops": "",
+  "options": [{"do": ""}], "covers": [{"tags": ["W1 #3"], "asked": [""], "evidence": ""}], "stops": "",
   "stakes": {"kind": "", "level": "", "why": ""}, "summary": "",
   "shape": "case | job", "absorbs": [""], "case_type": "", "case_kind": "",
   "case": {"type": "", "key": "", "items": [""], "stages": [""], "ends": "", "cases": 0, "new_per_week": 0, "flow": "stream | handful", "open": 0, "kinds": [{"name": "", "cases": 0}],
@@ -618,7 +616,7 @@ its work. One entry per fix, never several fixes in one, the biggest first. The 
 weekly lists already found are under SO FAR: keep each one that the timeline shows, with its own
 moment, and add the ones they missed. Add to the JSON:
 "changes": [{"touches": "<'the tracker' for its own work (finding and filing, chasing, the
-morning list), or the kind of case's name exactly as under ITS KINDS, or a new kind's name>",
+list of what's due), or the kind of case's name exactly as under ITS KINDS, or a new kind's name>",
 "adds": <true only for a kind of case not under ITS KINDS>, "what": "<the change to make,
 under 12 words>", "step": "<the step it changes, its name exactly as under ITS STEPS; a new
 step: 'new after <that step's name>'>", "for": "<which of its items it applies to, under 6

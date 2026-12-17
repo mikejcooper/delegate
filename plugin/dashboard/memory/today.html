@@ -1981,7 +1981,7 @@ function ideaCards(sel, kind) {
       <p class="xsum">${esc(a.summary || '')}</p>
       <div class="xcg-m"><span>${esc(meta)}</span>${wk(a) ? `<span>Saves <b>${wk(a).replace(/^~/, '~')}</b></span>` : ''}</div>
       ${showK ? `<div class="xcks"><b class="xio-h">Kinds of ${esc(c.type.toLowerCase())}</b>${kinds.slice(0, 4).map(row).join('')}${kinds.length > 4 ? `<div class="xck-more">+ ${kinds.slice(4).map((y) => esc(y.k.name)).join(', ')}</div>` : ''}</div>` : ''}
-      <div class="xif"><div class="apps">${[...new Set((a.apps || []).map((x) => AI_APP[x] || x))].map(appIcon).join('')}</div><button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">More details</button></div></article>`; };
+      <div class="xif"><div class="apps">${[...new Set((a.apps || []).map((x) => AI_APP[x] || x))].map(appIcon).join('')}</div><button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in the Builder ›' : 'Look into it'}</button></div></article>`; };
   // an update to a Delegate workflow: the same card as a case type's, with one row per change, who it came from and
   // which of its items it's for; See the change opens its Suggestion page
   const updCard = (a) => { const u = a.update, g = agArea(a), wk = weekSave(a) >= 1 ? `~${fm(Math.round(weekSave(a)))} a week` : '';
@@ -2020,7 +2020,7 @@ function ideaCards(sel, kind) {
       <div class="xsv" title="${esc(a.save_why ? 'It would take over: ' + a.save_why + '. A guess by the finder, from your hands-on time and time waiting at the screen on this work.' : '')}"><span>${sel.size && om
         ? (savedOn(a) ? `Saves <b>~${fm(savedOn(a))}</b> of ${fm(om)} on ${esc(whenSel)}` : `${fm(om)} of your time on ${esc(whenSel)}`)
         : dSave ? `Saves <b>${esc(dSave[1])}</b>${esc(dSave[2])}` : weekSave(a) >= 1 ? `Saves <b>~${fm(Math.round(weekSave(a)))}</b> a week` : esc(sub)}</span>${dayBars(a)}${stk(a) ? `<span class="sep"></span>${stk(a)}` : ''}</div>
-      <div class="xif"><div class="apps">${apps.map(appIcon).join('')}</div>${ddChip}<button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">More details</button></div></article>`;
+      <div class="xif"><div class="apps">${apps.map(appIcon).join('')}</div>${ddChip}<button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in the Builder ›' : 'Look into it'}</button></div></article>`;
   };
   return {I, all, nd, onSel, xs, card, seen, whenSel};
 }
@@ -2803,7 +2803,16 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-thread],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-uimpl],[data-umreset],[data-ustg]');
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
-  if (t.dataset.ag) { go('agent', {ag: t.dataset.ag}); return; }
+  if (t.dataset.ag) {   // every suggested agent, a change to a workflow too, opens in the Builder, one page from Look into it to built
+    const a = ((D.agent_ideas || {}).agents || []).find((x) => x.name === t.dataset.ag);
+    if (a && !(impOf(a) && a.make)) {   // a change already being made keeps its Memory page, which follows the make
+      const slug = String(a.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'agent';
+      const url = '/workflow-viewer.html?w=' + encodeURIComponent('idea:' + slug) + '&src=' + encodeURIComponent(SRC || '');
+      try { (window.top || window).location.href = url; } catch (e) { location.href = url; }
+      return;
+    }
+    go('agent', {ag: t.dataset.ag}); return;
+  }
   if (t.dataset.dch != null) { if (ev.target.closest('textarea')) return; const sel = ((S.dch = S.dch || {})[S.ag] = S.dch[S.ag] || {}), i = t.dataset.dch;
     if (i in sel) delete sel[i]; else sel[i] = ''; render();
     if (i in sel) { const n = document.querySelector(`[data-dchn="${i}"]`); if (n) n.focus(); } return; }
