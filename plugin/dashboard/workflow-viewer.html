@@ -1405,7 +1405,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .wf-all2{font:inherit;font-size:13px;font-weight:600;color:#2f55d4;background:none;border:0;cursor:pointer}
 .wf-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.wf-lbl{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-right:4px}.wf-none{font-size:13px;color:var(--mute)}
 .wf-mchip{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:10px;border:1.5px solid #cfc4f3;background:#fff;color:var(--ink);cursor:pointer}.cx-rt{display:inline-flex;align-items:center;gap:6px}
-.cx-recr.on{background:color-mix(in srgb,#c7baf3 30%,transparent)}.cx-recr.on i{color:#5b46d6;font-weight:700}.wf-rec{margin:0}.wf-tbin{padding:4px 22px 0}.wf-sec{margin-bottom:16px}.wf-all b{font-weight:500;color:#5b46d6}
+.cx-recr.on{background:color-mix(in srgb,#c7baf3 30%,transparent)}.cx-recr.on i{color:#5b46d6;font-weight:700}.wf-rec{margin:0}.wf-tbin{padding:4px 22px 0}.wf-tbody{padding:14px 22px 20px}.wf-sec{margin-bottom:16px}.wf-all b{font-weight:500;color:#5b46d6}
 .cx-recr span{color:#5c5c56;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cx-recr i{font-style:normal;color:#8a8a84}
 @media (max-width:820px){.cx-recr{grid-template-columns:minmax(0,1fr) 10px}.cx-recr em,.cx-recr span{display:none}}
 
@@ -3173,6 +3173,8 @@ function agentSteps(v,kix,o){o=o||{};
   var seg="";
   var shut="";
   var idea="/today?p=idea&idea="+encodeURIComponent(v.from_agent);
+  /* Items and Activity keep the same card and heading as How it works: only what is under the tabs changes */
+  if(o.body!=null)return'<section class="agw" aria-label="Workflow steps"><div class="agw-h"><h2>Workflow steps</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c"></span></div>'+(o.pre||"")+'<div class="wf-tbody">'+o.body+"</div></section>";
   return'<section class="agw" aria-label="'+(ki>=0?"How it goes":"Workflow steps")+'">'+(o.head?'<div class="agw-h pt-h">'+o.head+'<span class="agw-c">'+seg+shut+"</span></div>"+(o.metaH!=null?o.metaH:(o.meta?'<div class="pt-meta">'+esc(o.meta)+"</div>":"")):'<div class="agw-h"><h2>'+(ki>=0?"How it goes":"Workflow steps")+'</h2><span class="agw-l">'+esc(line)+'</span><span class="agw-c">'+seg+shut+"</span></div>")+picker+
     (o.pre||"")+(function(){var ek=tek,pn="",body=inBox+'<div class="is-l">'+list+"</div>"+outBox;
       return(ki>=0?ckTryBar(v,ki):o.tryx?(CK.length&&v.kinds_from==="skill"?cxRecent(v,ek):txBar(v,ek)):"")+(pn?'<div class="tx-grid"><div class="tx-main">'+body+"</div>"+pn+"</div>":body)})()+
@@ -3296,12 +3298,12 @@ function cxRecent(v,ek){var R=B.runs.filter(function(r){return runStartOf(r)===e
    worked: each request, with why it ran). Picking a thing or a moment shows it right here: UI.pick is the run shown,
    UI.pickKind says which ("thing": its latest attempt; "moment": the request), the list folds to a bar that walks it. */
 var WF_CLK='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-function wfE(v,ek){return ek||(v.allStarts||[v.start])[0]||""}
+function wfE(v,ek){return ek||(v.allStarts||[v.start])[0]||(v.entries||[])[0]||""} /* a one-start workflow has no v.start: its entry, so requests that named no start aren't counted as its own */
 function wfCx(v){return!!(v&&(v.case_kinds||[]).length)}
 function wfOk(r,v){if(r.debug||testRow(r))return false;if(!r.try||wfCx(v))return true;var g=r.kind==="run"&&r.group&&B.runs.filter(function(z){return z.id===r.group})[0];return!!(g&&g.kind==="trigger"&&!g.try)} /* a try item under a request that is itself shown counts too */ /* a case workflow still in its tries shows them */
 function wfMine(v,E,r){return classify(r)===v.id&&(!E||!runStartOf(r)||runStartOf(r)===E)}
 function wfMomentsOf(v,ek){var E=wfE(v,ek),M=[],have={},byId={};B.runs.forEach(function(r){byId[r.id]=r});
-  B.runs.forEach(function(r){if(r.kind==="trigger"&&wfOk(r,v)&&reqEntry(r)===E&&(r.state==="done"||r.state==="waiting"||r.state==="stalled"||live(r))&&!have[r.id]){have[r.id]=1;M.push(r)}});
+  B.runs.forEach(function(r){if(r.kind==="trigger"&&E&&wfOk(r,v)&&reqEntry(r)===E&&(r.state==="done"||r.state==="waiting"||r.state==="stalled"||live(r))&&!have[r.id]){have[r.id]=1;M.push(r)}});
   B.runs.forEach(function(r){if((r.kind!=="run"&&r.kind!=="batch")||r.batch||!wfOk(r,v)||!wfMine(v,E,r))return;var g=byId[r.group]&&byId[r.group].kind==="trigger"?byId[r.group]:r;if(!have[g.id]&&wfOk(g,v)){have[g.id]=1;M.push(g)}});
   return M.sort(function(a,b){return ts(b.started)-ts(a.started)})}
 function wfThingsOf(v,ek){var E=wfE(v,ek),by={},T=[];
@@ -4171,7 +4173,7 @@ function renderPage(){UI.openRun="";
   var pkPre="";if(pkTh){pkPre=wfPickedHead(v,UI.start);h=h.slice(0,hMark)} /* the email's own row says what changed: no banners above its steps */
   if(rcOn)h+=runCard(v,rr,items,{pre:pkPre,picked:pkTh,path:pkTh?"t:"+v.id+":"+rr.id:"",after:pkTh?wfActs(rr):"",loops:loopsOf(v).length?loopMap(v,bat,rr):null,detail:!!UI.detail,staged:!!(v.stages||[]).length,took:ex.took?ex.took.replace(/^Took /,""):"",entry:(entryOf(trigEntry(v,rr).ek)||{}).name||"",when:rr.started?clock(ts(rr.started)):"",
     extraTools:notRun.length&&!pkTh?'<label class="nrun"><input type="checkbox" data-notrun="1"'+(UI.showNotRun?" checked":"")+"> Show steps it didn’t run</label>":""})+pkOut;
-  else if(agView&&wfTabbed&&(UI.wfTab==="things"||UI.wfTab==="act"))h+='<section class="agw cx-map cx-sec wf-sec"><div class="cx-mh cx-tb">'+wfTabs(v,UI.start,UI.wfTab)+'</div><div class="cx-wb">'+(UI.wfTab==="things"?wfThingList(v,UI.start):wfMomentList(v,UI.start))+"</div></section>";
+  else if(agView&&wfTabbed&&(UI.wfTab==="things"||UI.wfTab==="act"))h+=agentSteps(v,null,{pre:'<div class="wf-tbin">'+wfTabs(v,UI.start,UI.wfTab)+"</div>",body:UI.wfTab==="things"?wfThingList(v,UI.start):wfMomentList(v,UI.start)});
   else if(runMode&&isReq&&rr&&(v.path||[]).length&&!dEntry(UI.view)&&!isD(UI.view))h+=wfMomentCard(v,rr,trigEntry(v,rr).ek,true); /* a request: its emails added up on the plan's rows */
   else if(agView)h+=ptOn?ptBar(v,ptDec,runs)+ckOverview(v,1):agentSteps(v,null,{tryx:true,pre:wfTabbed?'<div class="wf-tbin">'+wfTabs(v,UI.start,"how")+"</div>":""})+(tab==="overview"?ckOverview(v):"");else h+='<section class="pb stx'+(UI.details?" det":"")+'" aria-label="'+(runMode?"What it did":K+" steps")+'"><div class="pbh">'+head+'<span class="pbt">'+tools+'</span></div>'+(decIn?txBar(v,""):"")+(decIn&&txPanel(v,"")?'<div class="tx-grid tx-pl"><div class="tx-main">':"")+'<div class="fl-card'+(oneRow?" c-flow1":"")+'">'+(dEntry(UI.view)?(runMode?"":srcRowTrig(dEntry(UI.view))):isD(UI.view)?"":oneRow?"":srcRowWf(v,runMode,ex,isTest))+'<div class="fl-flow fl-calm">'+(!runMode&&!decIn&&!dEntry(UI.view)&&!isD(UI.view)&&!v.draft&&!isEd(v)&&(v.path||[]).length?Path.list(v.path,{id:"w:"+v.id,all:!!UI.detail}):items.length?Steps.calm(items,Object.assign(lo,{mode:runMode?"run":"plan",detail:!!UI.detail,numbered:oneRow,trig:oneRow&&!dEntry(UI.view)&&!isD(UI.view)?trigLine(v,ex,bat?(req0||rr):rr,isTest,runMode):null,loops:loopsOf(v).length?loopMap(v,bat,runMode?rr:null):null})):'<div class="empty">'+(v.draft&&v.draft.kind==="new"?(v.draft.status==="drafting"?"Claude is writing the steps…":"No steps yet."):"No steps recorded for this run.")+"</div>")+"</div>"+
     (oneRow&&runMode&&notRun.length&&stg?'<button class="c-skip" type="button" data-notrun="1" aria-pressed="'+!!UI.showNotRun+'"><span aria-hidden="true">⋯</span>'+(UI.showNotRun?"Hide the "+notRun.length+" it didn’t run":notRun.length+(unit?unit+(notRun.length===1?"":"s"):"")+" skipped"+(skipWhy?": only "+esc(skipWhy):"")+" · show")+"</button>":"")+
