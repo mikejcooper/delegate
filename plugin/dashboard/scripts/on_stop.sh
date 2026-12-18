@@ -3,7 +3,10 @@
 # review (skill_history.py). Edits made this turn stay a draft; this only refreshes the Workflow Viewer data so its
 # History panel shows "draft" for a workflow with unsaved edits. Silent, and never blocks the turn.
 HERE="$(cd "$(dirname "$0")" && pwd)"
+INPUT="$(cat)"
 cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || true
+# what this turn cost, when a Delegate skill ran in it (meter.py: one line in costs.jsonl; in the background)
+printf '%s' "$INPUT" | nohup python3 -I "$HERE/meter.py" stop >/dev/null 2>&1 &
 # a release found while a run was open installs once the run is over: check again now (at most every 5 minutes, or
 # a minute after it waited for a run; in the background, git_update.py)
 nohup python3 -I "$HERE/git_update.py" run </dev/null >/dev/null 2>&1 &

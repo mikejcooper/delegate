@@ -94,6 +94,11 @@ def _claude(model, system, text):
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip()[-300:])
     out = json.loads(res.stdout)
+    try:
+        import spend                              # every call's cost goes in the spend log (the Analytics tab reads it)
+        spend.record(out.get("total_cost_usd"), "share labels")
+    except Exception:
+        pass
     return out.get("result", ""), float(out.get("total_cost_usd") or 0)
 
 

@@ -151,6 +151,7 @@ def main(argv):
             break
     out = dict(base, model=a.model, cost_usd=round(spent, 4), secs=round(time.time() - t0),
                turns=d.get("num_turns"), tries=tries)
+    log_cost(out)
     if d.get("is_error") or d.get("subtype") != "success" or not notes:
         out.update(ok=False, why=f"the headless run ended {d.get('subtype')}" + ("" if notes else " with no notes"))
     else:
@@ -164,6 +165,21 @@ def main(argv):
             out.update(ok=True, notes=notes)
     print(json.dumps(out))
     return 0
+
+
+def log_cost(out):
+    """A Lean read runs its own claude process, outside the chat's transcript: its cost goes in lean-reads.jsonl,
+    which the Analytics tab counts under Running workflows (meter.py meters the chat itself)."""
+    if not out.get("cost_usd") or not paths.HISTORY:
+        return
+    try:
+        line = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "day": time.strftime("%Y-%m-%d"),
+                "usd": out["cost_usd"], "model": out.get("model"), "connection": out.get("connection"),
+                "read": out.get("read")}
+        with open(os.path.join(paths.HISTORY, "lean-reads.jsonl"), "a") as f:
+            f.write(json.dumps(line) + "\n")
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

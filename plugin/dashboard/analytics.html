@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics</title>
+<style>
+/* The Analytics tab: what Delegate cost and what it ran. Data from /analytics.json (analytics.py), read fresh on load
+   and every minute. Cost series in the dataviz palette's first four slots, in fixed order (validated light and dark):
+   Running workflows (real runs + Lean reads), Building & editing (create, change, publish, connect, share, rename),
+   Memory app (the Mac app's jobs), and Testing (tries and tests), shown only with "With testing". "Real use" (the
+   default) leaves testing out of the chart, the figures and the runs table, so they read as a user's would. */
+:root{--bg:#F6F5F2;--card:#FFFFFF;--line:#E4E2DC;--soft:#F1EFEA;--ink:#1C1C1A;--ink2:#3A3935;--mut:#65635D;--faint:#B9B6AD;--btnbd:#D6D3CB;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--grid:#ECEAE4;--selbg:#EEF3FD;--sel:#1D4ED8;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1c1a;--card:#262624;--line:#3d3d3a;--soft:#2c2c29;--ink:#f1efe8;--ink2:#dcdad2;--mut:#b4b2a9;--faint:#6f6d66;--btnbd:#55554f;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--grid:#33332f;--selbg:#22304f;--sel:#9db8f5}}
+:root[data-theme=dark]{--bg:#1c1c1a;--card:#262624;--line:#3d3d3a;--soft:#2c2c29;--ink:#f1efe8;--ink2:#dcdad2;--mut:#b4b2a9;--faint:#6f6d66;--btnbd:#55554f;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--grid:#33332f;--selbg:#22304f;--sel:#9db8f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.pg{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
+.hd{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.hd h1{margin:0;font-size:22px;letter-spacing:-.01em}.hd p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.ctl{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--soft);border:1px solid var(--line)}
+.seg button{height:28px;padding:0 11px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:focus-visible,.lnk:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi .k i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.kpi.tot{background:var(--soft)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .k{font-size:12px;color:var(--mut)}.kpi .v{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.ch{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ch h2{margin:0;font-size:15px}.ch .end{margin-left:auto}
+.lnk{border:1px solid var(--btnbd);background:var(--card);border-radius:8px;height:28px;padding:0 10px;font-size:12.5px;cursor:pointer}
+.lnk:hover{border-color:var(--faint)}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:0 0 6px}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}.lg b{font-weight:600}
+#chart{min-height:236px}
+svg text{fill:var(--mut);font:11px Inter,system-ui,sans-serif}
+svg text.on{fill:var(--sel);font-weight:600}
+g.pb,g.bar{transition:opacity .15s}
+.tip{position:fixed;pointer-events:none;z-index:50;padding:8px 10px;border-radius:9px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:12.5px;line-height:1.5;min-width:170px;opacity:0;transition:opacity .1s}
+.tip b{font-weight:600}.tip .r{display:flex;align-items:center;gap:7px}.tip .r i{width:8px;height:8px;border-radius:2px}.tip .r .num{margin-left:auto;padding-left:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td .wf{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+.note{font-size:12.5px;color:var(--mut);margin:10px 0 0}
+.empty{color:var(--mut);padding:24px 0;text-align:center}
+#chart svg{cursor:col-resize;user-select:none;touch-action:none}
+.hit{outline:none}.hit:focus-visible{stroke:var(--sel);stroke-width:2}
+.pickhint{font-size:12px;color:var(--mut);margin-left:auto}
+.day{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.day .dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.day h3{margin:0;font-size:14px}
+.day .dh .lg{margin:0}.day .x{margin-left:auto;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:16px;cursor:pointer}
+.day .x:hover{background:var(--soft);color:var(--ink)}
+.day td .it{color:var(--mut);display:block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--soft);font-size:11.5px;color:var(--mut)}
+.day a{color:var(--s1);text-decoration:none;white-space:nowrap}.day a:hover{text-decoration:underline}
+@media (max-width:700px){.pickhint{display:none}.kpis{grid-template-columns:minmax(0,1fr)}.pg{padding:16px 14px 60px}}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+<header id="topbar" data-page="analytics" data-poll></header>
+<script src="topbar.js"></script>
+<main class="pg">
+  <div class="hd">
+    <div><h1>Analytics</h1><p id="sub">What Delegate cost and what it ran</p></div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="What to count" id="scope">
+        <button type="button" data-s="real" aria-pressed="true">Real use</button><button type="button" data-s="all" aria-pressed="false">With testing</button>
+      </div>
+      <div class="seg" role="group" aria-label="Period" id="period">
+        <button type="button" data-d="7" aria-pressed="false">7 days</button><button type="button" data-d="30" aria-pressed="true">30 days</button><button type="button" data-d="0" aria-pressed="false">All time</button>
+      </div>
+    </div>
+  </div>
+  <section class="kpis" id="kpis"></section>
+  <section class="card">
+    <div class="ch"><h2>Spend by day</h2><span class="pickhint" id="pickhint">Click days to pick them, or drag across several</span><div class="end" style="margin-left:12px"><button class="lnk" type="button" id="tblbtn">Table</button></div></div>
+    <div class="lg" id="legend"></div>
+    <div id="chart"></div>
+    <div class="scroll" id="table" hidden></div>
+    <div class="day" id="day" hidden></div>
+    <p class="note" id="note"></p>
+  </section>
+  <section class="card">
+    <div class="ch"><h2>Runs by workflow</h2></div>
+    <div class="scroll" id="runs"></div>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+{
+const ALL=[{k:"run",t:"Running workflows",c:"var(--s1)"},{k:"edit",t:"Building & editing",c:"var(--s2)"},{k:"memory",t:"Memory app",c:"var(--s3)"},{k:"testing",t:"Testing",c:"var(--s4)"}];
+let SER=ALL;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd=v=>"$"+(v>=1000?Math.round(v).toLocaleString():v>=100?v.toFixed(0):v.toFixed(2));
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const nice=s=>parse(s).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const dur=s=>s==null?"–":s<60?s+" s":s<3600?Math.floor(s/60)+" min"+(s%60?" "+(s%60):""):Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min";
+let D=null,period=30,scope="real",showTable=false,sel=new Set(),drag=null; /* sel: the days picked on the chart (dates); as on the Memory tab, each click adds or drops one */
+try{sel=new Set(JSON.parse(localStorage.getItem("analytics.days")||"[]"))}catch(e){}
+const keep=()=>{try{localStorage.setItem("analytics.days",JSON.stringify([...sel]))}catch(e){}};
+try{const p=localStorage.getItem("analytics.period");if(p!==null)period=+p;scope=localStorage.getItem("analytics.scope")||"real"}catch(e){}
+const total=d=>SER.reduce((s,c)=>s+d[c.k],0);
+
+function days(){
+  if(!D)return[];
+  const today=parse(D.today),start=period?new Date(today.getFullYear(),today.getMonth(),today.getDate()-period+1):parse(D.first_day||D.today);
+  const by={};D.days.forEach(d=>by[d.day]=d);
+  const out=[];
+  for(let d=new Date(start);d<=today;d.setDate(d.getDate()+1)){const k=iso(d),x=by[k]||{};
+    out.push({k,run:x.run||0,edit:(x.edit||0)+(x.manage||0),memory:x.memory||0,testing:x.testing||0})}
+  return out}
+
+function draw(){
+  if(!D)return;
+  SER=scope==="real"?ALL.filter(c=>c.k!=="testing"):ALL;
+  const ds=days(),from=ds.length?ds[0].k:"",runs=D.runs.filter(r=>r.day>=from&&(scope!=="real"||r.mode==="real"));
+  document.querySelectorAll("#period button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.d===period));
+  document.querySelectorAll("#scope button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===scope));
+  const tot={};ALL.forEach(s=>tot[s.k]=sum(ds,d=>d[s.k]));
+  const all=sum(SER,c=>tot[c.k]),ever=sum(D.days,d=>d.run+d.edit+d.manage+d.memory+(scope==="real"?0:d.testing||0));
+  const nu=runs.filter(r=>r.ended==="needs_you").length;
+  $("sub").textContent="What Delegate cost and what it ran · "+(period?"last "+period+" days":"since "+(D.first_day?nice(D.first_day):"the start"));
+  /* the spend split by what it was for: running workflows, building and editing them, the Memory app (and testing, when shown) */
+  const pc=k=>all?" · "+Math.round(tot[k]/all*100)+"%":"",WHY={
+    run:runs.length+" run"+(runs.length===1?"":"s")+(runs.length?" · "+Math.round(nu/runs.length*100)+"% needed you":""),
+    edit:"making and changing workflows and connections",memory:"the Mac recorder's jobs",testing:"tries, test runs and test requests"};
+  $("kpis").innerHTML='<div class="kpi tot"><div class="k">Spent</div><div class="v num">'+usd(all)+'</div><div class="s">'+esc(period?usd(ever)+" in all":"since "+(D.first_day?nice(D.first_day):"the start"))+"</div></div>"+
+    SER.map(c=>'<div class="kpi"><div class="k"><i style="background:'+c.c+'"></i>'+c.t+esc(pc(c.k))+'</div><div class="v num">'+usd(tot[c.k])+'</div><div class="s">'+esc(WHY[c.k])+"</div></div>").join("");
+  $("legend").innerHTML=SER.map(s=>'<span><i style="background:'+s.c+'"></i>'+s.t+' <b class="num">'+usd(tot[s.k])+"</b></span>").join("")+
+    (scope==="real"&&tot.testing?'<span style="color:var(--mut)">Testing '+usd(tot.testing)+" left out</span>":"");
+  $("chart").hidden=showTable;$("table").hidden=!showTable;$("tblbtn").textContent=showTable?"Chart":"Table";
+  if(showTable)$("table").innerHTML="<table><tr><th>Day</th>"+SER.map(s=>'<th class="n">'+s.t+"</th>").join("")+'<th class="n">Total</th></tr>'+
+    ds.slice().reverse().map(d=>"<tr><td>"+nice(d.k)+"</td>"+SER.map(s=>'<td class="n">'+usd(d[s.k])+"</td>").join("")+'<td class="n">'+usd(total(d))+"</td></tr>").join("")+"</table>";
+  else chart(ds);
+  dayPanel(ds);
+  $("note").textContent=(scope==="real"?"Real use leaves out tries, tests and test requests, so the figures read as a user's would. ":"Testing is tries, test runs and test requests. ")+"Chat work is priced at API list prices for the tokens it used: on a subscription that is what it would have cost, not what you paid. "+
+    (D.metered?"Only turns where a Delegate skill ran count, never work on Delegate itself.":"Chat costs start counting from your next Delegate turn.");
+  table(runs)}
+
+function step(v){const p=Math.pow(10,Math.floor(Math.log10(v||1))),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
+function chart(ds){
+  const el=$("chart"),W=el.clientWidth||640,H=236,L=44,B=38,T=8,n=ds.length,bw=(W-L)/Math.max(n,1);
+  let max=0;ds.forEach(d=>max=Math.max(max,total(d)));
+  const st=step(max/4),top=Math.ceil(max/st)*st||1,y=v=>H-B-(v/top)*(H-B-T),every=Math.max(1,Math.ceil(18/bw)),wk=bw>=34; /* a label under every day while each has 18px; weekday names when there is room */
+  let s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="Spend by day. Click a day or drag across several to see what ran">'+
+    ds.map((d,i)=>'<g class="pb" opacity="0"><rect x="'+(L+i*bw+2)+'" y="0" width="'+(bw-4)+'" height="'+(H-B+20)+'" rx="8" fill="var(--selbg)"/><rect x="'+(L+i*bw+bw*.18)+'" y="'+(H-B+1)+'" width="'+(bw*.64)+'" height="2" rx="1" fill="var(--sel)"/></g>').join("");
+  for(let g=0;g<=top+1e-9;g+=st)s+='<line x1="'+L+'" x2="'+W+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--grid)"/><text x="'+(L-6)+'" y="'+(y(g)+4)+'" text-anchor="end">$'+(+g.toFixed(2))+"</text>";
+  ds.forEach((d,i)=>{const x=L+i*bw+bw*.18,w=Math.max(1,bw*.64);let acc=0;const segs=SER.filter(c=>d[c.k]>0);
+    s+='<g class="bar">';
+    segs.forEach((c,m)=>{const y0=y(acc),y1=y(acc+d[c.k]);acc+=d[c.k];const h=Math.max(0,y0-y1-(m?2:0)),r=m===segs.length-1?Math.min(4,h,w/2):0;
+      s+='<path fill="'+c.c+'" d="M'+x+","+(y1+h)+"V"+(y1+r)+(r?"q0,-"+r+" "+r+",-"+r+"h"+(w-2*r)+"q"+r+",0 "+r+","+r:"h"+w)+"V"+(y1+h)+'z"/>'});
+    s+="</g>";
+    {const dd=parse(d.k),cx=x+w/2;
+      if((n-1-i)%every===0)s+='<text class="dl" data-i="'+i+'" x="'+cx+'" y="'+(H-B+15)+'" text-anchor="middle">'+(wk?dd.toLocaleString("en-GB",{weekday:"short"})+" ":"")+dd.getDate()+"</text>";
+      if(i===0||dd.getDate()===1)s+='<text x="'+cx+'" y="'+(H-4)+'" text-anchor="middle">'+dd.toLocaleString("en-GB",{month:"short"})+"</text>"}
+    s+='<rect class="hit" data-i="'+i+'" tabindex="0" role="button" aria-label="'+nice(d.k)+': see what ran" x="'+(L+i*bw)+'" y="0" width="'+bw+'" height="'+(H-B)+'" fill="transparent"/>'});
+  el.innerHTML=s+"</svg>";
+  CH={ds,L,bw,H,B};paint(sel);
+  const tip=$("tip");
+  el.querySelectorAll(".hit").forEach(h=>{h.onmousemove=e=>{const d=ds[+h.dataset.i];
+    tip.innerHTML="<b>"+nice(d.k)+"</b>"+SER.map(c=>'<div class="r"><i style="background:'+c.c+'"></i>'+c.t+'<span class="num">'+usd(d[c.k])+"</span></div>").join("")+
+      '<div class="r" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px">Total<span class="num"><b>'+usd(total(d))+"</b></span></div>"+
+      '<div style="color:var(--mut);margin-top:4px">'+(sel.has(d.k)?"Click to drop this day":"Click to add this day")+"</div>";
+    tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-200)+"px";tip.style.top=(e.clientY+14)+"px"};
+    h.onmouseleave=()=>tip.style.opacity=0;
+    h.onkeydown=e=>{if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();const i=+h.dataset.i;choose(i,i)}});
+  const svg=el.querySelector("svg");
+  svg.onpointerdown=e=>{e.preventDefault();const i=colAt(e.clientX);drag={a:i,b:i};svg.setPointerCapture(e.pointerId);tip.style.opacity=0};
+  svg.addEventListener("pointermove",e=>{if(!drag)return;const i=colAt(e.clientX);if(i!==drag.b){drag.b=i;paint(span(drag.a,i))}});
+  const end=()=>{if(!drag)return;const{a,b}=drag;drag=null;choose(Math.min(a,b),Math.max(a,b))};
+  svg.onpointerup=end;svg.onpointercancel=end}
+
+/* the pick on the chart: the band behind the picked days, the others faded; as you drag, before the panel follows */
+let CH=null;
+function colAt(x){const r=$("chart").querySelector("svg").getBoundingClientRect();return Math.max(0,Math.min(CH.ds.length-1,Math.floor((x-r.left-CH.L)/CH.bw)))}
+function span(a,b){const p=new Set(sel);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)p.add(CH.ds[i].k);return p}   /* the pick so far, with the days dragged over */
+function paint(p){
+  const svg=$("chart").querySelector("svg");if(!svg)return;
+  const any=CH.ds.some(d=>p.has(d.k));   /* fade the rest only when a picked day is in view */
+  svg.querySelectorAll("g.bar").forEach((g,i)=>g.setAttribute("opacity",!any||p.has(CH.ds[i].k)?1:.3));
+  svg.querySelectorAll("g.pb").forEach((g,i)=>g.setAttribute("opacity",p.has(CH.ds[i].k)?1:0));
+  svg.querySelectorAll(".hit").forEach((h,i)=>h.setAttribute("aria-pressed",p.has(CH.ds[i].k)));
+  svg.querySelectorAll("text.dl").forEach(t=>t.classList.toggle("on",p.has(CH.ds[+t.dataset.i].k)))}
+/* a click adds a day, or drops it when it is already picked; a drag adds every day it crosses */
+function choose(lo,hi){
+  if(lo===hi){const k=CH.ds[lo].k;sel.has(k)?sel.delete(k):sel.add(k)}else sel=span(lo,hi);
+  keep();draw()}   /* no scrolling to the panel: the chart stays under the mouse for the next pick */
+
+/* the day picked on the chart: what it cost and every workflow item that ran that day */
+const ENDED={done:"Done",needs_you:"Needed you",failed:"Failed",running:"Running"};
+function dayPanel(ds){
+  const pick=ds.filter(d=>sel.has(d.k)),el=$("day");   /* picked days outside this period stay picked, for when they show again */
+  el.hidden=!pick.length||showTable;if(!pick.length||showTable)return;
+  const one=pick.length===1,d={};ALL.forEach(c=>d[c.k]=sum(pick,x=>x[c.k]));
+  const inView=new Set(pick.map(x=>x.k)),all=D.runs.filter(r=>inView.has(r.day)),rs=all.filter(r=>scope!=="real"||r.mode==="real").sort((x,y)=>x.day+x.at<y.day+y.at?-1:1);
+  const run=pick.length===ds.findIndex(x=>x.k===pick[pick.length-1].k)-ds.findIndex(x=>x.k===pick[0].k)+1;   /* days next to each other */
+  const short=k=>parse(k).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  const title=one?nice(pick[0].k):run?short(pick[0].k)+" – "+short(pick[pick.length-1].k)+" · "+pick.length+" days":
+    pick.length<=4?pick.map(x=>short(x.k)).join(" + "):pick.length+" days";
+  el.innerHTML='<div class="dh"><h3>'+title+' · <span class="num">'+usd(total(d))+'</span></h3><div class="lg">'+
+    SER.filter(c=>d[c.k]>0).map(c=>'<span><i style="background:'+c.c+'"></i>'+c.t+' <b class="num">'+usd(d[c.k])+"</b></span>").join("")+
+    '</div><button class="x" type="button" aria-label="Clear the picked days" title="Clear">✕</button></div>'+
+    (rs.length?'<div class="scroll"><table><tr><th>'+(one?"Time":"When")+'</th><th>Workflow</th><th>Ended</th><th class="n">Took</th><th class="n">Cost</th><th></th></tr>'+
+      rs.map(r=>'<tr><td class="num" style="white-space:nowrap">'+(one?"":esc(parse(r.day).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}))+" ")+esc(r.at||"")+'</td><td><span class="wf">'+esc(r.workflow)+"</span>"+(r.mode!=="real"?'<span class="chip">'+(r.mode==="try"?"try":"test")+"</span>":"")+
+        (r.label?'<span class="it">'+esc(r.label)+"</span>":"")+"</td><td>"+(ENDED[r.ended]||esc(r.ended))+'</td><td class="n">'+dur(r.secs)+'</td><td class="n">'+(r.usd!=null?usd(r.usd):"–")+
+        '</td><td class="n">'+(r.wf?'<a href="workflows.html?item='+encodeURIComponent(r.wf)+'">Open ↗</a>':"")+"</td></tr>").join("")+"</table></div>"
+    :'<div class="empty">No workflows ran '+(one?"this day":"on these days")+(scope==="real"&&all.length?" for real: switch to With testing to see the tries and tests":"")+".</div>");
+  el.querySelector(".x").onclick=()=>{sel.clear();keep();draw()}}
+
+function table(runs){
+  const by={};runs.forEach(r=>{const w=by[r.workflow]=by[r.workflow]||{n:0,nu:0,secs:[],usd:[]};w.n++;if(r.ended==="needs_you")w.nu++;
+    if(r.secs!=null)w.secs.push(r.secs);if(r.usd!=null)w.usd.push(r.usd)});
+  const med=a=>{if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
+  const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
+  $("runs").innerHTML=rows.length?'<table><tr><th>Workflow</th><th class="n">Runs</th><th class="n">Needed you</th><th class="n">Usual time</th><th class="n">Cost per run</th></tr>'+
+    rows.map(([k,w])=>'<tr><td><span class="wf">'+esc(k)+'</span></td><td class="n">'+w.n+'</td><td class="n">'+(w.nu||"–")+'</td><td class="n">'+dur(med(w.secs))+'</td><td class="n">'+(w.usd.length?usd(sum(w.usd,x=>x)/w.usd.length):"–")+"</td></tr>").join("")+"</table>"
+    :'<div class="empty">No runs in this period.</div>'}
+
+function load(){fetch("analytics.json?ts="+Date.now()).then(r=>r.json()).then(d=>{D=d;draw()}).catch(()=>{
+  if(!D)$("runs").innerHTML='<div class="empty">Couldn\'t read the analytics. Is the board running?</div>'})}
+$("period").onclick=e=>{const b=e.target.closest("button");if(!b)return;period=+b.dataset.d;try{localStorage.setItem("analytics.period",period)}catch(x){}draw()};
+$("scope").onclick=e=>{const b=e.target.closest("button");if(!b)return;scope=b.dataset.s;try{localStorage.setItem("analytics.scope",scope)}catch(x){}draw()};
+$("tblbtn").onclick=()=>{showTable=!showTable;draw()};
+new ResizeObserver(()=>{if(!showTable)draw()}).observe($("chart"));
+load();setInterval(load,60000);
+}
+</script>
+</body>
+</html>

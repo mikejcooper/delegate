@@ -1,8 +1,12 @@
 """What the AI calls cost, per day and per stage, shown on the page (no cap: nothing is held back for it).
 
-Every call made through workflows.claude (and the thread-finding agent's own calls) is added to data/spend.jsonl:
-one line per call, {"ts", "day", "stage", "cost"}. The step notes and screen descriptions already keep their own
-costs in the events database (steps and usage tables), so today's total is both added together.
+Every model call the app makes is added to data/spend.jsonl: one line per call, {"ts", "day", "stage", "cost"}.
+Calls through workflows.claude record themselves; the jobs with their own claude call (describe, steps, share labels,
+agent builds) call record() with their stage. The ledger is the one record: the steps and usage tables in the events
+database hold some of the same calls, so they are not added again. The board's Analytics tab reads this file.
+
+A call made outside a stage() block is named after the job that made it (the script that ran: agent_ideas.py ->
+"agent ideas"), so nothing lands in an unnamed lump.
 
     import spend
     with spend.stage("topics"):
@@ -12,16 +16,29 @@ costs in the events database (steps and usage tables), so today's total is both 
 import contextlib
 import datetime as dt
 import json
-import sqlite3
+import os
+import sys
 import threading
 import time
 
-from describe import DATA_DIR, DB_PATH
+from describe import DATA_DIR
 
 LEDGER = DATA_DIR / "spend.jsonl"
 
 _local = threading.local()
 _lock = threading.Lock()
+
+# the job a call belongs to, by the script that ran it, when no stage() block names it
+JOBS = {"agent_ideas": "agent ideas", "idea_examples": "agent ideas", "ai_tasks": "agent builds",
+        "workthreads": "threads", "predict_thread": "threads", "review": "look-back", "memory_build": "look-back",
+        "audio_steps": "audio notes", "audio": "audio notes", "steps": "step notes", "recorder": "step notes",
+        "describe": "describe", "share_labels": "share labels", "memory_share": "share labels",
+        "digest": "digests", "auto": "digests", "memory_api": "look-back", "today": "look-back"}
+
+
+def _job():
+    name = os.path.splitext(os.path.basename(sys.argv[0] or ""))[0]
+    return JOBS.get(name, name or "manual")
 
 
 @contextlib.contextmanager
@@ -40,7 +57,7 @@ def record(cost, name=None):
         return
     now = time.time()
     line = {"ts": round(now, 1), "day": dt.date.fromtimestamp(now).isoformat(),
-            "stage": name or getattr(_local, "stage", None) or "manual", "cost": round(float(cost), 5)}
+            "stage": name or getattr(_local, "stage", None) or _job(), "cost": round(float(cost), 5)}
     with _lock:
         LEDGER.parent.mkdir(parents=True, exist_ok=True)
         with open(LEDGER, "a") as f:
@@ -62,32 +79,12 @@ def _ledger(day):
     return out
 
 
-def _step_notes(day):
-    """The step notes' and screen descriptions' cost today (kept in the events database's steps and usage tables)."""
-    t0 = dt.datetime.fromisoformat(day).timestamp()
-    try:
-        con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=5)
-        v = 0.0
-        for table in ("steps", "usage"):                 # step notes (steps.py) and screen descriptions (describe.py)
-            try:
-                v += con.execute(f"select coalesce(sum(cost_usd), 0) from {table} where ts >= ? and ts < ?", (t0, t0 + 86400)).fetchone()[0] or 0
-            except sqlite3.Error:
-                pass
-        con.close()
-        return float(v)
-    except Exception:
-        return 0.0
-
-
 def by_stage(day=None):
-    """{stage: dollars} for a day (today by default), the step notes included as "steps"."""
+    """{stage: dollars} for a day (today by default)."""
     day = day or dt.date.today().isoformat()
     out = {}
     for x in _ledger(day):
         out[x["stage"]] = out.get(x["stage"], 0) + x["cost"]
-    s = _step_notes(day)
-    if s:
-        out["steps"] = out.get("steps", 0) + s
     return {k: round(v, 4) for k, v in out.items()}
 
 

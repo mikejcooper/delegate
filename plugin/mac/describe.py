@@ -131,6 +131,11 @@ def describe_batch(con, rows, log):
          u.get("cache_creation_input_tokens", 0), u.get("cache_read_input_tokens", 0),
          u.get("output_tokens", 0), out.get("total_cost_usd", 0), out.get("num_turns", 0)),
     )
+    try:
+        import spend                              # every call's cost goes in the spend log (the Analytics tab reads it)
+        spend.record(out.get("total_cost_usd"), "describe")
+    except Exception:
+        pass
     for r in rows:
         d = by_id.get(r["id"])
         if d is None:

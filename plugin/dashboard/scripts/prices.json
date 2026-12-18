@@ -1,0 +1,11 @@
+{
+  "_note": "Dollars per million tokens, Anthropic API list prices (claude-api reference, cached 2026-11-03). Cache writes are 1.25x input (5-minute) and 2x input (1-hour). Haiku 5.5's cache read is taken as 0.1x input. meter.py and analytics.py turn transcript tokens into API-equivalent dollars with these; on a subscription they are what the work would have cost, not what was paid. A model not listed uses its family's row (opus, sonnet, haiku, fable).",
+  "claude-opus-5-5":   {"input": 4.0, "cache_5m": 5.0,  "cache_1h": 8.0,  "cache_read": 0.20, "output": 20.0},
+  "claude-sonnet-5-5": {"input": 2.0, "cache_5m": 2.5,  "cache_1h": 4.0,  "cache_read": 0.10, "output": 10.0},
+  "claude-haiku-5-5":  {"input": 0.1, "cache_5m": 0.125, "cache_1h": 0.2, "cache_read": 0.01, "output": 0.5},
+  "claude-fable-5-2":  {"input": 8.0, "cache_5m": 10.0, "cache_1h": 16.0, "cache_read": 0.20, "output": 40.0},
+  "opus":   {"input": 4.0, "cache_5m": 5.0,  "cache_1h": 8.0,  "cache_read": 0.20, "output": 20.0},
+  "sonnet": {"input": 2.0, "cache_5m": 2.5,  "cache_1h": 4.0,  "cache_read": 0.10, "output": 10.0},
+  "haiku":  {"input": 0.1, "cache_5m": 0.125, "cache_1h": 0.2, "cache_read": 0.01, "output": 0.5},
+  "fable":  {"input": 8.0, "cache_5m": 10.0, "cache_1h": 16.0, "cache_read": 0.20, "output": 40.0}
+}

@@ -167,6 +167,11 @@ def run_claude(model, system, prompt, source=None, max_turns=1):
     res = subprocess.run(cmd + ["--"], input=prompt, capture_output=True, text=True, timeout=900, cwd=DATA_DIR)
     out = json.loads(res.stdout)
     u = out.get("usage") or {}
+    try:
+        import spend                              # every call's cost goes in the spend log (the Analytics tab reads it)
+        spend.record(out.get("total_cost_usd"), "agent builds")
+    except Exception:
+        pass
     return {"text": out.get("result", ""), "cost": out.get("total_cost_usd", 0) or 0, "turns": out.get("num_turns"),
             "tokens": u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0),
             "denied": [d.get("tool_name") for d in out.get("permission_denials", [])]}

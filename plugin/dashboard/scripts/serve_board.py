@@ -274,6 +274,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     host = f"127.0.0.1:{PORT}"
                 got["dashboard"] = f"http://{host}/today?embed=1"
             return self.reply(200, got)
+        if clean == "/analytics.json":   # the Analytics tab: costs and runs, read fresh from the ledgers (analytics.py)
+            import analytics
+            return self.reply(200, analytics.data())
         if clean == "/share-memory/history":   # the Share page's timeline: every recorded day (reads memory, writes nothing)
             return self.reply(*share_run(["history"]))
         if clean == "/share-memory/topics":    # the Share page's custom pick: every topic, and the saved collections

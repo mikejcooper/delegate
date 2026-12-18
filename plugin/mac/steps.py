@@ -90,6 +90,11 @@ def main():
         (time.time(), rows[0]["id"], rows[-1]["id"], bundle, out.get("result", ""), tokens_in,
          u.get("output_tokens", 0), out.get("total_cost_usd", 0)))
     con.commit()
+    try:
+        import spend                              # every call's cost goes in the spend log (the Analytics tab reads it)
+        spend.record(out.get("total_cost_usd"), "step notes")
+    except Exception:
+        pass
     print(out.get("result", ""))
     print(f"\n{tokens_in:,} tokens in, {u.get('output_tokens', 0):,} out, ${out.get('total_cost_usd', 0):.4f}"
           f"  → for a day of ~2,500 captures: ~${out.get('total_cost_usd', 0) * 2500 / len(rows):.2f}")
