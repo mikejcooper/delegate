@@ -625,7 +625,12 @@ def write_day_views(day, out_root=None):
     con = sqlite3.connect(DB_PATH, timeout=60)
     ts = [r[0] for r in con.execute("select ts from events where kind='capture' and ts>=? and ts<? order by ts",
                                     (dt.datetime.combine(day, dt.time()).timestamp(), dt.datetime.combine(day, dt.time()).timestamp() + 86400))]
-    active = sum(max(1, min(INTERVAL_CAP, (ts[k + 1] if k + 1 < len(ts) else t + 5) - t)) for k, t in enumerate(ts))
+    # Active time: every minute with any of your own input (a capture, click, app switch, shortcut or copy). Counting
+    # captures alone undercounts when the recorder takes fewer of them (a busy database, a restart).
+    t0 = dt.datetime.combine(day, dt.time()).timestamp()
+    active = 60 * con.execute(
+        "select count(distinct cast(ts/60 as int)) from events where ts>=? and ts<? and kind in "
+        "('capture','click','switch','shortcut','copy')", (t0, t0 + 86400)).fetchone()[0]
     span = f" · {hhmm(ts[0])}–{hhmm(ts[-1])}" if ts else ""
     out = day_md(day, out_root)
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -137,19 +137,45 @@ def open_db():
             url text, detail text, n_lines integer, raw_chars integer)"""
     )
     ensure_columns(db)
+    # Write-ahead logging: the memory jobs' long reads of this file no longer block the recorder's writes (it
+    # stays on in the file, for every connection). A partial index so finding screenshots waiting to be described
+    # reads a handful of rows, not the whole table, about once a minute.
+    try:
+        db.execute("pragma journal_mode=wal")
+        db.execute("pragma synchronous=normal")
+        db.execute("create index if not exists events_pending_img on events(id) where img is not null")
+        db.commit()
+    except sqlite3.OperationalError as ex:
+        print(f"database setup postponed: {ex}", flush=True)
     return db
 
 
+_unsaved = []          # events a busy database refused, written with the next event that gets in
+_log_lock = threading.Lock()
+
+
 def log(db, kind, app="", title="", url="", detail="", ts=None, **extra):
+    """Write one event. When the database stays busy past the connection's wait, the event is kept in memory
+    and written with the next one, so a busy moment never loses an event or stops the recorder. Returns the
+    new row's id, or None when it was kept for later."""
     if title and "title_norm" not in extra:
         extra["title_norm"] = norm_title(title)   # stable key for grouping (titles.py)
     cols = ["ts", "kind", "app", "title", "url", "detail"] + list(extra)
     vals = [ts or time.time(), kind, app, title, url, detail] + list(extra.values())
-    cur = db.execute(
-        f"insert into events ({', '.join(cols)}) values ({', '.join('?' * len(cols))})", vals
-    )
-    db.commit()
-    return cur.lastrowid
+    with _log_lock:
+        _unsaved.append((cols, vals))
+        try:
+            for c, v in _unsaved:
+                cur = db.execute(f"insert into events ({', '.join(c)}) values ({', '.join('?' * len(c))})", v)
+            db.commit()
+        except sqlite3.OperationalError as ex:
+            db.rollback()
+            if len(_unsaved) > 5000:
+                del _unsaved[:1000]
+            print(f"{time.strftime('%H:%M:%S')} kept for later ({len(_unsaved)} waiting): {ex}", flush=True)
+            return None
+        _unsaved.clear()
+        return cur.lastrowid
 
 
 def redact(text):
@@ -957,9 +983,9 @@ class Recorder:
                 near_text=redact(" / ".join(near))[:800], visible=" | ".join(visible_windows()),
                 layout=json.dumps(layout, ensure_ascii=False), screen_items=screen_items,
             )
-            if not (DATA_DIR / "no-screenshots").exists():
+            if row and not (DATA_DIR / "no-screenshots").exists():
                 self.keep_screenshot(row, trigger, plain, thumb, to_px(mark) if mark else None, now)
-            if describe_enabled():
+            if row and describe_enabled():
                 PENDING_DIR.mkdir(parents=True, exist_ok=True)
                 composite(shots, mark).save(PENDING_DIR / f"{row}.jpg", "JPEG", quality=60)
                 self.db.execute("update events set img=? where id=?", (f"{row}.jpg", row))

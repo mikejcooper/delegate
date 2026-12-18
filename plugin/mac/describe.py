@@ -144,17 +144,19 @@ def describe_batch(con, rows, log):
 
 def discard_pending(con):
     """Describing was switched off: delete waiting screenshots, keep the text."""
-    for r in con.execute("select id, img from events where img is not null").fetchall():
+    rows = con.execute("select id, img from events where img is not null").fetchall()  # the partial index: no table scan
+    for r in rows:
         (PENDING_DIR / r[1]).unlink(missing_ok=True)
-    con.execute("update events set img=null where img is not null")
-    con.commit()
+    if rows:
+        con.execute("update events set img=null where img is not null")
+        con.commit()
 
 
 def describe_pending(log=print):
     """Describe every pending screenshot. Returns the number described."""
     if not DB_PATH.exists():
         return 0
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, timeout=30)
     con.row_factory = sqlite3.Row
     ensure_columns(con)
     if not describe_enabled():
