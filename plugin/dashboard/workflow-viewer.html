@@ -3113,7 +3113,7 @@ function agentSteps(v,kix,o){o=o||{};
   if(ki<0&&(v.path||[]).length){var jmk=isEd(v)?(v.just_marks||{}):{},sby={};v.steps.forEach(function(s){sby[s.key]=s});
     var pmk=function(st){if(/^rm:/.test(st.key||""))return{skipped:true,moved:MKW[st.mk]||"removed"};var m=v.draft?(sby[st.key]||{}).mark||"":jmk[st.key]||mkOf(sby[st.key]);
       return!m?null:/new$/.test(m)?{added:true}:/del$/.test(m)?{skipped:true,moved:MKW[m]}:{moved:MKW[m]||m}};
-    list=Path.list(v.path,{id:"w:"+v.id+(TW?":x":""),all:all,mark:pmk,
+    list=Path.list(v.path,{id:"w:"+v.id+(TW?":x":""),all:all||!!TW,mark:pmk, /* an example walks every step: open them all, or a loop's would hide it */
       after:function(st){return rmd.filter(function(q){return q.after===st.key}).map(function(q){return{n:"–",key:"rm:"+q.key,mk:q.mk,title:q.title||q.what||"",line:"",face:{k:"ag",t:"✦"}}})},
       state:TW?function(st){var m=TW.M[st.key];return m&&!m.on?"later":null}:null,
       right:TW?function(st){var m=TW.M[st.key];if(!m)return null;if(!m.on)return'<span class="pa-dim">not reached</span>';return m.t?'<span class="pa-ans">'+esc(m.t)+"</span>":null}:null})}
@@ -3394,8 +3394,11 @@ function txWalk(v,ek){var cur=(UI.tryEx||{})[UI.view];if(cur==null)return null;v
   var p=(v.simulated||[]).filter(function(q){return q.label===x.path})[0]||{res:{},taken:{}},tk=p.taken||{},res=p.res||{};
   var steps=v.steps.filter(function(s){if(!s.on)return true;var t=tk[s.on.step];return!!t&&[].concat(s.on.alt).indexOf(t[0])>=0}),stop=steps.length;
   steps.forEach(function(s,i){var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];if(stop===steps.length&&a&&a.ends)stop=i+1});
+  /* inside a loop a stop ends only this item: the steps after the loop (Sum up) still run (rule 33) */
+  var inLp={},lastLp=-1;loopsOf(v).forEach(function(lp){(lp.steps||[]).forEach(function(k){inLp[k]=1})});
+  steps.forEach(function(s,i){if(inLp[s.key])lastLp=i});
   var known=Object.keys(tk).length||Object.keys(res).length,M={};
-  steps.forEach(function(s,i){var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];M[s.key]={on:!known||i<stop,sp:!!a,t:a?"\u2192 "+(a.when||""):""}});
+  steps.forEach(function(s,i){var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];M[s.key]={on:!known||i<stop||(stop<=lastLp&&i>lastLp&&!inLp[s.key]),sp:!!a,t:a?"\u2192 "+(a.when||""):""}});
   /* a branch step it took: its result shows on the decision it came from */
   steps.forEach(function(s){if(s.on&&M[s.key]&&M[s.key].t&&M[s.on.step])M[s.on.step].t+=(M[s.on.step].t?" \u00b7 ":"")+M[s.key].t});
   /* the newest real run of this same item: its steps' own results, in place of the example's general words */
