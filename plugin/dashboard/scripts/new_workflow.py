@@ -141,8 +141,8 @@ def loop_chain(key, loops):
 
 def picture(trigger, steps, loops=()):
     """The skill's ASCII picture, from the steps (rule 12): one line per step down the left. Under a decision, each
-    option that ends the run is a side line ("|-- <when>: <then> -> report"); the options that carry on are named on
-    the main line. A step that runs on one answer only is drawn indented, "(only if <answer>)". A loop's steps sit
+    option that ends the run is a side line ("|-- <when>: <then> -> report"; inside a loop "-> next <item>", as it ends
+    only that item); the options that carry on are named on the main line. A step that runs on one answer only is drawn indented, "(only if <answer>)". A loop's steps sit
     indented under "for each <item>:", a loop inside it one step further, and what follows under "once, for all of
     them:". So every route shows, no later step sits on a branch that has stopped, and any number of options fits.
     Lines stay within 75 characters."""
@@ -180,9 +180,11 @@ def picture(trigger, steps, loops=()):
         alts = st.get("alts") or []
         if st.get("type") == "dec" and len(alts) >= 2:
             go = [a for a in alts if not a.get("ends")]
+            # inside a loop a stop ends only this item: the loop goes on with the next one (rule 33)
+            dest = f"next {chain[-1].get('each', 'item')}" if chain else "report"
             for a in alts:
                 if a.get("ends"):
-                    L.append(f"     |-- {a.get('when', 'no')}: {a.get('then', 'stops')} -> report"[:75])
+                    L.append(f"     |-- {a.get('when', 'no')}: {a.get('then', 'stops')} -> {dest}"[:75])
             if len(go) > 1:
                 for a in go:
                     L.append(f"     |-- {a.get('when', '')}: {a.get('then', 'carries on')}"[:75])
@@ -619,7 +621,7 @@ def cmd_create(stem):
     board_store.save_all(defs)
     progress(dpath, parts, "Check")
     os.remove(dpath)   # the page follows to the workflow's own page once its draft file is gone
-    run(os.path.join(HERE, "skill_history.py"), "checkpoint", skill, "--note", "built from your description")
+    run(os.path.join(HERE, "skill_history.py"), "checkpoint", skill, "--note", "built from your description", "--fresh")
     ok, errs = build()
     return {"created": skill, "workflow": wid, "trigger": tid, "page": f"workflow-viewer.html?w={wid}",
             "build": "clean" if ok else "errors", "errors": errs,

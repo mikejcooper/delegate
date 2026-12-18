@@ -804,12 +804,14 @@ def read_details(path):
     return out
 
 
-def checkpoint(skill, note="", summary="", details=None):
+def checkpoint(skill, note="", summary="", details=None, fresh=False):
     """After one change: keep the skill's files and board definition as the next iteration (none if nothing changed).
     summary: one line on how the whole draft differs from the published version (rewritten every change, so the bar
     always says it in one line); details: its reasoned list (read_details). Both are kept with the iteration, so
-    Undo brings back the ones before. A change that gives none keeps the last ones."""
-    log = iter_log(skill)
+    Undo brings back the ones before. A change that gives none keeps the last ones. fresh: the skill was just made
+    (new_workflow.py create), so iterations kept under its name by an earlier skill (one deleted, then built again)
+    are dropped: they are not this draft's, and comparing with them marks every step changed or removed."""
+    log = {} if fresh else iter_log(skill)
     log.pop("updating", None)
     board = _wfs(board_entries_now().get(skill))
     files = _skill_files(skill)
@@ -1527,6 +1529,7 @@ def main(argv):
     cp.add_argument("--note", default="", help="what this change did, in plain words")
     cp.add_argument("--summary", default="", help="one line: how the whole draft differs from the published version")
     cp.add_argument("--details", help="a JSON file: [{kind: changed|new|gone, t, why, keys}], the draft's changes with reasons")
+    cp.add_argument("--fresh", action="store_true", help="the skill was just made: drop iterations an earlier skill of the same name left")
     it = sub.add_parser("iterations")
     it.add_argument("skill")
     ud = sub.add_parser("undo", help="put back the iteration before the last one")
@@ -1570,7 +1573,7 @@ def main(argv):
     elif a.cmd == "settle-updating":
         out = {"settled": settle_updating()}
     elif a.cmd == "checkpoint":
-        out = checkpoint(a.skill, a.note, a.summary, read_details(a.details))
+        out = checkpoint(a.skill, a.note, a.summary, read_details(a.details), a.fresh)
     elif a.cmd == "iterations":
         out = [{k: x.get(k) for k in ("n", "t", "note", "summary")} for x in iter_log(a.skill).get("items", [])]
     elif a.cmd == "undo":

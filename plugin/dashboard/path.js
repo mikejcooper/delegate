@@ -24,6 +24,7 @@
                  quote, files, tone: "fail"}] (Core steps UI 13). An opened step shows it as a dated trail, each line
                  opening to its details and its run; the usual explainer moves behind "How it usually goes". A done step
                  with no lines says nothing was recorded there (o.noTrail: why, in a few words)
+     o.attr(st)  a run: attributes for a step's row (the board's own click: what it read and gave), or ""
      o.state(st) a run: each step's own state instead of o.at: "done" | "you" (waits for your yes) | "fail" | "check"
                  (worth a look) | "now" (running) | "later"; a run has no switches
    Path.state.open[id + "|" + n] = true|false, kept between renders; clicks on [data-paopen] toggle it and call
@@ -92,9 +93,10 @@ var Path=(function(){
       else right=esc(st.out||"")}
     var tags=(live?'<span class="pa-livep">LIVE</span>':"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
     var sw=o.sw&&s==="later"?o.sw(st):"";
-    var h='<div class="'+cls+'"'+(tap?' data-paopen="'+esc(key)+'" aria-expanded="'+open+'" role="button" tabindex="0"':"")+'><div class="pa-r"><span class="pa-n">'+esc(st.n)+"</span>"+face(st,s)+
+    var A=o.attr?o.attr(st)||"":"";
+    var h='<div class="'+cls+'"'+(tap?' data-paopen="'+esc(key)+'" aria-expanded="'+open+'" role="button" tabindex="0"':"")+'><div class="pa-r'+(A?" pa-tap":"")+'"'+(A?" "+A:"")+'><span class="pa-n">'+esc(st.n)+"</span>"+face(st,s)+
       '<span class="pa-t"><b>'+markTitle(st,m)+tags+'</b><span class="pa-s">'+markLine(st,m)+"</span></span>"+
-      '<span class="pa-o">'+(sw?sw+(m&&m.sugg?'<span class="pa-sg">◇ suggested</span>':""):right)+"</span>"+(tap?'<span class="pa-cv" aria-hidden="true">\u203a</span>':"")+"</div>"+(o.under&&o.under(st)?'<div class="pa-u">'+o.under(st)+"</div>":"")+"</div>";
+      '<span class="pa-o">'+(sw?sw+(m&&m.sugg?'<span class="pa-sg">◇ suggested</span>':""):right)+"</span>"+(tap||A?'<span class="pa-cv" aria-hidden="true">\u203a</span>':"")+"</div>"+(o.under&&o.under(st)?'<div class="pa-u">'+o.under(st)+"</div>":"")+"</div>";
     /* an opened step is a drawer (Core steps UI 14): its row tinted, what it opened in a white tray inside it */
     if(open&&tap){var ex=T.length||o.trail&&s==="done"?trailBox(st,o,T):explain(st,o);
       h='<div class="pa-dw'+(lvl?" pa-dw-k":"")+'">'+h+ex+(kids.length?'<div class="pa-in">'+kids.map(function(k){return row(k,o,1)}).join("")+"</div>":"")+"</div>"}

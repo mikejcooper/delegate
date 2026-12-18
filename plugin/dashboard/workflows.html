@@ -818,7 +818,10 @@ function reqHref(ek,r){var w=ek?wfOfEntry(Object.assign({id:ek},W.entries[ek])):
 /* a request where no item ran (nothing new, or it stopped before its steps): its run page would only repeat the
    outcome the Inbox shows, so View in Builder opens the workflow itself, on the start that ran */
 function startHref(ek,r){var w=ek?wfOfEntry(Object.assign({id:ek},W.entries[ek])):null;if(!w)return reqHref(ek,r);
-  return"workflow-viewer.html?w="+encodeURIComponent(w.id)+"&start="+encodeURIComponent(ek)+"&pick="+encodeURIComponent(r.id)}
+  /* the Builder opens the thing this moment touched (one email, one item), or the moment itself when it touched none or several */
+  var th=(B&&B.runs||[]).filter(function(x){return x.kind==="run"&&x.wf&&x.group===r.id}).map(function(x){return x.wf}).filter(function(x,i,a){return a.indexOf(x)===i}),
+    one=th.length===1&&!(w.case_kinds||[]).length;
+  return"workflow-viewer.html?w="+encodeURIComponent(w.id)+"&start="+encodeURIComponent(ek)+(one?"&thing="+encodeURIComponent(th[0]):"&pick="+encodeURIComponent(r.id))}
 function runLineHtml(g){var r=g.req,ek=(r.matches||[]).map(function(m){return m.entry}).filter(function(e){return W&&W.entries&&W.entries[e]})[0],tk=Steps.took(r);
   var href=reqHref(ek,r),vd=r.end&&r.end.verdict?String(r.end.verdict):"";
   return'<div class="rline"><span>'+esc(vd||(g.items.length+" items from this run"))+(tk?" · "+esc(tk.replace(/^Took/,"took")):"")+'</span><a href="'+esc(href)+'">See run details ↗</a></div>'}

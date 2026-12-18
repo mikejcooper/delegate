@@ -571,7 +571,10 @@ var Steps=(function(){
   /* a Copy in the outcome box: on both pages, without each page wiring it */
   if(typeof document!=="undefined")document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-occopy]");if(!b)return;ev.preventDefault();ev.stopPropagation();
     window.TopBar.copy(b.getAttribute("data-occopy"),b)},true); /* the one toast and button pulse (topbar.js) */
-  return{dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
+  /* the outcome's buttons alone (Copy yes / no, Copy rerun, Run again, Ask Claude), for a run drawn on the How it works card */
+  function acts(r,o){o=o||{};if(!r)return"";var st=runStatus(r),e=r.end||{},steps=r.steps||[],waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"}),
+    probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x}),nx=o.test||r.try?null:nextOf(r,waits,fails,probs);return actsHtml(r,o,o.kind||"Workflow",st[2]==="run",nx)}
+  return{acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
 })();
 /* "Copy path" on something a run made on this computer (RUN-TRACE "made" with a file path) */
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-copy-path]");if(!b)return;ev.preventDefault();ev.stopPropagation();
