@@ -1322,9 +1322,9 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-flow em{font-style:normal;color:var(--purple);font-weight:600;margin-left:auto}.cx-flow:hover em{text-decoration:underline}
 .cx-wts{display:flex;gap:24px;border-bottom:1px solid var(--line2,#e4e0d6);flex:1 1 auto;min-width:0}
 .cx-wt{font:inherit;font-size:15px;font-weight:500;color:var(--mute,#6b6658);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:4px 0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.cx-wt:hover{color:var(--ink)}.cx-wt.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.cx-wt:hover{color:var(--ink)}.cx-wt.on{color:var(--ink);text-shadow:0 0 .45px currentColor,0 0 .45px currentColor;border-bottom-color:var(--ink)} /* bold by shadow, not weight: the tabs keep their widths */
 .cx-wn{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,#9b8856 16%,transparent);color:#57534a}.cx-wn.y{background:#f3c86b;color:#5a3d00}
-.cx-sec>.cx-mh{padding:16px 22px 0}.cx-wb{padding:14px 22px 20px}
+.cx-sec>.cx-mh{padding:16px 22px 0}.cx-wb{padding:14px 22px 20px}.cx-wb0{padding:14px 0 2px} /* Cases and Activity: the same box as How it works, so the tabs stay put */
 .cx-wb>.cx-ct,.cx-wb>section,.cx-wb>.agw{border:0;box-shadow:none;padding:0;margin:0;background:none}.cx-wb>.cx-ct>h2,.cx-wb>section>h2:first-child{display:none}
 .set{display:flex;flex-direction:column;gap:14px}.set-r{display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:8px}
 .set-t{flex:1;min-width:0}.set-t b{font-size:15px}.set-v{margin-left:10px;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,#9b8856 16%,transparent);color:#3a372f}.set-t p{margin:4px 0 0;font-size:13.5px;color:var(--mut)}
@@ -3247,7 +3247,7 @@ function ptBar(v,decH,runs){var CK=v.case_kinds||[],ki=UI.kindPg!=null&&UI.kindP
       return'<button type="button" role="tab" data-agpart="s:'+esc(k)+'" aria-selected="'+on+'" class="'+(on?"on":"")+'" title="'+esc(e.name||k)+'">'+esc(when(e,k))+"</button>"}).join("")+"</span></div>"+
     "</div>";
   var skillCK=v.kinds_from==="skill"&&CK.length;if(skillCK)bar="";UI.ptRuns=runs;
-  if(skillCK&&!UI.casePg&&(UI.wtab==="cases"||UI.wtab==="runs"))return'<section class="agw cx-map cx-sec"><div class="cx-mh cx-tb">'+cxWTabs(v,runs,false)+'</div><div class="cx-wb">'+(UI.wtab==="cases"?cxCasesTab(v):cxRunsTab(v,runs))+"</div></section>";
+  if(skillCK&&!UI.casePg&&(UI.wtab==="cases"||UI.wtab==="runs"))return'<section class="agw cx-map"><div class="cx-mh cx-tb">'+cxWTabs(v,runs,false)+'</div><div class="cx-wb cx-wb0">'+(UI.wtab==="cases"?cxCasesTab(v):cxRunsTab(v,runs))+"</div></section>";
   var kinds=skillCK?cxTabRow(v,ki):'<span class="cx-ktw"><button type="button" class="cx-ka l" data-ktscroll="-1" aria-label="Earlier kinds" tabindex="-1">\u2039</button><span class="pt-seg cx-kt" role="tablist" aria-label="Kinds of '+esc(cN(v))+'">'+CK.map(function(k,i){var on=ki===i,fc=(k.from_cases||[]).length;
 var op=ckOpen(v,k),ny=op.some(cxNeedsYou);
       return'<button type="button" role="tab" data-agpart="k:'+i+'" aria-selected="'+on+'" class="'+(on?"on":"")+'">'+esc(ckShort(k.label))+(op.length?'<small class="cx-bd'+(ny?" y":"")+'" title="'+op.length+" open"+(ny?", one needs you":"")+'">'+op.length+"</small>":"")+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+"</button>"}).join("")+'</span><button type="button" class="cx-ka r" data-ktscroll="1" aria-label="More kinds" tabindex="-1">\u203a</button></span>';
