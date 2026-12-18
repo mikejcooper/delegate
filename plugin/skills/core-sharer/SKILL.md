@@ -106,6 +106,8 @@ page shows what was done.
      - "leave out <areas>" is `--leave-out <exactly those>` ("leave out nothing": an empty `--leave-out`);
      - "without steps that have no area" is `--no-unknown`.
    - Custom ("make the zip of topics <ids>, saved as "<name>""): `--topics <ids> --save-as "<name>"`.
+   - Either, ending ", without the agents": add `--no-agents`. Otherwise the agents Delegate suggested from the work
+     going in come along (`agents.json`, each a `suggested agent` linked to its steps), their names swapped for made-up ones.
 
    Titles of threads and topics stay out unless the user asks (`--titles`): they can name people.
 

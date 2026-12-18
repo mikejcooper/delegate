@@ -29,6 +29,11 @@ picked each one); with make, --save-as NAME keeps the pick in <data>/share/colle
     memory_share.py inspect <zip>                    what a memory share holds (writes nothing)
     memory_share.py open <zip> --into DIR            unpacks a memory share there, checked first
 
+Agents: every agent idea the memory found (agent_ideas.json) whose topics have steps going in comes along: an
+"suggested agent" object linked to those steps ("for agent"), and agents.json with its name, what it does, its options and
+apps, in its own words but with known names swapped for the zip's made-up ones; its keywords, goals, case details
+and stakes stay out. --no-agents leaves them out.
+
 --views FILE: suggested starting views for whoever mines it, e.g. [{"name": "Customer service cases",
 "case": "ticket", "topics": ["support-tickets"], "threads": ["reply-to-..."]}]; real topic and thread ids are
 mapped to the zip's made-up ones, unknown ones are dropped. A view never limits what is in the zip.
@@ -57,7 +62,7 @@ LEAVE_OUT = ("Personal", "Family")
 SESSION_GAP_MIN = 15
 BROWSERS = {"chrome", "google chrome", "safari", "arc", "firefox", "microsoft edge", "edge", "brave", "brave browser", "opera", "dia"}
 MAX_UNPACKED = 200 * 1024 * 1024
-FILES = ("README.md", "manifest.json", "ocel.json", "events.csv", "objects.csv", "relations.csv", "views.json")
+FILES = ("README.md", "manifest.json", "ocel.json", "events.csv", "objects.csv", "relations.csv", "views.json", "agents.json")
 
 # past tense (or other forms) -> the activity's verb
 VERBS = {
@@ -304,11 +309,74 @@ def keep(steps, leave_out, only, unknown=False, topics=None):
     return kept, dropped
 
 
+def load_agents(data):
+    """The agent ideas the memory found (mac/agent_ideas.py), each with the topics it came from."""
+    try:
+        return json.loads((data / "agent_ideas.json").read_text()).get("agents") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _scrub(text, swaps):
+    """Known real names (people, documents, topics, the agent's own proper-noun keywords) swapped for made-up ones."""
+    text = str(text or "")
+    for real, fake in sorted(swaps.items(), key=lambda kv: -len(kv[0])):
+        if len(real) >= 3:
+            text = re.sub(r"(?<![\w])" + re.escape(real) + r"(?![\w])", fake, text, flags=re.I)
+    return text
+
+
+def link_agents(agents, events, rel, objects, names, ev_topics, topic_name, titles):
+    """Each agent whose topics have steps going in: an object of type "suggested agent", linked to those steps, and its entry
+    for agents.json. Pure."""
+    out = []
+    by_topic = defaultdict(list)
+    for e, ts in zip(events, ev_topics):
+        for t in ts:
+            by_topic[t].append(e)
+    swaps = {real: fake for (typ, real), fake in names.ids.items() if typ in ("person", "email")}
+    if not titles:
+        swaps.update({str(n).lower(): names.ids[("topic", k.lower())] for k, n in topic_name.items()
+                      if ("topic", k.lower()) in names.ids and n})
+    for ag in agents:
+        own = [t for t in ag.get("topics") or [] if by_topic.get(t)]
+        if not own:
+            continue
+        aid = f"Suggested agent {len(out) + 1}"      # not "Agent N": agents the steps touched already use that
+        sw = dict(swaps)
+        for k in ag.get("keywords") or []:         # its own proper nouns (a person, a company): never in the zip
+            if isinstance(k, str) and k[:1].isupper():
+                sw[k.lower()] = "[name]"
+        evs, seen = [], set()
+        for t in own:
+            for e in by_topic[t]:
+                if e["id"] not in seen:
+                    seen.add(e["id"])
+                    evs.append(e)
+        name = _scrub(ag.get("name"), sw)
+        objects[aid] = {"id": aid, "type": "suggested agent", "label": name}
+        for e in evs:
+            e["links"].append((aid, "for agent"))
+            rel.append((e["id"], aid, "for agent"))
+        out.append({
+            "id": aid, "name": name, "summary": _scrub(ag.get("summary"), sw),
+            "shape": ag.get("shape") or "", "apps": [a for a in ag.get("apps") or [] if isinstance(a, str)],
+            "options": [{"do": _scrub(o.get("do"), sw), "when": _scrub(o.get("when"), sw)}
+                        for o in ag.get("options") or [] if isinstance(o, dict) and o.get("do")],
+            "topics": sorted({names.ids[("topic", t.lower())] for t in own if ("topic", t.lower()) in names.ids}),
+            "events": len(evs), "minutes": round(sum(e["minutes"] for e in evs)),
+            "days": sorted({e["start"].date().isoformat() for e in evs}),
+        })
+    return out
+
+
 def build(steps, leave_out, only, topic_name, thread_title, titles=False, views=None, unknown=False, labels=None,
-          topics=None):
-    """Events, objects and what was left out. Pure: nothing is written."""
+          topics=None, agents=None):
+    """Events, objects, relations, what was left out, the mapped views and the agents. Pure: nothing is written. With
+    agents (load_agents), the ones whose topics have steps going in are linked to those steps (link_agents)."""
     kept, dropped = keep(steps, leave_out, only, unknown, topics)
     names = Names()
+    ev_topics = []
 
     events, objects, rel = [], {}, []
     session = 0
@@ -362,6 +430,7 @@ def build(steps, leave_out, only, topic_name, thread_title, titles=False, views=
             "session": f"Session {session}", "links": uniq,
         })
         rel.extend((eid, o, q) for o, q in uniq)
+        ev_topics.append({t for t in (s["topic"], s.get("own_topic")) if t})
 
     mapped_views = []
     for v in views or []:
@@ -374,7 +443,8 @@ def build(steps, leave_out, only, topic_name, thread_title, titles=False, views=
         if v.get("note"):
             mv["note"] = v["note"]
         mapped_views.append(mv)
-    return events, objects, rel, dropped, mapped_views
+    found = link_agents(agents or [], events, rel, objects, names, ev_topics, topic_name, titles)
+    return events, objects, rel, dropped, mapped_views, found
 
 
 # ---------- what it holds, in numbers ----------
@@ -597,6 +667,9 @@ Made with Delegate. Nothing here was chosen as "the case": pick the case notion 
   Pick an object type (ticket, email, doc, person…) as the case: join on `object_id`.
 - `objects.csv`: every object and its type.
 - `views.json`: suggested starting views from the person who shared it (optional; they never limit what is here).
+- `agents.json`: the agents Delegate suggested from this work ({agents}), each with what it would do, its apps and
+  the made-up topics it came from. Each is also an object of type `suggested agent`, linked to its steps ("for agent"):
+  pick it as the case to see the work it would take on.
 
 ## Object types
 {types}
@@ -621,18 +694,20 @@ every step in the areas left out ({left}).
 """
 
 
-def make_zip(path, events, objects, rel, views, summ, leave_out, titles):
+def make_zip(path, events, objects, rel, views, summ, leave_out, titles, agents=None):
     ev_rows = [[e["id"], e["activity"], e["action"], _iso(e["start"]), _iso(e["end"]), e["minutes"], e["app"], e["site"],
                 e["area"], e["thread"], e["topic"], e["session"],
                 ";".join(o for o, q in e["links"] if q == "touched")] for e in events]
     manifest = {"format": FORMAT, "format_version": FORMAT_VERSION, "kind": "memory",
                 "made": dt.date.today().isoformat(), "window": summ["window"], "events": len(events),
                 "objects": len(objects), "areas": sorted({e["area"] for e in events if e["area"]}),
-                "left_out_areas": list(leave_out), "titles": bool(titles), "files": list(FILES)}
+                "left_out_areas": list(leave_out), "titles": bool(titles), "agents": len(agents or []),
+                "files": list(FILES)}
     readme = README.format(events=len(events), first=summ["window"][0], last=summ["window"][1],
                            areas=", ".join(manifest["areas"]) or "no areas",
                            types="\n".join(f"- {t}: {n}" for t, n in summ["objects"].items()),
-                           gap=SESSION_GAP_MIN, left=", ".join(leave_out) or "none")
+                           gap=SESSION_GAP_MIN, left=", ".join(leave_out) or "none",
+                           agents=f"{len(agents or [])} of them" if agents else "none this time")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".zip.part")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
@@ -645,6 +720,7 @@ def make_zip(path, events, objects, rel, views, summ, leave_out, titles):
                                        ["object_id", "type", "label"]))
         z.writestr("relations.csv", _csv([list(r) for r in rel], ["event_id", "object_id", "qualifier"]))
         z.writestr("views.json", json.dumps(views, indent=1, ensure_ascii=False))
+        z.writestr("agents.json", json.dumps(agents or [], indent=1, ensure_ascii=False))
     tmp.replace(path)
     return manifest
 
@@ -721,6 +797,7 @@ def main(argv=None):
         s.add_argument("--page", help="the board's Share page state file: what was asked, the views, the zip made")
         s.add_argument("--ask", default="", help="what the user asked to focus on, in their words (for the page)")
         s.add_argument("--no-labels", action="store_true", help="rule labels only (\"type · chat\"): no model call")
+        s.add_argument("--no-agents", action="store_true", help="leave out the agents found in this work")
         s.add_argument("--topics", nargs="*", default=[], metavar="ID",
                        help="a custom pick: only these topics' steps, over the days they span (areas don't apply)")
         if name == "make":
@@ -779,13 +856,15 @@ def main(argv=None):
             labels, _ = share_labels.label_steps(data, kept, progress=progress, log=lambda *x: print(*x, file=sys.stderr))
         except (RuntimeError, OSError) as err:
             print(f"plain-words labels failed ({err}); rule labels used", file=sys.stderr)
-    events, objects, rel, dropped, mviews = build(steps, a.leave_out, a.only, topic_name, thread_title, a.titles, views,
-                                                  a.with_unknown, labels, a.topics)
+    events, objects, rel, dropped, mviews, agents = build(steps, a.leave_out, a.only, topic_name, thread_title, a.titles, views,
+                                                  a.with_unknown, labels, a.topics,
+                                                  [] if a.no_agents else load_agents(data))
     summ = summary(steps, events, objects, dropped, all_areas, a.leave_out, a.only, first, last)
     summ["views"] = mviews
     summ["labelled"] = sum(1 for e in events if e["activity"] != e["action"])
+    summ["agents"] = agents
     state = {"ask": a.ask, "views": views, "days": a.days, "to": a.to or "", "leave_out": list(a.leave_out),
-             "with_unknown": bool(a.with_unknown), "topics": a.topics,
+             "with_unknown": bool(a.with_unknown), "topics": a.topics, "agents": not a.no_agents,
              "t": dt.datetime.now().isoformat(timespec="seconds")}
     if a.cmd == "preview":
         summ.update(page_extras(steps, events, mviews, topic_name, a.leave_out, a.with_unknown))
@@ -810,7 +889,7 @@ def main(argv=None):
     while path.exists():
         path = Path(a.out).expanduser() / f"memory-share-{last.isoformat()}-{k}.zip"
         k += 1
-    manifest = make_zip(path, events, objects, rel, mviews, summ, a.leave_out, a.titles)
+    manifest = make_zip(path, events, objects, rel, mviews, summ, a.leave_out, a.titles, agents)
     summ.update({"zip": str(path), "bytes": path.stat().st_size, "manifest": manifest})
     if a.page:
         write_page(a.page, dict(state, phase="made", zip=str(path), bytes=summ["bytes"], events=len(events),

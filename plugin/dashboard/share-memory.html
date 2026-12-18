@@ -77,6 +77,12 @@ button,input{font:inherit;color:inherit}
 .make{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 22px;border:0;border-radius:11px;background:var(--vio);color:#fff;font-size:14.5px;font-weight:600;cursor:pointer}
 .make:hover{filter:brightness(1.07)}.make:disabled{opacity:.4;cursor:default;filter:none}
 .safe{margin:18px auto 0;font-size:13px;color:var(--mut)}
+.ags{margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left;font-size:14px}
+.ags label{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);cursor:pointer}
+.ags label input{accent-color:var(--vio);width:16px;height:16px;margin:0}
+.ags ul{list-style:none;margin:8px 0 0;padding:0 0 0 24px;display:grid;gap:4px}
+.ags li{display:flex;gap:10px;justify-content:space-between;color:var(--ink2)}.ags li span{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ags.off ul{opacity:.45}.ags p{margin:6px 0 0 24px;color:var(--mut);font-size:13px}
 .safe summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none}.safe summary::-webkit-details-marker{display:none}
 .safe summary:hover{color:var(--ink)}
 .safe p{max-width:520px;margin:8px auto 0;line-height:1.55}
@@ -102,7 +108,7 @@ button,input{font:inherit;color:inherit}
   var DEF_OUT = ['Personal', 'Family'];
   var PAL = ['#D9963A', '#3E8E6A', '#B5487A', '#4C7BD9', '#8A6FD8', '#2D9CB8', '#C76B3B', '#6E8B2E', '#B5485A', '#5A6ACF'];
   var H = null, T = null, P = null, ST = null, STsig = '', err = '', busy = false, reqN = 0, drag = null;
-  var mode = 'time', menu = null, waiting = '', q = '';
+  var mode = 'time', menu = null, waiting = '', q = '', withAgents = true;
   var pick = {from: '', to: '', leave: DEF_OUT.slice(), unknown: true};
   var custom = {topics: [], name: ''};
   var color = {};
@@ -257,16 +263,25 @@ button,input{font:inherit;color:inherit}
   }
 
   function makeLine() {
-    if (mode === 'custom') return 'delegate share memory: make the zip of topics ' + custom.topics.join(', ') + ', saved as "' + (custom.name || autoName()).replace(/"/g, '') + '"';
+    var noAg = withAgents || !(P && (P.agents || []).length) ? '' : ', without the agents';
+    if (mode === 'custom') return 'delegate share memory: make the zip of topics ' + custom.topics.join(', ') + ', saved as "' + (custom.name || autoName()).replace(/"/g, '') + '"' + noAg;
     var bits = ['make the zip', pick.from + ' to ' + pick.to, pick.leave.length ? 'leave out ' + pick.leave.join(', ') : 'leave out nothing'];
     if (!pick.unknown) bits.push('without steps that have no area');
-    return 'delegate share memory: ' + bits.join(', ');
+    return 'delegate share memory: ' + bits.join(', ') + noAg;
   }
   function facts() {
     if (!P) return busy ? 'Counting…' : '';
     if (mode === 'custom') { var nd = P.window ? d2n(P.window[1]) - d2n(P.window[0]) + 1 : 0; return num(P.events) + ' steps over ' + nd + ' day' + (nd === 1 ? '' : 's'); }
     var out = pick.leave.filter(function (x) { return (P.areas || []).some(function (a) { return a.area.toLowerCase() === x.toLowerCase(); }); });
     return num(P.events) + ' steps · ' + num(P.threads) + ' pieces of work' + (out.length ? ' · ' + out.join(' and ') + ' left out' : '');
+  }
+  /* the agents Delegate suggested from the work going in: each comes along as a "suggested agent" linked to its steps */
+  function agentsBox() {
+    var A = P && P.agents || [];
+    if (!A.length) return '';
+    return '<div class="ags' + (withAgents ? '' : ' off') + '"><label><input type="checkbox" data-agents' + (withAgents ? ' checked' : '') + '> Include the ' + A.length + ' agent' + (A.length === 1 ? '' : 's') + ' found in this work</label>' +
+      '<ul>' + A.map(function (a) { return '<li title="' + esc(a.summary) + '"><b>' + esc(a.name) + '</b><span>' + num(a.events) + ' step' + (a.events === 1 ? '' : 's') + '</span></li>'; }).join('') + '</ul>' +
+      '<p>Each with what it would do and its apps, linked to the steps it would take on. Names in them are made up, as in the steps.</p></div>';
   }
   function status() {
     if (ST && ST.phase === 'naming') return '<div class="note naming"><span>Making the zip: naming each step in plain words, ' + num(ST.done) + ' of ' + num(ST.total) + '</span><span class="pb"><i style="width:' + (ST.total ? ST.done / ST.total * 100 : 0).toFixed(1) + '%"></i></span></div>';
@@ -286,7 +301,7 @@ button,input{font:inherit;color:inherit}
     app.innerHTML = '<a class="back" href="memory.html">← Memory</a><p class="eye">Share your memory</p><h1 class="sent">' + sent + '</h1>' +
       '<p class="or">or ' + (mode === 'custom' ? '<button type="button" class="lnk" data-bytime>share by time instead</button>' : '<button type="button" class="lnk" data-custom>pick something custom</button>') + '</p>' +
       (mode === 'custom' ? picked() : chart()) +
-      '<p class="facts">' + esc(facts()) + '</p>' + (err ? '<div class="err">' + esc(err) + '</div>' : '') + status() +
+      '<p class="facts">' + esc(facts()) + '</p>' + agentsBox() + (err ? '<div class="err">' + esc(err) + '</div>' : '') + status() +
       '<div class="go"><button type="button" class="make" id="make"' + (ok ? '' : ' disabled') + '>' + DL + 'Make the zip</button></div>' +
       '<details class="safe"><summary>' + LOCK + 'Only what you did and when. Never what was on screen.</summary><p>Each step’s time, app, site and a plain-words name like “Reply to a message”, linked to what it touched under made-up names (Doc 12, Person 3). Never screenshots, screen text, what was heard, links, page titles or real names. Nothing leaves this Mac until you send the zip yourself.</p></details>';
     if (keep) { var i = document.getElementById('addin'); if (i) { i.focus(); i.setSelectionRange(keep[0], keep[1]); } }
@@ -313,6 +328,7 @@ button,input{font:inherit;color:inherit}
     }
   });
   app.addEventListener('change', function (ev) {
+    if (ev.target.hasAttribute && ev.target.hasAttribute('data-agents')) { withAgents = ev.target.checked; render(); return; }
     var a = ev.target.getAttribute && ev.target.getAttribute('data-area'); if (a == null) return;
     if (a === '(no area)') pick.unknown = ev.target.checked;
     else if (ev.target.checked) pick.leave = pick.leave.filter(function (x) { return x.toLowerCase() !== a.toLowerCase(); });
