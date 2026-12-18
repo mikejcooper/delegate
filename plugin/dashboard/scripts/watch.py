@@ -6,6 +6,9 @@ source's cheapest "what's new since <time>" read, then code decides, for free, w
 not in the done list), whose it is (each workflow's `watch filter`) and whether it is due (each workflow's
 `how soon`). Only then does a workflow run: a headless dispatcher run, "(woken: since <time> …)", which reads its
 own trigger from that time, so nothing is missed even when a check saw only the first page.
+A workflow that reads several systems (`reads: Outlook · …; Kestrel Slack · …`) is a sub of each one's watcher:
+whichever finds something new first wakes it (one pending wake, from the earliest window), and its woken run reads
+every system. Each must be watchable, or the workflow isn't watched and says which one stops it.
 
 Where each part is written (core-architect rules 17, 19, 30):
   a workflow's Definition   how soon: as soon as it arrives · <why>     (or once a day 08:30 · once a week mon
@@ -203,47 +206,67 @@ def sources():
         row["learned"] = [r for r in c.get("rules", {}).get(tid, []) if r not in row["filter"]]
         if row["filter"]:      # no filter already wakes for anything: a learned rule only adds to a filter
             row["filter"] += row["learned"]
-        reads = (e.get("reads") or "").split("·")[0].strip()
-        conn = reads.lower()
-        if "," in conn or " and " in conn:
-            skipped.append(dict(row, why_not="it reads several systems (%s): each needs its own watcher" % reads))
+        # a workflow that reads several systems ("Outlook · …; Kestrel Slack · …") is watched on each: whichever finds
+        # something new first wakes it, and the woken run reads its whole trigger, every system, from that time
+        systems = systems_of(e.get("reads"))
+        got, why = [], None
+        for system in systems:
+            r = source_of(system, defn)
+            if isinstance(r, str):
+                why = r
+                break
+            got.append(r)
+        if why or not got:
+            skipped.append(dict(row, why_not=(why or "it reads nothing a watcher can check") +
+                                (" (it reads %s: each has to be watchable)" % " and ".join(systems) if len(systems) > 1 and why else "")))
             continue
-        if conn == "web":
-            spec = _one(defn.get("watch"))
-            if not spec:
-                skipped.append(dict(row, why_not="its Definition has no watch: line for the page it reads"))
-                continue
-            what, opts = read_spec(spec)
-            key, src = "web " + what, {"kind": "web", "url": what, "opts": opts, "label": re.sub(r"^https?://(www\.)?", "", what).split("/")[0]}
-        else:
-            name = conn.replace("connection-", "")
-            cdef = entries.definition("connection-" + name) or {}
-            status = load(os.path.join(paths.CONNECTIONS, name + ".json"), {})
-            method = status.get("method") or "connector"
-            spec = cdef.get("watch")
-            spec = spec.get(method) if isinstance(spec, dict) else (spec if method == "connector" else None)
-            label = cdef.get("system") or name.title()
-            if status.get("status") not in ("ok", None):
-                skipped.append(dict(row, why_not="%s isn't connected (%s)" % (label, status.get("why") or status.get("status"))))
-                continue
-            if method == "browser":
-                skipped.append(dict(row, why_not="%s is reached through Claude's built-in browser, which can't run on its own" % label))
-                continue
-            if not spec:
-                skipped.append(dict(row, why_not="%s has no watch read for its %s yet" % (label, method)))
-                continue
-            what, opts = read_spec(spec)
-            if method == "chrome":
-                what = what.split(None, 1)[-1] if what.startswith("chrome ") else what
-                key, src = "chrome " + what, {"kind": "chrome", "url": what, "opts": opts, "label": label, "connection": name}
-            else:
-                tool, _, args = what.partition(" ")
-                key, src = name, {"kind": "connector", "tool": tool, "args": args.strip(), "opts": opts, "label": label,
-                                  "connection": name}
-        row["connection"] = src.get("connection")
-        s = srcs.setdefault(key, dict(src, key=key, subs=[]))
-        s["subs"].append(row)
+        row["connection"] = got[0][1].get("connection")
+        row["sources"] = [src["label"] for _, src in got]
+        for key, src in got:
+            s = srcs.setdefault(key, dict(src, key=key, subs=[]))
+            s["subs"].append(row)
     return srcs, skipped
+
+
+def systems_of(reads):
+    """The systems a workflow's `reads` names, in order: "Outlook · …; Kestrel Slack · …" -> ["Outlook", "Kestrel Slack"]."""
+    out = []
+    for part in re.split(r";\s*", reads or ""):
+        name = part.split("·")[0].strip()
+        out += [x.strip() for x in re.split(r",|\band\b", name) if x.strip()]
+    return uniq(out)
+
+
+def source_of(system, defn):
+    """(key, source) for one system a workflow reads, or why it can't be watched (a string)."""
+    conn = system.lower()
+    if conn == "web":
+        spec = _one(defn.get("watch"))
+        if not spec:
+            return "its Definition has no watch: line for the page it reads"
+        what, opts = read_spec(spec)
+        return "web " + what, {"kind": "web", "url": what, "opts": opts, "label": re.sub(r"^https?://(www\.)?", "", what).split("/")[0]}
+    name = re.sub(r"\s+", "-", conn.replace("connection-", ""))
+    cdef = entries.definition("connection-" + name) or {}
+    status = load(os.path.join(paths.CONNECTIONS, name + ".json"), {})
+    method = status.get("method") or "connector"
+    spec = cdef.get("watch")
+    spec = spec.get(method) if isinstance(spec, dict) else (spec if method == "connector" else None)
+    label = cdef.get("system") or system
+    if not status:
+        return "%s isn't set up yet (delegate set up connection %s)" % (label, name)
+    if status.get("status") not in ("ok", None):
+        return "%s isn't connected (%s)" % (label, status.get("why") or status.get("status"))
+    if method == "browser":
+        return "%s is reached through Claude's built-in browser, which can't run on its own" % label
+    if not spec:
+        return "%s has no watch read for its %s yet" % (label, method)
+    what, opts = read_spec(spec)
+    if method == "chrome":
+        what = what.split(None, 1)[-1] if what.startswith("chrome ") else what
+        return "chrome " + what, {"kind": "chrome", "url": what, "opts": opts, "label": label, "connection": name}
+    tool, _, args = what.partition(" ")
+    return name, {"kind": "connector", "tool": tool, "args": args.strip(), "opts": opts, "label": label, "connection": name}
 
 
 # ---------------------------------------------------------------- when
@@ -627,6 +650,10 @@ def check(srcs, st, now, only=None, force=False):
                 matches[sub["trigger"]] = [dict(brief(i), rule=r) for i, r in mine[:3]]
             if mine or (full and not sub["filter"]):
                 p = st["pending"].setdefault(sub["trigger"], {"since": iso(since), "n": 0, "first": "", "source": src["label"]})
+                if parse(p["since"]) and since < parse(p["since"]):
+                    p["since"] = iso(since)       # a workflow on several sources: from the earliest window
+                if src["label"] not in p["source"].split(" + "):
+                    p["source"] += " + " + src["label"]
                 p["n"] += len(mine)
                 if mine and not p["first"]:
                     p["first"] = (mine[0][0].get("subject") or mine[0][0]["key"])[:80]

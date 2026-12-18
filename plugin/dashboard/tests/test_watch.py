@@ -247,6 +247,31 @@ def main():
         ok("error" in watch.add_rule("broker", "a, b") and "error" in watch.add_rule("nope", "x"), "11 one rule, one workflow")
         watch.sources = lambda: ({"outlook": source(sub("property-broker", []))}, [])
         ok("anything new" in watch.add_rule("broker", "x").get("note", ""), "11 no filter: it already wakes for anything")
+
+        # 12 a workflow that reads several systems: watched on each, woken once by whichever finds something first
+        ok(watch.systems_of("Outlook · new emails in the support inbox; Kestrel Slack · new posts in #warehouse")
+           == ["Outlook", "Kestrel Slack"], "12 the systems in a reads line, ; between them")
+        ok(watch.systems_of("outlook · last 24 hours") == ["outlook"] and watch.systems_of("Gmail and Slack · x") == ["Gmail", "Slack"],
+           "12 one system, or several named together")
+        real_def, real_load = watch.entries.definition, watch.load
+        watch.entries.definition = lambda name: {"system": "Kestrel Slack"} if name == "connection-kestrel-slack" else {}
+        watch.load = lambda path, default: {} if path.endswith("kestrel-slack.json") else real_load(path, default)
+        why = watch.source_of("Kestrel Slack", {})
+        ok(isinstance(why, str) and "isn't set up yet" in why and "kestrel-slack" in why, "12 a system not set up says so, by its connection's name")
+        watch.entries.definition, watch.load = real_def, real_load
+        cases = sub("case-news", [])
+        slack = dict(source(cases), key="kestrel-slack", label="Kestrel Slack", connection="kestrel-slack")
+        srcs = {"outlook": source(cases), "kestrel-slack": slack}
+        watch.read_connectors = lambda group, since: ({s["key"]: ([{"key": s["key"] + "-1", "from": "laura", "subject": "KO-11760"}], False)
+                                                       for s in group}, 0.0, 1.0, {})
+        st = {"sources": {}, "pending": {}}
+        watch.check(srcs, st, now, force=True)
+        p = st["pending"]["case-news"]
+        ok(p["n"] == 2 and set(p["source"].split(" + ")) == {"Outlook", "Kestrel Slack"},
+           "12 news on both systems: one pending wake that names both")
+        watch.dump(watch.CONF, dict(watch.conf(), runs="headless"))
+        n0 = len(started)
+        ok(watch.deliver(srcs, st, now) == ["case-news"] and len(started) == n0 + 1, "12 it starts one woken run, not one per system")
     finally:
         subprocess.Popen = real_popen
         shutil.rmtree(tmp, ignore_errors=True)
