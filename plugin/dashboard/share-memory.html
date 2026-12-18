@@ -77,12 +77,20 @@ button,input{font:inherit;color:inherit}
 .make{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 22px;border:0;border-radius:11px;background:var(--vio);color:#fff;font-size:14.5px;font-weight:600;cursor:pointer}
 .make:hover{filter:brightness(1.07)}.make:disabled{opacity:.4;cursor:default;filter:none}
 .safe{margin:18px auto 0;font-size:13px;color:var(--mut)}
-.ags{margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left;font-size:14px}
-.ags label{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);cursor:pointer}
-.ags label input{accent-color:var(--vio);width:16px;height:16px;margin:0}
-.ags ul{list-style:none;margin:8px 0 0;padding:0 0 0 24px;display:grid;gap:4px}
-.ags li{display:flex;gap:10px;justify-content:space-between;color:var(--ink2)}.ags li span{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ags.off ul{opacity:.45}.ags p{margin:6px 0 0 24px;color:var(--mut);font-size:13px}
+/* the agents found in the work going in: the same thin rows as a custom pick */
+.agw{max-width:640px;margin:34px auto 0;text-align:left}
+.agh{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:0 4px 0 12px}
+.agh .eye{margin:0;flex:1}.agh .eye span{margin-left:6px;color:var(--faint);font-weight:500;letter-spacing:0;text-transform:none}
+.sw{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 6px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font-size:13px;font-weight:500;cursor:pointer}
+.sw:hover{border-color:var(--btnbd)}
+.sw i{position:relative;width:28px;height:18px;border-radius:999px;background:var(--line);transition:background .15s}
+.sw i:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.sw[aria-pressed=true] i{background:var(--vio)}.sw[aria-pressed=true] i:after{transform:translateX(10px)}
+.agi{width:30px;height:30px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:var(--viobg);color:var(--vio2);font-size:13px}
+.row .tx{flex:1;min-width:0;padding:9px 0}.row .tx b{display:block;font-weight:500}.row .tx span{display:block;color:var(--mut);font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agw.off .row{opacity:.45}
+.agw .more{display:block;margin:10px 0 0 12px;font-size:13px}
+.agw .why{margin:10px 0 0 12px;color:var(--mut);font-size:12.5px}
 .safe summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none}.safe summary::-webkit-details-marker{display:none}
 .safe summary:hover{color:var(--ink)}
 .safe p{max-width:520px;margin:8px auto 0;line-height:1.55}
@@ -108,7 +116,7 @@ button,input{font:inherit;color:inherit}
   var DEF_OUT = ['Personal', 'Family'];
   var PAL = ['#D9963A', '#3E8E6A', '#B5487A', '#4C7BD9', '#8A6FD8', '#2D9CB8', '#C76B3B', '#6E8B2E', '#B5485A', '#5A6ACF'];
   var H = null, T = null, P = null, ST = null, STsig = '', err = '', busy = false, reqN = 0, drag = null;
-  var mode = 'time', menu = null, waiting = '', q = '', withAgents = true;
+  var mode = 'time', menu = null, waiting = '', q = '', withAgents = true, allAgents = false;
   var pick = {from: '', to: '', leave: DEF_OUT.slice(), unknown: true};
   var custom = {topics: [], name: ''};
   var color = {};
@@ -279,9 +287,15 @@ button,input{font:inherit;color:inherit}
   function agentsBox() {
     var A = P && P.agents || [];
     if (!A.length) return '';
-    return '<div class="ags' + (withAgents ? '' : ' off') + '"><label><input type="checkbox" data-agents' + (withAgents ? ' checked' : '') + '> Include the ' + A.length + ' agent' + (A.length === 1 ? '' : 's') + ' found in this work</label>' +
-      '<ul>' + A.map(function (a) { return '<li title="' + esc(a.summary) + '"><b>' + esc(a.name) + '</b><span>' + num(a.events) + ' step' + (a.events === 1 ? '' : 's') + '</span></li>'; }).join('') + '</ul>' +
-      '<p>Each with what it would do and its apps, linked to the steps it would take on. Names in them are made up, as in the steps.</p></div>';
+    var shown = allAgents ? A : A.slice(0, 5);
+    return '<section class="agw' + (withAgents ? '' : ' off') + '" aria-label="Agents found in this work"><div class="agh"><p class="eye">Agents found in this work<span>' + A.length + '</span></p>' +
+      '<button type="button" class="sw" data-agents aria-pressed="' + withAgents + '"><i></i>' + (withAgents ? 'Included' : 'Left out') + '</button></div>' +
+      '<div class="rows">' + shown.map(function (a) {
+        return '<div class="row"><span class="agi" aria-hidden="true">✦</span><span class="tx"><b>' + esc(a.name) + '</b><span>' + esc(a.summary) + '</span></span>' +
+          '<span class="ns">' + num(a.events) + ' step' + (a.events === 1 ? '' : 's') + '</span></div>';
+      }).join('') + '</div>' +
+      (A.length > 5 ? '<button type="button" class="lnk more" data-allagents>' + (allAgents ? 'Show fewer' : 'Show all ' + A.length) + '</button>' : '') +
+      '<p class="why">' + (withAgents ? 'Each goes in with what it would do, linked to the steps it would take on. Names are made up, as in the steps.' : 'Left out: the zip holds only the steps.') + '</p></section>';
   }
   function status() {
     if (ST && ST.phase === 'naming') return '<div class="note naming"><span>Making the zip: naming each step in plain words, ' + num(ST.done) + ' of ' + num(ST.total) + '</span><span class="pb"><i style="width:' + (ST.total ? ST.done / ST.total * 100 : 0).toFixed(1) + '%"></i></span></div>';
@@ -315,6 +329,8 @@ button,input{font:inherit;color:inherit}
     var c = t.closest('[data-col]'); if (c) { var col = T.collections[+c.getAttribute('data-col')]; custom = {topics: col.topics.slice(), name: col.name}; setMode('custom'); return; }
     if (t.closest('[data-custom]')) { if (mode !== 'custom') { custom = {topics: [], name: ''}; } setMode('custom'); var i = document.getElementById('addin'); if (i) i.focus(); return; }
     if (t.closest('[data-bytime]')) { setMode('time'); return; }
+    if (t.closest('[data-agents]')) { withAgents = !withAgents; render(); return; }
+    if (t.closest('[data-allagents]')) { allAgents = !allAgents; render(); return; }
     var r = t.closest('[data-rm]'); if (r) { var id = r.getAttribute('data-rm'); custom.topics = custom.topics.filter(function (x) { return x !== id; }); custom.name = ''; load(); return; }
     var a = t.closest('[data-add]'); if (a) { custom.topics.push(a.getAttribute('data-add')); custom.name = ''; q = ''; menu = null; load(); var i2 = document.getElementById('addin'); if (i2) i2.focus(); return; }
     if (t.closest('[data-askq]')) {
@@ -328,7 +344,6 @@ button,input{font:inherit;color:inherit}
     }
   });
   app.addEventListener('change', function (ev) {
-    if (ev.target.hasAttribute && ev.target.hasAttribute('data-agents')) { withAgents = ev.target.checked; render(); return; }
     var a = ev.target.getAttribute && ev.target.getAttribute('data-area'); if (a == null) return;
     if (a === '(no area)') pick.unknown = ev.target.checked;
     else if (ev.target.checked) pick.leave = pick.leave.filter(function (x) { return x.toLowerCase() !== a.toLowerCase(); });
