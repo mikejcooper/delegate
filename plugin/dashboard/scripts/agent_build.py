@@ -10,7 +10,11 @@ answers filled in. It holds the design and nothing the script can work out for i
                  "name": "<a noun phrase: Advent planner>", "noun": "advent card", "one_item": true|false,
                  "reads": "<Source> · <what it reads>", "item_key": "…", "takes": "…", "summary": "<one sentence>",
                  "get": "<how to get the items, prose>", "keep": "<which to keep, prose>",
-                 "get_title"?, "keep_title"?, "starts_on"?: ["<phrase>"]},
+                 "get_title"?, "keep_title"?, "starts_on"?: ["<phrase>"],
+                 "how_soon"?: "as soon as it arrives · <why>" (rule 36: once a day 08:30 · once a week mon 08:30 · at set
+                 times), "watch_filter"?: "<words>", "watch"?: "<url> · keys <regex> · first <n>"},
+               (an "event" trigger with no how_soon is watched, "as soon as it arrives": the watcher wakes it when its
+                source has something new, so it never waits for a set time; "at set times" turns that off)
      "data": [{"what": "the 24 cards' text", "changes": "never|when you change it|every run",
                "read": "at build|on refresh|each run", "from": "<where>", "file"?: "cards.json",
                "refresh"?: "refresh the advent cards"}],
@@ -181,6 +185,14 @@ def draft_of(B, stem, agent_id):
                      "tip": words(T["takes"], 13), "what": T.get("keep") or T["takes"]}]}
     if one:
         tr["one_item"] = True
+    # rule 36: how soon it runs when something new arrives, so the watcher wakes it (the Definition's how soon line)
+    soon = T.get("how_soon") or (f"as soon as it arrives · each new {noun} is picked up when it comes in, not at a set time"
+                                 if T.get("kind") == "event" else "")
+    if soon and soon.split("·")[0].strip().lower() != "at set times":
+        tr["how_soon"] = soon
+    for k in ("watch_filter", "watch"):
+        if T.get(k):
+            tr[k] = T[k]
 
     uses = [{"name": slug(x["name"], 40), "what": x.get("what") or x.get("why") or ""} for x in B.get("systems") or []
             if x.get("way_in") != "web"]

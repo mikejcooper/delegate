@@ -1358,6 +1358,15 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-pl:hover{border-color:color-mix(in srgb,#5b45c9 40%,transparent);background:color-mix(in srgb,#5b45c9 8%,var(--card,#fff))}.cx-pl svg{color:var(--mut,#8a8a84)}.cx-pl.k i{font-style:normal;font-size:11px;color:var(--purple,#5b45c9)}
 .cx-pl.on{background:#5b45c9;border-color:#5b45c9;color:#fff;font-weight:600}.cx-pl.on svg,.cx-pl.on i{color:#fff}
 .cx-pl .cx-bd{margin-left:2px}
+.wt-tag{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.wt-tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.wt-tag.on{background:#e6f3ea;color:#2f7d4f}.wt-tag.soon{background:#fdf1dc;color:#9a6200}.wt-tag.off{background:#efece4;color:#57534a}
+.cx-pl .wt-w{font-size:12px;font-weight:600;color:#2f7d4f;padding-left:7px;border-left:1px solid var(--bd,#e4e0d6);display:inline-flex;align-items:center;gap:5px}
+.cx-pl .wt-w:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.cx-pl .wt-w.soon{color:#9a6200}.cx-pl .wt-w.off{color:#57534a}.cx-pl.on .wt-w{color:#fff;border-color:rgba(255,255,255,.4)}
+.cx-pl .wt-bolt,.cx-mi .wt-bolt{color:#5b45c9;display:inline-flex}.cx-pl.on .wt-bolt{color:#fff}
+.cx-mt .wt-ln{font-size:12px;color:var(--mut,#6b6658)}.cx-mt .wt-ln b{font-weight:700;letter-spacing:.08em;font-size:10.5px;margin-right:4px}
+.sv-iow .wt-tag{margin-right:6px;vertical-align:middle}
 .cx-nvs{display:flex;flex-direction:column;gap:2px}.cx-nvs b{font-size:17px;font-weight:600;color:var(--ink)}.cx-nvs span{font-size:13px;color:var(--mute)}
 .cx-nvh{font:inherit;font-size:17px;font-weight:600;color:#5b45c9;background:none;border:0;padding:0;cursor:pointer}
 .cx-msec{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--mut,#8a8a84);padding:10px 2px 2px}.cx-msec span{font-weight:400;letter-spacing:0;font-size:12.5px;margin-left:8px}
@@ -1454,6 +1463,16 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 @media (prefers-color-scheme:dark){.cx-mr.dd-mine .cx-mi{color:#e9b96a}.av.dd-ok{border-color:#86d3a0;color:#86d3a0}.av.dd-now{border-color:#b9a8f7}.av.dd-now i{background:#b9a8f7}.dd-on{color:#b9a8f7}.av.dd-bl{border-color:#e9b96a;color:#e9b96a}}
 .id-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-radius:12px;background:color-mix(in srgb,#7c66e0 12%,transparent);border:1px solid color-mix(in srgb,#7c66e0 40%,transparent)}
 .id-strip .dots{display:inline-flex;gap:4px}.id-strip .dots i{width:7px;height:7px;border-radius:50%;background:var(--bd,#d8d4ca)}.id-strip .dots i.d{background:#3f8f5a}.id-strip .dots i.c{background:#7c66e0}
+.id-bar{margin-bottom:4px}
+.id-bar .stt{flex:1 1 300px}.id-bar .stt b{font-size:16.5px}.id-bar .stt .tx{font-size:14px;color:var(--mut);line-height:1.45}
+.id-bb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.id-bar .id-btn{height:40px;padding:0 16px;border-radius:10px;font-size:14px;background:var(--cta);color:var(--ctafg)}
+.id-bar .id-btn.q{background:var(--card);border:1px solid var(--bd2);color:var(--fg);font-weight:600}.id-bar .id-btn.q:hover{background:var(--bg2,#f4f3ef)}
+.id-steps li>button{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 8px 3px 3px;margin:-3px -8px -3px -3px;border:0;border-radius:999px;background:none;font:inherit;color:inherit;cursor:pointer}
+.id-steps li>button:hover{background:var(--soft)}.id-steps li>button:hover span{text-decoration:underline;text-underline-offset:3px}
+.id-steps li>button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.id-bk{border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--acc,#2b55c6);cursor:pointer;padding:2px 6px;margin-left:-6px;border-radius:6px;white-space:nowrap}
+.id-bk:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 .id-strip .of{font-size:12px;color:var(--mut,#8a8a84)}.id-strip .tx{flex:1;min-width:200px;color:var(--mut,#6b6a65)}
 .id-strip .run{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7c66e0;animation:idpulse 1.4s ease infinite}
 @keyframes idpulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.id-strip .run{animation:none}}
@@ -2506,6 +2525,27 @@ function wsInit(){if(UI.wsT&&Date.now()-UI.wsT<30000)return;UI.wsT=Date.now();
 function wsSrc(k){var w=UI.ws;return w&&(w.sources||[]).filter(function(s){return s.key===k||s.connection===k})[0]}
 function wsSub(tid){var w=UI.ws,r=null;if(!w)return null;(w.sources||[]).forEach(function(s){(s.subs||[]).forEach(function(b){if(b.trigger===tid)r={src:s,sub:b}})});
   if(!r)(w.unwatched||[]).forEach(function(b){if(b.trigger===tid)r={sub:b,why_not:b.why_not}});return r}
+/* design 18: watched or not, the same chip, tag and line wherever a run shows (idea page, How it works, GOES IN).
+   Green: watched now (or, on an idea, will be). Amber: will be once you do one thing. Grey: not watched. */
+var BOLT='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+function wtCap(t){t=String(t||"").split("·")[0].trim();return t.charAt(0).toUpperCase()+t.slice(1)}
+function wtTag(st,t){if(!t)return"";return'<span class="wt-tag '+st+'"><i></i>'+esc(t)+"</span>"}
+function wtSoon(h){return/^as soon/i.test(String(h||"").trim())}
+function wsOf(tid){var w=UI.ws,o={srcs:[],sub:null,why_not:""};if(!w||!tid)return null;
+  (w.sources||[]).forEach(function(s){(s.subs||[]).forEach(function(b){if(b.trigger===tid){o.srcs.push(s);o.sub=b}})});
+  if(!o.sub)(w.unwatched||[]).forEach(function(b){if(b.trigger===tid){o.sub=b;o.why_not=b.why_not||""}});return o.sub?o:null}
+/* a built start: null when it runs at set times only (a clock, no tag) */
+function wtBuilt(tid,E){wsInit();if(!UI.ws)return{st:"",tag:"",srcs:[],soon:false,line:""};var q=wsOf(String(tid||""));
+  if(q&&q.srcs.length){var s0=q.srcs.slice().sort(function(a,b){return String(b.last_try||"").localeCompare(String(a.last_try||""))})[0];
+    return{st:"on",tag:wtCap(q.sub.how_soon),srcs:q.srcs.map(function(s){return s.label}),soon:wtSoon(q.sub.how_soon),
+      line:"Last check "+wsAgo(s0.last_try)+(wsLast(s0)?": "+wsLast(s0):"")}}
+  if(q){var pub=/publish/i.test(q.why_not),con=/connect/i.test(q.why_not);
+    return{st:pub||con?"soon":"off",tag:pub?"Watched once published":con?"Watched once connected":"Not watched",srcs:[],soon:wtSoon(q.sub.how_soon),line:q.why_not?q.why_not.charAt(0).toUpperCase()+q.why_not.slice(1)+".":""}}
+  if(E&&!(E.schedule&&E.schedule.text)&&E.noun)return{st:"off",tag:"Not watched",srcs:[],soon:false,line:"It runs when you run it: nothing watches for each new "+E.noun+". Settings › How soon can change that."};
+  return null}
+/* an idea's run, from the deep dive: how_soon and what it watches */
+function wtIdea(r){if(!r||!r.how_soon)return null;var soon=wtSoon(r.how_soon);
+  return soon||/once a (day|week)/i.test(r.how_soon)?{st:"on",tag:wtCap(r.how_soon),soon:soon,watches:r.watches||""}:null}
 function wsUsd(x){x=+x||0;return"$"+(x&&x<0.1?x.toFixed(3):x.toFixed(2))}
 function wsAgo(t){return t?ago(ts(t)):"not yet"}
 function wsLast(s){var l=s.last;return s.error&&s.fails?"last check failed: "+s.error:l?(l.new?l.new+" new":"nothing new")+(l.woke&&l.woke.length?", woke "+l.woke.length:""):""}
@@ -3140,7 +3180,7 @@ function agentSteps(v,kix,o){o=o||{};
   var ends=(v.simulated||[]).filter(function(p){return p.out&&p.out[1]}).map(function(p){return{text:p.out[1],when:String(p.label||"").replace(/^If:\s*/,"")}})
     .concat((E.simulated||[]).filter(function(p){return p.out&&p.out[0]==="stop"&&p.out[1]}).map(function(p){return{text:p.out[1],when:String(p.label||"").replace(/^If:\s*/,"")}}));
   var inMore=[E.desc,E.takes?"Takes "+agLow(E.takes)+".":""].filter(Boolean);
-  var inBox='<button type="button" class="sv-io sv-in" data-agrow="'+esc(K+"in")+'" aria-expanded="'+oin+'"><span class="sv-iok">GOES IN</span><b>'+agName(E.name||"Starts",E.desc||E.takes)+'</b><span class="sv-iow">'+esc(sch)+'</span><span class="is-c" aria-hidden="true">›</span>'+(oin&&(inMore.length||wsSub(String(trigEntry(v,null).ek)))?'<span class="is-more">'+inMore.map(function(t){return"<span>"+esc(t)+"</span>"}).join("")+(wsInit(),wsPanel(trigEntry(v,null).ek))+"</span>":"")+"</button>";
+  var inBox='<button type="button" class="sv-io sv-in" data-agrow="'+esc(K+"in")+'" aria-expanded="'+oin+'"><span class="sv-iok">GOES IN</span><b>'+agName(E.name||"Starts",E.desc||E.takes)+'</b><span class="sv-iow">'+(function(){var wb=(wsInit(),wtBuilt(trigEntry(v,null).ek,E));return wb?wtTag(wb.st,wb.tag+(wb.srcs.length?" · "+wb.srcs.join(" or "):"")):""})()+esc(sch)+'</span><span class="is-c" aria-hidden="true">›</span>'+(oin&&(inMore.length||wsSub(String(trigEntry(v,null).ek)))?'<span class="is-more">'+inMore.map(function(t){return"<span>"+esc(t)+"</span>"}).join("")+(wsInit(),wsPanel(trigEntry(v,null).ek))+"</span>":"")+"</button>";
   var outBox=ends.length?'<button type="button" class="sv-io sv-out" data-agrow="'+esc(K+"out")+'" aria-expanded="'+oout+'"><span class="sv-iok">COMES OUT</span><b>'+esc(ends[0].text)+'</b><span class="sv-iow">'+(ends.length>1&&!oout?"+"+agPlural(ends.length-1,"other ending","other endings"):esc(ends[0].when))+'</span><span class="is-c" aria-hidden="true">›</span>'+
     (oout?'<span class="is-more">'+(ends.length>1?ends.slice(1).map(function(e){return'<span class="is-end"><i></i><span>'+esc(e.text)+"</span><em>"+esc(e.when)+"</em></span>"}).join(""):"It always ends this way.")+"</span>":"")+"</button>":"";
   if(TW){var tx=TW.x;inBox='<div class="sv-io sv-in tx-io"><span class="sv-iok">GOES IN</span><b>'+agName(E.name||"Starts",E.desc||E.takes)+'</b><span class="sv-iow">'+esc(tx.gets?"e.g. "+tx.gets:sch)+"</span></div>";
@@ -3683,6 +3723,8 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
   UI.navPush=true;render();window.scrollTo(0,0)});
 /* leaving a picked thing or moment for a case, a kind or another of the card's tabs */
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("[data-wtab],[data-casepg],[data-cxhome],[data-agpart]")&&(UI.pick||UI.wfTab!=="how")){UI.pick=null;UI.pickKind=null;UI.pickThing=null;UI.wantRun="";UI.exRun=null;UI.ex=null;UI.follow=null;UI.wfTab="how"}},true);
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-ideaback]");if(!b)return;
+  var IB=UI.ideaBack||(UI.ideaBack={});IB[b.dataset.idea]=b.dataset.ideaback==="1";(UI.ideaTab||(UI.ideaTab={}))[b.dataset.idea]="ov";render();scrollTo(0,0)});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-wtab]");if(!b)return;UI.wtab=b.dataset.wtab;UI.casePg=null;UI.kindPg=null;UI.cxFlow=false;UI.navPush=true;render()});
 document.addEventListener("click",function(ev){if(ev.target.closest&&ev.target.closest("[data-agpart],[data-casepg],[data-cxflow],[data-cxhome]"))UI.wtab="how"},true);
 /* agent ideas (memory's suggested agents, before they are built): /memory/ideas, read from the Memory app's data
@@ -3696,6 +3738,19 @@ function ideasLoad(force){if(UI.ideasBusy||(!force&&UI.ideas!=null&&Date.now()-I
 setInterval(function(){if(document.visibilityState==="visible"&&String(UI.view).indexOf("idea:")===0)ideasLoad()},5000);
 function ideaOf(slug){return(UI.ideas||[]).filter(function(i){return i.slug===slug})[0]||null}
 function ideaSlug(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"agent"}
+/* an idea's three steps by name: 1 Look into it, 2 Deep dive, 3 Build it; the one you're on filled, the done ones
+   ticked, and once the deep dive is done its two pages open from here */
+function ideaSteps(i,cur){var slug=i.slug,dd=i.stage===2,
+    S=[["Look into it",dd?"1":null],["Deep dive",dd?"0":null],["Build it",null]];
+  return'<ol class="nbst id-steps" aria-label="Steps">'+S.map(function(x,k){var n=k+1,on=n===cur,ok=!on&&(n<cur||(dd&&n<3)),
+    inner="<i>"+(ok?"\u2713":n)+"</i><span>"+x[0]+"</span>";
+    return'<li class="'+(on?"on":ok?"ok":"")+'"'+(on?' aria-current="step"':"")+">"+(x[1]!=null&&!on?'<button type="button" data-ideaback="'+x[1]+'" data-idea="'+esc(slug)+'" title="Open this step">'+inner+"</button>":inner)+"</li>"}).join("")+"</ol>"}
+/* the idea's bar, in the draft bar's shape (stbar nb4): its steps, then where it stands and its buttons */
+function ideaBar(i,cur,title,line,btns,run){return'<div class="stbar nb4 id-bar"><div class="nbtop">'+ideaSteps(i,cur)+'</div><div class="nbrow">'+(run?'<span class="pdot"></span>':"")+
+  '<div class="stt"><b>'+esc(title)+'</b><span class="tx">'+esc(line)+"</span></div>"+(btns?'<div class="id-bb">'+btns+"</div>":"")+"</div></div>"}
+/* /memory/deep-start: chat, or deep (only readies the folder for the copied line: nothing starts until the chat does;
+   again: the chat moves the last deep dive to earlier/ as it starts the new one) */
+function ideaDeep(i,mode,goal,note,again){return fetch("/memory/deep-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:i.name,note:note,goal:goal,mode:mode,again:!!again,src:MSRC})})}
 function ideaStage(i){return i.stage===2?["What I'd build","2 of 3"]:i.deep&&i.deep!=="done"?["Looking into it…","1 of 3"]:["Look into it","1 of 3"]}
 /* the side bar's Ideas: one link to Memory's suggested agents with how many there are, not a list; an idea's page
    opens from there (or from + Build), and while one is open this row is the one marked */
@@ -3711,20 +3766,24 @@ function idDay(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||"");return m?(+m[3])+"
 function ideaPage(slug){var i=ideaOf(slug);
   if(UI.ideas==null){ideasLoad();return'<div class="id-pg"><p class="id-sub">Reading your memory…</p></div>'}
   if(!i)return'<div class="id-pg"><h1>Not an idea any more</h1><p class="id-sub">It was built, or it is no longer among your suggested agents. <a href="memory.html">Open the Memory tab</a></p></div>';
-  var K=i.kind||"job",st=ideaStage(i),s2=i.stage===2,run=i.deep&&i.deep!=="done",T=i.target||null,tw=T&&T.kind==="workflow"&&T.board_id&&W.workflows.some(function(w){return w.id===T.board_id})?T.board_id:"";
+  /* back: step 1 (Look into it) looked at again after the deep dive, from the step bar's ‹ */
+  var back=i.stage===2&&!!(UI.ideaBack||{})[slug];
+  var K=i.kind||"job",st=back?["Look into it","1 of 3"]:ideaStage(i),s2=i.stage===2&&!back,run=i.deep&&i.deep!=="done",T=i.target||null,tw=T&&T.kind==="workflow"&&T.board_id&&W.workflows.some(function(w){return w.id===T.board_id})?T.board_id:"";
   var isCh=K==="change"&&T&&T.kind==="workflow",tab=(UI.ideaTab||{})[slug]||"ov";
   var P=i.paths||[],KS=i.kinds||[],useP=K!=="case"&&P.length,items=useP?P:KS,ki=Math.min(items.length-1,Math.max(0,((UI.ideaKind||{})[slug])||0));
   var goal=((UI.ideaGoal||{})[slug]!=null?UI.ideaGoal[slug]:i.goal)||"",note=((UI.ideaNote||{})[slug]!=null?UI.ideaNote[slug]:i.note)||"";
   var bline=isCh?i.lines.change:i.lines.build,bword=isCh?"Make the change":"Build it";
-  var btn=s2?(bline?'<button class="id-btn" type="button" data-copy="'+esc(bline)+'" data-chat="1"'+(isCh?' data-ideastart="change" data-idea="'+esc(slug)+'"':"")+">"+bword+"</button>":'<span class="id-sub">Say "build it" in the chat.</span>')
+  var fwd='<button class="id-btn" type="button" data-ideaback="0" data-idea="'+esc(slug)+'">'+(isCh?"What I\u2019d change":"What I\u2019d build")+" \u203a</button>";
+  /* on step 1 after a deep dive: run it again, with the goal and note as they are now (the last one is kept in earlier/) */
+  var again='<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to run it again with the goal and note above; the last one is kept">Copy the line to run it again</button>';
+  var btn=back?again+fwd:s2?(bline?'<button class="id-btn" type="button" data-copy="'+esc(bline)+'" data-chat="1"'+(isCh?' data-ideastart="change" data-idea="'+esc(slug)+'"':"")+">"+bword+"</button>":'<span class="id-sub">Say "build it" in the chat.</span>')
     :run?'<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" title="The line again, if the chat lost it">Copy the line again</button>'
-    :'<button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'">Start the deep dive</button>';
+    :'<button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to start">Copy the deep dive line</button>';
   var exN=K==="case"?i.cases.length:K==="job"?(i.seen||[]).length:(i.changes.length||i.deep_changes.length),exW=K==="case"?"cases":K==="job"?"times it happened":"changes";
-  var tx=s2?"Looked into "+(exN?exN+" "+exW+" from your work":"your work")+". "+(isCh?"Make the change opens a draft of "+(T.title||T.name)+".":"Build it makes this a draft you can try.")
+  var tx=back?"What your memory saw first. Change the goal or add a note, then run it again.":s2?"Looked into "+(exN?exN+" "+exW+" from your work":"your work")+". "+(isCh?"Make the change opens a draft of "+(T.title||T.name)+".":"Build it makes this a draft you can try.")
     :run?(i.deep_now||"The chat is reading your memory. This page fills in as it goes.")
     :"A first guess from what your memory saw. The deep dive reads only, then fills in this page.";
-  var dots='<span class="dots"><i class="'+(s2?"d":"c")+'"></i><i class="'+(s2?"c":"")+'"></i><i></i></span>';
-  var h='<div class="id-strip">'+dots+'<span class="of">'+st[1]+"</span><b>"+(run?'<span class="run" aria-hidden="true"></span> ':"")+esc(isCh&&s2?"What I'd change":st[0])+'</b><span class="tx">'+esc(tx)+"</span>"+btn+"</div>";
+  var h=ideaBar(i,back||!s2?(run?2:1):2,run?"Looking into it\u2026":isCh&&s2?"What I\u2019d change":back?"Look into it":st[0],tx,btn,run);
   var sv=s2&&i.saves?"Saves <b>"+esc(i.saves)+"</b>":i.seen_days?"Seen on <b>"+i.seen_days+" days</b>":"";
   var stk=i.stakes&&i.stakes.kind==="money"?"saves money":"";
   var tg={case:"CASE TRACKER",job:"JOB",change:"CHANGE"}[K];
@@ -3758,7 +3817,7 @@ function ideaPage(slug){var i=ideaOf(slug);
     if(FD.length)g+=foundHtml("Noticed so far");
     if(K==="case"&&i.cases.length)g+='<div class="id-card"><h3>'+(K==="case"?"Cases checked":"")+"<span>"+i.cases.length+"</span></h3>"+casesHtml(true)+"</div>";
     return'<div class="id-pg">'+h+g+"</div>"}
-  if(!s2&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far. Next, a deeper look before anything is built.</span>');
+  if(!s2&&!back&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far. Next, a deeper look before anything is built.</span>');
     var f1='<div class="id-card"><h3>What we\'ve found so far<span>a first look, from your memory: not checked yet</span></h3><p>'+esc(i.summary||i.short||"")+"</p>"+
       (i.ideas.length||i.rough_kinds.length?'<div class="cx-nv">'+(i.ideas.length?'<div class="cx-nvr"><span class="cx-nvl">'+(K==="change"?"Could change":"Could take on")+"</span>"+i.ideas.map(function(o){return'<span class="cx-pl d">'+esc(o["do"])+"</span>"}).join("")+"</div>":"")+
         (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd">'+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")+"</div>":"")+"</div>";
@@ -3769,7 +3828,7 @@ function ideaPage(slug){var i=ideaOf(slug);
       '<p style="margin:0;line-height:1.6">This is only what your memory noticed. Before anything is '+(K==="change"?"changed, the deep dive reads the workflow, its runs and each time you did this by hand":"built, the deep dive reads each "+cw+" where it lives")+", and works out:</p>"+
       '<div class="id-st">'+WO.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+w[0]+"</b><span>"+w[1]+"</span></span></div>"}).join("")+"</div>"+
       '<div class="id-ways">Then this page shows '+(K==="change"?"what I'd change":"what I'd build")+", with the reasons. Nothing is "+(K==="change"?"changed":"built")+" until you press <b>"+(K==="change"?"Make the change":"Build it")+"</b>. You can leave this page while it runs.</div>"+
-      '<details class="dd-add"'+(addOpen?" open":"")+' ontoggle="(UI.ideaAdd||(UI.ideaAdd={}))[\''+esc(slug)+'\']=this.open"><summary><button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'">Start the deep dive</button><span class="id-sub dd-addl">Add a note for it first ›</span></summary>'+
+      '<details class="dd-add"'+(addOpen?" open":"")+' ontoggle="(UI.ideaAdd||(UI.ideaAdd={}))[\''+esc(slug)+'\']=this.open"><summary><button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to start">Copy the deep dive line</button><span class="id-sub dd-addl">Add a note for it first ›</span></summary>'+
       '<h3>The goal<span>change it if it\'s not quite right</span></h3><textarea class="id-ta" rows="2" data-ideagoal="'+esc(slug)+'">'+esc(goal)+'</textarea><h3>Anything to add?<span>optional, read by the deep dive</span></h3><textarea class="id-ta" rows="2" data-ideanote="'+esc(slug)+'" placeholder="Another idea to look into, what to leave out, who it should never contact">'+esc(note)+"</textarea></details></div>";
     var f3=K==="case"&&i.cases.length?'<div class="id-card"><h3>Your cases<span>'+i.cases.length+" seen · rough until the deep dive reads them</span></h3>"+casesHtml(false)+"</div>"
       :K==="job"&&(i.seen||[]).length?'<div class="id-card"><h3>Times it happened<span>'+(i.seen||[]).length+' seen · rough until the deep dive reads them</span></h3><div class="id-cs">'+(i.seen||[]).slice(0,4).map(function(x){return'<div style="grid-template-columns:1fr"><div><b>'+esc(x.title)+"</b><span>"+esc(x.stands?"Now: "+x.stands:x.did||"")+"</span></div></div>"}).join("")+"</div></div>"
@@ -3786,7 +3845,7 @@ function ideaPage(slug){var i=ideaOf(slug);
   var nv='<div class="cx-nv">';
   if(s2&&items.length){var trig=useP?P.filter(function(r){return r.own&&r.when}):[];
     nv+=(useP?(trig.length?'<div class="cx-nvr"><span class="cx-nvl">What runs</span>'+trig.map(function(r){return'<span class="cx-pl">'+esc(r.when)+"</span>"}).join("")+"</div>":"")
-        :(i.runs.length?'<div class="cx-nvr"><span class="cx-nvl">What runs</span>'+i.runs.map(function(r){return'<span class="cx-pl" title="'+esc(r.does+(r.why?"\nWhy: "+r.why:""))+'">'+esc(r.when)+"</span>"}).join("")+"</div>":""))+
+        :(i.runs.length?'<div class="cx-nvr"><span class="cx-nvl">What runs</span>'+i.runs.map(function(r){var w=wtIdea(r);return'<span class="cx-pl" title="'+esc(r.does+(r.why?"\nWhy: "+r.why:""))+'">'+(w&&w.soon?'<span class="wt-bolt">'+BOLT+"</span>":"")+esc(r.when)+(w?'<span class="wt-w">watched</span>':"")+"</span>"}).join("")+"</div>":""))+
       '<div class="cx-nvr"><span class="cx-nvl">'+(useP?"Paths":KS.length>1?"Kinds":"What it does")+"</span>"+items.map(function(k,j){var n=useP?(k.seen_in||[]).length:(k.from_cases||[]).length;return'<button type="button" class="cx-pl k'+(j===ki?" on":"")+'" data-ideakind="'+j+'" data-idea="'+esc(slug)+'"><i>✦</i>'+esc(k.label)+(n?' <small class="cx-bd">'+n+"</small>":"")+"</button>"}).join("")+"</div>"}
   else if(!s2){nv+=(i.ideas.length?'<div class="cx-nvr"><span class="cx-nvl">'+(K==="change"?"Ideas":"What runs")+"</span>"+i.ideas.map(function(o){return'<span class="cx-pl d" title="'+esc(o.when)+'">'+esc(o["do"])+"</span>"}).join("")+"</div>":"")+
       (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd">'+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")}
@@ -3814,7 +3873,7 @@ function ideaPage(slug){var i=ideaOf(slug);
 function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=i.lines.build||"",ki=(UI.ideaKind||{})[slug];ki=ki==null?-1:ki;
   var bb=function(big){return bl?'<button class="id-btn'+(big?" dd-big":"")+'" type="button" data-copy="'+esc(bl)+'" data-chat="1">Build it</button>':'<span class="id-sub">Say "build it" in the chat.</span>'};
   var cs=i.cases,open=cs.filter(function(c){return c.status!=="closed"});
-  var h='<div class="stbar nb4 shut dd-bar"><span class="nbmi" aria-hidden="true"><i class="ok"></i><i class="on"></i><i></i></span><span class="nbsl">2 of 3</span><b class="nbtt">What I\'d build</b><span class="nbln">The deep dive read '+(cs.length?"your "+cs.length+" cases":"your work")+". Next: Build it.</span></div>";
+  var h=ideaBar(i,2,"What I\u2019d build","The deep dive read "+(cs.length?"your "+cs.length+" cases":"your work")+". Next: Build it.","");
   var sub=[esc(i.topic||""),"from your memory",i.saves?"saves <b>"+esc(i.saves)+"</b>":""].filter(Boolean).join(" · ");
   h+='<div class="hd2"><div class="hrow"><div><div class="eyebrow"><span class="cdot cat-amber"></span>Idea<span class="ktag k-workflow">Case tracker</span></div><h2>'+esc(i.name)+'</h2><div class="id-sub">'+sub+'</div></div><div class="hacts" style="align-items:center"><button class="pbtn" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button>'+bb(true)+"</div></div>";
   var PT=[["ov","Overview",0],["found","What I found",FD.length],["seen","What I saw",(i.seen||[]).length]].filter(function(t){return t[0]==="ov"||t[2]}),pt=tab==="cases"?"ov":tab;
@@ -3825,7 +3884,7 @@ function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=
   h+='<section class="pb ovbox ov2" aria-label="Overview"><div class="pbh">'+Steps.SECI.info+'<b>Overview</b></div><div class="ovcard"><div class="ovtop">'+ex.map(function(p){return'<p class="ovsum">'+idBold(p)+"</p>"}).join("")+
     (i.needs.length?'<div class="id-uses"><b>USES</b>'+i.needs.map(function(n){return"<span>"+esc(n.app)+(n.ok?"<i>✓</i>":"<em>set up</em>")+"</span>"}).join("")+"</div>":"")+"</div></div></section></div>";
   /* the runs: the deep dive's (each with why); an older deep dive has none, so its map's starts stand in */
-  var R=i.runs.length?i.runs.map(function(r,j){return{label:r.when,desc:r.does,why:r.why,k:i.kinds[j]||null}}):i.kinds.map(function(k){return{label:k.label,desc:[k.what,k.ends?"ends when "+k.ends:""].filter(Boolean).join(" · "),why:"",k:k}});
+  var R=i.runs.length?i.runs.map(function(r,j){return{label:r.when,desc:r.does,why:r.why,w:wtIdea(r),k:i.kinds[j]||null}}):i.kinds.map(function(k){return{label:k.label,desc:[k.what,k.ends?"ends when "+k.ends:""].filter(Boolean).join(" · "),why:"",k:k}});
   var G={},GO=[];cs.forEach(function(c){var k=c.kind||"Other";if(!G[k]){G[k]=[];GO.push(k)}G[k].push(c)});
   /* my calls: the page-level ones (no step, or a run's own) are listed; the rules for one kind's steps are only
      counted, since each kind's steps show them once built */
@@ -3835,11 +3894,11 @@ function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=
   var wt=tab==="cases"?"cases":"how";
   var a='<section class="agw cx-map" aria-label="How it works"><div class="cx-mh cx-tb"><div class="cx-wts" role="tablist"><button type="button" role="tab" class="cx-wt'+(wt==="how"?" on":"")+'" aria-selected="'+(wt==="how")+'" data-ideatab="ov" data-idea="'+esc(slug)+'">How it works</button>'+(cs.length?'<button type="button" role="tab" class="cx-wt'+(wt==="cases"?" on":"")+'" aria-selected="'+(wt==="cases")+'" data-ideatab="cases" data-idea="'+esc(slug)+'">Your cases<small class="cx-wn y">'+cs.length+"</small></button>":"")+"</div></div>";
   if(wt==="cases"){var ch='<div class="id-cs">'+cs.map(function(c){return"<div><div><b>"+esc(c.key)+"</b><span>"+esc(c.what)+"</span></div><div>"+(c.waiting_on&&c.status!=="closed"?'<span class="w">waiting on '+esc(c.waiting_on)+"</span><span>"+esc([c.owed,c.due?"by "+idDay(c.due):""].filter(Boolean).join(" · "))+"</span>":"<span>"+esc(c.status||"")+"</span>")+'</div><div class="r">'+esc(c.kind||"")+"</div></div>"}).join("")+"</div>";return h+a+ch+"</section>"}
-  a+='<div class="cx-nv">'+(R.length?'<div class="cx-nvr"><span class="cx-nvl">What runs</span>'+R.map(function(r,j){return'<button type="button" class="cx-pl'+(j===ki?" on":"")+'" data-ideakind="'+j+'" data-idea="'+esc(slug)+'">'+(j?CLK:INB)+esc(r.label)+"</button>"}).join("")+"</div>":"")+
+  a+='<div class="cx-nv">'+(R.length?'<div class="cx-nvr"><span class="cx-nvl">What runs</span>'+R.map(function(r,j){return'<button type="button" class="cx-pl'+(j===ki?" on":"")+'" data-ideakind="'+j+'" data-idea="'+esc(slug)+'">'+(r.w&&r.w.soon?'<span class="wt-bolt">'+BOLT+"</span>":j?CLK:INB)+esc(r.label)+(r.w?'<span class="wt-w">watched</span>':"")+"</button>"}).join("")+"</div>":"")+
     (GO.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+GO.map(function(k){var n=G[k].filter(function(c){return c.status!=="closed"}).length;return'<span class="cx-pl k"><i>✦</i>'+esc(k)+(n?'<small class="cx-bd">'+n+"</small>":"")+"</span>"}).join("")+"</div>":"")+"</div>";
   if(R.length){a+='<div class="cx-msec">WHAT RUNS<span>'+R.length+" · worked out from what I read"+(i.runs.some(function(r){return r.why})?", each with its reason":"")+"</span></div>";
     a+=R.map(function(r,j){var st=r.k&&r.k.steps||[],on=j===ki&&st.length;
-      return'<div class="cx-mr'+(on?" on":"")+'" role="button" tabindex="0" data-ideakind="'+j+'" data-idea="'+esc(slug)+'"><span class="cx-mi j">'+(j?CLK:INB)+'</span><span class="cx-mt"><b>'+esc(r.label)+"</b>"+(r.desc?"<span>"+esc(r.desc)+"</span>":"")+(r.why?"<em>Why: "+esc(r.why)+"</em>":"")+(st.length?"<em>"+st.length+" steps"+(r.k.from_cases.length?" · learned from "+r.k.from_cases.length+" cases":"")+"</em>":"")+"</span><i>"+(on?"⌄":"›")+"</i></div>"+
+      return'<div class="cx-mr'+(on?" on":"")+'" role="button" tabindex="0" data-ideakind="'+j+'" data-idea="'+esc(slug)+'"><span class="cx-mi j">'+(r.w&&r.w.soon?'<span class="wt-bolt">'+BOLT+"</span>":j?CLK:INB)+'</span><span class="cx-mt"><b>'+esc(r.label)+"</b>"+(r.desc?"<span>"+esc(r.desc)+"</span>":"")+(r.why?"<em>Why: "+esc(r.why)+"</em>":"")+(r.w&&r.w.watches?'<span class="wt-ln"><b>WATCHES</b>'+esc(r.w.watches)+"</span>":"")+(st.length?"<em>"+st.length+" steps"+(r.k.from_cases.length?" · learned from "+r.k.from_cases.length+" cases":"")+"</em>":"")+"</span>"+(r.w?wtTag(r.w.st,r.w.tag):wtTag("off","At set times"))+"<i>"+(on?"⌄":"›")+"</i></div>"+
         (on?'<div class="id-st dd-steps">'+st.map(function(x,n){return'<div><span class="n">'+(n+1)+"</span>"+idWho(x.by||(x.who==="other"&&/^you\b/i.test(x.label)?"you":""),x.who)+'<span class="t"><b>'+esc(x.label)+"</b><span>"+[x.where,x.asks?"asks you first":"",x.waits?"waits for "+x.waits:""].filter(Boolean).map(esc).join(" · ")+"</span></span></div>"}).join("")+"</div>":"")}).join("")}
   if(mine.length||mineMore)a+='<div class="cx-msec">MY CALLS<span>'+mineAll.length+" · nothing in your cases to go on, so I picked; change any in the chat</span></div>"+mine.map(function(d){return'<div class="cx-mr dd-mine"><span class="cx-mi">?</span><span class="cx-mt"><b>'+esc(d.text)+"</b><span>"+esc([d.tag,d.step?"at "+d.step:""].filter(Boolean).join(" · "))+"</span></span></div>"}).join("")+(mineMore?'<div class="id-sub dd-minemore">'+(mine.length?"And ":"")+mineMore+" smaller rule"+(mineMore===1?"":"s")+" for the kinds' steps, from only one or two cases each: you'll see "+(mineMore===1?"it":"them")+" in the draft.</div>":"");
   if(GO.length){a+='<div class="cx-msec">KINDS<span>'+GO.length+" · from your "+cs.length+" cases</span></div>";
@@ -3858,7 +3917,8 @@ function cxMap(v){var CK=v.case_kinds,SS=v.allStarts||[v.start],E=W.entries||{};
   var h='<section class="agw cx-map" aria-label="How it works"><div class="cx-mh cx-tb">'+cxWTabs(v,UI.ptRuns,true)+"</div>"+cxNav(v,-1).nav;
   h+='<div class="cx-msec">WHAT RUNS<span>'+SS.length+" \u00b7 each run moves "+esc(cN(v,1))+" one step along their kind\u2019s path</span></div>";
   h+=SS.map(function(k,j){var e=E[k]||{},n=((W.workflows.filter(function(w){return w.id===v.id})[0]||v).steps||[]).filter(function(s){return s.start===k}).length,att=j===0?'data-cxflow="1"':'data-agpart="s:'+esc(k)+'"';
-    return'<div class="cx-mr" role="button" tabindex="0" '+att+'><span class="cx-mi j">'+(j===0?INB:CLK)+'</span><span class="cx-mt"><b>'+esc(e.name||k)+"</b><span>"+esc(cxWhen(e,k))+(e.desc?" \u00b7 "+esc(e.desc):"")+"</span><em>"+(n?n+" step"+(n===1?"":"s")+" \u00b7 ":"")+esc(last(k))+"</em></span><i>\u203a</i></div>"}).join("");
+    var wb=wtBuilt(k,e);
+    return'<div class="cx-mr" role="button" tabindex="0" '+att+'><span class="cx-mi j">'+(wb&&wb.soon?'<span class="wt-bolt">'+BOLT+"</span>":j===0?INB:CLK)+'</span><span class="cx-mt"><b>'+esc(e.name||k)+"</b><span>"+esc(cxWhen(e,k))+(e.desc?" \u00b7 "+esc(e.desc):"")+"</span><em>"+(n?n+" step"+(n===1?"":"s")+" \u00b7 ":"")+esc(last(k))+"</em>"+(wb&&(wb.srcs.length||wb.line)?'<span class="wt-ln">'+(wb.srcs.length?"<b>WATCHES</b>"+esc(wb.srcs.join(" · "))+" \u00b7 ":"")+esc(wb.line)+"</span>":"")+"</span>"+(wb?wtTag(wb.st,wb.tag):wtTag("off","At set times"))+"<i>\u203a</i></div>"}).join("");
   h+='<div class="cx-msec">KINDS<span>'+CK.length+" \u00b7 the usual path each kind of "+esc(cN(v))+" moves along</span></div>";
   /* a kind's open cases: how many (and how many need you) on its line, then at most 2 chips, needing you first, and
      "+N more" that opens the kind: one tidy line however many are open */
@@ -4529,7 +4589,7 @@ document.addEventListener("click",function(ev){
   if(t.dataset.ideatab){(UI.ideaTab||(UI.ideaTab={}))[t.dataset.idea]=t.dataset.ideatab;render();return}
   if(t.dataset.ideakind!=null){var IK=UI.ideaKind||(UI.ideaKind={}),io=ideaOf(t.dataset.idea);IK[t.dataset.idea]=io&&io.kind==="case"&&io.stage===2&&IK[t.dataset.idea]===+t.dataset.ideakind?-1:+t.dataset.ideakind;render();return}
   if(t.dataset.ideastart){var ii=ideaOf(t.dataset.idea);if(ii){var sl=ii.slug,gl=((UI.ideaGoal||{})[sl]!=null?UI.ideaGoal[sl]:ii.goal)||"",nt=((UI.ideaNote||{})[sl]!=null?UI.ideaNote[sl]:ii.note)||"";
-    (t.dataset.ideastart==="change"?fetch("/memory/make-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ii.name,implement:true,off:[],src:MSRC})}):fetch("/memory/deep-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ii.name,note:nt,goal:gl,mode:t.dataset.ideastart,src:MSRC})})).then(function(){ideasLoad(true)}).catch(function(){})}}
+    (t.dataset.ideastart==="change"?fetch("/memory/make-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ii.name,implement:true,off:[],src:MSRC})}):(t.dataset.ideastart==="again"?ideaDeep(ii,"deep",gl,nt,true):ideaDeep(ii,t.dataset.ideastart,gl,nt))).then(function(){ideasLoad(true)}).catch(function(){})}}
   if(t.dataset.copy!=null&&t.dataset.ck==="chg")UI.editWait=UI.view;
   if(t.dataset.copy!=null){TopBar.copy(t.dataset.copy,t);return} /* every copy: the one toast and a pulse on the button (topbar.js) */
   if(t.dataset.nwtab){UI.nwTab=t.dataset.nwtab;render();return}

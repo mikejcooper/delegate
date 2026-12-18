@@ -148,7 +148,7 @@ def post(path, body):
             m = d.get("mode") if d.get("mode") in ("deep", "reset") else "chat"
             skip = [str(x)[:300] for x in (d.get("skip") or [])][:10]
             return _json(today.deep_start(d.get("src", ""), d["name"], str(d.get("note") or "")[:2000], m,
-                                          str(d.get("goal") or "")[:500], skip))
+                                          str(d.get("goal") or "")[:500], skip, bool(d.get("again"))))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
     if path == "/memory/make-start":                    # an update's Make: the changes ticked, into make.json

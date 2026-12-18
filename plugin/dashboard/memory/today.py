@@ -730,7 +730,7 @@ def builder_ideas(src=""):
             "goal": dd.get("goal") or (nm + ": " + (a.get("summary") or "")[:1].lower() + (a.get("summary") or "")[1:]).rstrip("."),
             "note": dd.get("note", ""), "short": sug.get("short", ""), "explainer": sug.get("explainer", ""), "saves": sug.get("saves", ""),
             "needs": [{"app": x.get("app", ""), "ok": bool(x.get("ok"))} for x in sug.get("needs") or [] if isinstance(x, dict)],
-            "runs": [{"when": x.get("when", ""), "does": x.get("does", ""), "why": x.get("why", "")} for x in case.get("runs") or [] if isinstance(x, dict)],
+            "runs": [{"when": x.get("when", ""), "does": x.get("does", ""), "why": x.get("why", ""), "how_soon": x.get("how_soon", ""), "watches": x.get("watches", "")} for x in case.get("runs") or [] if isinstance(x, dict)],
             "kinds": kinds, "rough_kinds": rough,
             "cases": [{k: x.get(k, "") for k in ("key", "what", "kind", "status", "waiting_on", "owed", "since", "due")} for x in cases if isinstance(x, dict)],
             # the deep dive as it goes and what it settled: its plan (each step todo / now / done / blocked), what it
@@ -1123,11 +1123,13 @@ def made_of(data_dir, d, u):
     return m
 
 
-def deep_start(src, name, note="", mode="chat", goal="", skip=None):
+def deep_start(src, name, note="", mode="chat", goal="", skip=None, again=False):
     """The page's Chat about this agent (mode chat), Start the deep dive (mode deep) or Start over (mode reset).
-    Chat and deep write the idea's folder so the copied line is enough; a deep start also writes deep_dive.json with
-    the goal the user confirmed and their note, unless a deep dive is already under way (then only those two are
-    updated). Start over moves what the deep dive wrote to earlier/<time>/ in the folder, so it can begin again."""
+    Chat and deep write the idea's folder so the copied line is enough. A deep start only copies the line: it starts
+    nothing, so the page doesn't move until the chat does. It leaves the goal the user confirmed and their note in
+    start.json ("again": run it again, the last deep dive moved to earlier/ by the chat as it starts); a deep dive
+    already under way gets the two straight away. Start over moves what the deep dive wrote to earlier/<time>/ in
+    the folder, so it can begin again."""
     import datetime as dt
     data_dir, mem = _roots(src)
     a = next((x for x in ideas_now(data_dir, mem).get("agents", []) if x.get("name") == name), None)
@@ -1166,9 +1168,8 @@ def deep_start(src, name, note="", mode="chat", goal="", skip=None):
         cur = _json(f, None)
         if cur and cur.get("status") not in (None, "", "starting", "done"):
             cur.update(note=note, goal=goal or cur.get("goal", ""))
-        else:
-            cur = {**(cur or {}), "status": "starting", "goal": goal, "note": note, "skip": list(skip or []),
-                   "started": now, "updated": now, "now": "Waiting for the chat to start"}
+        else:   # nothing starts until the chat does: the goal and note wait in start.json
+            f, cur = d / "start.json", {"goal": goal, "note": note, "skip": list(skip or []), "again": bool(again), "at": now}
         tmp = f.with_suffix(".tmp")
         tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False))
         tmp.replace(f)

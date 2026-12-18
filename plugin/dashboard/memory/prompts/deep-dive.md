@@ -338,7 +338,8 @@ differences:
 - **A handful can be built today.** It keeps no case file between runs
   beyond its case list (key, where to look, the last state seen) in its
   own settings, so write build.json in build_spec's shape, as for any
-  agent, with no case file.
+  agent, with no case file. A run "On case news" is still built: a thing
+  whose trigger is an "event" reading each source it "watches".
 - **A stream is built as one agent of several things,** sharing one case
   file. Write build.json with "things", one per line of "case.runs",
   and a "data" entry for the case file: {"what": "the case file: every
@@ -350,7 +351,7 @@ differences:
   status, the step it is at, and "seen": the count of cases of its kind
   it was learned from). The things:
   - **Case news** ("trigger" kind "event", "one_item": false, "reads"
-    each source of case news, "noun" "case update", "item_key" the
+    each source of case news, "how_soon" its run's how_soon and why, "noun" "case update", "item_key" the
     case's key and the update's time): For each update: "Find the
     case" (read: the case file at {shared}/cases.json, by its key, or
     a new one); "Which kind is it?" (dec: the kinds' spot rules; alts:
@@ -456,7 +457,14 @@ when it helps. When the user says what they want or don't want, add it to
 "Noted on the page." When they want the deep dive, carry on as below.
 
 ## Started with "(deep dive)"
-1. **Start.** Read agent.json, the goal and the note. In the chat, say
+1. **Start.** The page's button only copies your line, so you start it.
+   start.json in the folder holds the page's goal, note and "again": when
+   "again" is true, first move deep_dive.json, examples.json and build.json
+   (each that's there) into earlier/<YYYYMMDD-HHMMSS>/ with a copy of
+   agent.json. Then write deep_dive.json fresh (status "running", "started"
+   now, the goal and note from start.json) and delete start.json. No
+   start.json and no deep_dive.json: start one from the idea's own goal.
+   Read agent.json, the goal and the note. In the chat, say
    in one line what you'll look at (which apps, which matter), then go
    straight on: don't ask first. The user can stop you or change the goal
    at any time; a change to the goal goes in "goal".
@@ -580,7 +588,13 @@ conversation:
   build_spec's docstring gives, from the map, notes and answers. Anything
   in its "open" (a fact only the user can give, above) is asked first,
   in this chat, in one question-tool call; put each answer into its step
-  and its rules, and empty "open" (the build refuses while it isn't). Then
+  and its rules, and empty "open" (the build refuses while it isn't).
+  Every trigger of kind "event" gets "how_soon" as "<how soon> · <why>"
+  from its run ("as soon as it arrives · Raph's approvals come with a
+  day's notice"), so the watcher wakes it the moment its news arrives
+  instead of waiting for a set time; "reads" names each source it
+  watches, ";" between ("Outlook · …; Slack (Nower) · …"). Left out, an
+  event is still watched as soon as it arrives, with no reason given. Then
   say: "Ready. Press Build it on the page." Everything on the page goes
   in: every thing it does, every step and way, nothing held back or
   dropped. An agent that does several things holds them all in
