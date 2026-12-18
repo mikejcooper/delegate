@@ -320,10 +320,13 @@ def load_agents(data):
 def _scrub(text, swaps):
     """Known real names (people, documents, topics, the agent's own proper-noun keywords) swapped for made-up ones."""
     text = str(text or "")
-    for real, fake in sorted(swaps.items(), key=lambda kv: -len(kv[0])):
-        if len(real) >= 3:
-            text = re.sub(r"(?<![\w])" + re.escape(real) + r"(?![\w])", fake, text, flags=re.I)
-    return text
+    low = text.lower()
+    # only the names that appear at all, longest first, in one pattern: hundreds of names stay cheap
+    hit = sorted((r for r in swaps if len(r) >= 3 and r in low), key=len, reverse=True)
+    if not hit:
+        return text
+    pat = re.compile(r"(?<![\w])(" + "|".join(re.escape(r) for r in hit) + r")(?![\w])", re.I)
+    return pat.sub(lambda m: swaps[m.group(1).lower()], text)
 
 
 def link_agents(agents, events, rel, objects, names, ev_topics, topic_name, titles):
