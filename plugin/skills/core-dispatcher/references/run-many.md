@@ -30,6 +30,21 @@ watching it. It is **Run your triggers** with the named trigger, with three diff
    **Approve automatically** switch, as in every run (**Approvals**). A connection that needs setup ends the request with `next` "set up connection <name>".
 3. **A test or try never runs on a schedule:** a trigger still in category `new` is skipped, saying so.
 
+## Woken runs
+A request "delegate run triggers <id>: (woken: since <time>, by <source>'s watcher, <what>)" was started by the
+watcher (`watch.py`, on the board server's clock): its cheap check of that source found something new for this
+trigger, and the workflow's `how soon` says it's due. Nobody is watching it. It is a **Scheduled run** of the named
+trigger, with these differences:
+1. **Its window is in the line.** The trigger reads from that `since` ("since <time>" in place of its usual window),
+   so everything that came in since the watcher's last good check is read, even past the first page the watcher saw.
+   No `schedules.py window` call. Log one request line first: `{"type":"Woken","step":"Woken by <source>'s
+   watcher","result":"<what>, since <time>","status":"done"}`.
+2. **The trigger's own keep still decides.** The watcher only knew a sender or subject; the trigger's `takes` and the
+   done list decide which items run. Nothing kept (the watcher's guess was wrong): end the request as usual with
+   "Nothing new"; that is fine.
+3. Everything else as a scheduled run: no questions, approvals by the **Approve automatically** switch, a connection
+   that needs setup ends it with `next` "set up connection <name>", and a trigger still in category `new` is skipped.
+
 ## Context
 A run request can end with "Context: <text>" (the board's Run panel adds it when the user types something there).
 Take it off before matching the request, write it to the request trace as one step (`{"type":"Context Added",

@@ -179,6 +179,8 @@ def load_run(path, now, open_id=None):
         "request": header.get("request", ""),
         "note": header.get("note", ""),
         "schedule": header.get("schedule") or sched.get("schedule", ""),   # a scheduled run: its schedule ("weekdays 08:00")
+        "woken": next((re.sub(r"^Woken by (.+?)'s watcher$", r"\1", x.get("step", "")) for x in steps if x.get("type") == "Woken"), ""),
+        "woken_why": next((x.get("result", "") for x in steps if x.get("type") == "Woken"), ""),   # what it saw and the rule it matched   # a woken run (watch.py): which watcher woke it, from its first line
         "due": header.get("due") or sched.get("due", ""),        # when it was due, if it ran late (the app was closed)
         "since": header.get("since") or sched.get("since", ""),  # how far back a late run looked
         "entry": entry,

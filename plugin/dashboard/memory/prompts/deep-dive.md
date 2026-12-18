@@ -322,9 +322,16 @@ differences:
   across all cases) and the updates you promised, for your yes, and puts
   finished cases to you. Write it as a list, each with "why": the
   finding it rests on, in one line:
-  [{"when": "On case news", "does": "...", "why": "the surveyor moved
-  his deadline within days, on 11 Dec"}, {"when": "<a day and time from
-  their work>", "does": "...", "why": "..."}].
+  [{"when": "On case news", "how_soon": "as soon as it arrives",
+  "watches": "Outlook", "does": "...", "why": "the surveyor moved his
+  deadline within days, on 11 Dec"}, {"when": "<a day and time from
+  their work>", "how_soon": "at set times", "does": "...", "why": "..."}].
+  A run on case news gets "how_soon": "as soon as it arrives" (the
+  default), or "once a day <time>" only when a day's wait never mattered
+  in the cases. Name in "watches" each source its news comes from; one
+  that can't be watched (the built-in browser, a system not connected,
+  a Slack DM before its connector is signed in) goes in "unwatched" with
+  why, and that news waits for the next set-time run.
   Write each in "assumed" (tag "Schedule", "kind" "when") with the same
   reason: "basis" "yours" when their work settles it, "mine" only when
   the cases give nothing to go on (then say so).

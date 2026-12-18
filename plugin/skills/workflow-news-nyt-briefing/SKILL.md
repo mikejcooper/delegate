@@ -18,6 +18,8 @@ in run all: yes
 reads: web · the NYT Top Stories feed, its newest stories
 item key: the story's link in the feed (guid)
 takes: the 5 newest stories in the feed
+how soon: once a day 07:00 · a morning briefing: a batch of the night's stories is the point
+watch: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml · keys <guid[^>]*>([^<]+)</guid> · first 5
 needs:
   headline: required · "China's Spies Set Sights on A.I. Chips Years Before Nvidia Scandal"
   link: required · "https://www.nytimes.com/2026/11/21/world/asia/china-nvidia-spy-chips-state-security.html"

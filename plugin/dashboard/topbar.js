@@ -93,7 +93,7 @@ var NOTPULL=/^\s*["“]?\s*(rerun\b|test\b|run\s+(the\s+)?workflow\s+(?!manager\
 /* the "Pulling in" panel is for a run of several triggers ("run workflow manager", "run all triggers", "… with these
    triggers", a scheduled run): a run of one workflow has its own row on the Inbox, which already says what it is doing */
 function isPull(r){var q=String(r.request||"");if(!q||q==="dispatcher request"||NOTPULL.test(q))return false;
-  if(/workflow manager|^\s*delegate run\b|run all triggers|these triggers|\(scheduled:/i.test(q))return true;
+  if(/workflow manager|^\s*delegate run\b|run all triggers|these triggers|\(scheduled:|\(woken:/i.test(q))return true;
   return(r.matches||[]).filter(function(m){return m.entry}).length>1}
 function liveReq(B){if(!B||!B.runs)return null;return B.runs.filter(function(r){return r.kind!=="run"&&(r.state==="running"||r.state==="scanning"||r.state==="waiting")&&isPull(r)}).sort(function(a,b){return b.started-a.started})[0]||null}
 /* "2/5": the trigger it's on, of the ones it chose to run; just "Running" until it has chosen */

@@ -23,6 +23,9 @@ in run all: yes       # offered in the "run workflow manager" tick boxes
 reads: <system> · <window, e.g. last 24 hours>
 item key: <the source's own ID for each item>
 takes: <which items become runs, in plain words>
+how soon: as soon as it arrives · <why, from what it does>   # rule 36: or once a day 08:30, once a week mon 08:30, at set times
+watch filter: <words in its items' sender or subject: a, b + c>   # rule 36: optional; any group, every word joined by +
+watch: <page URL> · keys <regex for each item's key> · first <n>   # rule 36: only for a public page (reads: web)
 needs:                # what one run is given: required or optional · an example
   <field>: required · "<an example value>"
   <field>: required · "<an example value>"

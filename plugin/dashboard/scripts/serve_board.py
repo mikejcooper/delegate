@@ -20,6 +20,11 @@ write endpoints; any POST is refused.
     python3 -I .claude/dashboard/scripts/serve_board.py --uninstall-agent  remove that login item and stop its
         server; the app starts the board itself again, as before
 
+The watchers run from here too: while the board is up (always, with the login item above), a background thread runs
+`watch.py tick` once a minute, which checks each watched source when it is due and starts a workflow's woken run
+when something new arrived (watch.py). The pages still only read: the thread is the server's own clock, not an
+endpoint, and settings.json "watch": false turns it off.
+
 The Memory tab is served here too: its pages from the plugin's dashboard/memory/, and its data and its few actions
 (pause, start an agent, a dev run, Summarise, an agent idea's decision) answered by dashboard/memory/memory_api.py,
 run with the Mac app's own Python (~/.delegate/.venv). Those actions are the one other exception to read-only: they
@@ -35,6 +40,7 @@ import os
 import sys
 import time
 import subprocess
+import threading
 import urllib.request
 
 HERE = os.path.dirname(os.path.realpath(__file__))     # real path: an old name (a link to this folder) is the same copy
@@ -509,6 +515,23 @@ def release():
                 pass
 
 
+def watch_clock():
+    """The watchers' clock: watch.py tick once a minute, in its own process, so a slow check never holds the board."""
+    while True:
+        time.sleep(60)
+        try:
+            with open(paths.SETTINGS, encoding="utf-8") as fh:
+                if json.load(fh).get("watch") is False:
+                    continue
+        except (OSError, ValueError):
+            pass
+        try:
+            subprocess.run([sys.executable, "-I", os.path.join(HERE, "watch.py"), "tick"], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=600, cwd=paths.PROJECT)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+
 if __name__ == "__main__":
     if "--release" in sys.argv[1:]:
         release()
@@ -539,4 +562,5 @@ if __name__ == "__main__":
                 said = True
             time.sleep(5)
     print(f"Trace board at http://127.0.0.1:{PORT}/workflows.html", flush=True)
+    threading.Thread(target=watch_clock, daemon=True).start()
     srv.serve_forever()

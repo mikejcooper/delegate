@@ -75,7 +75,7 @@ The core below covers a plain run: a trigger's phrase, its items, each through i
 
 | The request, or what came up | Read |
 |---|---|
-| "run workflow manager", "run all triggers", a named list; a scheduled run ("(scheduled: …)"); "Context: …" | `references/run-many.md` |
+| "run workflow manager", "run all triggers", a named list; a scheduled run ("(scheduled: …)") or a woken one ("(woken: …)"); "Context: …" | `references/run-many.md` |
 | "run workflow …", "rerun workflow wf-…", several such lines, "answer wf-…: yes/no"; a workflow hands back follow-up items; how each item is recorded (`run_item.py start`, `line`, `end`) | `references/one-item.md` |
 | "test workflow …", "test trigger …", a new workflow's try (still in category `new`), nothing to test on, recordings | `references/tests-and-tries.md` |
 | "skip / mark / delete wf-…", "delete request …", "turn … on / off", "case <key> of workflow …: …" | `references/by-hand.md` |
@@ -87,6 +87,7 @@ The core below covers a plain run: a trigger's phrase, its items, each through i
 | "run workflow manager", "run all triggers", or a named list of triggers ("run workflow manager with these triggers: email, news") | **Run your triggers** |
 | any run request ending "Context: <text>" (the board's Run panel adds it) | that request, with the **Context** |
 | any of those ending "(scheduled: <when>)": the app's scheduled task started it | **Run your triggers**, as a **Scheduled run** |
+| "delegate run triggers <id>: (woken: since <time>, by <source>'s watcher, …)": a watcher found something new | **Run your triggers**, as a **Woken run** |
 | a trigger's phrase (e.g. "check my email"), or "run trigger <name>" | **Run a trigger** (a new workflow's: a try, as a test or for real when the request ends with either: **A new workflow's runs**) |
 | "run workflow <name>", with the item or where to get it | **Run one workflow** |
 | "test workflow <name>", or "… path <N>" (one path) | **Tests**: a workflow, on its recorded runs |

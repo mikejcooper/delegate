@@ -39,6 +39,8 @@ The draft's shape (the parts this script reads; everything else on the board com
      "draft": {"kind": "new", "request", "from_agent"?  (the agent idea it was built from, as its Build it named it),
        "trigger": {"id", "name", "summary", "starts_on": [...], "in_run_all": true, "reads", "item_key", "takes", "noun", "when",
                    "one_item"?: true  (rule 33: only when it keeps exactly one item each time; otherwise "loops" is required),
+                   "how_soon"?: "as soon as it arrives · <why>"  (rule 36: or once a day 08:30 · once a week mon 08:30
+                                · at set times), "watch_filter"?: "<words>", "watch"?: "<url> · keys <regex> · first <n>",
                    "get": "<how to get them, prose>", "keep": "<which to keep, prose>", "steps": [{get}, {keep}],
                    "simulated": [...]?},
        "needs": {"<field>": {"required": true, "example": "..."}},
@@ -312,6 +314,12 @@ def skill_md(name, w, d):
         y += [f"trigger: {tr['id']}", "starts on:"] + [f"  - {p}" for p in tr["starts_on"]]
         y += [f"in run all: {'yes' if tr.get('in_run_all', True) else 'no'}", f"reads: {tr['reads']}",
               f"item key: {tr['item_key']}", f"takes: {tr['takes']}"]
+        if tr.get("how_soon"):  # rule 36: when something new arrives, how soon it runs, with its why
+            y.append(f"how soon: {tr['how_soon']}")
+        if tr.get("watch_filter"):
+            y.append(f"watch filter: {tr['watch_filter']}")
+        if tr.get("watch"):     # a public page's cheap read: <url> · keys <regex> · first <n>
+            y.append(f"watch: {tr['watch']}")
         if tr.get("one_item"):  # rule 33: keeps exactly one item each time, so no loop
             y.append("one item: yes")
     starts = d.get("starts") or []

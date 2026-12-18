@@ -223,6 +223,11 @@ leave the steps as they are, and stop; "done" from the user carries on from that
 3. `connections.py set <name> --status ok --why "<what showed it works, e.g. signed in as …>" --method <m>`; a
    sign-in page, no tools or no key: `--status setup --why "<what's missing>"`; anything else fails:
    `--status broken --why "<what happened>"`.
+4. **Its watcher** (core-architect rule 36), only when it is `ok` and some workflow on it has a `how soon`: the
+   connection's `watch:` read for this method, tried once with `python3 -I <paths.py folder>/watch.py check <name>`
+   (read only: it lists what's new and wakes nothing while woken runs are off). Say in the same line whether it can
+   be watched and what a check costs; a method with no watch read (the built-in browser, or none written yet):
+   say so, and that its workflows run at set times until then.
 
 ## Fix ("fix connection <name>", a Broken card)
 Check it first. Still not working: say what was wrong in one line, then **Set up** from step 2, recommending the

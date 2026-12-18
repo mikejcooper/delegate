@@ -70,7 +70,7 @@ button{font:inherit}
 .gh:first-of-type{border-top:0}
 .st{display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
 .d{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
-.d-notrun{border:2px solid var(--grey)}.d-scheduled{border:2px dashed var(--blue)}.d-paused{border:2px dashed var(--grey)}.d-queued{border:2px solid var(--blue)}.d-running{background:var(--blue)}.d-needs{background:var(--amberdot)}.d-check{background:#B07AD9}.d-failed{background:var(--red)}
+.stag.woke{background:#e8f0fd;color:#2b5fb8}.d-notrun{border:2px solid var(--grey)}.d-scheduled{border:2px dashed var(--blue)}.d-paused{border:2px dashed var(--grey)}.d-queued{border:2px solid var(--blue)}.d-running{background:var(--blue)}.d-needs{background:var(--amberdot)}.d-check{background:#B07AD9}.d-failed{background:var(--red)}
 .d-stopped{background:var(--red)}.d-done{background:var(--green)}
 .tres{font-weight:600}.st.tres{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .miss{border:1px solid var(--bd2);border-left:4px solid var(--amberdot);border-radius:8px;padding:10px 14px;margin:10px 0}
@@ -339,6 +339,7 @@ body.tb-has-act .selbar{bottom:60px}body.tb-has-act .panel{bottom:56px} /* above
   #sidescrim{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:39;background:rgba(0,0,0,.35)}}
 #sidescrim[hidden]{display:none}
 @media (max-width:480px){.srow .scat,.srow .ssep{display:none}} /* very narrow: the coloured dot says the category, the name gets the room */
+.wkwhy{display:flex;flex-direction:column;gap:3px;margin:0 0 10px;padding:10px 12px;background:#f5f8ff;border:1px solid #d6e2fb;border-radius:10px;font-size:13px}.wkwhy b{display:flex;align-items:center;gap:6px;color:#2f55c5}
 </style>
 </head>
 <body>
@@ -680,6 +681,7 @@ function nextSchedHtml(){var list=[];(W&&W.workflows||[]).forEach(function(w){va
   return'<a class="nxs" href="workflow-viewer.html?w='+encodeURIComponent(f.w.id)+'" title="'+esc(list.map(function(x){return RunPath.whenNext(x.t)+": "+(x.w.short||x.w.id)+" ("+RunPath.schedText(x.sc)+")"}).join("\n"))+'">'+
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+"Next scheduled run: "+esc(RunPath.whenNext(f.t))+", "+esc(f.w.short||f.w.id)+(more.length?' <span class="nxm">· '+more.length+" more</span>":"")+"</a>"}
 function reqTitle(r){var q=String(r.request||"").toLowerCase(),ms=(r.matches||[]).map(function(m){return m.entry}).filter(Boolean);
+  if(r.woken)return'SCHED:'+(/daily sweep/.test(r.woken)?"Daily sweep, the full check":"Woken by "+r.woken+"'s watcher")+(ms.length?" · "+ms.map(entryLabel).join(", "):"");
   if(r.schedule)return'SCHED:'+"Scheduled, "+r.schedule+(ms.length?" · "+ms.map(entryLabel).join(", "):"")+(r.due?" · ran late, when the app opened"+(r.since?" · looked back to "+r.since:""):"");
   if(/workflow manager|^\s*delegate run\b|run all triggers|dispatcher/i.test(q))return"Run your triggers"+(ms.length?" · "+ms.length+" trigger"+(ms.length>1?"s":""):"");
   if(r.try||ms.some(function(m){return/^New · /.test(entryLabel(m))}))return"Try · "+(ms.length?ms.map(function(m){return entryLabel(m).replace(/^New · /,"")}).join(", "):String(r.label||"new workflow").replace(/^Try:\s*/,"")); /* a new workflow's try */
@@ -708,12 +710,18 @@ function runPill(items){var sts=items.map(function(i){return i.st}),top=SRANK.fi
 function menuBtn(it){return it.wf?'<span class="act sact"><button class="more3" type="button" data-menu="'+esc(it.key)+'" aria-haspopup="menu" aria-expanded="'+(UI.menu===it.key)+'" aria-label="More for '+esc(it.name)+'">⋯</button>'+(UI.menu===it.key?menuHtml(it):"")+"</span>":'<span class="act sact"></span>'}
 /* an opened item: one sentence, what it would send, and the buttons; the full outcome is a click away (See details) */
 /* an opened item: the Workflow outcome box, the same component as the Builder's (steps.js), with See details to the run */
+/* a woken run's first line, in words: what the watcher saw and the rule it matched (watch.py), or the daily sweep */
+function wokeWhy(q){if(!q||!q.woken)return"";var w=String(q.woken_why||""),m=w.match(/^(.*?),?\s*since\s+(\S+)$/),what=m?m[1]:w,since=m?m[2]:"";
+  var hm=function(t){var d=new Date(Date.parse(t));return isNaN(d)?t:("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)};
+  if(/daily sweep/.test(q.woken))return"The daily sweep: the workflow's own trigger read everything"+(since?" since "+hm(since):"")+", to catch anything the watcher's quick look missed. What the watcher already caught was linked, not run again.";
+  return q.woken+"'s watcher looked"+(since?" (everything since "+hm(since)+")":"")+" and saw "+what.replace(/^(\d+) new:/,"$1 new email:")+", so it started this run."}
+function wokeBox(q){var t=wokeWhy(q);return t?'<div class="wkwhy"><b><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Why it ran</b><span>'+esc(t)+"</span></div>":""}
 function briefHtml(it,cls){
   if(it.isReq){var rq=it.req,ek2=it.entry,sn=RunPath.seenSteps(rq);
-    return'<div class="sbrief '+(cls||"")+'">'+Steps.outcome(rq,{kind:"Workflow",bare:true,boxed:true,inInbox:true,test:it.isTest,details:reqHref(ek2,rq)})+
+    return'<div class="sbrief '+(cls||"")+'">'+wokeBox(rq)+Steps.outcome(rq,{kind:"Workflow",bare:true,boxed:true,inInbox:true,test:it.isTest,details:startHref(ek2,rq)})+
       (sn.length?'<p class="sm mut" style="margin:8px 0 0">Already handled, so not run again: '+sn.map(function(x){var i2=BYKEY[x.link_wf];return'<a href="?item='+encodeURIComponent(x.link_wf)+'" data-goitem="'+esc(x.link_wf)+'">'+esc((i2&&i2.name)||x.label||x.link_wf)+"</a>"+(i2&&i2.run?" (ran "+esc(ago(i2.run.started))+")":"")}).join(", ")+".</p>":"")+"</div>"}
   var r=it.run,href=(wfLinkHtml(it).match(/href="([^"]+)"/)||[])[1]||"",fd=it.firstRun&&r?wfOf(r):null;
-  if(r)return'<div class="sbrief '+(cls||"")+'">'+(fd?firstNudge(fd.id,r.id):"")+Steps.outcome(r,{loopNodes:RunPath.loopNodes(r,W,B.runs),kind:"Workflow",bare:true,boxed:true,inInbox:true,test:it.isTest,details:href,warnings:it.sugg,wtab:UI.ow[it.key],wkey:it.key})+"</div>";
+  if(r)return'<div class="sbrief '+(cls||"")+'">'+(fd?firstNudge(fd.id,r.id):"")+wokeBox(REQ[r.group]||null)+Steps.outcome(r,{loopNodes:RunPath.loopNodes(r,W,B.runs),kind:"Workflow",bare:true,boxed:true,inInbox:true,test:it.isTest,details:href,warnings:it.sugg,wtab:UI.ow[it.key],wkey:it.key})+"</div>";
   var btn=function(lab,a,pri){return'<button class="btn sb'+(pri?" pri":"")+'" type="button" data-act="'+a+'" data-key="'+esc(it.key)+'">'+esc(lab)+"</button>"};
   return'<div class="sbrief '+(cls||"")+'"><p>'+(it.st==="notrun"?"<b>Not run yet.</b> Found "+esc(ago(it.first))+"; its run ended before it got here.":"Handled in an earlier run that is no longer on this board.")+"</p>"+
     (it.st==="notrun"?'<div class="sbtns">'+btn("Run it","run",1)+btn("Skip it","skip")+"</div>":"")+"</div>"}
@@ -731,7 +739,7 @@ function runRowsHtml(g,t,opts){
   var ks=its.filter(function(i){return i.wf||i.isReq||(i.subs&&i.subs.length)}).map(function(i){return i.key}),ns=ks.filter(function(k){return UI.sel[k]}).length;SGRP[g.key]=ks;
   var rcb=ks.length?'<input type="checkbox" class="scb" data-selrun="'+esc(g.key)+'"'+(ns&&ns===ks.length?" checked":"")+(ns&&ns<ks.length?' data-part="1"':"")+' aria-label="Select '+esc(one?f.name:"this run’s "+ks.length+" items")+'">':"<span></span>";
   h+='<div class="srow srun'+(ro?" open":"")+(ns?" sel":"")+'" data-rrow="'+esc(g.key)+'"'+(one?' data-one="'+esc(f.key)+'"':"")+'>'+rcb+'<button class="schev" type="button" data-rtog="'+esc(g.key)+'"'+(one?' data-one="'+esc(f.key)+'"':"")+' aria-expanded="'+ro+'" aria-label="'+(ro?"Close":"Open")+'">'+CHEV+"</button>"+
-    '<span class="sname"><span class="sl1"><span class="cdot tone-'+esc(lead.tone)+'" aria-hidden="true"></span><span class="scat">'+esc(lead.category)+'</span><span class="ssep">·</span><b>'+esc(wfShort(lead))+"</b>"+(wk.length>1?'<span class="scat">+ '+(wk.length-1)+" more</span>":"")+(its.some(function(i){return i.isTest})?'<span class="stag" title="A test: nothing was sent. Its data: '+esc(its.filter(function(i){return i.isTest})[0].testSrc)+'">Test</span>':"")+"</span>"+
+    '<span class="sname"><span class="sl1"><span class="cdot tone-'+esc(lead.tone)+'" aria-hidden="true"></span><span class="scat">'+esc(lead.category)+'</span><span class="ssep">·</span><b>'+esc(wfShort(lead))+"</b>"+(wk.length>1?'<span class="scat">+ '+(wk.length-1)+" more</span>":"")+(its.some(function(i){return i.isTest})?'<span class="stag" title="A test: nothing was sent. Its data: '+esc(its.filter(function(i){return i.isTest})[0].testSrc)+'">Test</span>':"")+(r&&r.woken?'<span class="stag woke" title="'+esc(wokeWhy(r)||"Its source\u2019s watcher found something new and started it")+'">'+esc(/daily sweep/.test(r.woken)?"Daily sweep":"Woken by "+r.woken+"\u2019s watcher")+"</span>":"")+"</span>"+
     '<span class="sl2">'+esc(sub)+(one?suggWarn(f):its.some(function(i){return(i.sugg||[]).length})?suggWarn({run:{id:""},key:(its.filter(function(i){return(i.sugg||[]).length})[0]||{}).key,sugg:[].concat.apply([],its.map(function(i){return i.sugg||[]}))}):"")+"</span></span>"+groupPill(its)+'<span class="sw" title="'+esc(exact(t))+'">'+esc(sWhen(t))+"</span>"+(one?menuBtn(f):'<span class="sact"></span>')+"</div>";
   if(!ro)return h;
   if(one)return h+briefHtml(f,"s2");
@@ -807,6 +815,10 @@ function runRowHtml(g,title,meta,runBtn,ro){
 /* a request opens on its workflow's page, its trigger stage showing what the trigger did (no trigger page of its own) */
 function reqHref(ek,r){var w=ek?wfOfEntry(Object.assign({id:ek},W.entries[ek])):null;if(!w)return"workflows.html?pullin="+encodeURIComponent(r.id);  /* no dispatcher page: a request no workflow owns stays on the Inbox */
   return"workflow-viewer.html?w="+encodeURIComponent(w.id)+"&run="+encodeURIComponent(r.id)}
+/* a request where no item ran (nothing new, or it stopped before its steps): its run page would only repeat the
+   outcome the Inbox shows, so View in Builder opens the workflow itself, on the start that ran */
+function startHref(ek,r){var w=ek?wfOfEntry(Object.assign({id:ek},W.entries[ek])):null;if(!w)return reqHref(ek,r);
+  return"workflow-viewer.html?w="+encodeURIComponent(w.id)+"&start="+encodeURIComponent(ek)+"&pick="+encodeURIComponent(r.id)}
 function runLineHtml(g){var r=g.req,ek=(r.matches||[]).map(function(m){return m.entry}).filter(function(e){return W&&W.entries&&W.entries[e]})[0],tk=Steps.took(r);
   var href=reqHref(ek,r),vd=r.end&&r.end.verdict?String(r.end.verdict):"";
   return'<div class="rline"><span>'+esc(vd||(g.items.length+" items from this run"))+(tk?" · "+esc(tk.replace(/^Took/,"took")):"")+'</span><a href="'+esc(href)+'">See run details ↗</a></div>'}
@@ -1045,7 +1057,7 @@ function pastHtml(){
     var lab=ents.length?entryLabel(ents[0]):reqTitle(r),a=areaOf({label:lab}),isTest=!!r.try||/^\s*test\b/i.test(String(r.request||""));
     var sub=live2&&r.now&&r.now.text?r.now.text:"";  /* one line: only a running run says what it's doing */
     h+='<div class="rp-pr'+(live2?" live":"")+'" data-pastrow="'+esc(r.id)+'">'+(multi?'<button type="button" class="schev" data-pastopen="'+esc(r.id)+'" aria-expanded="'+open+'" aria-label="'+(open?"Close":"Open")+'">'+CHEV+"</button>":live2?'<span class="pulse" aria-hidden="true" style="margin-top:6px"></span>':"<span></span>")+
-      '<span class="sname"><span class="sl1">'+(multi?"":'<span class="cdot tone-'+esc(toneOf(a))+'" aria-hidden="true"></span><span class="scat">'+esc(a)+'</span><span class="ssep">·</span>')+"<b>"+esc(multi?ents.length+" workflows":nameOf({label:lab}))+"</b>"+(isTest?'<span class="stag">Test</span>':"")+"</span>"+(sub?'<span class="sl2">'+esc(sub)+"</span>":"")+"</span>"+
+      '<span class="sname"><span class="sl1">'+(multi?"":'<span class="cdot tone-'+esc(toneOf(a))+'" aria-hidden="true"></span><span class="scat">'+esc(a)+'</span><span class="ssep">·</span>')+"<b>"+esc(multi?ents.length+" workflows":nameOf({label:lab}))+"</b>"+(isTest?'<span class="stag">Test</span>':"")+(r.woken?'<span class="stag woke">Woken by '+esc(r.woken)+"</span>":"")+"</span>"+(sub?'<span class="sl2">'+esc(sub)+"</span>":"")+"</span>"+
       '<span class="rp-n">'+(live2?"":found?found+" found":"")+'</span><span class="rp-st">'+pastStatus(r,pc)+'</span><span class="rp-acts"><button class="btn sb" type="button" data-again="'+esc(r.id)+'">Run again</button><button class="btn sb" type="button" data-act="showpull" data-r="'+esc(r.id)+'">Open</button></span><span class="sw" title="'+esc(exact(r.started))+'">'+esc(sWhen(r.started))+"</span></div>";
     if(open)ents.forEach(function(e){var c=pc.by[e],a2=areaOf({label:entryLabel(e)});h+='<div class="rp-pr sub"><span class="stree" aria-hidden="true"></span><span class="sname"><span class="sl1"><span class="cdot tone-'+esc(toneOf(a2))+'"></span><span>'+esc(nameOf({label:entryLabel(e)}))+'</span></span></span>'+'<span class="rp-n">'+(c.found?c.found+" found":"")+"</span>"+sPill(c.found?"done":"skipped",c.found?"Done":"Nothing new")+'<span></span><span class="sw"></span></div>'})});
   if(rs.length>lim)h+='<button class="lnk" type="button" data-act="pastmore" style="margin:10px 4px">Show '+(rs.length-lim)+" older</button>";

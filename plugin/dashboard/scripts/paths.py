@@ -164,7 +164,8 @@ SHARE_PAGE = os.path.join(LIVE, "share-memory.json")   # the Share page's state:
 MEMORY_SHARE = os.path.join(ROOT, "mac", "memory_share.py")   # the memory export (core-sharer Share memory)
 SERVED = {"/board-data.js": BOARD_JS, "/workflows-data.js": WORKFLOWS_JS, "/views.json": VIEWS,
           "/activity.json": ACTIVITY, "/build-status.json": BUILD_STATUS,
-          "/reload.json": RELOAD, "/update.json": UPDATE, "/share-memory.json": SHARE_PAGE}   # generated files, served by name
+          "/reload.json": RELOAD, "/update.json": UPDATE, "/share-memory.json": SHARE_PAGE,
+          "/watch-status.json": os.path.join(SYSTEM, "watch", "status.json")}   # generated files, served by name
 # Pages a workflow makes for the user to look at (the demo's briefing): served by the board at /pages/<file>, so
 # the board can link to them and the Claude app can show them in its side pane.
 PAGES = os.path.join(HISTORY, "pages") if PLUGIN else os.path.join(CODE, "pages")

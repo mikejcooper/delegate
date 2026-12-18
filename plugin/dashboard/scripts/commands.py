@@ -117,6 +117,8 @@ TABLE = [
      "resume schedule workflow {name}"),
     ("Schedules", "delegate unschedule workflow <name>", r"unschedule\s+workflow\s+" + N, "core-architect",
      "remove schedule workflow {name}"),
+    ("Schedules", "delegate how soon workflow <name>: as soon as it arrives",
+     r"how\s+soon\s+workflow\s+" + N + r"\s*:\s*(?P<detail>.+)", "core-architect", "how soon workflow {name}: {detail}"),
 
     # before Connections: its "set up <name>" would take "set up memory" as a connection called memory
     ("Memory", "delegate set up memory", r"(?:set\s*up|install)\s+memory", "core-memory", "set up memory"),
