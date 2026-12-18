@@ -1348,7 +1348,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-mr:hover{border-color:color-mix(in srgb,#5b45c9 35%,transparent);background:color-mix(in srgb,#5b45c9 5%,transparent)}.cx-mr:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 .cx-mi{flex:0 0 28px;height:28px;border-radius:8px;background:color-mix(in srgb,#9576e6 16%,transparent);color:var(--purple);display:inline-flex;align-items:center;justify-content:center;font-size:13px}.cx-mi.j{background:color-mix(in srgb,#a89b76 16%,transparent);color:var(--mut,#5c5c56)}
 .cx-mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cx-mt b{font-size:14.5px;font-weight:600}.cx-mt span{font-size:12.5px;color:var(--mut,#5c5c56)}.cx-mt em{font-style:normal;font-size:12px;color:var(--mut,#8a8a84)}
-.cx-mc{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
+.cx-mc{display:flex;gap:4px;flex-wrap:nowrap;justify-content:flex-end;flex-shrink:0;white-space:nowrap}.cx-mmore{background:none;border:1px dashed var(--line,#444);opacity:.8}
 .cx-mch{font:inherit;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid transparent;background:color-mix(in srgb,#a89b76 16%,transparent);color:var(--fg,#5c5c56);cursor:pointer;white-space:nowrap}
 .cx-mch.y{background:color-mix(in srgb,#ffc763 16%,transparent);color:#8a5a0e;border-color:color-mix(in srgb,#d9a441 50%,transparent)}.cx-mch:hover{border-color:var(--purple)}
 .cx-mr>i{font-style:normal;color:var(--mut,#8a8a84)}
@@ -3843,9 +3843,12 @@ function cxMap(v){var CK=v.case_kinds,SS=v.allStarts||[v.start],E=W.entries||{};
   h+=SS.map(function(k,j){var e=E[k]||{},n=((W.workflows.filter(function(w){return w.id===v.id})[0]||v).steps||[]).filter(function(s){return s.start===k}).length,att=j===0?'data-cxflow="1"':'data-agpart="s:'+esc(k)+'"';
     return'<div class="cx-mr" role="button" tabindex="0" '+att+'><span class="cx-mi j">'+(j===0?INB:CLK)+'</span><span class="cx-mt"><b>'+esc(e.name||k)+"</b><span>"+esc(cxWhen(e,k))+(e.desc?" \u00b7 "+esc(e.desc):"")+"</span><em>"+(n?n+" step"+(n===1?"":"s")+" \u00b7 ":"")+esc(last(k))+"</em></span><i>\u203a</i></div>"}).join("");
   h+='<div class="cx-msec">KINDS<span>'+CK.length+" \u00b7 the usual path each kind of "+esc(cN(v))+" moves along</span></div>";
-  h+=CK.map(function(k,i){var op=ckOpen(v,k),n=(k.steps||[]).length;
-    return'<div class="cx-mr" role="button" tabindex="0" data-agpart="k:'+i+'"><span class="cx-mi">\u2726</span><span class="cx-mt"><b>'+esc(k.label)+"</b>"+(k.what?"<span>"+esc(k.what)+"</span>":"")+"<em>"+n+" step"+(n===1?"":"s")+(k.takes?" \u00b7 "+esc(k.takes):"")+(op.length?"":" \u00b7 no open "+esc(cN(v,1)))+"</em></span>"+
-      '<span class="cx-mc">'+op.map(function(c){var y=cxNeedsYou(c);return'<button type="button" class="cx-mch'+(y?" y":"")+'" data-casepg="'+esc(c.key)+'" title="'+esc(c.what||"")+'">'+esc(c.key)+(y?" \u00b7 needs you":"")+"</button>"}).join("")+"</span><i>\u203a</i></div>"}).join("");
+  /* a kind's open cases: how many (and how many need you) on its line, then at most 2 chips, needing you first, and
+     "+N more" that opens the kind: one tidy line however many are open */
+  h+=CK.map(function(k,i){var op=ckOpen(v,k),n=(k.steps||[]).length,ny=op.filter(cxNeedsYou).length;
+    var sh=op.filter(cxNeedsYou).concat(op.filter(function(c){return!cxNeedsYou(c)})).slice(0,2),more=op.length-sh.length;
+    return'<div class="cx-mr" role="button" tabindex="0" data-agpart="k:'+i+'"><span class="cx-mi">\u2726</span><span class="cx-mt"><b>'+esc(k.label)+"</b>"+(k.what?"<span>"+esc(k.what)+"</span>":"")+"<em>"+n+" step"+(n===1?"":"s")+(k.takes?" \u00b7 "+esc(k.takes):"")+(op.length?" \u00b7 "+op.length+" open"+(ny?", "+ny+" need"+(ny===1?"s":"")+" you":""):" \u00b7 no open "+esc(cN(v,1)))+"</em></span>"+
+      '<span class="cx-mc">'+sh.map(function(c){var y=cxNeedsYou(c);return'<button type="button" class="cx-mch'+(y?" y":"")+'" data-casepg="'+esc(c.key)+'" title="'+esc(c.what||"")+'">'+esc(c.key)+(y?" \u00b7 needs you":"")+"</button>"}).join("")+(more>0?'<span class="cx-mch cx-mmore">+'+more+" more</span>":"")+"</span><i>\u203a</i></div>"}).join("");
   return h+"</section>"}
 var INB='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5V13h12V9.5M2 9.5 4 3h8l2 6.5M2 9.5h3.5l1 1.5h3l1-1.5H14"/></svg>';
 var CLK='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>';
