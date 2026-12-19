@@ -107,6 +107,36 @@ var Path=(function(){
     var rail={};if(o.at&&!o.closed&&o.sw){var go=false;flat.forEach(function(st){if(String(st.n)===String(o.at).split(".")[0])go=true;else if(go){if(o.ask&&o.ask(st)==="ask")go=false;else rail[st.n]=1}})}
     return'<div class="pa-l">'+(path||[]).map(function(st){return row(st,o,0).replace('class="pa-g',rail[st.n]?'class="pa-rail pa-g':'class="pa-g')+
       (o.after?o.after(st):[]).map(function(x){return row(x,o,0)}).join("")}).join("")+"</div>"}
+  /* an agent idea's steps (a deep dive's map route, or an idea's path or kind: {label, by, who, what, where, asks,
+     waits, when, check_in, tracker, done_when, makes}) as a Path, so an idea draws its steps exactly as the workflow it
+     becomes (path_model.py from_kind does the same on the server). o.ways(i): the other ways that branch after step i,
+     [{label, steps:[{label}], back (a step number to rejoin, or 0: it ends), ends, count}], drawn as its sub-steps
+     ("3.1 Usually · carries on", "3.2 <way> · ends") as a workflow's decision is. o.stages: [{title, a, b, achieves}]
+     with more than MAX steps: each stage a step and its steps the sub-steps, as a long workflow is. */
+  function app(w){return String(w||"").trim().split(/[\s·(,\/;:]/)[0].slice(0,16)}
+  function faceOf(x){var b=String(x.by||"").trim(),l=b.toLowerCase();
+    if(!b&&x.who==="other")b=/^you\b/i.test(x.label||"")?"you":"Someone else",l=b.toLowerCase();
+    if(/^you\b/.test(l))return{k:"you",t:"You",name:"You"};
+    if(!b||/tracker|claude|agent|delegate/.test(l))return{k:"ag",t:"✦",name:"The agent"};
+    var nm=b.replace(/^the\s+/i,"");return{k:"oth",t:nm.charAt(0).toUpperCase(),name:nm.charAt(0).toUpperCase()+nm.slice(1)}}
+  function stepOf(x,n){var f=faceOf(x),asks=x.asks==="always"?"always asks you":x.asks==="if_new"?"asks you first if it’s new":x.asks||x.check_in?"asks you first":"";
+    var line=[f.k==="oth"?f.name:"",x.waits?"waits "+x.waits:"",app(x.where),asks].filter(Boolean).join(" · ");
+    return{n:String(n),key:x.label||"",title:x.label||"",face:f,line:line,out:x.makes||"",short:x.what||"",
+      facts:[["Where",x.where],["Tracker",x.tracker],["Done when",x.done_when]].filter(function(z){return z[1]})}}
+  function fromSteps(steps,o){o=o||{};steps=steps||[];
+    var P=steps.map(function(x,i){var st=stepOf(x,i+1),W=o.ways?o.ways(i)||[]:[];
+      if(W.length){var nx=steps[i+1];
+        st.kids=[{n:st.n+".1",key:st.key+":usual",title:"Usually",face:{k:"ag",t:"✦"},line:nx?"carries on to "+(i+2)+" "+(nx.label||""):"ends here",out:"carries on"}]
+          .concat(W.map(function(w,j){return{n:st.n+"."+(j+2),key:st.key+":"+(w.label||j),title:w.label||"Another way",face:{k:"ag",t:"✦"},
+            line:(w.steps||[]).map(function(s){return s.label}).filter(Boolean).join(" → ")||String(w.ends||""),
+            out:(w.count?w.count+" · ":"")+(w.back?"back to "+w.back:"ends")}}));
+        st.out=st.out||W.length+1+" ways"}
+      return st});
+    var S=o.stages||[];if(S.length<2||P.length<=(o.max||MAX))return P;
+    return S.map(function(g,i){var kids=P.slice(g.a,g.b).map(function(k,j){return Object.assign({},k,{n:(i+1)+"."+(j+1),kids:null,nTop:k.n})});
+      return{n:String(i+1),key:"stage:"+i,title:g.title||"Stage "+(i+1),face:{k:"ag",t:"✦"},line:kids.map(function(k){return k.title}).join(" → "),
+        out:g.achieves||kids.length+" steps",kids:kids}})}
+  var MAX=6;
   function count(path){var n=0;(path||[]).forEach(function(s){n+=1+(s.kids||[]).length});return n}
   function find(path,key){var hit=null;(path||[]).forEach(function(s){[s].concat(s.kids||[]).forEach(function(x){if(!hit&&key&&(x.key===key||x.title===key))hit=x})});return hit}
   document.addEventListener("click",function(ev){
@@ -118,4 +148,4 @@ var Path=(function(){
     var k=b.getAttribute("data-patr");state.open[k]=b.getAttribute("aria-expanded")!=="true";
     if(typeof window.render==="function")window.render()});
   document.addEventListener("keydown",function(ev){if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("[data-paopen]")){ev.preventDefault();ev.target.click()}});
-  return{list:list,state:state,count:count,find:find,before:before,esc:esc}})();
+  return{list:list,state:state,count:count,find:find,before:before,esc:esc,fromSteps:fromSteps,face:faceOf}})();

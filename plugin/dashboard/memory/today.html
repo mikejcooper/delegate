@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/raw/vendor/steps.css">
+<link rel="stylesheet" href="/raw/vendor/path.css">
 <!--
   Memory tab (rebuilt 2026-12-01 from the "Memory: this week" design boards). Data: /today-data → today.view().
 
@@ -1312,6 +1313,7 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
 <main id="app"><div class="empty">Loading your memory…</div></main>
 <footer class="pipe" id="pipe" aria-label="Pipeline"></footer>
 <script src="/raw/vendor/steps.js"></script>
+<script src="/raw/vendor/path.js"></script>
 <script src="/raw/steps_view.js"></script>
 <script>
 const SRC = new URLSearchParams(location.search).get('src') || '';
@@ -2651,20 +2653,30 @@ function ideaSteps(j, m, n, lv, outN) {
       }).join('')}</div>` : '';
     return `<div class="is-b"><p class="is-d">${esc(st.what || '')}</p><span class="is-m">${meta}</span>${pinBox(st.label)}${q}</div>`;
   };
-  let list;
-  if (lv === 'overview' && stages.length > 1) {
-    list = stages.map((st, i) => {
-      const own = steps.slice(st.a, st.b), nw = own.reduce((t, _, x) => t + waysAt(st.a + x).length, 0);
-      return row('s' + i, i + 1, st.title, plural(own.length, 'step', 'steps') + (appsOf(own) ? ' · ' + esc(appsOf(own)) : ''), st.achieves, () => X ? exPanel(mo('s' + i), wouldOf(st)) :
-        `<div class="is-b is-tree">${own.map((s, x) => `<div class="is-k"><span class="is-kn">${st.a + x + 1}</span><span class="is-t"><b>${esc(s.label)}</b><span class="is-s">${stepSub(s, st.a + x)}</span></span><span class="is-o">${esc(s.makes || '')}</span></div>`).join('')}</div>`, X ? exChip(mo('s' + i)) : '');
-    }).join('');
-  } else {
-    list = steps.map((st, i) => {      // Examples on: a stage's first step carries that stage's moment
-      const si = X ? stOf(i) : -1, body = stepBody(st, i);
-      return (i && starts.has(i) ? '<div class="is-sep"></div>' : '') + row('m' + i, i + 1, st.label, stepSub(st, i), st.makes || svApp(st.where),
-        si < 0 ? body : () => exPanel(mo('s' + si), wouldOf(stages[si])) + body(), si < 0 ? '' : exChip(mo('s' + si))) + addsAt(i);
-    }).join('');
-  }
+  // the same rows as the workflow it becomes (path.js, Path.fromSteps): each step's number, who moves it, its name and
+  // one grey line, what it makes on the right; the other ways after a step as its sub-steps; with many steps, the
+  // overview shows its stages as steps. On top, through Path's hooks: the picked example's moment on the right of the
+  // step that starts its stage, what the deep dive found and how a step changed when it is open, and a step the deep
+  // dive suggests after the one it follows, with Add this step / No.
+  const byLab = Object.fromEntries(steps.map((s, i) => [s.label, i])), pid = K + lv;
+  const wayList = (i) => waysAt(i).map((r) => { const back = r.rejoins && r.rejoins !== 'ends' && labs.includes(r.rejoins);
+    return {label: r.label, steps: r.steps || [], back: back ? labs.indexOf(r.rejoins) + 1 : 0, ends: r.ends, count: cnt(r)}; });
+  const P = Path.fromSteps(steps, {ways: wayList, stages: lv === 'overview' ? stages : []});
+  const addNode = (x) => Object.assign(Path.fromSteps([x])[0], {n: '+', key: 'add:' + x.i, line: 'suggested' + (svApp(x.where) ? ' · ' + svApp(x.where) : ''), out: x.makes || '', why: [{t: x.why || ''}].filter((w) => w.t), _add: x});
+  const isOpenP = (st) => !!Path.state.open[pid + '|' + st.n];
+  const stgOf = (st) => /^stage:/.test(st.key) ? +st.key.slice(6) : X && byLab[st.key] != null ? stOf(byLab[st.key]) : -1;
+  list = Path.list(P, {id: pid,
+    right: (st) => { if (st._add) return null; const si = X ? stgOf(st) : -1;
+      return (si >= 0 ? exChip(mo('s' + si)) : esc(st.out || '')) + (byLab[st.key] != null ? mark(st.key) : ''); },
+    under: (st) => {
+      if (st._add) return `<div class="pn-ab"><button type="button" class="xdp-sm" data-copy="${esc(j.addLine ? j.addLine(st._add) : '')}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>; the step shows here once it's added.">Add this step</button><button type="button" class="xdp-sm no" data-dmark="decline" data-i="${st._add.i}" data-on="1">No</button><span>Suggested by the deep dive, not one of your ideas</span></div>`;
+      if (!isOpenP(st)) return '';
+      const x = IS[st.key], si = X ? stgOf(st) : -1;
+      return (si >= 0 ? exPanel(mo('s' + si), wouldOf(stages[si])) : '') + (x && x.change ? `<span class="iv-cl">changed: ${esc(x.change)}</span>` : '') + pinBox(st.key);
+    },
+    mark: (st) => st._add ? {added: true} : null,
+    after: (st) => { const i = byLab[st.key]; if (i == null) return [];
+      return (j.adds || []).filter((x) => labs.indexOf(x.after) === i || (i === labs.length - 1 && !labs.includes(x.after))).map(addNode); }});
   const t = m.trigger || {}, oin = isOpen('in'), oout = isOpen('out');
   // a case tracker's kind: the rule for spotting a new case of it, always shown
   const spotRule = (t) => { const sp = t.spot, sg = (sp.signs || []).filter(Boolean);

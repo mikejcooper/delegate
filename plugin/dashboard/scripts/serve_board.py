@@ -68,7 +68,7 @@ def memory_page(clean):
         return os.path.join(MEMORY, "today.html")
     if clean in MEMORY_PAGES:
         return os.path.join(MEMORY, MEMORY_PAGES[clean])
-    if clean in ("/raw/vendor/steps.js", "/raw/vendor/steps.css"):    # the steps UI: the board's own
+    if clean in ("/raw/vendor/steps.js", "/raw/vendor/steps.css", "/raw/vendor/path.js", "/raw/vendor/path.css"):    # the steps UI: the board's own
         return os.path.join(BOARD, clean.rsplit("/", 1)[1])
     return None
 
