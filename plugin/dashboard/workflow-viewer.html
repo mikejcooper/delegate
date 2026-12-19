@@ -1516,9 +1516,8 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .nb .ndr-idea{border:1px dashed color-mix(in srgb,#d9a441 70%,transparent);color:#b7791f;background:none}
 @media (prefers-color-scheme:dark){.id-tag .i,.id-how .gs,.id-ex>b,.id-ex span,.id-uses em,.id-st .av.y,.id-cs .w,.nb .ndr-idea{color:#e9b96a}.id-in>b:first-child,.id-foot a{color:#b9a8f7}.id-uses i{color:#86d3a0}}
 .id-seen{display:block;margin-top:4px}.id-seen i{display:block;font-style:normal;color:var(--mute);font-size:13px;line-height:1.45;padding-left:10px;border-left:2px solid var(--line,#e3e3e3);margin-top:3px}.id-seen small{opacity:.8}
-.miss .upc-h span{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px}.miss-l{margin:8px 0 0;padding-left:18px}.miss-l li{margin:3px 0}.miss-l small{color:var(--mut)}.miss-x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px}.miss-f{display:flex;gap:8px;margin-top:10px}.miss-f input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--bd2);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}.miss-f button{padding:7px 14px;border-radius:8px;border:1px solid var(--fg);background:var(--fg);color:#fff;cursor:pointer;font:inherit}
 .id-read{display:block;margin-top:4px;font-size:13px;color:var(--mut)}.id-read b{color:var(--fg);font-weight:600}
-.nd .upc-h span{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px}.nd-l{list-style:none;margin:6px 0 0;padding:0}.nd-l li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--bd)}.nd-l li:first-child{border-top:0}.nd-w{color:var(--mut);font-size:13px;flex:1;min-width:0}.nd-s{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--soft);white-space:nowrap}.nd-s.ok{color:#1d7a3a}.nd-s.warn{color:#8a5a00}.nd-s.bad{color:#b3261e}
+.nd .upc-h span{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px}.nd-l{list-style:none;margin:6px 0 0;padding:0}.nd-l li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--bd)}.nd-l li:first-child{border-top:0}.nd-w{color:var(--mut);font-size:13px;flex:1;min-width:0}.nd-l li .nd-s{flex:none;margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--soft);white-space:nowrap}.nd-s.ok{color:#1d7a3a}.nd-s.warn{color:#8a5a00}.nd-s.bad{color:#b3261e}
 </style></head><body>
 <header id="topbar" data-page="library"></header>
 <script src="topbar.js"></script>
@@ -3557,22 +3556,13 @@ function memBuilt(v){if(!v||!v.from_agent)return null;var M=UI.memb||(UI.memb={}
 function memImp(v){var sk=v&&(v.history_skill||v.skill);if(!sk||!UI.memOn)return[];var M=UI.memi||(UI.memi={});
   if(!(sk in M)){M[sk]="…";fetch("/memory/improving?skill="+encodeURIComponent(sk)+msq()).then(function(r){return r.ok?r.json():{}}).then(function(j){M[sk]=(j&&j.ideas)||[];(UI.mism||(UI.mism={}))[sk]=(j&&j.missed)||[];render()}).catch(function(){M[sk]=[];render()})}
   return M[sk]==="…"?[]:M[sk]}
-/* You missed this: work it should have picked up or done, in the person's words, for the agent finder's next run
-   (agent-ideas/missed.json, POST /memory/missed). Shown on a tracker's Overview, under its suggested update */
 /* What it needs from each account, and whether that's there yet: on a tracker's Overview, so a missing connection
    shows before its first try instead of at it */
 function needsCard(v){var u=usesOf(v).filter(function(x){return!x.builtin});if(!u.length)return"";var todo=0;
   var rows=u.map(function(x){var c=connOf(x.name),st=connSt(c),ok=c&&c.status==="ok"&&!c.setup_now;if(!ok)todo++;
     return'<li><b>'+esc(cLab(c)||x.name)+"</b>"+(x.what?' <span class="nd-w">'+esc(x.what)+"</span>":"")+'<span class="nd-s '+st[1]+'">'+esc(st[0])+"</span></li>"}).join("");
+  if(!todo)return"";   /* all connected: nothing to say (the Connections tab lists them; every run checks them first) */
   return'<section class="upc nd"><div class="upc-h"><b>What it needs</b><span>'+(todo?todo+" of "+u.length+" not ready yet: set "+(todo===1?"it":"them")+" up on the Connections tab before trying it":"every account it uses is connected")+'</span></div><ul class="nd-l">'+rows+"</ul></section>"}
-function missCard(v){var sk=v&&(v.history_skill||v.skill);if(!sk||!UI.memOn)return"";memImp(v);var xs=(UI.mism||{})[sk]||[];
-  return'<section class="upc miss"><div class="upc-h"><b>You missed this</b><span>tell your memory what it should have picked up or done; the next look at your work turns it into a change</span></div>'+
-    (xs.length?'<ul class="miss-l">'+xs.map(function(x){return"<li>"+esc(x.text)+' <small>'+esc((x.at||"").slice(0,10))+'</small> <button type="button" class="miss-x" data-missx="'+esc(x.text)+'" data-misssk="'+esc(sk)+'" aria-label="Take back">×</button></li>'}).join("")+"</ul>":"")+
-    '<div class="miss-f"><input type="text" maxlength="400" data-missin="'+esc(sk)+'" placeholder="What it should have picked up or done, and roughly when"><button type="button" data-missadd="'+esc(sk)+'">Add</button></div></section>'}
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-missadd],[data-missx]");if(!b)return;ev.preventDefault();
-  var sk=b.dataset.missadd||b.dataset.misssk,inp=b.dataset.missadd&&document.querySelector('[data-missin="'+CSS.escape(sk)+'"]'),t=b.dataset.missx||(inp&&inp.value.trim());if(!t)return;b.disabled=true;
-  fetch("/memory/missed",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({skill:sk,text:t,remove:!!b.dataset.missx,src:MSRC})}).then(function(r){return r.json()}).then(function(j){(UI.mism||(UI.mism={}))[sk]=j.missed||[];render()}).catch(function(){b.disabled=false})});
-document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target.dataset&&ev.target.dataset.missin){ev.preventDefault();var b=document.querySelector('[data-missadd="'+CSS.escape(ev.target.dataset.missin)+'"]');b&&b.click()}});
 function memIdeaHref(n){return"/memory.html?at="+encodeURIComponent("/today?p=agent&ag="+encodeURIComponent(n)+"&embed=1"+msq())}
 function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
   /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
@@ -4205,7 +4195,7 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(tabbed&&tab==="overview"&&!(v.from_agent&&(v.case_kinds||[]).length&&!runMode))h+=memStrip(v); /* a tracker from an agent: in its bar's Versions instead (ptSugs) */
-  if(tabbed&&tab==="overview"&&!runMode&&v.from_agent&&(v.case_kinds||[]).length&&memHasTab(v))h+=memSugs(v).filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length}).map(memUpdCard).join("")+needsCard(v)+missCard(v); /* a tracker's suggested update shows here too (it's what to do next), and You missed this */
+  if(tabbed&&tab==="overview"&&!runMode&&v.from_agent&&(v.case_kinds||[]).length&&memHasTab(v))h+=memSugs(v).filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length}).map(memUpdCard).join("")+needsCard(v); /* a tracker's suggested update shows here too (it's what to do next) */
   var ptOn=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0&&(v.case_kinds||[]).length>0&&tab==="overview",ptDec=""; /* a case tracker from an agent: its parts and kinds bar (ptBar) holds the decisions */
   var decIn=!runMode&&!isD(UI.view); /* a workflow's decisions fold into its steps card, above GOES IN (ptDecFold) */
   if(ptOn||decIn){UI.ptR=R;ptDec=decHtml(v,R,ex,paths)}else if(pkTh)pkOut=""; /* its buttons sit under COMES OUT (wfActs); what each step decided is on its row */else h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);
