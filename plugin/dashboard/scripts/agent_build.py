@@ -83,6 +83,9 @@ def words(t, n):
 def _sub(x, work, shared=""):
     """{work} in any text becomes the workflow's kept-data folder; {shared} the folder all the agent's things share."""
     if isinstance(x, str):
+        # a kept file named in a step reads as "the kept `bills.json`": where it lives is the skill's Kept data
+        # section's job, so the steps the board shows carry no folder path
+        x = re.sub(r"\{(?:work|shared)\}/([\w.\-]+)", r"the kept `\1`", x)
         return x.replace("{work}", work).replace("{shared}", shared or work)
     if isinstance(x, list):
         return [_sub(v, work, shared) for v in x]
@@ -210,7 +213,7 @@ def draft_of(B, stem, agent_id):
                                                        f"user says \"{starts[0]}\"" + (f", or \"{stored[0]['refresh']}\" to refresh its kept data" if stored and stored[0].get("refresh") else "") + "."),
              "report": sk.get("report") or f"{does.rstrip('.')}, in plain words."}
     cat = nm["category"]
-    draft = {"short": stem, "name": f"{stem}: {words(does, 8)}", "desc": does, "summary": B.get("summary") or does,
+    draft = {"short": nm["short"], "name": f"{nm['short']}: {words(does, 8)}", "desc": does, "summary": B.get("summary") or does,
              "steps": steps, "simulated": sims, **({"loops": loops} if loops else {}), **({"stages": stages} if stages else {}),
              "draft": {"kind": "new", "request": f"Built from the agent idea \"{B.get('agent', '')}\"",
                        "from_agent": agent_id, "trigger": tr, "needs": B["needs"], "uses": uses, "skill": skill,
@@ -238,15 +241,20 @@ def bundle_of(B, agent_id):
     cat = nm.get("category") or main["naming"]["category"]
     stem = slug(nm.get("short") or B.get("agent") or main["naming"]["short"], 28)   # a file name: never a space
     drafts, stored = [], []
+    used = set((board_store.load_all().get("entries") or {}))   # trigger ids other workflows have
     for i, T in enumerate(parts):
-        d, st = draft_of(T, slug(T["naming"]["short"], 40), agent_id)   # its trigger's id: the thing's own short name
+        d, st = draft_of(T, slug(T["naming"]["short"], 40), agent_id)   # its trigger's id: the thing's own short name,
+        tr0 = d["draft"]["trigger"]
+        if tr0["id"] in used:                    # with this agent's name in front when another workflow has it
+            tr0["id"] = slug(stem + "-" + tr0["id"], 40)
+        used.add(tr0["id"])
         drafts.append((T, d))
         stored += [x for x in st if x["file"] not in {y["file"] for y in stored}]
     out = json.loads(json.dumps(drafts[0][1]))
     D, steps, loops, sims, exs, res, starts = out["draft"], [], [], [], [], {}, []
     stages = []
     labels = set()
-    shorts = [slug(T["naming"]["short"], 40) for T, _ in drafts]
+    shorts = [d["draft"]["trigger"]["id"] for _, d in drafts]
     lead = shorts[0].split("-")[0] + "-"
     cut = len(lead) if all(x.startswith(lead) for x in shorts) else 0   # case-morning-list -> morning-list
     for i, (T, d) in enumerate(drafts):
@@ -456,6 +464,17 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, sched
         src, dest = os.path.join(folder, "data", x["file"]), os.path.join(paths.WORK, x["folder"])
         if not os.path.isfile(src):
             raise N.Stop(f"build.json keeps {x['file']!r} ({x['what']}), but {src} isn't there: read it into that file first")
+        if x.get("keeps") and x["file"].endswith(".json"):   # runs update it through case_file.py, case by case
+            try:
+                kept = json.load(open(src))
+            except ValueError:
+                raise N.Stop(f"{src} isn't valid JSON")
+            rows = kept.get("cases") if isinstance(kept, dict) else None
+            if not isinstance(rows, list) or not all(isinstance(c, dict) and str(c.get("key") or "").strip() for c in rows):
+                raise N.Stop(f"{x['file']} is kept up to date by the runs, so its first state needs every entry in a "
+                             f"\"cases\" list, each with its own \"key\" (e.g. the bill's sender and date): fix {src}")
+            if len({c["key"] for c in rows}) != len(rows):
+                raise N.Stop(f"{x['file']}: two entries share a \"key\"; each needs its own")
         os.makedirs(dest, exist_ok=True)
         if x.get("keeps") and os.path.isfile(os.path.join(dest, x["file"])):
             continue   # runs keep it up to date: a rebuild never puts the first state back over it

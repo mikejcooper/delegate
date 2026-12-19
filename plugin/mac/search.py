@@ -113,18 +113,26 @@ def update(log=print, batch=400):
 
 
 # ---------------------------------------------------------------- searching
-def _fts(q):
-    """User words → an FTS5 query: every word must appear (prefix match on the last one)."""
+def _fts(q, any_word=False):
+    """User words → an FTS5 query: every word must appear (prefix match on the last one); any_word: any of them."""
     words = [w for w in re.findall(r"[\w£$€.@/-]+", q.lower()) if w.strip(".-/")]
     if not words:
         return None
-    return " ".join(f'"{w.replace(chr(34), "")}"' + ("*" if i == len(words) - 1 else "") for i, w in enumerate(words))
+    return (" OR " if any_word else " ").join(f'"{w.replace(chr(34), "")}"' + ("*" if i == len(words) - 1 or any_word else "")
+                                              for i, w in enumerate(words))
 
 
 def search(q, kind="both", days=None, app=None, limit=20):
-    """[{kind, day, time, app, where, text, captures}] best matches, newest days first within relevance."""
+    """[{kind, day, time, app, where, text, captures}] best matches, newest days first within relevance. Nothing with
+    every word: the matches with any of them, best first, each marked "any_word"."""
+    out = _search(_fts(q), kind, days, app, limit)
+    if not out and len(re.findall(r"[\w£$€.@/-]+", q)) > 1:
+        out = [dict(r, any_word=True) for r in _search(_fts(q, any_word=True), kind, days, app, limit)]
+    return out
+
+
+def _search(fq, kind, days, app, limit):
     con, out = _db(), []
-    fq = _fts(q)
     if not fq:
         return out
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat() if days else "0000"

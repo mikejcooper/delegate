@@ -699,7 +699,8 @@ def builder_ideas(src=""):
     """The Builder's Ideas: every suggested agent (agent_ideas.py) as its page there needs it, before it is built.
     stage 1 = Look into it (no deep dive yet, or one under way), 2 = What I'd build (the deep dive is done). "listed":
     shown under Ideas in the side bar (a deep dive started); the rest open from Memory's cards. An idea built into a
-    workflow (its skill still there) is left out: the Builder shows the workflow instead. Reads only."""
+    workflow (its skill still there) is left out: the Builder shows the workflow instead, unless the idea now changes a
+    workflow (the finder's "improves"): then it is that update's page, kind "change". Reads only."""
     data_dir, mem = _roots(src)
     ai = with_deep(ideas_now(data_dir, mem), mem, None, data_dir)
     out = []
@@ -707,8 +708,9 @@ def builder_ideas(src=""):
         nm = a.get("name") or ""
         d = deep_folder(mem, nm)
         b = _json(d / "build.json", None)
-        if (b and not b.get("change") and _still_built(b.get("built"))) or _built_from(d.name):
-            continue
+        imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
+        if not imp and ((b and not b.get("change") and _still_built(b.get("built"))) or _built_from(d.name)):
+            continue   # built, and nothing to change: the Builder shows the workflow; an update to it has its own page here
         dd = a.get("deep") or {}
         sug, case, ic = dd.get("suggest") or {}, dd.get("case") or {}, a.get("case") or {}
         stage = 2 if dd.get("status") == "done" else 1
@@ -720,10 +722,16 @@ def builder_ideas(src=""):
         cases = dd.get("cases") or [{"key": x.get("key", ""), "what": x.get("what", ""), "kind": x.get("kind", ""), "status": x.get("status", ""),
                                      "waiting_on": x.get("waiting_on", ""), "owed": x.get("owed", ""), "since": x.get("since", "")}
                                     for x in ic.get("list") or [] if isinstance(x, dict)]
-        rough = [{"label": k.get("name", ""), "n": k.get("cases", "")} for k in ic.get("kinds") or [] if isinstance(k, dict)]
+        dd_cases = [x for x in dd.get("cases") or [] if isinstance(x, dict)]   # once the deep dive read the cases, its counts
+        rough = []
+        for k in ic.get("kinds") or []:
+            if not isinstance(k, dict):
+                continue
+            n = sum(1 for x in dd_cases if str(x.get("kind", "")).lower() == str(k.get("name", "")).lower())
+            rough.append({"label": k.get("name", ""), "n": n or k.get("cases", ""), "rough": not n})   # none under that name: the finder's
         kinds = _idea_kinds(dd.get("map")) if stage == 2 else []
         out.append({
-            "name": nm, "slug": d.name, "folder": a.get("folder", ""), "topic": a.get("topic", ""), "shape": a.get("shape", ""),
+            "name": nm, "slug": d.name, "folder": a.get("folder", ""), "topic": a.get("topic", ""), "business": a.get("business", ""), "shape": a.get("shape", ""),
             "status": a.get("status", ""), "summary": a.get("summary", ""), "stakes": a.get("stakes") or {},
             "seen_days": len(a.get("days") or []) if isinstance(a.get("days"), list) else a.get("n_days") or 0,
             "stage": stage, "deep": dd.get("status", "") if dd else "", "deep_now": dd.get("now", ""), "listed": bool(dd) or bool(b),
@@ -747,6 +755,7 @@ def builder_ideas(src=""):
             "paths": _idea_paths(dd.get("map")) if stage == 2 else [],
             "target": {k: (a.get("target") or {}).get(k, "") for k in ("kind", "name", "title", "board_id", "what")} if a.get("target") else None,
             "changes": [{"what": c.get("what", ""), "step": c.get("step", ""), "for": c.get("for", ""),
+                         "read": c.get("read", ""), "read_check": c.get("read_check") or None,
                          "seen": [{"did": x.get("did", ""), "at": x.get("at", ""), "case": x.get("case", "")} for x in c.get("seen") or [] if isinstance(x, dict)]}
                         for c in a.get("changes") or [] if isinstance(c, dict) and c.get("what")],
             "deep_changes": [{"step": c.get("step", ""), "text": c.get("text", ""), "was": c.get("was", "")} for c in dd.get("changes") or [] if isinstance(c, dict)],
@@ -769,8 +778,11 @@ def deep_folder(mem, name):
 def deep_lines(name, folder):
     """The two lines the page copies for the chat: talk about the idea, or start its deep dive."""
     q, f, p = name.replace('"', "'"), _tilde(folder) + "/", _tilde(DEEP_PROMPT)
+    # "deep" is the page's one button: the deep dive, then straight on to the build, publish being the one yes;
+    # "deep_only" stops after the deep dive, for shaping the steps first
     return {"chat": f'Let\'s talk about the agent idea "{q}". Follow {p}, folder {f} (chat).',
-            "deep": f'Deep dive on the agent idea "{q}". Follow {p}, folder {f} (deep dive).'}
+            "deep": f'Deep dive on the agent idea "{q}", then build it. Follow {p}, folder {f} (deep dive, then build).',
+            "deep_only": f'Deep dive on the agent idea "{q}". Follow {p}, folder {f} (deep dive).'}
 
 
 def week_notes(weeks):
@@ -916,6 +928,27 @@ def mark_real(src, what, when="", on=True):
     return {"ok": True, "real": on, "marked": len(xs)}
 
 
+def missed(src, skill):
+    """What the person said this workflow missed (its page's You missed this), newest last."""
+    _, mem = _roots(src)
+    return [x for x in _json(mem / "agent-ideas" / "missed.json", []) if x.get("skill") == skill]
+
+
+def mark_missed(src, skill, text, remove=False):
+    """You missed this, on a workflow's page: kept in agent-ideas/missed.json, which the agent finder reads with the
+    workflow, so its next run weighs it as a change. remove takes one back (by its text)."""
+    _, mem = _roots(src)
+    f = mem / "agent-ideas" / "missed.json"
+    xs = [x for x in _json(f, []) if not (x.get("skill") == skill and x.get("text", "").strip().lower() == text.strip().lower())]
+    if not remove and text.strip():
+        xs.append({"skill": skill, "text": text.strip(), "at": dt.datetime.now().isoformat(timespec="seconds")})
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(xs, indent=1, ensure_ascii=False))
+    tmp.replace(f)
+    return {"ok": True, "missed": [x for x in xs if x.get("skill") == skill]}
+
+
 def look_start(src, kind, text, stop=False):
     """Look into it: write the row's folder (look.json: the row, the weekly notes on its days, how to search memory)
     and hand back the line to copy. stop: clear the folder, so the row shows Look into it again."""
@@ -1024,7 +1057,7 @@ def update_of(data_dir, a):
             i, j, after = place(str(c.get("step", "")))
             by[k] = {"what": what, "step": c.get("step", ""), "start": i, "n": j + 1 if j >= 0 else 0, "new": after,
                      "for": c.get("for") or ("" if not c.get("touches") or c["touches"].lower() == "the tracker" else c["touches"]),
-                     "seen": []}
+                     "read": c.get("read", ""), "read_check": c.get("read_check") or None, "seen": []}
             rows.append(by[k])
         by[k]["seen"] += [moment(x) for x in sn if x]
     rows.sort(key=lambda r: (r["start"] if r["start"] >= 0 else 99, r["n"]))
@@ -1073,7 +1106,7 @@ def make_start(src, name, picks):
     plan = [{"t": "Read what you did", "st": "todo"}, {"t": "Wrote them into a draft", "st": "todo"},
             {"t": "Checked it still fits together", "st": "todo"}, {"t": "Tried each on its case", "st": "todo"}]
     m = {"status": "starting", "skill": u["skill"], "title": u["title"], "base": u["version"], "started": now, "updated": now,
-         "changes": [{k: r[k] for k in ("what", "step", "for", "seen")} for r in keep],
+         "changes": [{k: r[k] for k in ("what", "step", "for", "seen", "read") if r.get(k) or k != "read"} for r in keep],
          "left_out": [r["what"] for r in u["changes"] if picks.get(str(r["i"])) == "cross"],
          "plan": plan, "now": "Waiting for the chat to start"}
     tmp = (d / "make.json").with_suffix(".tmp")
@@ -1312,6 +1345,16 @@ def set_paused(paused, minutes=None):
         PAUSED.write_text(str(int(dt.datetime.now().timestamp() + minutes * 60)) if minutes else "")
     else:
         PAUSED.unlink(missing_ok=True)
+
+
+CATCHUP = DATA_DIR / "catchup"                 # memory's next tick reviews everything waiting now (memory_build.live_tick)
+
+
+def request_catchup():
+    """Catch up now, on the Memory tab when memory is behind: the recorder's next memory tick (within a minute, idle
+    or not) sends every step waiting, a last small batch included, instead of waiting for it to be 15 minutes old."""
+    CATCHUP.write_text(str(int(dt.datetime.now().timestamp())))
+    return {"ok": True}
 
 
 def paused_until():

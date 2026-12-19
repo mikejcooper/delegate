@@ -9,7 +9,8 @@ page shows the steps with each change in place, the user unticks any they don't 
 ## What's in the folder
 - `make.json`: `skill`, `title`, `base` (the version running now), and `changes`, the ones to make, each with
   `what`, `step` (the step it changes, exactly as the workflow names it, or "new after <step>"), `for` (which items
-  it applies to) and `seen` (each time the user did it by hand: `case`, `did`, `at`). `left_out` lists changes
+  it applies to) and `seen` (each time the user did it by hand: `case`, `did`, `at`); a change to what it picks
+  up also has `read`, the words that would wake it (already tested on the emails seen). `left_out` lists changes
   to leave out, if any: never make those.
 - `agent.json`: the idea, and under `improves` the workflow's `skill_file`, its runs folder and the
   `memory_search` command.
@@ -31,7 +32,9 @@ question-tool call. Never guess one.
 
 ## 2. Write the changes into the steps
 Invoke the core-architect skill and make all the changes as **one draft** in its Change mode, through its
-recipes (Change a step, Add a step): each change in the step `step` names, its note in plain words. Never publish,
+recipes (Change a step, Add a step): each change in the step `step` names, its note in plain words. A change
+with `read` changes its trigger: what its get and keep take in, and the `read` words added to its `watch filter`
+line (comma-separated), so a new email like the one in `seen` wakes it. Never publish,
 and change nothing the list doesn't ask for. Write the draft's version to `make.json` `version` (the next
 one after `base`, "v3").
 

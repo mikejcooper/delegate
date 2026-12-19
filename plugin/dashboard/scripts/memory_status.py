@@ -109,7 +109,7 @@ def status():
 
 
 LIVE_KEYS = {"moments": int, "apps": int, "last_app": str, "last_at": float, "topics_ready": bool, "topics_at": float,
-             "now": float}
+             "now": float, "waiting": int, "behind_min": int, "tick_quiet_min": int}
 
 
 def _live(data_dir):

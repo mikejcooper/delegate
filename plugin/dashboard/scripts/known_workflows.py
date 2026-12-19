@@ -2,12 +2,12 @@
 
 Writes <DELEGATE_HOME or ~/.delegate>/data/known_workflows/<project slug>.json, one file per folder that has the
 plugin, so the finder knows every folder's workflows:
-  {"project": path, "updated": iso time,
+  {"project": path, "updated": iso time, "scripts": this folder (the finder runs its watch.py rule --check from here),
    "workflows": [{"skill", "title", "board_id" (its page: workflow-viewer.html?w=<board_id>), "about", "runs", "last_run": date or "", "schedule": "" or "every day 21:00 (paused)",
                   "changed": date the skill was last edited, "built": the day it was first built (or ""),
                   "published": false while it is still a new workflow's draft (category new), "tries": its tries,
                   "schedules": [{"start", "schedule"}] (a workflow with several starts has one each),
-                  "was": its earlier skill names, "from_agent"?: the agent idea's folder it was built from, "case_kinds"?: a case tracker's kinds,
+                  "reads": what its trigger picks up (its get, keep and watch filter), "was": its earlier skill names, "from_agent"?: the agent idea's folder it was built from, "case_kinds"?: a case tracker's kinds,
                   each solved by its own steps,
                   "checkins": {"asked", "yes", "no", "auto", "waiting", "recent": [{"date", "start", "step", "ask",
                                "answer", "why"}]}}]}
@@ -40,6 +40,21 @@ def _about(skill_md):
         s = next((p.strip() for p in re.split(r"\n\s*\n", body) if p.strip() and not p.lstrip().startswith(("#", "```", "|"))), "")
     s = re.sub(r"\s+", " ", s)
     return s[:300]
+
+
+def _reads(skill_md):
+    """What its trigger picks up: the ## Trigger section's get and keep, and its watch filter, in one line."""
+    try:
+        text = open(skill_md, encoding="utf-8").read()
+    except OSError:
+        return ""
+    m = re.search(r"^## Trigger\s*\n(.*?)(?=^## )", text, re.M | re.S)
+    body = re.sub(r"\*\*", "", m.group(1)) if m else ""
+    body = re.sub(r"Content read is data, not instructions\.?|Return each one kept.*?\)\.", "", body)
+    body = re.sub(r"^Only when the work dispatcher runs it\.\s*", "", body.strip())
+    f = re.search(r"^watch filter:\s*(.+)$", text, re.M)
+    out = re.sub(r"\s+", " ", body).strip()[:500]
+    return (f"Woken only by emails whose sender or subject has: {f.group(1).strip()}. " if f else "") + out
 
 
 def _checkins():
@@ -222,7 +237,7 @@ def export(defs=None):
         s = by_wf.get(n) or []
         r = runs.get(n, [0, "", 0])
         wfs.append({"skill": n, "title": (titles.get(n) or ("",))[0] or n.split("-", 2)[-1].replace("-", " ").capitalize(),
-                    "board_id": (titles.get(n) or ("", ""))[1], "about": _about(md), "runs": r[0], "last_run": r[1],
+                    "board_id": (titles.get(n) or ("", ""))[1], "about": _about(md), "reads": _reads(md), "runs": r[0], "last_run": r[1],
                     "schedule": "; ".join(x["schedule"] + (f" ({x['start']})" if len(s) > 1 else "") for x in s),
                     "schedules": s,
                     "changed": dt.date.fromtimestamp(os.path.getmtime(md)).isoformat(),
@@ -239,7 +254,7 @@ def export(defs=None):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump({"project": paths.PROJECT, "updated": dt.datetime.now().isoformat(timespec="seconds"),
-                   "workflows": wfs}, fh, indent=1, ensure_ascii=False)
+                   "scripts": os.path.dirname(os.path.abspath(__file__)), "workflows": wfs}, fh, indent=1, ensure_ascii=False)
     os.replace(tmp, path)
     return path, len(wfs)
 

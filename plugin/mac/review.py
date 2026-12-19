@@ -88,7 +88,10 @@ time write "T{nt}=<name>=<area>=<about>" (the next free number; an area from ARE
 work serves; about: one line on what it is and any other name it goes by), named so the same thing on another day \
 gets the same topic, and just "T{nt}" for later blocks; the next new one is T{nt1}, and so on. A topic's about says \
 what it covers: the same thing under another name (renamed, a nickname, a part of it) keeps its code. When a known \
-topic shows up under a new name, write "T3=<its name>=<its area>=<about with the new name added>" once.
+topic shows up under a new name, write "T3=<its name>=<its area>=<about with the new name added>" once. Name a \
+topic, an area and a thread from the work's own content (the business, customer, case or document in its own \
+apps), never from a request typed to an AI assistant (Claude, ChatGPT) about it: what someone asks an assistant to \
+do, test or check belongs to that chat's topic, not to the work it mentions.
 - thread: the piece of work the block moves along, from what started it to where it stands: a request answered, an \
 invoice paid, a person contacted, a feature built. Its code (H5) when it carries that work on: a reply can come days \
 later, and work done lately can be taken up again. A new thread: the first time "H{nh}=<title>=<kind: what started \
@@ -106,7 +109,9 @@ n<TAB>topic<TAB>thread<TAB>now
 DESCRIBE_PROMPT = """Below are blocks of one person's work, each with its steps (n. [kind] time | where | \
 action_description | content_description | objects). For each block write:
 - action_description: what they did, 1-3 sentences, in order, with exact values and names and how it ended (sent, \
-saved, decided, left unfinished). When someone else is involved, say briefly what they said or asked, not only what \
+saved, decided, left unfinished): "sent" or "replied" only when a step says it was sent. Steps that begin "Claude " \
+were done by Claude, the AI assistant, on their computer: write those as Claude's ("Claude replied to …"), not \
+theirs. When someone else is involved, say briefly what they said or asked, not only what \
 the person did. What was heard alongside other work ([alongside] steps) is not part of it.
 - content_description: what was on screen, 1-2 sentences: what the pages, documents, emails or chats were about. Not \
 what they did.

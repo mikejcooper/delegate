@@ -16,6 +16,7 @@ Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac
  11  pause, pause for a time and resume write the pause file as the app's menu does; not running: nothing written
  12  the board opens on the Memory tab for core-memory
  13  the strip's live numbers come from the app's data: today's moments and apps, the last app, nothing else
+ 14  and how far memory is behind: steps not reviewed yet, and since when
 
     python3 -I test_memory_status.py
 """
@@ -170,6 +171,12 @@ def main():
     lv = ms.status()["live"]
     ok(lv["moments"] == 2 and lv["apps"] == 2 and lv["last_app"] == "Google Chrome" and "title" not in lv
        and set(lv) == set(ms.LIVE_KEYS), "13 today's moments and apps, the last app, and nothing else (no title)")
+
+    # 14: memory behind (memory_build.write_status every tick): the waiting steps and how late, its quiet time added
+    write(tmp, "data/memory_status.json", {"updated": now - 600, "waiting": 17, "oldest_min": 33, "flush_after_min": 15})
+    lv = ms.status()["live"]
+    ok(lv["waiting"] == 17 and lv["behind_min"] == 43 and lv["tick_quiet_min"] == 10,
+       "14 memory behind: 17 steps waiting, 43 min (33 old when written, 10 since)")
 
     # 12
     import board_section

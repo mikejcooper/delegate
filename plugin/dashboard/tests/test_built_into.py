@@ -11,6 +11,9 @@ built_into, known_text, settle). Made-up ideas and workflows only; nothing real 
      missing joined, the idea named as taken in, and its goals renamed to the tracker
   6  the kind's idea alone (no tracker this run) still changes the workflow, as it is
   7  a kind's idea that names no target still changes the tracker's workflow
+  8  an update that kept a name from an earlier run, where that name's idea built another workflow (one business's
+     "Customer cases" now changing another business's tracker), takes the name of the idea its own workflow was
+     built from, so its page and folder are its own workflow's; an update named for its own workflow's idea keeps it
 
     python3 -I test_built_into.py
 """
@@ -95,6 +98,70 @@ none = [{"name": "Answer warranty claims", "status": "same", "same_as": "Answer 
 A.settle(none, kn)
 check(7, none[0]["status"] == "improves" and none[0]["target"]["name"] == "workflow-new-warranty-claims",
       "naming no target, it changes the tracker's workflow")
+
+# 8
+kn8 = {"ideas": [{"name": "Acme customer cases", "summary": "", "deep": True, "built": True, "slug": "acme-customer-cases",
+                  "idea": {"shape": "case"}},
+                 {"name": "Repair jobs", "summary": "", "deep": True, "built": True, "slug": "repair-jobs", "idea": {"shape": "case"}},
+                 {"name": "Customer cases", "summary": "", "deep": False, "built": False, "idea": {"shape": "case"}}],
+       "workflows": [wf([], skill="workflow-new-customer-cases", title="Customer cases", from_agent="customer-cases"),
+                     wf([], skill="workflow-new-acme-cases", title="Acme customer cases", from_agent="acme-customer-cases"),
+                     wf([], skill="workflow-new-repair-jobs", title="Repair jobs", from_agent="repair-jobs")],
+       "outside": [], "looked": []}
+up = [{"name": "Customer cases", "status": "improves", "improves": "workflow-new-acme-cases", "shape": "case", "options": [], "missing": ""},
+      {"name": "Repair jobs", "status": "improves", "improves": "workflow-new-repair-jobs", "shape": "case", "options": [], "missing": ""}]
+ren8 = A.settle(up, kn8)
+check(8, up[0]["name"] == "Acme customer cases" and up[0]["target"]["name"] == "workflow-new-acme-cases"
+      and ren8.get("customer cases") == "Acme customer cases" and up[1]["name"] == "Repair jobs",
+      "an update kept another workflow's idea name: renamed to its own workflow's idea")
+
+# 9
+w9 = wf([], skill="workflow-new-candidates", title="Candidates", reads="Woken only by emails whose sender or subject has: application:.",
+        missed=[{"text": "a job email with no Application: subject", "at": "2026-12-19T14:05:18"}])
+t9 = A.known_text({"ideas": [], "workflows": [w9], "outside": []})
+stub = tempfile.mkdtemp()
+with open(os.path.join(stub, "watch.py"), "w") as fh:   # the board's watch.py rule --check, as it answers
+    fh.write("import json,sys\nn={'barista':1}.get(sys.argv[3],0)\n"
+             "print(json.dumps({'backtest':{'seen':31,'would_wake':n,'new_wakes':n,'examples':['Barista job?'][:n],'new_examples':['Barista job?'][:n]}}))\n")
+w9.update(scripts=stub, project=stub)
+ag9 = [{"name": "Candidates", "target": {"name": "workflow-new-candidates"},
+        "changes": [{"what": "Also pick up job emails", "read": "barista"}, {"what": "Also pick up others", "read": "zzz"}]}]
+A.check_reads(ag9, {"workflows": [w9]}, log=lambda *_: None)
+c9 = ag9[0]["changes"]
+check(9, "What it picks up: Woken only by" in t9 and "said it missed: a job email" in t9
+      and c9[0]["read_check"]["new"] == 1 and c9[0]["read"] == "barista" and c9[1]["read"] == "",
+      "the finder sees what a workflow picks up and what it missed; a read rule is tested, words catching nothing new dropped")
+
+# 10
+check(10, A._after_built("On 19 Dec 11:55 you handled a repeat fault", "2026-12-19 10:58")
+      and not A._after_built("On 19 Dec 10:05 you replied", "2026-12-19 10:58")
+      and A._goal_notes(["## [W2 #1] A\n- x\n## [W2 #2] B\n- y"], {"W2 #2"}).startswith("## [W2 #2] B"),
+      "a goal called already built is rechecked only for hand work after the build")
+
+# 11
+import bundle  # noqa: E402
+under = [{"app": "Notion", "title": "Ops", "text": "Set up   [9 BW-20 Clicking   Brew Scale • Claude is using your computer December 10"}]
+chat = [{"app": "Claude", "title": "Claude", "text": "• Claude is using your computer"},
+        {"app": "Notion", "title": "Ops", "text": 'the recorder sees "Claude is using your computer" on screen'}]
+check(11, bundle.claude_driving({"app": "Notion"}, under) and not bundle.claude_driving({"app": "Notion"}, chat)
+      and not bundle.claude_driving({"app": "Claude"}, under),
+      "a capture under Claude's banner is Claude's; a chat quoting the words is not")
+
+# 12
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+import new_workflow  # noqa: E402
+import search  # noqa: E402
+check(12, new_workflow.watch_words("Crema Tech FlowRight Spark") == "Crema, Tech, FlowRight, Spark"
+      and new_workflow.watch_words("acme + order, bid deadline") == "acme + order, bid deadline"
+      and search._fts("espresso leak visit") == '"espresso" "leak" "visit"*'
+      and search._fts("espresso leak", any_word=True) == '"espresso"* OR "leak"*',
+      "run-together watch words become groups; memory search can fall back to any word")
+
+# 13
+import agent_build  # noqa: E402
+check(13, agent_build._sub("Add it to {shared}/due.json; notes in {work}", "`work`/x", "`work`/agent-y")
+      == "Add it to the kept `due.json`; notes in `work`/x",
+      "a kept file named in a step reads as the kept file, with no folder path")
 
 print("all passed" if not fails else f"{len(fails)} failed: {fails}")
 sys.exit(1 if fails else 0)

@@ -1515,6 +1515,10 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .nk.nidea{text-decoration:none;color:inherit}.nk.nidea.sel{background:var(--soft,#f1efe8);border-radius:8px}
 .nb .ndr-idea{border:1px dashed color-mix(in srgb,#d9a441 70%,transparent);color:#b7791f;background:none}
 @media (prefers-color-scheme:dark){.id-tag .i,.id-how .gs,.id-ex>b,.id-ex span,.id-uses em,.id-st .av.y,.id-cs .w,.nb .ndr-idea{color:#e9b96a}.id-in>b:first-child,.id-foot a{color:#b9a8f7}.id-uses i{color:#86d3a0}}
+.id-seen{display:block;margin-top:4px}.id-seen i{display:block;font-style:normal;color:var(--mute);font-size:13px;line-height:1.45;padding-left:10px;border-left:2px solid var(--line,#e3e3e3);margin-top:3px}.id-seen small{opacity:.8}
+.miss .upc-h span{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px}.miss-l{margin:8px 0 0;padding-left:18px}.miss-l li{margin:3px 0}.miss-l small{color:var(--mut)}.miss-x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px}.miss-f{display:flex;gap:8px;margin-top:10px}.miss-f input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--bd2);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}.miss-f button{padding:7px 14px;border-radius:8px;border:1px solid var(--fg);background:var(--fg);color:#fff;cursor:pointer;font:inherit}
+.id-read{display:block;margin-top:4px;font-size:13px;color:var(--mut)}.id-read b{color:var(--fg);font-weight:600}
+.nd .upc-h span{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px}.nd-l{list-style:none;margin:6px 0 0;padding:0}.nd-l li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--bd)}.nd-l li:first-child{border-top:0}.nd-w{color:var(--mut);font-size:13px;flex:1;min-width:0}.nd-s{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--soft);white-space:nowrap}.nd-s.ok{color:#1d7a3a}.nd-s.warn{color:#8a5a00}.nd-s.bad{color:#b3261e}
 </style></head><body>
 <header id="topbar" data-page="library"></header>
 <script src="topbar.js"></script>
@@ -3551,8 +3555,24 @@ function memBuilt(v){if(!v||!v.from_agent)return null;var M=UI.memb||(UI.memb={}
 /* the agent finder's ideas that change this workflow (Memory's Agents page marks them "Improves existing"):
    /memory/improving?skill=, one row each, linking back to the idea's page */
 function memImp(v){var sk=v&&(v.history_skill||v.skill);if(!sk||!UI.memOn)return[];var M=UI.memi||(UI.memi={});
-  if(!(sk in M)){M[sk]="…";fetch("/memory/improving?skill="+encodeURIComponent(sk)+msq()).then(function(r){return r.ok?r.json():{}}).then(function(j){M[sk]=(j&&j.ideas)||[];render()}).catch(function(){M[sk]=[];render()})}
+  if(!(sk in M)){M[sk]="…";fetch("/memory/improving?skill="+encodeURIComponent(sk)+msq()).then(function(r){return r.ok?r.json():{}}).then(function(j){M[sk]=(j&&j.ideas)||[];(UI.mism||(UI.mism={}))[sk]=(j&&j.missed)||[];render()}).catch(function(){M[sk]=[];render()})}
   return M[sk]==="…"?[]:M[sk]}
+/* You missed this: work it should have picked up or done, in the person's words, for the agent finder's next run
+   (agent-ideas/missed.json, POST /memory/missed). Shown on a tracker's Overview, under its suggested update */
+/* What it needs from each account, and whether that's there yet: on a tracker's Overview, so a missing connection
+   shows before its first try instead of at it */
+function needsCard(v){var u=usesOf(v).filter(function(x){return!x.builtin});if(!u.length)return"";var todo=0;
+  var rows=u.map(function(x){var c=connOf(x.name),st=connSt(c),ok=c&&c.status==="ok"&&!c.setup_now;if(!ok)todo++;
+    return'<li><b>'+esc(cLab(c)||x.name)+"</b>"+(x.what?' <span class="nd-w">'+esc(x.what)+"</span>":"")+'<span class="nd-s '+st[1]+'">'+esc(st[0])+"</span></li>"}).join("");
+  return'<section class="upc nd"><div class="upc-h"><b>What it needs</b><span>'+(todo?todo+" of "+u.length+" not ready yet: set "+(todo===1?"it":"them")+" up on the Connections tab before trying it":"every account it uses is connected")+'</span></div><ul class="nd-l">'+rows+"</ul></section>"}
+function missCard(v){var sk=v&&(v.history_skill||v.skill);if(!sk||!UI.memOn)return"";memImp(v);var xs=(UI.mism||{})[sk]||[];
+  return'<section class="upc miss"><div class="upc-h"><b>You missed this</b><span>tell your memory what it should have picked up or done; the next look at your work turns it into a change</span></div>'+
+    (xs.length?'<ul class="miss-l">'+xs.map(function(x){return"<li>"+esc(x.text)+' <small>'+esc((x.at||"").slice(0,10))+'</small> <button type="button" class="miss-x" data-missx="'+esc(x.text)+'" data-misssk="'+esc(sk)+'" aria-label="Take back">×</button></li>'}).join("")+"</ul>":"")+
+    '<div class="miss-f"><input type="text" maxlength="400" data-missin="'+esc(sk)+'" placeholder="What it should have picked up or done, and roughly when"><button type="button" data-missadd="'+esc(sk)+'">Add</button></div></section>'}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-missadd],[data-missx]");if(!b)return;ev.preventDefault();
+  var sk=b.dataset.missadd||b.dataset.misssk,inp=b.dataset.missadd&&document.querySelector('[data-missin="'+CSS.escape(sk)+'"]'),t=b.dataset.missx||(inp&&inp.value.trim());if(!t)return;b.disabled=true;
+  fetch("/memory/missed",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({skill:sk,text:t,remove:!!b.dataset.missx,src:MSRC})}).then(function(r){return r.json()}).then(function(j){(UI.mism||(UI.mism={}))[sk]=j.missed||[];render()}).catch(function(){b.disabled=false})});
+document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target.dataset&&ev.target.dataset.missin){ev.preventDefault();var b=document.querySelector('[data-missadd="'+CSS.escape(ev.target.dataset.missin)+'"]');b&&b.click()}});
 function memIdeaHref(n){return"/memory.html?at="+encodeURIComponent("/today?p=agent&ag="+encodeURIComponent(n)+"&embed=1"+msq())}
 function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
   /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
@@ -3570,7 +3590,11 @@ function memUpdCard(x){var u=x.u,mk=x.mk||{};if(!u||!(u.changes||[]).length)retu
       busy=mk.status==="running"||mk.status==="starting",done=mk.status==="done"&&!mk.published;
   return'<section class="upc" aria-label="Suggested update"><div class="upc-h"><b>Suggested update</b><span>from what you did by hand'+(u.span?", "+esc(u.span):"")+'</span></div>'+
     "<h3>"+u.changes.length+" change"+(u.changes.length>1?"s":"")+" to "+esc(u.title)+"</h3><ol>"+u.changes.map(function(r){var a=[st(r),tm((r.seen||[]).length||1)].filter(Boolean).join(" · ");return"<li><span>"+esc(r.what)+"</span><small>"+esc(a)+"</small></li>"}).join("")+"</ol>"+
-    '<div class="upc-f"><a href="'+esc(memIdeaHref(x.s.name))+'" target="_top">'+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</a></div></section>"}
+    '<div class="upc-f"><a href="'+esc(busy||done?memIdeaHref(x.s.name):updHref(x.s.name))+'" target="_top">'+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</a></div></section>"}
+/* a change to what a tracker reads: the words that would wake it, tested on the emails already seen */
+function readLine(c){var r=c.read_check;if(!c.read||!r)return"";return'<span class="id-read">Would also wake it for '+r["new"]+" of the "+r.seen+" emails seen (sender or subject has <b>"+esc(c.read)+"</b>)"+(r.examples&&r.examples.length?": "+r.examples.map(function(x){return"“"+esc(x)+"”"}).join(", "):"")+"</span>"}
+/* an update's page in the Builder (idea:<slug>, kind change), where the Agents page's card opens it too */
+function updHref(n){return"/workflow-viewer.html?w="+encodeURIComponent("idea:"+ideaSlug(n))}
 function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
   var cards=L.filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length});
   if(cards.length){var rest=L.filter(function(x){return cards.indexOf(x)<0});
@@ -3678,7 +3702,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 /* one suggested update (memTab, and a part's Versions on a tracker's bar) */
 function memSgRow(v,x){var n=cmdName(v),s=x.s;
     if(x.from==="idea"&&x.u&&(x.u.changes||[]).length)return memUpdCard(x);
-    if(x.from==="idea")return'<div class="mt-sg"><span class="mt-from idea">from Agent ideas</span><div><b>'+esc(s.title)+"</b><span>"+esc(s.detail)+'</span></div><a class="mt-b p" href="'+esc(memIdeaHref(s.name))+'" target="_top">See the change ›</a></div>';
+    if(x.from==="idea")return'<div class="mt-sg"><span class="mt-from idea">from Agent ideas</span><div><b>'+esc(s.title)+"</b><span>"+esc(s.detail)+'</span></div><a class="mt-b p" href="'+esc(updHref(s.name))+'" target="_top">See the change ›</a></div>';
     var fix=x.from==="run"?"fix warning "+s.id+": "+s.title:"delegate change workflow "+n+": "+s.title+(s.detail?" ("+s.detail+")":"");
     return'<div class="mt-sg"><span class="mt-from'+(x.from==="run"?" run":"")+'">'+(x.from==="run"?"from a run":"from your work")+"</span><div><b>"+esc(s.title)+"</b><span>"+esc(s.detail||s.step||"")+(x.ids&&x.ids.length>1?" · on "+x.ids.length+" runs":"")+"</span></div>"+
       (x.from==="run"?'<button type="button" class="mt-b" data-copy="'+esc("dismiss warning "+x.ids.join(" "))+'">Dismiss</button>':'<button type="button" class="mt-b" data-memdis="'+esc(s.id)+'" title="Memory won’t suggest this again">Dismiss</button>')+'<button type="button" class="mt-b p" data-copy="'+esc(fix)+'">Let’s fix</button></div>'}
@@ -3778,7 +3802,7 @@ function ideaPage(slug){var i=ideaOf(slug);
   var again='<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to run it again with the goal and note above; the last one is kept">Copy the line to run it again</button>';
   var btn=back?again+fwd:s2?(bline?'<button class="id-btn" type="button" data-copy="'+esc(bline)+'" data-chat="1"'+(isCh?' data-ideastart="change" data-idea="'+esc(slug)+'"':"")+">"+bword+"</button>":'<span class="id-sub">Say "build it" in the chat.</span>')
     :run?'<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" title="The line again, if the chat lost it">Copy the line again</button>'
-    :'<button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to start">Copy the deep dive line</button>';
+    :'<button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: the deep dive, then the build, with one yes to publish at the end">Copy the line: look, then build</button>';
   var exN=K==="case"?i.cases.length:K==="job"?(i.seen||[]).length:(i.changes.length||i.deep_changes.length),exW=K==="case"?"cases":K==="job"?"times it happened":"changes";
   var tx=back?"What your memory saw first. Change the goal or add a note, then run it again.":s2?"Looked into "+(exN?exN+" "+exW+" from your work":"your work")+". "+(isCh?"Make the change opens a draft of "+(T.title||T.name)+".":"Build it makes this a draft you can try.")
     :run?(i.deep_now||"The chat is reading your memory. This page fills in as it goes.")
@@ -3788,7 +3812,7 @@ function ideaPage(slug){var i=ideaOf(slug);
   var stk=i.stakes&&i.stakes.kind==="money"?"saves money":"";
   var tg={case:"CASE TRACKER",job:"JOB",change:"CHANGE"}[K];
   var tgt=T?'<div class="id-sub">Changes '+(tw?'<a href="#" data-view="'+esc(tw)+'">'+esc(T.title||T.name)+"</a>":"<b>"+esc(T.title||T.name)+"</b>")+(T.kind!=="workflow"?" (not a workflow yet: building it makes one)":"")+"</div>":"";
-  h+='<div class="id-hd"><div><div class="id-tag"><span class="i">IDEA</span><span class="k">'+tg+'</span><span class="t">'+esc(i.topic||"")+" · from your memory</span></div><h1>"+esc(i.name)+'</h1><div class="id-sub">'+[sv,stk].filter(Boolean).join(" · ")+"</div>"+tgt+'</div><button class="id-btn q" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button></div>';
+  h+='<div class="id-hd"><div><div class="id-tag"><span class="i">IDEA</span><span class="k">'+tg+'</span><span class="t">'+esc(i.business||i.topic||"")+" · from your memory</span></div><h1>"+esc(i.name)+'</h1><div class="id-sub">'+[sv,stk].filter(Boolean).join(" · ")+"</div>"+tgt+'</div><button class="id-btn q" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button></div>';
   if(s2&&K==="case"&&!run)return ideaCasePage(i,tab);
   var openC=i.cases.filter(function(c){return c.status==="open"});
   var TABS=K==="case"?[["ov","Overview",""],["seen","What I saw",(i.seen||[]).length],["cases","Your cases",i.cases.length]]
@@ -3820,19 +3844,19 @@ function ideaPage(slug){var i=ideaOf(slug);
   if(!s2&&!back&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far. Next, a deeper look before anything is built.</span>');
     var f1='<div class="id-card"><h3>What we\'ve found so far<span>a first look, from your memory: not checked yet</span></h3><p>'+esc(i.summary||i.short||"")+"</p>"+
       (i.ideas.length||i.rough_kinds.length?'<div class="cx-nv">'+(i.ideas.length?'<div class="cx-nvr"><span class="cx-nvl">'+(K==="change"?"Could change":"Could take on")+"</span>"+i.ideas.map(function(o){return'<span class="cx-pl d">'+esc(o["do"])+"</span>"}).join("")+"</div>":"")+
-        (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd">'+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")+"</div>":"")+"</div>";
+        (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd"'+(k.rough?' title="a rough count from your memory: the deep dive counts them">~':'>')+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")+"</div>":"")+"</div>";
     var WO=K==="change"?[["What exactly changes","step by step, what it does now and what it would do"],["Whether it fits your runs","checked against what the workflow has done so far"],["What it may do","where it looks, and what waits for your yes"]]
       :[[K==="case"?"Where each one stands":"How it usually goes",K==="case"?"who owes what, by when, and what you promised":"its paths, from each time you did it"],["When it should run","from how often things change in your work, never a default"],["What it may do","where to look, and what waits for your yes"]];
     var addOpen=(UI.ideaAdd||{})[slug]||note;
     var f2='<div class="id-how dd-next"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Next: a deeper look</h3><span class="id-sub">the deep dive · about 20 minutes · reads only, sends nothing</span></div>'+
       '<p style="margin:0;line-height:1.6">This is only what your memory noticed. Before anything is '+(K==="change"?"changed, the deep dive reads the workflow, its runs and each time you did this by hand":"built, the deep dive reads each "+cw+" where it lives")+", and works out:</p>"+
       '<div class="id-st">'+WO.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+w[0]+"</b><span>"+w[1]+"</span></span></div>"}).join("")+"</div>"+
-      '<div class="id-ways">Then this page shows '+(K==="change"?"what I'd change":"what I'd build")+", with the reasons. Nothing is "+(K==="change"?"changed":"built")+" until you press <b>"+(K==="change"?"Make the change":"Build it")+"</b>. You can leave this page while it runs.</div>"+
-      '<details class="dd-add"'+(addOpen?" open":"")+' ontoggle="(UI.ideaAdd||(UI.ideaAdd={}))[\''+esc(slug)+'\']=this.open"><summary><button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to start">Copy the deep dive line</button><span class="id-sub dd-addl">Add a note for it first ›</span></summary>'+
+      '<div class="id-ways">Then it goes straight on and '+(K==="change"?"makes the change":"builds it")+" as a draft, with this page showing what and why. Nothing goes live until you say yes to publish, the one question at the end. You can leave this page while it runs.</div>"+
+      '<details class="dd-add"'+(addOpen?" open":"")+' ontoggle="(UI.ideaAdd||(UI.ideaAdd={}))[\''+esc(slug)+'\']=this.open"><summary><button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: the deep dive, then the build, with one yes to publish at the end">Copy the line: look, then build</button><span class="id-sub dd-addl">Add a note for it first ›</span></summary>'+
       '<h3>The goal<span>change it if it\'s not quite right</span></h3><textarea class="id-ta" rows="2" data-ideagoal="'+esc(slug)+'">'+esc(goal)+'</textarea><h3>Anything to add?<span>optional, read by the deep dive</span></h3><textarea class="id-ta" rows="2" data-ideanote="'+esc(slug)+'" placeholder="Another idea to look into, what to leave out, who it should never contact">'+esc(note)+"</textarea></details></div>";
     var f3=K==="case"&&i.cases.length?'<div class="id-card"><h3>Your cases<span>'+i.cases.length+" seen · rough until the deep dive reads them</span></h3>"+casesHtml(false)+"</div>"
       :K==="job"&&(i.seen||[]).length?'<div class="id-card"><h3>Times it happened<span>'+(i.seen||[]).length+' seen · rough until the deep dive reads them</span></h3><div class="id-cs">'+(i.seen||[]).slice(0,4).map(function(x){return'<div style="grid-template-columns:1fr"><div><b>'+esc(x.title)+"</b><span>"+esc(x.stands?"Now: "+x.stands:x.did||"")+"</span></div></div>"}).join("")+"</div></div>"
-      :K==="change"&&i.changes.length?'<div class="id-card"><h3>What it would change<span>first guess · the deep dive may keep, change or drop each</span></h3><div class="id-st">'+i.changes.map(function(c,j){var sn=c.seen||[];return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(c.what)+"</b><span>"+[c.step?(/^new /.test(c.step)?c.step:"at "+c.step):"",c["for"]?"for "+c["for"]:"",sn.length?"seen "+sn.length+(sn.length===1?" time":" times"):""].filter(Boolean).map(esc).join(" · ")+"</span></span></div>"}).join("")+"</div></div>":"";
+      :K==="change"&&i.changes.length?'<div class="id-card"><h3>What it would change<span>first guess · the deep dive may keep, change or drop each</span></h3><div class="id-st">'+i.changes.map(function(c,j){var sn=c.seen||[];return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(c.what)+"</b><span>"+[c.step?(/^new /.test(c.step)?c.step:"at "+c.step):"",c["for"]?"for "+c["for"]:"",sn.length?"seen "+sn.length+(sn.length===1?" time":" times"):""].filter(Boolean).map(esc).join(" · ")+"</span>"+readLine(c)+(sn.length?'<span class="id-seen">'+sn.slice(0,3).map(function(x){return"<i>"+esc([x.case,x.did].filter(Boolean).join(": "))+(x.at?" <small>"+esc(x.at)+"</small>":"")+"</i>"}).join("")+"</span>":"")+"</span></div>"}).join("")+"</div></div>":"";
     return'<div class="id-pg">'+h+f1+f2+f3+'<div class="id-foot">Suggested by your memory · <a href="memory.html">Open the Memory tab</a></div></div>'}
   if(s2){h+='<div class="id-card"><h3>In short</h3>'+(i.explainer?i.explainer.split(/\n\s*\n/).map(function(p){return"<p>"+idBold(p)+"</p>"}).join(""):"<p>"+esc(i.short||i.summary)+"</p>")+
       (i.needs.length?'<div class="id-uses"><b>USES</b>'+i.needs.map(function(n){return"<span>"+esc(n.app)+(n.ok?"<i>✓</i>":"<em>set up</em>")+"</span>"}).join("")+"</div>":"")+"</div>"}
@@ -3848,7 +3872,7 @@ function ideaPage(slug){var i=ideaOf(slug);
         :(i.runs.length?'<div class="cx-nvr"><span class="cx-nvl">What runs</span>'+i.runs.map(function(r){var w=wtIdea(r);return'<span class="cx-pl" title="'+esc(r.does+(r.why?"\nWhy: "+r.why:""))+'">'+(w&&w.soon?'<span class="wt-bolt">'+BOLT+"</span>":"")+esc(r.when)+(w?'<span class="wt-w">watched</span>':"")+"</span>"}).join("")+"</div>":""))+
       '<div class="cx-nvr"><span class="cx-nvl">'+(useP?"Paths":KS.length>1?"Kinds":"What it does")+"</span>"+items.map(function(k,j){var n=useP?(k.seen_in||[]).length:(k.from_cases||[]).length;return'<button type="button" class="cx-pl k'+(j===ki?" on":"")+'" data-ideakind="'+j+'" data-idea="'+esc(slug)+'"><i>✦</i>'+esc(k.label)+(n?' <small class="cx-bd">'+n+"</small>":"")+"</button>"}).join("")+"</div>"}
   else if(!s2){nv+=(i.ideas.length?'<div class="cx-nvr"><span class="cx-nvl">'+(K==="change"?"Ideas":"What runs")+"</span>"+i.ideas.map(function(o){return'<span class="cx-pl d" title="'+esc(o.when)+'">'+esc(o["do"])+"</span>"}).join("")+"</div>":"")+
-      (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd">'+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")}
+      (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd"'+(k.rough?' title="a rough count from your memory: the deep dive counts them">~':'>')+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")}
   nv+="</div>";
   var showHow=s2?items.length:(i.ideas.length||i.rough_kinds.length||i.cases.length||(K==="job"&&(i.seen||[]).length));
   if(showHow){
@@ -3874,7 +3898,7 @@ function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=
   var bb=function(big){return bl?'<button class="id-btn'+(big?" dd-big":"")+'" type="button" data-copy="'+esc(bl)+'" data-chat="1">Build it</button>':'<span class="id-sub">Say "build it" in the chat.</span>'};
   var cs=i.cases,open=cs.filter(function(c){return c.status!=="closed"});
   var h=ideaBar(i,2,"What I\u2019d build","The deep dive read "+(cs.length?"your "+cs.length+" cases":"your work")+". Next: Build it.","");
-  var sub=[esc(i.topic||""),"from your memory",i.saves?"saves <b>"+esc(i.saves)+"</b>":""].filter(Boolean).join(" · ");
+  var sub=[esc(i.business||i.topic||""),"from your memory",i.saves?"saves <b>"+esc(i.saves)+"</b>":""].filter(Boolean).join(" · ");
   h+='<div class="hd2"><div class="hrow"><div><div class="eyebrow"><span class="cdot cat-amber"></span>Idea<span class="ktag k-workflow">Case tracker</span></div><h2>'+esc(i.name)+'</h2><div class="id-sub">'+sub+'</div></div><div class="hacts" style="align-items:center"><button class="pbtn" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button>'+bb(true)+"</div></div>";
   var PT=[["ov","Overview",0],["found","What I found",FD.length],["seen","What I saw",(i.seen||[]).length]].filter(function(t){return t[0]==="ov"||t[2]}),pt=tab==="cases"?"ov":tab;
   h+='<div class="ptabs" role="tablist" aria-label="This page">'+PT.map(function(t){return'<button role="tab" type="button" data-ideatab="'+t[0]+'" data-idea="'+esc(slug)+'" aria-selected="'+(pt===t[0])+'">'+t[1]+(t[2]?'<span class="ptn">'+t[2]+"</span>":"")+"</button>"}).join("")+"</div>";
@@ -4181,6 +4205,7 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(tabbed&&tab==="overview"&&!(v.from_agent&&(v.case_kinds||[]).length&&!runMode))h+=memStrip(v); /* a tracker from an agent: in its bar's Versions instead (ptSugs) */
+  if(tabbed&&tab==="overview"&&!runMode&&v.from_agent&&(v.case_kinds||[]).length&&memHasTab(v))h+=memSugs(v).filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length}).map(memUpdCard).join("")+needsCard(v)+missCard(v); /* a tracker's suggested update shows here too (it's what to do next), and You missed this */
   var ptOn=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0&&(v.case_kinds||[]).length>0&&tab==="overview",ptDec=""; /* a case tracker from an agent: its parts and kinds bar (ptBar) holds the decisions */
   var decIn=!runMode&&!isD(UI.view); /* a workflow's decisions fold into its steps card, above GOES IN (ptDecFold) */
   if(ptOn||decIn){UI.ptR=R;ptDec=decHtml(v,R,ex,paths)}else if(pkTh)pkOut=""; /* its buttons sit under COMES OUT (wfActs); what each step decided is on its row */else h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);

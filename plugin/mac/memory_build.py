@@ -485,9 +485,16 @@ def flush(con, day, log=print, final=False):
     return sent, len(todo) + waiting_extra
 
 
-def write_status(waiting):
+def write_status(waiting, oldest=None):
+    """memory_status.json, written every tick: captures not yet reviewed, and how old the oldest of them is (minutes),
+    so the Memory tab can say when memory is behind instead of showing the last good count."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    STATUS.write_text(json.dumps({"updated": time.time(), "waiting": waiting, "flush_after_min": FLUSH_AFTER_S // 60}))
+    st = {"updated": time.time(), "waiting": waiting, "flush_after_min": FLUSH_AFTER_S // 60}
+    if waiting and oldest:
+        st["oldest_min"] = int((time.time() - oldest) // 60)
+    tmp = STATUS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st))
+    tmp.replace(STATUS)
 
 
 def _open():
@@ -513,10 +520,17 @@ def live_tick(log=print):
             audio_steps.update(con, day, log)          # topics of what was heard, before blocks read them
         except Exception as e:
             log(f"audio steps failed: {e}")
-        sent, waiting = flush(con, day, log)
+        catchup = DATA_DIR / "catchup"   # Catch up now (the Memory tab): send what's waiting, the last small batch too
+        now_all = catchup.exists()
+        sent, waiting = flush(con, day, log, final=now_all)
+        if now_all:
+            catchup.unlink(missing_ok=True)
+            log(f"caught up on request · {sent} batch(es)")
+        left = day_rows(con, day)
+        left = [r for r in left if r["id"] > done_to_of(con, left)] if left else []
+        write_status(len(left), left[0]["ts"] if left else None)   # every tick: the true count, even with nothing sent
         if sent or not (day_dir(day) / "steps.tsv").exists():
             build(day, MEMORY_DIR, use_llm=False, log=log)      # files only; episodes stay as they were
-            write_status(waiting)
             log(f"memory updated · {sent} batch(es) · {waiting} captures waiting")
             if sent:                                             # the review runs on every memory update
                 new_steps = [s for s in canonical_steps(con, [r["id"] for r in rows if r["id"] > before])]

@@ -122,6 +122,24 @@ def row_windows(row):
     return json.loads(row["layout"]) if row["layout"] else []
 
 
+# Claude's own banner while it drives the computer (computer use): "• Claude is using your computer", over the window
+# being used. A Claude chat quoting the words is not it: Claude's own windows are never read for it.
+CLAUDE_DRIVING = re.compile(r"[•●◉·]\s*claude is using your computer\b", re.I)   # its dot, then the words (OCR may run
+# the banner into a line of the window under it)
+
+
+def claude_driving(row, windows=None):
+    """Whether this capture was taken while Claude had the screen: its banner is on screen."""
+    if (row["app"] or "") == "Claude":
+        return False
+    for w in windows if windows is not None else row_windows(row):
+        if (w.get("app") or "") == "Claude":
+            continue
+        if CLAUDE_DRIVING.search(w.get("text") or ""):
+            return True
+    return False
+
+
 # ---- simple version (for comparison) --------------------------------------------
 def window_key(win):
     return f"{win['app']}: {win['title']}" if win["title"] else win["app"]
@@ -331,10 +349,10 @@ def compress_bundle(rows, speech=None):
         where = f"{row['app']}" + (f": {row['title']}" if row["title"] else "") + (f" · {row['url']}" if row["url"] else "")
         step = dict(ids=[row["id"]], ts=row["ts"], end=row["ts"], trigger=row["trigger"] or row["kind"],
                     target=row["target"] or "", window=wkey, where=where, new=new, removed=removed, also=also,
-                    kind=trigger_kind(row["trigger"]), scrolls=1 if is_scroll else 0)
+                    kind=trigger_kind(row["trigger"]), scrolls=1 if is_scroll else 0, claude=claude_driving(row, windows))
 
         prev = steps[-1] if steps else None
-        if prev and prev["window"] == step["window"] and (
+        if prev and prev["window"] == step["window"] and prev["claude"] == step["claude"] and (
                 (prev["kind"] == "scroll" and step["kind"] == "scroll")
                 or (prev["kind"] == "typing" and step["kind"] in ("typing", "other") and not step["target"])):
             # merge: scrolls in a row, or typing followed by more typing / Enter
@@ -382,7 +400,7 @@ def compress_bundle(rows, speech=None):
         where = "same window" if s["where"] == last_where else s["where"]
         last_where = s["where"]
         ids = f"#{s['ids'][0]}" + (f"-{s['ids'][-1]}" if len(s["ids"]) > 1 else "")
-        lines = [f"{ids} {when} {what} — {where}"]
+        lines = [f"{ids} {when} {what} — {where}" + (" [Claude driving]" if s["claude"] else "")]
         lines += [f"  + {l}" for l in s["new"]]
         lines += [f"  - {l}" for l in s["removed"]]
         for k, extra in s["also"]:

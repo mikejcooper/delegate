@@ -59,7 +59,7 @@ MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "
               "/memory/ready", "/memory/ideas", "/dev/status")
 MEMORY_GET_PREFIX = ("/raw/",)
 MEMORY_POST = ("/memory/pause", "/memory/deep-start", "/memory/look-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision",
-               "/memory/suggestion", "/memory/deep-mark", "/memory/real", "/memory/make-start")
+               "/memory/suggestion", "/memory/deep-mark", "/memory/real", "/memory/make-start", "/memory/missed", "/memory/catchup")
 
 
 def memory_page(clean):

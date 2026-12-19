@@ -29,6 +29,15 @@ DEFS = os.path.join(BOARD, "workflows.json")
 OUT = paths.WORKFLOWS_JS
 
 
+
+def fit6(template, noun):
+    """A generated step title of up to 6 words (the compact view's limit): the noun loses its first words until it
+    fits ("Give each daily jobs list an ID" -> "Give each jobs list an ID")."""
+    ws = noun.split()
+    while len(template.format(" ".join(ws)).split()) > 6 and len(ws) > 1:
+        ws = ws[1:]
+    return template.format(" ".join(ws))
+
 def sections(path):
     """{heading: [lines]} for every '## ' section of a SKILL.md."""
     out, cur = {}, None
@@ -710,7 +719,7 @@ def engine_steps(k, e):
     noun = e.get("noun") or "item"
     key = e.get("item_key") or next((x.get("item_key") for x in entries.load() if x.get("id") == k), "") or "own ID in the source"
     ids = {"key": f"{k}-ids", "sk": "core-dispatcher", "lane": "Delegate", "type": "check", "tag": "Check",
-           "title": f"Give each {noun} an ID", "what": f"Gives each {noun} a workflow ID from its {key} and checks the done list",
+           "title": fit6("Give each {} an ID", noun), "what": f"Gives each {noun} a workflow ID from its {key} and checks the done list",
            "from": "ids", "continues": "all",
            "why": {"file": "core-dispatcher", "label": "Item IDs + Run a trigger · Step 3",
                    "parts": [{"section": "Run a trigger", "pick": ["Step 3: Give each item"]},
@@ -718,7 +727,7 @@ def engine_steps(k, e):
                    "sum": f"The same {noun} always maps to the same workflow ID. Done before and Run each item once on: link, don't run."},
            "alts": [{"when": "New", "then": "Run it", "k": "next"}, {"when": "Done before", "then": "Link to the earlier run", "k": "info"}]}
     send = {"key": f"{k}-send", "sk": "core-dispatcher", "lane": "Delegate", "type": "act", "tag": "Hand off",
-            "title": f"Send each new {noun} on", "what": f"Sends each new {noun} to its workflow, one at a time",
+            "title": fit6("Send each new {} on", noun), "what": f"Sends each new {noun} to its workflow, one at a time",
             "from": "dispatched", "links": list(e.get("feeds") or []),
             "why": {"file": "core-dispatcher", "label": "Run a trigger · Step 4: Dispatch the work",
                     "parts": [{"section": "Run a trigger", "pick": ["Step 4: Dispatch"]}],

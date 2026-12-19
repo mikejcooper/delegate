@@ -102,7 +102,8 @@ def get(path, query):
     if path == "/memory/improving":                     # the Builder's Memory tab: agent ideas that change this workflow
         import today
         try:
-            return _json({"ideas": today.improving((q.get("src") or [""])[0], q["skill"][0])})
+            src = (q.get("src") or [""])[0]
+            return _json({"ideas": today.improving(src, q["skill"][0]), "missed": today.missed(src, q["skill"][0])})
         except (KeyError, FileNotFoundError):
             return _json({"ideas": []})
     if path == "/memory/ideas":                         # the Builder's Ideas: each suggested agent's page there
@@ -135,6 +136,9 @@ def post(path, body):
         d = json.loads(body or b"{}")
     except ValueError:
         return 400, "text/plain", b""
+    if path == "/memory/catchup":                       # Catch up now, when memory is behind
+        import today
+        return _json(today.request_catchup())
     if path == "/memory/pause":                         # {"paused": bool, "minutes": n | null (until resumed)}
         import today
         m = d.get("minutes")
@@ -165,6 +169,12 @@ def post(path, body):
         try:
             return _json(today.mark_real(d.get("src", ""), str(d["what"])[:300], str(d.get("when") or "")[:100],
                                          bool(d.get("on", True))))
+        except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
+    if path == "/memory/missed":                        # You missed this, on a workflow's page: for the next finder run
+        import today
+        try:
+            return _json(today.mark_missed(d.get("src", ""), str(d["skill"])[:120], str(d["text"])[:400], bool(d.get("remove"))))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
     if path == "/memory/look-start":                    # Look into it, on a goal or pattern with no agent

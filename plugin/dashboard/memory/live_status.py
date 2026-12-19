@@ -46,6 +46,16 @@ def live(now=None, data_dir=None):
         day = (json.loads((DATA_DIR / "auto_state.json").read_text()) or {}).get("day") or {}
     except (OSError, ValueError):
         day = {}
+    try:   # memory's own tick (memory_build.write_status): captures not reviewed yet, and how far behind it is
+        ms = json.loads((DATA_DIR / "memory_status.json").read_text()) or {}
+    except (OSError, ValueError):
+        ms = {}
+    up = ms.get("updated")
+    if isinstance(up, (int, float)) and up >= day0:
+        out["waiting"] = int(ms.get("waiting") or 0)
+        quiet = max(0, int((now - up) // 60))   # its tick hasn't run since: add that time
+        out["behind_min"] = (int(ms.get("oldest_min") or 0) + quiet) if out["waiting"] else 0
+        out["tick_quiet_min"] = quiet
     last = day.get("last")
     if isinstance(last, (int, float)) and last >= day0:
         out["topics_ready"] = True

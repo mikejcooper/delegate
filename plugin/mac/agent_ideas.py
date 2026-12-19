@@ -37,6 +37,7 @@ Writes data/agent_ideas.json:
 """
 import datetime as dt
 import json
+import os
 import re
 import sys
 import time
@@ -123,19 +124,26 @@ Rules:
   inside a tool the person is building or trying out. Work done in their
   own apps (their mail, their notes, their tables) is real, even when on
   the same day they also build or test a tool around it. When unsure,
-  keep it as a goal and say what you assumed.
+  keep it as a goal and say what you assumed. Work is judged by its own
+  steps only: reading or talking about it afterwards (a report, a page
+  or a chat about what was done, even one calling it a test) never makes
+  the work itself test data.
+- Work Claude, the AI assistant, did on their computer for them (steps
+  that begin "Claude ", done while Claude had the screen) is not their
+  hand work: leave it out, and list it in PART 3 with the sign "done by
+  Claude". What they did around it themselves still counts.
 - Plain words, no introduction or summary.
 
 PART 3. LEFT OUT
 Last, under the heading "PART 3. LEFT OUT", list every piece of work you
-left out as test or sample data, one line each, exactly:
+left out as test or sample data, or as done by Claude, one line each, exactly:
 - **Left out:** <what it was, under 12 words> | <day and times, e.g. 14 Dec 13:31–13:42> | <the sign in the log that it is a test>
 Nothing left out that way: write "- **Left out:** none".
 """
 
 REAL_NOTE = """
-THE PERSON SAYS THIS IS REAL WORK, NOT A TEST (count it as such; never
-leave it out as test or sample data):
+THE PERSON SAYS THIS IS REAL WORK, NOT A TEST (count it as such, as their
+own work, even where Claude did it for them; never leave it out):
 """
 
 SET_PROMPT = """Below are lists of goals and patterns, one list per week, each made from
@@ -297,7 +305,11 @@ automations seen running outside them. For each agent give a status:
   each "Stepped in" line of a goal (the person corrected or took over
   what it did), unless what it already says or has had changed covers it. Set "improves" to its name exactly as listed,
   "already" to what it already does, in one line, from its listing, and
-  "missing" to what it should do that it doesn't, in one line. Its
+  "missing" to what it should do that it doesn't, in one line. Only for
+  the same business: a workflow built for one business or account (its
+  mailbox, Slack workspace, order numbers, customers) is never improved
+  by another business's work, even when the kind of case is the same:
+  that work is "new". Its
   options are only the changes to it, the simplest first: never something
   it already does. Its summary says the change itself, the biggest first,
   in words the person would use ("Adds wrong-item claims; replaces
@@ -311,7 +323,20 @@ automations seen running outside them. For each agent give a status:
   shows it, with the day and time, under 18 words: 'Said no to a repair
   of a £39 torch and replaced it, 15 Dec 09:21'>"}. Only changes the
   lists show the person making by hand; each "seen" from the lists.
+  A workflow's listing says what it picks up. Hand work on an item of
+  its kind that it would never pick up (another mailbox or channel, a
+  subject or sender its filter or watch filter misses) is "improves",
+  with a change {"touches": "what it reads", "what": "<what else to pick
+  up, e.g. 'Also pick up orders sent to the shop's own address'>",
+  "read": "<the sender or subject words that would catch it, joined by
+  +, e.g. 'order+refund'>", "seen": ...}. Each thing the
+  person said it missed is a change too, unless what it already does
+  covers it.
 - "new": nothing listed covers the job.
+For every agent, "business": the business, shop or account the work is
+for, from the names, mailboxes, workspaces and order numbers in the lists
+("Hollow Oak Bakery", "Northgate Lettings"); empty when it is the person's
+own.
 Whatever the status, when the agent is also an earlier idea, set
 "same_as" and "name" to that idea's name exactly.
 A workflow that already does the whole job, with nothing missing, gets
@@ -319,6 +344,11 @@ no agent: in coverage give why "already built: <its name>". Never when
 the lists show the person doing part of its job by hand after it was
 built (after its "Built" time) in a way its rules and changes made don't
 already say: a step it got wrong, redid or took over. That is "improves".
+A goal whose work several built workflows share: judge each workflow on
+its own, by its own "Built" time and what it picks up. The goal's work
+done by hand after one was built, in its job, is an "improves" agent for
+that workflow (one per workflow), even when the goal as a whole is
+covered; only a workflow with no such hand work is "already built".
 
 STAKES
 For each agent, its value beyond the time it saves, from the Stakes
@@ -361,8 +391,8 @@ Rules:
 - Plain words.
 
 Reply with ONLY JSON:
-{"agents": [{"name": "", "status": "same | improves | new", "same_as": "", "improves": "", "already": "", "missing": "",
-  "changes": [{"touches": "", "adds": false, "what": "", "seen": ""}],
+{"agents": [{"name": "", "business": "", "status": "same | improves | new", "same_as": "", "improves": "", "already": "", "missing": "",
+  "changes": [{"touches": "", "adds": false, "what": "", "read": "", "seen": ""}],
   "kind": "general | specific", "why_specific": "", "topic": "", "keywords": [], "apps": [],
   "options": [{"do": ""}], "covers": [{"tags": ["W1 #3"], "asked": [""], "evidence": ""}], "stops": "",
   "stakes": {"kind": "", "level": "", "why": ""}, "summary": "",
@@ -540,7 +570,9 @@ def build(model, known, parts, tag_days, cost, t0, log):
         r_["_agent"] = (r_.get("agent") or "").strip().lower()
     kn_now = dict(kn, outside=kn["outside"] + [{"name": o.get("name", ""), "what": o.get("what", "")}
                                              for o in out.get("outside") or [] if o.get("name")])
+    cost += recheck_built(agents, cov, parts, kn_now, days_of, model, log)
     renamed = settle(agents, kn_now)
+    check_reads(agents, kn_now, log)
     for r_ in cov:
         r_["agent"] = renamed.get(r_.pop("_agent"), r_.get("agent"))
     cost += assign(agents, model, log)
@@ -848,7 +880,7 @@ def known_list():
             d = json.loads(f.read_text())
         except (OSError, ValueError):
             continue
-        wfs += [dict(w, project=d.get("project", "")) for w in d.get("workflows") or []]
+        wfs += [dict(w, project=d.get("project", ""), scripts=d.get("scripts", "")) for w in d.get("workflows") or []]
     made = {}   # changes made from an earlier idea's update (dashboard/memory/made.py): never suggested again
     for f in sorted(IDEAS_DIR.glob("*/made.json")) if IDEAS_DIR.is_dir() else []:
         try:
@@ -858,7 +890,12 @@ def known_list():
         for x in xs:
             if isinstance(x, dict) and x.get("skill") and x.get("summary"):
                 made.setdefault(x["skill"], []).append(x)
+    try:
+        missed = json.loads((IDEAS_DIR / "missed.json").read_text())
+    except (OSError, ValueError):
+        missed = []
     for w in wfs:
+        w["missed"] = [x for x in missed if isinstance(x, dict) and x.get("skill") == w.get("skill") and x.get("text")]
         w["made"] = sorted((x for k in [w.get("skill")] + list(w.get("was") or []) for x in made.get(k, [])),
                            key=lambda x: str(x.get("at", "")))   # made under an earlier name (renamed on publish) is its own
     try:
@@ -925,6 +962,13 @@ def made_text(xs):
             " only what the person still does by hand after that day, and these don't cover, is an improvement.")
 
 
+def missed_text(missed):
+    """What the person said a workflow missed (its page's You missed this), for the set to weigh."""
+    if not missed:
+        return ""
+    return " The person said it missed: " + "; ".join(f"{m['text']} ({m.get('at', '')[:10]})" for m in missed[-5:]) + "."
+
+
 def known_text(kn):
     lines = ["EARLIER AGENT IDEAS"]
     lines += [f"- {i['name']}: {i['summary'] or '; '.join(o.get('do', '') for o in i['idea'].get('options') or [])}"
@@ -938,6 +982,8 @@ def known_text(kn):
               + (f" Built {w['built']} from the person's work up to then: hand work before {w['built']} is what it was built to"
                  " do, never an improvement; only work by hand after it, around it, is." if w.get("built") else "")
               + made_text(w.get("made"))
+              + (f" What it picks up: {w['reads']}" if w.get("reads") else "")
+              + missed_text(w.get("missed"))
               for w in kn["workflows"]] or ["- none"]
     lines += ["", "AUTOMATIONS SEEN OUTSIDE DELEGATE"]
     lines += [f"- {o['name']}: {o.get('what', '')} (seen {o.get('first', '')} to {o.get('last', '')})" for o in kn["outside"]] or ["- none"]
@@ -945,6 +991,150 @@ def known_text(kn):
         lines += ["", "LOOKED INTO WITH THE USER, NOT AN AGENT (don't suggest these as agents again)"]
         lines += [f"- {x['text']}: {x['why']}" for x in kn["looked"]]
     return "\n".join(lines)
+
+
+RECHECK_PROMPT = """One workflow the person built, and one goal from their recorded work that was judged
+"already built" by it. The goal's notes show work done by hand after the workflow was built (its "Built"
+time). Decide whether that later hand work is something the workflow should do and doesn't: a step it
+got wrong, redid or took over, an item it would never pick up, or a promise it doesn't keep. Only work
+in the workflow's own job, for the same business; never what it already does.
+
+Reply with ONLY JSON: {"improves": true | false, "why": "<one line>", "already": "<what it does, one
+line>", "missing": "<what it should do and doesn't, one line>", "summary": "<the change itself, under
+16 words>", "changes": [{"touches": "<'the tracker', a kind of case's name as listed, 'what it reads',
+or a new kind's name>", "adds": false, "what": "<under 12 words>", "read": "<only for 'what it reads':
+the sender or subject words that would catch it, joined by +>", "seen": "<what the person did by hand
+that shows it, with the day and time, under 18 words>"}]}. At most 4 changes, the biggest first; none
+when "improves" is false.
+"""
+
+
+_COMMON = set("""about after again their there these those which while where would could should other first every
+since still today until under before being doing makes takes reads keeps sends drafts finds works each items email
+emails message messages person their what when with your yours from into over also only just more most than then
+them they this that have been were will what""".split())
+
+
+def _goal_notes(parts, tags):
+    """The weekly note of each tag ("## [W2 #10] ..." up to the next one), joined."""
+    out = []
+    for part in parts:
+        for m in re.finditer(r"^## \[([^\]]+)\].*?(?=^## \[|\Z)", str(part), re.S | re.M):
+            if m.group(1).strip() in tags:
+                out.append(m.group(0).strip())
+    return "\n\n".join(out)
+
+
+def _after_built(notes, built):
+    """Whether the notes name a moment ("19 Dec 11:55") later than the workflow's Built time ("2026-12-19 10:58")."""
+    try:
+        b = dt.datetime.strptime(built[:16], "%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return False
+    for d, mo, h, mi in re.findall(r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2})[:.](\d{2})\b", notes):
+        try:
+            t = dt.datetime.strptime(f"{b.year} {d} {mo} {h}:{mi}", "%Y %d %b %H:%M")
+        except ValueError:
+            continue
+        if t > b:
+            return True
+    return False
+
+
+def _wf_steps(w, cap=9000):
+    """A workflow's own text, for a recheck: its SKILL.md from ## Trigger on, and its kind files. "" when unreadable."""
+    import glob
+    root = os.path.join(w.get("project") or "", ".claude", "skills", w["skill"])
+    try:
+        md = open(os.path.join(root, "SKILL.md"), encoding="utf-8").read()
+    except OSError:
+        return ""
+    i = md.find("## Trigger")
+    out = md[i if i >= 0 else 0:]
+    for f in sorted(glob.glob(os.path.join(root, "kinds", "*.md"))):
+        try:
+            out += "\n\n" + open(f, encoding="utf-8").read()
+        except OSError:
+            pass
+    return out[:cap]
+
+
+def recheck_built(agents, cov, parts, kn, days_of, model=MODEL, log=print):
+    """A goal whose notes show hand work after a workflow was built (one the set called "already built", or one built
+    on the goal's days): the set sometimes reads a goal several workflows share as covered, or as one workflow's,
+    against its own rule. Ask once per such workflow with no update yet, on its own, and add an "improves" agent when
+    the later hand work is a change to it. -> the calls' cost."""
+    wfs = {k.lower(): w for w in kn["workflows"] for k in (w["skill"], w.get("title") or "") if k}
+    taken = {str(a.get("improves") or "").lower() for a in agents if a.get("status") == "improves"}
+    todo = []
+    for r in cov:
+        why = str(r.get("why") or "")
+        notes = _goal_notes(parts, set(_tags(r.get("tags"))))
+        if not notes:
+            continue
+        named = [wfs.get(x.strip().lower()) for x in why.split(":", 1)[1].split(",")] if why.lower().startswith("already built:") else []
+        days = set(days_of(_tags(r.get("tags"))))   # and any workflow built on the goal's days, before work in its notes
+        same_day = [w for w in kn["workflows"] if (w.get("built") or "")[:10] in days]
+        for w in {w["skill"]: w for w in reversed(named + same_day) if w}.values():   # one per skill (folders share names)
+            n = w.get("title") or w["skill"]
+            if not ({w["skill"].lower(), n.lower()} & taken) and _after_built(notes, w.get("built") or ""):
+                todo.append((r, n, w, notes))   # each goal it may belong to: the first that shows a change wins
+    def words(t):
+        return {x for x in re.findall(r"[a-z][a-z'-]{4,}", t.lower())} - _COMMON
+    def overlap(w, notes):   # distinctive words the goal shares with what the workflow does and picks up
+        return len(words(" ".join([w.get("title") or "", w.get("about") or "", w.get("reads") or "", " ".join(w.get("case_kinds") or [])])) & words(notes))
+    todo = sorted(((overlap(w, nt), r, n, w, nt) for r, n, w, nt in todo), key=lambda x: -x[0])
+    cost = 0.0
+    for sc, r, n, w, notes in [x for x in todo if x[0] >= 3][:8]:
+        if {w["skill"].lower(), n.lower()} & taken:
+            continue
+        text, _, _, c = claude(model, SYSTEM, RECHECK_PROMPT + "\nTHE WORKFLOW:\n" + known_text({"ideas": [], "workflows": [w], "outside": []}).split("\n", 3)[-1]
+                               + "\n\nITS STEPS, AS WRITTEN (what it really does; only what these say is already done):\n" + (_wf_steps(w) or "(not readable)")
+                               + "\n\nTHE GOAL:\n" + notes, effort="medium")
+        cost += c
+        try:
+            x = reply_json(text)
+        except ValueError:
+            continue
+        log(f"  recheck {n}: {'improves' if x.get('improves') else 'covered'} ({str(x.get('why', ''))[:90]}) · ${c:.2f}")
+        if not x.get("improves") or not x.get("changes"):
+            continue
+        ts = _tags(r.get("tags"))
+        agents.append({"name": n, "status": "improves", "improves": n, "same_as": "", "already": x.get("already", ""),
+                       "missing": x.get("missing", ""), "summary": x.get("summary", ""), "changes": x["changes"][:4],
+                       "options": [{"do": c_.get("what", "")} for c_ in x["changes"][:4]], "shape": "case" if w.get("case_kinds") else "job",
+                       "covers": [{"tags": ts, "asked": [], "evidence": x.get("why", "")}], "goals": [r.get("goal", "")],
+                       "days": days_of(ts), "n_days": len(days_of(ts)), "kind": "general", "topic": "", "keywords": [], "apps": [],
+                       "stakes": _stakes(None), "rechecked": True})
+        if not r.get("agent"):
+            r["agent"], r["why"] = n, ""   # the goal is this update's now
+    return cost
+
+
+def check_reads(agents, kn, log=print):
+    """A change to what a workflow reads comes with the words that would catch it ("read"): test them on the emails
+    the watcher has seen (the board's watch.py rule --check, in that workflow's folder) before it is shown, so the
+    change says what the rule would wake it for. Words that would wake it for nothing new are dropped; the change stays."""
+    import subprocess
+    by_skill = {w["skill"]: w for w in kn["workflows"]}
+    for a in agents:
+        w = by_skill.get((a.get("target") or {}).get("name") or "")
+        for c in a.get("changes") or []:
+            rule = str(c.get("read") or "").strip()
+            if not (w and rule and w.get("scripts") and w.get("project")):
+                continue
+            try:
+                r = subprocess.run([sys.executable, "-I", os.path.join(w["scripts"], "watch.py"), "rule", w["skill"], rule, "--check"],
+                                   cwd=w["project"], capture_output=True, text=True, timeout=60)
+                b = json.loads(r.stdout).get("backtest")
+            except (OSError, ValueError, subprocess.SubprocessError):
+                b = None
+            if b is None:
+                continue
+            c["read_check"] = {"seen": b["seen"], "would_wake": b["would_wake"], "new": b["new_wakes"], "examples": (b.get("new_examples") or b["examples"])[:3]}
+            log(f"  read rule {rule!r} for {w['skill']}: {b['new_wakes']} new of {b['seen']} emails seen")
+            if not b["new_wakes"]:
+                c["read"] = ""   # catches nothing it doesn't already: the words are wrong, the change still stands
 
 
 def settle(agents, kn):
@@ -958,6 +1148,8 @@ def settle(agents, kn):
     # a built idea's workflow carries the idea's name as its title: that name means the workflow, not the idea
     targets.update({w["title"].lower(): ("workflow", w) for w in kn["workflows"] if w.get("title")})
     by_skill = {w["skill"]: w for w in kn["workflows"]}
+    slug_name = {i["slug"]: i["name"] for i in kn["ideas"] if i.get("slug")}
+    origin = {w["from_agent"]: w["skill"] for w in kn["workflows"] if w.get("from_agent")}   # idea folder -> the workflow it built
     inside = {i["name"].lower(): by_skill[i["built_into"]] for i in kn["ideas"] if i.get("built_into") in by_skill}
     targets.update({n: ("workflow", w) for n, w in inside.items()})   # a kind's idea built into a tracker is that workflow
     last_day = max((d for a in agents for d in a.get("days") or []), default="")
@@ -1005,6 +1197,12 @@ def settle(agents, kn):
                         a["target"].update(published=False, tries=x.get("tries", 0))
                     elif last_day and (not x["last_run"] or (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(x["last_run"])).days > STOPPED_DAYS):
                         a["target"]["stopped"] = x["last_run"] or "never ran"
+        if st == "improves" and kind == "workflow":   # a name kept from an earlier run that is another workflow's own idea
+            mine = re.sub(r"[^a-z0-9]+", "-", a["name"].lower()).strip("-")[:60]   # (its folder built that one) would
+            other = origin.get(mine)                                               # open that workflow's page and folder:
+            own = slug_name.get(x.get("from_agent") or "")                         # the update takes the name of the idea
+            if other and other != x.get("skill") and own and not any(b is not a and b["name"].lower() == own.lower() for b in agents):
+                a["name"] = a["same_as"] = own                                     # its own workflow was built from
         a["status"] = st
         a["stakes"], a["summary"] = _stakes(a.get("stakes")), a.get("summary", "")
         a["changes"] = _changes(a.get("changes")) if st == "improves" else []

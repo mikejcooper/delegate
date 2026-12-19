@@ -58,6 +58,12 @@ numbers mentioned go in content_description and objects (people, orgs, topics). 
 call is a step of its own when that is all that happened (e.g. "watched the video", "discussed X on the call").
 "♪ also playing" lines are audio that was NOT part of what they were doing (a video or a call in the background, \
 recorded separately): don't describe it or let it shape any step; don't write steps for it.
+An entry marked "[Claude driving]" was done by Claude, the AI assistant, using the person's computer while \
+they watched or were away: begin its action_description with "Claude " ("Claude opened the email …"), never as \
+the person's own work, and never merge it into a step of theirs.
+"sent", "posted" or "replied": only when the log shows it: a click on Send, Post or Reply, Enter in a message box, \
+or a sent confirmation. Opening a thread, reading an earlier reply or starting to type is not sending: write \
+what was done ("opened the thread", "drafted a reply, not sent").
 Skip steps with no real activity. Be specific and short. No preamble."""
 
 

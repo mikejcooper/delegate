@@ -947,6 +947,20 @@ def sweep_view(st, tid, now):
         "next": iso(sweep_next(sw, now)), "days_left": max(0, left), "day": LEARN_DAYS - max(0, left)}
 
 
+def _unwatched(name):
+    """A workflow with a watch filter that isn't watched yet (not published), as a sub for add_rule's --check."""
+    for e in entries.load():
+        if not e.get("inside") or e.get("start_of"):
+            continue
+        tid, skill = e["id"], e.get("workflow") or e.get("skill") or ""
+        if name not in (tid, skill, skill.replace("workflow-", "", 1)) and not skill.endswith("-" + name):
+            continue
+        f = [w.strip().lower() for w in (_one((entries.definition(skill) or {}).get("watch filter")) or "").split(",") if w.strip()]
+        if f:
+            return {"trigger": tid, "workflow": skill, "filter": f}
+    return None
+
+
 def add_rule(name, rule, check_only=False):
     """Add a learned watch rule to one watched workflow (a run setting in config/watch.json, like how soon: no draft).
     First a backtest over the emails the watcher has seen: what the rule would have woken it for, and whether it
@@ -957,11 +971,17 @@ def add_rule(name, rule, check_only=False):
     srcs, _ = sources()
     subs = [(x, b) for x in srcs.values() for b in x["subs"]
             if name in (b["trigger"], b["workflow"], b["workflow"].replace("workflow-", "", 1)) or b["workflow"].endswith("-" + name)]
-    if len(subs) != 1:
-        return {"error": "no single watched workflow is called %r" % name}
-    src, sub = subs[0]
     st = load(STATE, {})
-    items = st.get("sources", {}).get(src["key"], {}).get("items", {})
+    if len(subs) != 1 and check_only:   # not watched yet (a new workflow's draft): test it on every email seen
+        sub = _unwatched(name)
+        if not sub:
+            return {"error": "no single workflow with a watch filter is called %r" % name}
+        items = {k: v for x in st.get("sources", {}).values() for k, v in (x.get("items") or {}).items()}
+    elif len(subs) != 1:
+        return {"error": "no single watched workflow is called %r" % name}
+    else:
+        src, sub = subs[0]
+        items = st.get("sources", {}).get(src["key"], {}).get("items", {})
     probe = dict(sub, filter=[rule])
     would = [v for v in items.values() if rule_of(probe, v)]
     already = [v for v in would if rule_of(dict(sub, filter=sub["filter"] or ["\0"]), v)]
@@ -970,6 +990,7 @@ def add_rule(name, rule, check_only=False):
     out = {"workflow": sub["workflow"], "trigger": sub["trigger"], "rule": rule,
            "backtest": {"seen": len(items), "would_wake": len(would), "new_wakes": len(would) - len(already),
                         "examples": [v.get("subject") for v in would[:5]],
+                        "new_examples": [v.get("subject") for v in would if v not in already][:5],
                         "misses_caught": len(caught), "misses": len(found)}}
     if not sub["filter"]:
         out["note"] = "it has no watch filter, so it already wakes for anything new: nothing to add"

@@ -30,11 +30,13 @@ For each example, find the moment that best shows each part of the agent, in the
 being looked at or chosen), just before or as it was asked for
 - each stage key: the step where that stage happened or was asked for
 - "out": the moment it ended (what the agent would hand back)
-Pick a step number for each, or null when the example doesn't show it. Use a different step for each part where the \
+First say which of ROUTES the example follows ("route": its label exactly; "" when it follows none, e.g. another \
+kind of case): the parts below are then that route's. Pick a step number for each, or null when the example doesn't \
+show it. Use a different step for each part where the \
 example has one, and keep them in time order: each part's step after the one before.
 
 Reply with JSON only:
-{"examples": [{"id": "<example id>", "title": "<3-6 words: which design or page, e.g. 'Day view: B2'>",
+{"examples": [{"id": "<example id>", "route": "<a route's label, or ''>", "title": "<3-6 words: which design or page, e.g. 'Day view: B2'>",
   "quote": "<the person's own short go-ahead, exactly as typed, if a step shows it, else ''>",
   "moments": {"<key>": {"step": <n or null>, "did": "<3-7 words, past tense, starting with the verb, no 'you': e.g. 'Picked board 4a', 'Checked the live page'>"}}}]}"""
 
@@ -105,7 +107,10 @@ def brief(idea, m, exs):
     for i, st in enumerate(m.get("stages") or []):
         lines.append(f"s{i}: stage '{st.get('title')}' (starts with '{st.get('first')}', achieves {st.get('achieves')})")
     lines.append(f"out: how it ends: {main.get('ends', '')}")
-    lines.append("steps: " + " → ".join(s.get("label", "") for s in main.get("steps") or []))
+    lines.append("ROUTES (each kind of case, or way it goes, with its steps):")
+    for r in m.get("routes") or []:
+        lines.append(f"- {r.get('label', '')}: " + " → ".join(s.get("label", "") for s in r.get("steps") or [])
+                     + (f" (ends: {r['ends']})" if r.get("ends") else ""))
     for e in exs:
         lines.append(f"\nEXAMPLE {e['id']} ({e['day']})")
         for n, s in enumerate(e["steps"], 1):
@@ -146,7 +151,7 @@ def make(idea, m, model=MODEL, log=print):
         out.append({"block": int(e["id"]), "day": e["day"],
                     "start": dt.datetime.fromtimestamp(t0).strftime("%H:%M") if t0 else "",
                     "minutes": max(1, round((t1 - t0) / 60)) if t0 and t1 else None,
-                    "title": str(g.get("title") or "")[:60], "quote": str(g.get("quote") or "")[:120], "moments": moments})
+                    "route": str(g.get("route") or "")[:60], "title": str(g.get("title") or "")[:60], "quote": str(g.get("quote") or "")[:120], "moments": moments})
     out.sort(key=lambda x: (x["day"], x["start"]), reverse=True)
     return out, keys, cost
 

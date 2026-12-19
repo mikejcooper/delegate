@@ -1152,6 +1152,10 @@ class Recorder:
                     self.idle = True
                     log(self.db, "idle_start")
                     self.say("idle")
+                # recording stops, but what was recorded still moves on: the last sitting gets described and, once
+                # its batch is 15 minutes old, reviewed into memory, with nobody at the Mac (it used to wait for input)
+                self.maybe_describe(now)
+                self.maybe_memory(now)
                 continue
             if self.idle:
                 self.idle, self.ctx, self.last_thumb = False, None, None

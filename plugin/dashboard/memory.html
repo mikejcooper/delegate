@@ -71,6 +71,8 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
 .perm .opt{font-size:12px;color:var(--mut)}
 .empty{padding:48px;text-align:center;color:var(--mut)}
 @media (max-width:640px){.ms{padding:6px 12px}.mc{margin:16px 12px;padding:20px}.cols{grid-template-columns:1fr}}
+.ms .pill.warn{background:#fff4d6;color:#5a3d00;border-color:#f0d58a}@media(prefers-color-scheme:dark){.ms .pill.warn{background:#3a2c05;color:#ffe3a1;border-color:#6b5310}}
+.ms .pill.warn .cu{margin-left:6px;border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:1px 7px;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -147,6 +149,8 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
         var left = Math.max(0, L.topics_at - L.now), pct = Math.max(4, Math.min(100, Math.round((1 - left / 1800) * 100)));
         h += '<span class="prog">First topics ~' + esc(clock(L.topics_at)) + '<span class="bar"><i style="width:' + pct + '%"></i></span></span>';
       }
+      // memory behind: steps recorded but not yet reviewed, well past the 15 minutes a batch waits
+      if (L && L.waiting && L.behind_min >= 30) h += '<span class="pill warn" title="Recorded steps are reviewed into memory in batches, about 15 minutes after they happen">Memory is ' + esc(L.behind_min) + ' min behind · ' + esc(L.waiting) + ' step' + (L.waiting === 1 ? '' : 's') + ' not reviewed yet' + (L.tick_quiet_min >= 10 ? ' · Delegate for Mac may need a restart' : '') + ' <button type="button" class="cu" data-catchup="1">Catch up now</button></span>';
       if (!L) h += '<span class="mut ver">· Delegate for Mac' + (m.version ? ' ' + esc(m.version) : '') + ' · kept in ' + esc(m.home) + '</span>';
     }
     var kept = m.home + '/memory', panel = !privOpen ? '' : '<div class="pp" role="dialog" aria-label="Memory">' +
@@ -247,6 +251,8 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
   app.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-copy]'); if (b && window.TopBar) { TopBar.copy(b.getAttribute('data-copy'), b); return; }
     if (ev.target.closest('[data-priv]')) { privOpen = !privOpen; SIG = ''; render(); return; }
+    var cu = ev.target.closest('[data-catchup]');
+    if (cu) { tell({catchup: true}); cu.disabled = true; cu.textContent = 'Catching up…'; setTimeout(poll, 70000); return; }
     var p = ev.target.closest('[data-pause],[data-resume]');
     if (p) { tell(p.dataset.resume ? {resume: true} : {pause: +p.dataset.pause}); privOpen = false; SIG = ''; render(); setTimeout(poll, 700); setTimeout(poll, 2000); }
   });

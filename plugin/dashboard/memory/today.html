@@ -1296,6 +1296,7 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
 .xcmp-t{margin-top:8px;display:grid;gap:3px;font-size:12px}
 .xcmp-l{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px}.xcmp-l li{display:grid;gap:1px}
 .xcmp-l .k{font-size:11.5px;font-weight:650;color:var(--blue)}.xcmp-l .w{color:var(--ink)}.xcmp-l .s{font-size:12px;color:var(--mute)}.xcmp-t div{display:flex;gap:6px;flex-wrap:wrap}.xcmp-t .k{font-weight:600;color:var(--ink)}.xcmp-t span:not(.k){color:var(--ink2)}
+.wr8{font-size:12px;margin-left:4px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1469,7 +1470,9 @@ function bucketLine(k, x) {
   if (!k) return 'Not sorted yet: each day gets its topics once it has ended.';
   const top = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), n = top.length;
   if (!n) return '';
-  const names = top.slice(0, 2).map(([tid, m]) => ((D.topics[tid] || {}).name || tid) + ' (' + fm(m) + ')');
+  // work Claude did on the computer (its steps begin "Claude ") is said as Claude's, so it isn't read as yours
+  const byC = (tid) => /^claude\b/i.test((D.topics[tid] || {}).name || '') || /^claude\b/i.test((D.topics[tid] || {}).about || '');
+  const names = top.slice(0, 2).map(([tid, m]) => ((D.topics[tid] || {}).name || tid) + ' (' + fm(m) + (byC(tid) ? ', done by Claude' : '') + ')');
   return (n === 1 ? names[0] : 'Most time on ' + names.join(' and ')) + (n > 2 ? `, ${n - 2} more topic${n - 2 === 1 ? '' : 's'}.` : '.');
 }
 // Suggested agents = what the agent finder (mac/agent_ideas.py) found worth building from your weeks (D.agent_ideas).
@@ -1588,7 +1591,7 @@ function pageOverview() {
     }
     return `<div class="r8"><span class="sw" style="background:${colourOf(k || null)}"></span><span class="nm">${esc(k ? capital(k) : 'Not sorted yet')}</span>
       <span class="br"><i style="width:${Math.max(1, Math.round(100 * x.g[k] / mx))}%;background:${colourOf(k || null)}">${hatch(x.g[k], rA[k])}</i></span><span class="tm8">${fm(x.g[k])}</span>
-      <span class="sm8">${esc(bucketLine(k, x))}${rA[k] ? ` <span class="rtx">· ${fm(Math.min(rA[k], x.g[k]))} in suggested agents</span>` : ''}${x.la[k] ? ` <span class="lsn" style="margin-left:0" title="${LSN_TIP}">+${fm(x.la[k])} listening in the background</span>` : ''}</span>${sub}</div>`;
+      <span class="sm8">${esc(bucketLine(k, x))}${k ? ` <button type="button" class="lnk wr8" data-copy="${esc(`Memory filed this under "${capital(k)}" and it's wrong: ${Object.keys(x.ts[k] || {}).map((t) => (D.topics[t] || {}).name || t).slice(0, 6).join('; ')}. Ask me which of these belong elsewhere (or aren't my own work), then move them.`)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>; it asks which ones to move." title="How memory filed your work here is wrong: copies a line for the chat">That's wrong</button>` : ''}${rA[k] ? ` <span class="rtx">· ${fm(Math.min(rA[k], x.g[k]))} in suggested agents</span>` : ''}${x.la[k] ? ` <span class="lsn" style="margin-left:0" title="${LSN_TIP}">+${fm(x.la[k])} listening in the background</span>` : ''}</span>${sub}</div>`;
   }).join('');
   const tabbed = S.g === 'apps' || S.g === 'routines';      // anything else (an old ?g=topic link too) is Activity
   // the Agents tab: your time on these days on the work each suggested agent covers (the finder's hands-on and
@@ -1975,8 +1978,11 @@ function ideaCards(sel, kind) {
     const showK = kinds.length > 1 || kinds.some((x) => x.m);
     const row = ({k, m}) => `<${m ? `button type="button" data-ag="${esc(m.name)}"` : 'div'} class="xck${m ? '' : ' off'}"><span class="n">${esc(k.name)}${k.cases ? `<small>${plural(k.cases, 'case', 'cases')}</small>` : ''}</span>
       <span class="s">${m ? `<b>${esc(m.name)}</b>${wk(m) ? `<small>${wk(m)}</small>` : ''}` : 'no agent yet'}</span></${m ? 'button' : 'div'}>`;
-    const meta = [c.open ? c.open + ' open' : '', n ? n + ' seen' : '', caseFlow(c), c.key ? 'one per ' + String(c.key).replace(/^the /, '') : ''].filter(Boolean).join(' · ');
-    return `<article class="xic xcg${showK ? ' wide' : ''}"><div class="hd"><div class="t1"><i style="background:${g ? colourOf(g) : NONE}"></i>${esc(g || a.topic || 'Other')}<span class="ximp-c new">${CASE_IC}${caseChip(c)}</span></div>
+    // counts: the deep dive's once it has read the cases; until then the finder's, marked as rough
+    const ddc = ((a.deep || {}).cases || []).filter((x) => x && typeof x === 'object'), ab = ddc.length ? '' : 'about ';
+    const nOpen = ddc.length ? ddc.filter((x) => x.status === 'open').length : c.open, nSeen = ddc.length || n;
+    const meta = [nOpen ? ab + nOpen + ' open' : '', nSeen ? (nOpen ? '' : ab) + nSeen + ' seen' : '', caseFlow(c), c.key ? 'one per ' + String(c.key).replace(/^the /, '') : ''].filter(Boolean).join(' · ');
+    return `<article class="xic xcg${showK ? ' wide' : ''}"><div class="hd"><div class="t1"><i style="background:${g ? colourOf(g) : NONE}"></i>${esc(a.business || g || a.topic || 'Other')}<span class="ximp-c new">${CASE_IC}${caseChip(c)}</span></div>
       <div class="t2"><h2 data-ag="${esc(a.name)}">${esc(impTitle(a))}</h2></div></div>
       <p class="xsum">${esc(a.summary || '')}</p>
       <div class="xcg-m"><span>${esc(meta)}</span>${wk(a) ? `<span>Saves <b>${wk(a).replace(/^~/, '~')}</b></span>` : ''}</div>
@@ -1988,7 +1994,7 @@ function ideaCards(sel, kind) {
     const who = (r) => [...new Set(r.seen.map((m) => String(m.case || '').replace(/\s+KO-\S+$/, '')).filter(Boolean))].join(', ');
     const row = (r) => `<div class="xck"><span class="n">${esc(r.what)}${who(r) ? `<small>${esc(who(r))}</small>` : ''}</span><span class="s">${esc(r.for || '')}</span></div>`;
     const meta = [plural(u.times, 'time', 'times'), u.people ? plural(u.people, 'customer', 'customers') : '', caseOf(a) ? a.case.type + ' case tracker' : ''].filter(Boolean).join(' · ');
-    return `<article class="xic xcg wide"><div class="hd"><div class="t1"><i style="background:${g ? colourOf(g) : NONE}"></i>${esc(g || a.topic || 'Other')}<span class="ximp-c">${IMP_IC}Update${u.version ? ' to ' + esc(u.version) : ''}</span></div>
+    return `<article class="xic xcg wide"><div class="hd"><div class="t1"><i style="background:${g ? colourOf(g) : NONE}"></i>${esc(a.business || g || a.topic || 'Other')}<span class="ximp-c">${IMP_IC}Update${u.version ? ' to ' + esc(u.version) : ''}</span></div>
       <div class="t2"><h2 data-ag="${esc(a.name)}" role="link" tabindex="0">${esc(u.title)}</h2></div></div>
       <p class="xsum">${plural(u.changes.length, 'thing', 'things')} you did by hand${u.span ? ', ' + esc(u.span) + ',' : ''} that your agent could do.</p>
       <div class="xcg-m"><span>${esc(meta)}</span>${wk ? `<span>Saves <b>${wk}</b></span>` : ''}</div>
@@ -2013,7 +2019,7 @@ function ideaCards(sel, kind) {
     const more = open ? `<div class="xix">${kws.length ? `<div><b>About</b><div>${kws.map(esc).join(' · ')}</div></div>` : ''}${a.why_specific ? `<div><b>Why its own agent</b><div>${esc(a.why_specific)}</div></div>` : ''}${a.stops ? `<div><b>Runs until</b><div>${esc(String(a.stops).replace(/^\s*(stops\s+)?(when|until)\s+/i, '').replace(/\.$/, ''))}</div></div>` : ''}
       ${goals.length ? `<div><b>Goals it helps with</b><ul>${goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
       ${ev.length ? `<div><b>What was seen</b><ul>${ev.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}</div>` : '';
-    return `<article class="xic${impOf(a) ? ' ximpc' : ''}"><div class="hd"><div class="t1">${(() => { const g = agArea(a); return `<i style="background:${g ? colourOf(g) : NONE}"></i>${esc(g || a.topic || 'Other')}`; })()}${impChip(a)}</div>
+    return `<article class="xic${impOf(a) ? ' ximpc' : ''}"><div class="hd"><div class="t1">${(() => { const g = agArea(a); return `<i style="background:${g ? colourOf(g) : NONE}"></i>${esc(a.business || g || a.topic || 'Other')}`; })()}${impChip(a)}</div>
       <div class="t2"><h2 data-ag="${esc(a.name)}" role="link" tabindex="0">${esc(impTitle(a))}</h2><span class="sz" title="Size, from the days it came up">${szBars(z)}${SZ_WORD[z]}</span></div>
       ${ddone && (dd.suggest || {}).short ? `<p class="xsum">${esc(dd.suggest.short)}</p>` : a.summary ? `<p class="xsum">${esc(a.summary)}</p>` : ''}</div>
       ${caseBlock(a)}<div class="xio">${impOf(a) ? '<b class="xio-h">Changes</b>' : caseOf(a) ? '<b class="xio-h">What it does</b>' : ''}${opts}</div>${more}
@@ -2362,11 +2368,15 @@ function pageAgentIdea() {
     // grouped (a kind's tab) or not, it opens on one decision (and any ticked); Show all opens the rest
     const gOf = (x) => G.some(([k]) => k === x.kind) ? x.kind : G.some(([k]) => k === GA[x.kind]) ? GA[x.kind] : 'judges';
     const gFirst = grp ? asm.map((x, j) => j).sort((p, q) => G.findIndex(([k]) => k === gOf(asm[p])) - G.findIndex(([k]) => k === gOf(asm[q])))[0] : 0;
-    const dOpen = !!S.open['dcx:' + dkey], nHid = dOpen ? 0 : cRows.filter((h, k) => k !== gFirst && !(asm[k].i in sel)).length;
+    // ungrouped, it opens on the 3 to 5 that change what it does: its own guesses on how it judges, chases, closes,
+    // what you get and what it won't do, then the rest of those; everything else folds under Show all
+    const BIG = ['judges', 'chases', 'closes', 'gives', 'wont'], rank = (x) => (BIG.includes(x.kind) ? 0 : 2) + (x.basis === 'mine' ? 0 : 1);
+    const top = new Set(grp ? [gFirst] : asm.map((x, j) => j).sort((p, q) => rank(asm[p]) - rank(asm[q]) || p - q).slice(0, Math.max(3, Math.min(5, asm.filter((x) => rank(x) === 0).length))));
+    const dOpen = !!S.open['dcx:' + dkey], nHid = dOpen ? 0 : cRows.filter((h, k) => !top.has(k) && !(asm[k].i in sel)).length;
     const cHtml = grp && dOpen ? G.map(([k, t]) => { const ks = asm.map((x, j) => [x, j]).filter(([x]) => gOf(x) === k);
       return ks.length ? `<div class="xdc-g"><h3>${t}<small>${ks.length}</small></h3>${ks.map(([, j]) => cRows[j]).join('')}</div>` : ''; }).join('')
-      : cRows.filter((h, k) => dOpen || k === gFirst || asm[k].i in sel).join('');
-    const hidTags = grp ? G.filter(([k]) => asm.some((x, j) => j !== gFirst && gOf(x) === k)).map(([, t]) => t) : asm.filter((x, k) => k && !(x.i in sel)).map(lab).filter(Boolean);
+      : cRows.filter((h, k) => dOpen || top.has(k) || asm[k].i in sel).join('');
+    const hidTags = grp ? G.filter(([k]) => asm.some((x, j) => j !== gFirst && gOf(x) === k)).map(([, t]) => t) : [...new Set(asm.filter((x, k) => !top.has(k) && !(x.i in sel)).map(lab).filter(Boolean))];
     const CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     const more = dOpen || nHid ? `<button type="button" class="xdc-more${dOpen ? ' up' : ''}" data-ddp="dcx:${esc(dkey)}" aria-expanded="${dOpen}"><span class="xdc-mi">${CHEV}</span><span class="xdc-mt">${dOpen ? '<b>Show fewer</b>' : `<b>${plural(nHid, 'more decision', 'more decisions')}</b><small>${esc(hidTags.join(' · '))}</small>`}</span><span class="xdc-ma">${dOpen ? 'Collapse' : 'Show all'}${CHEV}</span></button>` : '';
     const nsel = Object.keys(sel).length;
@@ -2412,7 +2422,7 @@ function pageAgentIdea() {
     const tabN = (t) => cc && kn[String(t.label).toLowerCase()] ? ` <small>${kn[String(t.label).toLowerCase()]}</small>` : '';
     const tabs = things.length > 1 ? `<div class="agt-tabs"><span class="sv-lvl" role="tablist">${things.map((t, i) => `<button type="button" role="tab" aria-selected="${i === ti}" class="${i === ti ? 'on' : ''}" data-agtab="${i}" title="${esc(t.route.ends || '')}">${esc(t.label)}${tabN(t)}</button>`).join('')}</span></div>` : '';
     const nsh = caseOf(a) ? 0 : new Set(things.flatMap((t, i) => (t.route.steps || []).filter((x) => things.some((u, k) => k !== i && (u.route.steps || []).some((y) => y.label === x.label))).map((x) => x.label))).size;
-    const j = {name: nm + (ti ? ':' + ti : ''), shutKey: 'ist:' + nm + ':', map: th.map, examples: ti ? [] : exs, agent: {inv: {steps}}, pins, adds: adds.filter((x) => (th.route.steps || []).some((y) => y.label === x.after) || (!ti && !things.slice(1).some((t) => (t.route.steps || []).some((y) => y.label === x.after)))), addLine, shared};
+    const j = {name: nm + (ti ? ':' + ti : ''), shutKey: 'ist:' + nm + ':', map: th.map, examples: exs.filter((x) => x.route != null ? x.route === th.route.label : !ti), agent: {inv: {steps}}, pins, adds: adds.filter((x) => (th.route.steps || []).some((y) => y.label === x.after) || (!ti && !things.slice(1).some((t) => (t.route.steps || []).some((y) => y.label === x.after)))), addLine, shared};
     S.idea = nm;
     if (!S.open['ist:' + nm + ':init']) { S.open['ist:' + nm + ':init'] = 1; S.open['ist:' + nm + ':shut'] = true; }
     const n = (j.examples || []).length || 1;
@@ -2974,6 +2984,7 @@ window.addEventListener('message', async (ev) => {
   if (!EMBED || ev.source !== window.parent || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(ev.origin)) return;
   const d = ev.data && ev.data.delegate; if (!d || typeof d !== 'object') return;
   if (d.go === 'ideas' && D) { go('ideas'); return; }
+  if (d.catchup === true) { try { await fetch('/memory/catchup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}); } catch (e) {} return; }
   if ('pause' in d || d.resume === true) {
     const pause = !d.resume, m = pause ? Math.max(0, Math.min(24 * 60, Math.round(+d.pause || 0))) : 0;
     try { await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: pause, minutes: pause && m ? m : null})}); } catch (e) {}

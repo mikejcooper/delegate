@@ -13,8 +13,8 @@ the user did, look at the matter as it is now, and decide. The finder's
 ideas are hints, not your brief: keep, change or drop them.
 
 The line that started you names the idea, its folder, and how you were
-started: "(chat)", "(deep dive)" or "(look into)" (a goal or pattern with
-no agent: see its own section). Everything you write goes in that folder.
+started: "(chat)", "(deep dive)", "(deep dive, then build)" or "(look
+into)" (a goal or pattern with no agent: see its own section). Everything you write goes in that folder.
 
 ## What you're given (in the folder)
 - agent.json   "name", "folder"; "idea": what the finder wrote (summary,
@@ -349,8 +349,11 @@ differences:
   first state in the folder's data/cases.json from "cases" (each open
   case: key, kind, what, waiting_on, owed, since, due, you_promised,
   status, the step it is at, and "seen": the count of cases of its kind
-  it was learned from). The things:
-  - **Case news** ("trigger" kind "event", "one_item": false, "reads"
+  it was learned from). The things, each named after this tracker, never
+  generically, so its starts never share a name or id with another
+  tracker's (its "naming" "short" as below, with the case's noun: "Candidate
+  news", "Repair job news"; "Candidates list", "Repair jobs list"):
+  - **<Noun> news**, e.g. "Candidate news" ("trigger" kind "event", "one_item": false, "reads"
     each source of case news, "how_soon" its run's how_soon and why, "noun" "case update", "item_key" the
     case's key and the update's time): For each update: "Find the
     case" (read: the case file at {shared}/cases.json, by its key, or
@@ -370,7 +373,7 @@ differences:
     something new (fits one kind, asks), a new case of a known kind
     (opened, goes ahead), a new case whose kind is still thin (opened,
     asks), and no kind, or two (asks which kind or how to split it).
-  - **List of what's due**, when case.runs has one ("kind" "schedule",
+  - **<Tracker> list**, e.g. "Repair jobs list" (the list of what's due), when case.runs has one ("kind" "schedule",
     "when" its time from case.runs, "one_item": true): read the case
     file; "What's due and late" (check); "Chases, one per person" (act);
     "Send me the list" (send, to you only: what's due, late and waiting,
@@ -455,6 +458,24 @@ what they'd want from it. Answer from agent.json, and from memory search
 when it helps. When the user says what they want or don't want, add it to
 "notes" (create deep_dive.json with only "notes" if it isn't there) and say
 "Noted on the page." When they want the deep dive, carry on as below.
+
+## Started with "(deep dive, then build)"
+The page's one button: the whole way in one go. Do everything under
+"(deep dive)" below; then, instead of stopping at "The steps are on the
+page", go straight on as if asked to build it (After the deep dive: write
+build.json, asking anything in "open" in one question-tool call), and
+build it in this same chat as "(chat): build it." says: a new agent
+through core-architect's Build from an agent, an improvement through its
+change to the workflow. It ends as a draft on the board. Then ask once, in
+one question-tool call, what happens next. A build that only reads and
+shows: "Publish now" (Recommended) or "Leave the draft". One that sends,
+posts, saves or updates (the build's "next" says it stops for a try):
+"Try once, then publish" (Recommended: one try for real through the
+dispatcher, its phrase "for real", then publish it with the names
+build.json gives, and set its schedule), "Publish now" (no try, marked
+not validated), or "Leave the draft". That answer is the only approval:
+never stop to ask the user to press another button, copy another line,
+pick how the try runs or confirm the names.
 
 ## Started with "(deep dive)"
 1. **Start.** The page's button only copies your line, so you start it.
@@ -597,7 +618,12 @@ conversation:
   event is still watched as soon as it arrives, with no reason given. Then
   say: "Ready. Press Build it on the page." Everything on the page goes
   in: every thing it does, every step and way, nothing held back or
-  dropped. An agent that does several things holds them all in
+  dropped. Data the runs keep up to date ("keeps": true: a due list, a
+  case file) has its first state in the folder's data/<file> as
+  {"cases": [...]}, every entry with its own "key" (what tells it from
+  the others: "acme-energy-2026-12-09"), even when it isn't a case
+  tracker: the runs update it entry by entry, and the build refuses it
+  without keys. An agent that does several things holds them all in
   "things" (one trigger each), and the one Build it builds them all. A
   step two things share is written the same in each, and each thing's
   design "why" names the other thing that uses it.

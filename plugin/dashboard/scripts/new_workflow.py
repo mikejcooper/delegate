@@ -83,6 +83,23 @@ class Stop(Exception):
     pass
 
 
+
+def watch_words(f):
+    """A watch filter as watch.py reads it: comma-separated groups, each a word or words joined by + that must all be
+    in the sender or subject. Words with no comma or + between them ("Crema Tech FlowRight Spark") would be one group
+    needing every word, which wakes for nothing: each word is its own group then, two-word names kept together when
+    the filter was written as a list of names."""
+    groups = []
+    for g in str(f).split(","):
+        g = g.strip()
+        if not g:
+            continue
+        if "+" in g or len(g.split()) <= 2:
+            groups.append(g)
+        else:
+            groups += g.split()
+    return ", ".join(groups)
+
 def out(obj, code=0):
     print(json.dumps(obj, indent=1, ensure_ascii=False))
     sys.exit(code)
@@ -319,7 +336,7 @@ def skill_md(name, w, d):
         if tr.get("how_soon"):  # rule 36: when something new arrives, how soon it runs, with its why
             y.append(f"how soon: {tr['how_soon']}")
         if tr.get("watch_filter"):
-            y.append(f"watch filter: {tr['watch_filter']}")
+            y.append(f"watch filter: {watch_words(tr['watch_filter'])}")
         if tr.get("watch"):     # a public page's cheap read: <url> · keys <regex> · first <n>
             y.append(f"watch: {tr['watch']}")
         if tr.get("one_item"):  # rule 33: keeps exactly one item each time, so no loop
