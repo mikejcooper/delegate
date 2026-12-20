@@ -395,6 +395,39 @@ var Steps=(function(){
     var stc={done:"ok",ask:"need",check:"need",stop:"fail",fail:"fail",run:"run"}[st[2]]||"ok";
     return flowBox({summary:sum,facts:L.map(function(x){return x.h}),nodes:ns,st:stc,stl:st[0],pill:'<span class="opill '+(RSTAT[st[2]]||"")+'">'+esc(st[0])+"</span>"},
       {kind:K,detail:!!o.detail,toggle:!!o.toggle&&!o.bare,took:o.took,bare:o.bare,boxed:o.boxed,acts:acts,details:o.details,warnings:o.warnings,wtab:o.wtab,wlink:o.wlink,wkey:o.wkey})}
+  /* The pick pattern (the Builder's picked item and the Inbox's open row, the same parts in the same words):
+     brief(r,o) = {st, headline, made:[{t,d,href,lab,pv}], next, acts, hint}. headline: the end line's summary, else
+     its verdict or first problem. made: what the run made or sent (its end line's done, else its steps). next: the
+     waiting question or the fix (nextOf). parts(r,o) draws them: {headline, turn (the question with its Yes / No),
+     out (COMES OUT: what it made, each with Copy link and its preview), acts (Ask Claude, Run again), hint} */
+  function brief(r,o){o=o||{};var st=runStatus(r),e=(r&&r.end)||{},steps=(r&&r.steps)||[],K=o.kind||"Workflow",running=st[2]==="run";
+    var nm=function(z){return String(z.title||z.step||"A step").replace(/[?:]+$/,"")};
+    var md=function(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")},end=function(s){s=String(s||"").trim();return/[.?!”"]$/.test(s)?s:s+"."};
+    var waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"});
+    var probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x});
+    fails.forEach(function(z){probs.push({what:nm(z)+" didn’t work"+(z.result?": "+z.result:"")})});
+    if(r&&r.state==="stalled")probs.push({what:"It stopped before finishing"});
+    var hl=running?"Still running: "+esc((steps[steps.length-1]&&nm(steps[steps.length-1]))||"just started"):e.summary?md(end(e.summary)):e.verdict?md(end(e.verdict)):probs.length?esc(end(probs[0].what)):"";
+    var CK={"Email Draft Created":"mail","Email Sent":"mail","Handed Off":"next","File Changed":"file","Design Drafted":"file"},made=[],seen={};
+    if(e.done&&e.done.length)e.done.forEach(function(x){if(typeof x==="string")x={k:"shown",t:x};if(x.k==="untouched"||x.k==="shown")return;made.push({k:x.k,t:x.t,d:x.detail||"",href:safeHref(x.href)?x.href:"",pv:x.preview||""})});
+    else steps.forEach(function(z){var k=CK[z.type]||CK[z.as];if(!k||z.status!=="done")return;var t=z.result||nm(z);if(seen[t])return;seen[t]=1;made.push({k:k,t:nm(z),d:t})});
+    var nx=o.test||(r&&r.try)?null:nextOf(r,waits,fails,probs);
+    var ax=actsHtml(r,o,K,running,nx&&nx.kind==="stop"?nx:null);
+    var q=e.waiting||(waits.length?waits[waits.length-1].result||nm(waits[waits.length-1]):e.attention==="action"?e.next||"":"");q=typeof q==="string"?q:(q&&q.t)||"";
+    return{st:st,headline:hl,made:made,next:nx,waits:waits,ask:q,acts:ax,who:(r&&r.label?r.label+", ":"")+"run "+(r&&r.id)}}
+  function parts(r,o){o=o||{};var b=brief(r,o),h={headline:b.headline,st:b.st};
+    var w=b.next&&b.next.kind==="ask"?b.next:null,ws=b.waits[b.waits.length-1]||{};
+    h.turn=w?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+'</span><b>'+esc(w.q)+'</b><div class="pk-tb">'+
+      '<button class="ocb pri" type="button" data-occopy="'+esc(w.lines[0][0])+'" title="'+esc(w.lines[0][0])+'">'+esc(w.yes?"Yes: "+w.yes:"Yes")+"</button>"+
+      '<button class="ocb" type="button" data-occopy="'+esc(w.lines[1][0])+'" title="'+esc(w.lines[1][0])+'">'+esc(w.no?"No: "+w.no:"No")+"</button></div>"+
+      '<span class="pk-th">Copies the answer for the Claude chat: the run carries on from this step.</span></div>'
+      /* a try or a test that stopped for you: nothing to answer, so the question and a way to talk it over */
+      :b.ask&&b.st[2]==="ask"?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+"</span><b>"+esc(b.ask)+'</b><div class="pk-tb"><button class="ocb" type="button" data-occopy="'+esc("Let’s talk about "+b.who+": ")+'">Talk about it</button></div></div>':"";
+    var M=b.made,lk=function(x){return x.href?'<button class="olk" type="button" data-copy-path="'+esc(x.href)+'" data-copy-msg="Link copied" title="'+esc(x.href)+'">Copy link</button>':""};
+    var txt=M.length?M.map(function(x){return esc(x.t)}).join(" · "):w||b.ask&&b.st[2]==="ask"?"Nothing sent yet: it waits for you":b.st[2]==="fail"||b.st[2]==="stop"?"Stopped before anything came out":"Nothing made or sent";
+    var pv=M.map(function(x){return pvHtml(x.pv)}).join("");
+    h.out='<div class="sv-io sv-out pk-out'+(w||b.ask&&b.st[2]==="ask"?" sx-wait":"")+'"><span class="sv-iok">'+(o.came?"CAME OUT":"COMES OUT")+"</span><b>"+txt+'</b><span class="sv-iow">'+(M.length===1?lk(M[0]):esc(o.took||""))+"</span><span></span>"+(pv||M.length>1?'<div class="pk-made">'+(M.length>1?M.map(function(x){return'<span class="pk-mi">'+esc(x.t)+lk(x)+"</span>"}).join(""):"")+pv+"</div>":"")+"</div>";
+    h.acts=String(b.acts||"").replace(/<span class="ohint">[\s\S]*?<\/span>/,"");h.hint=b.acts&&(b.acts.match(/<span class="ohint">([\s\S]*?)<\/span>/)||[])[1]||"";return h}
   /* what to do next, inside the box: the lines to paste into the Claude chat, each with Copy. Waiting on you: the yes
      and the no (a waiting run is picked up by "rerun workflow wf-…", core-dispatcher); failed or stopped: the rerun line,
      and a note for Claude to find out why. Only for a real workflow run with a workflow ID (never a test or a try: o.test). */
@@ -574,7 +607,7 @@ var Steps=(function(){
   /* the outcome's buttons alone (Copy yes / no, Copy rerun, Run again, Ask Claude), for a run drawn on the How it works card */
   function acts(r,o){o=o||{};if(!r)return"";var st=runStatus(r),e=r.end||{},steps=r.steps||[],waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"}),
     probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x}),nx=o.test||r.try?null:nextOf(r,waits,fails,probs);return actsHtml(r,o,o.kind||"Workflow",st[2]==="run",nx)}
-  return{acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
+  return{brief:brief,parts:parts,acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
 })();
 /* "Copy path" on something a run made on this computer (RUN-TRACE "made" with a file path) */
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-copy-path]");if(!b)return;ev.preventDefault();ev.stopPropagation();

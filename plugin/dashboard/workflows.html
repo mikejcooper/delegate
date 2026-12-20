@@ -633,7 +633,7 @@ function detail(it){
     return h}
   if(!r){return'<div class="xa"><div class="out"><div class="k">Outcome</div><div class="v">Handled in an earlier run</div></div><p class="sm mut" style="margin:0">Its run is no longer on this board. Workflow ID '+esc(it.wf)+".</p></div>"}
   /* an item that ran: just its Workflow outcome (the same box as the Builder's, steps.js) and what you can do next */
-  h+='<div class="xa">'+Steps.outcome(r,{kind:"Workflow",bare:true,boxed:true,chat:"Discuss in Claude chat",inInbox:true,test:it.isTest,details:(wfLinkHtml(it).match(/href="([^"]+)"/)||[])[1]||"",warnings:it.sugg,wtab:UI.ow[it.key],wkey:it.key})+"</div>";
+  h+='<div class="xa">'+ibPick(r,it,{href:(wfLinkHtml(it).match(/href="([^"]+)"/)||[])[1]||""})+"</div>";
   return h}
 function groupOf(it,g){
   if(g==="pullin"){var r=REQ[it.group];return{key:"p:"+(it.group||"none"),t:r?r.started:it.time,req:r}}
@@ -716,12 +716,24 @@ function wokeWhy(q){if(!q||!q.woken)return"";var w=String(q.woken_why||""),m=w.m
   if(/daily sweep/.test(q.woken))return"The daily sweep: the workflow's own trigger read everything"+(since?" since "+hm(since):"")+", to catch anything the watcher's quick look missed. What the watcher already caught was linked, not run again.";
   return q.woken+"'s watcher looked"+(since?" (everything since "+hm(since)+")":"")+" and saw "+what.replace(/^(\d+) new:/,"$1 new email:")+", so it started this run."}
 function wokeBox(q){var t=wokeWhy(q);return t?'<div class="wkwhy"><b><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Why it ran</b><span>'+esc(t)+"</span></div>":""}
+/* a run opened on the Inbox: the same parts as a pick on How it works (Steps.parts): the headline sentence, a context
+   line (why it ran, a warning, a try), Your turn with its answers, a one-line STEPS strip linking to How it works with
+   this run picked, COMES OUT with what it made, then the buttons once. req: a request whose steps never ran */
+function ibWhy(q){if(!q)return"Run by hand";return q.try?"A try":/daily sweep/i.test(q.woken||"")?"Daily sweep":q.woken?"Woken by "+q.woken+"’s watcher":q.scheduled||q.schedule?"On its schedule":"Run by hand"}
+function ibPick(r,it,o){o=o||{};var P=Steps.parts(r,{test:it.isTest}),q=o.req||REQ[r.group]||null,steps=(r.steps||[]).filter(function(z){return z.status}),noun=o.noun||"item";
+  var W2=(it.sugg||[]).filter(function(s){return s.severity!=="info"}),tk=Steps.took(r);
+  var ctx=['<span title="'+esc(wokeWhy(q))+'">'+esc(r.try?(r.try_real?"A try for real: saves and sends ran":"A test on your real data: nothing saved or sent"):ibWhy(q))+(tk?" · "+esc(tk.replace(/^Took /,"")):"")+"</span>",W2.length?'<span class="ib-w">⚠ '+W2.length+" warning"+(W2.length>1?"s":"")+": "+esc(W2[0].title)+"</span>":"",
+""].filter(Boolean).join("");
+  var dot=function(z){return"<i"+(z.status==="needs_user"?' class="y"':z.status==="failed"?' class="f"':z.status==="done"?"":' class="o"')+"></i>"};
+  var st=o.req?'<div class="ib-st"><span class="ib-k">STEPS</span><span>No '+esc(noun)+' reached the steps</span>'+(o.href?'<a href="'+esc(o.href)+'">See the plan ›</a>':"")+"</div>"
+    :'<div class="ib-st"><span class="ib-k">STEPS</span><span class="ib-dots">'+steps.slice(0,14).map(dot).join("")+"</span><span>"+steps.length+" step"+(steps.length===1?"":"s")+" ran</span>"+(o.href?'<a href="'+esc(o.href)+'">See the steps ›</a>':"")+"</div>";
+  return'<div class="ib-pk">'+(P.headline?'<p class="ib-h">'+P.headline+"</p>":"")+(ctx?'<div class="ib-ctx">'+ctx+"</div>":"")+P.turn+st+P.out+(P.acts||"")+"</div>"}
 function briefHtml(it,cls){
   if(it.isReq){var rq=it.req,ek2=it.entry,sn=RunPath.seenSteps(rq);
-    return'<div class="sbrief '+(cls||"")+'">'+wokeBox(rq)+Steps.outcome(rq,{kind:"Workflow",bare:true,boxed:true,inInbox:true,test:it.isTest,details:startHref(ek2,rq)})+
+    return'<div class="sbrief '+(cls||"")+'">'+ibPick(rq,it,{req:rq,href:startHref(ek2,rq),noun:((W.entries||{})[ek2]||{}).noun||"item"})+
       (sn.length?'<p class="sm mut" style="margin:8px 0 0">Already handled, so not run again: '+sn.map(function(x){var i2=BYKEY[x.link_wf];return'<a href="?item='+encodeURIComponent(x.link_wf)+'" data-goitem="'+esc(x.link_wf)+'">'+esc((i2&&i2.name)||x.label||x.link_wf)+"</a>"+(i2&&i2.run?" (ran "+esc(ago(i2.run.started))+")":"")}).join(", ")+".</p>":"")+"</div>"}
   var r=it.run,href=(wfLinkHtml(it).match(/href="([^"]+)"/)||[])[1]||"",fd=it.firstRun&&r?wfOf(r):null;
-  if(r)return'<div class="sbrief '+(cls||"")+'">'+(fd?firstNudge(fd.id,r.id):"")+wokeBox(REQ[r.group]||null)+Steps.outcome(r,{loopNodes:RunPath.loopNodes(r,W,B.runs),kind:"Workflow",bare:true,boxed:true,inInbox:true,test:it.isTest,details:href,warnings:it.sugg,wtab:UI.ow[it.key],wkey:it.key})+"</div>";
+  if(r)return'<div class="sbrief '+(cls||"")+'">'+(fd?firstNudge(fd.id,r.id):"")+ibPick(r,it,{href:href})+"</div>";
   var btn=function(lab,a,pri){return'<button class="btn sb'+(pri?" pri":"")+'" type="button" data-act="'+a+'" data-key="'+esc(it.key)+'">'+esc(lab)+"</button>"};
   return'<div class="sbrief '+(cls||"")+'"><p>'+(it.st==="notrun"?"<b>Not run yet.</b> Found "+esc(ago(it.first))+"; its run ended before it got here.":"Handled in an earlier run that is no longer on this board.")+"</p>"+
     (it.st==="notrun"?'<div class="sbtns">'+btn("Run it","run",1)+btn("Skip it","skip")+"</div>":"")+"</div>"}

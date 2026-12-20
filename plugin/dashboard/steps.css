@@ -536,3 +536,17 @@
 .c-fx span.a{background:var(--needb);border-color:transparent;color:var(--need)}
 .c-fx span.m{background:none;border-style:dashed;color:var(--mut)}
 .c-flatn .c-in1>.c-insp,.c-flatn .c-nbsub>.c-insp{margin-left:72px}.c-flatn .c-in2>.c-insp,.c-flatn .c-in1.c-nbsub>.c-insp{margin-left:96px}
+
+/* the pick pattern's shared parts (Steps.parts): the Your turn box, what a run made under COMES OUT, and the Inbox's open row */
+.pk-turn{margin-top:10px;background:#fbf0dc;border:1px solid #efd9b0;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.pk-tk{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a4f06}.pk-turn b{font-size:14px}.pk-tb{display:flex;gap:8px;flex-wrap:wrap}.pk-th{font-size:12px;color:var(--mute,#77736a)}
+.pk-out .pk-made{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.pk-mi{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.ib-pk{display:flex;flex-direction:column;gap:10px}.ib-pk .pk-turn{margin-top:0}
+.ib-h{margin:0;font-size:14.5px;line-height:21px}.ib-ctx{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute,#77736a)}.ib-w{color:#8a4f06}
+.ib-st{display:flex;align-items:center;gap:10px;border:1px solid var(--bd,#e6e3da);border-radius:10px;padding:8px 12px;font-size:13px}
+.ib-k{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--mute,#77736a)}.ib-dots{display:inline-flex;gap:4px}.ib-dots i{width:8px;height:8px;border-radius:99px;background:#3d9a5f}.ib-dots i.y{background:#d9a441}.ib-dots i.f{background:#c0532b}.ib-dots i.o{background:#cfcbc0}
+.ib-st a{margin-left:auto;font-size:12.5px;white-space:nowrap}
+.ib-pk .sv-io{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 14px;border-radius:10px;font-size:13.5px;background:color-mix(in srgb,#3d9a5f 9%,#fff);border:1px solid color-mix(in srgb,#3d9a5f 30%,transparent)}
+.ib-pk .sv-io>span:empty{display:none}.ib-pk .sv-iok{font-size:10.5px;letter-spacing:.08em;font-weight:700;color:#2f7a4a}.ib-pk .sv-iow{font-size:12px;color:var(--mute,#77736a)}
+.ib-pk .sv-out.sx-wait{background:color-mix(in srgb,#ffd37c 16%,#fff);border-color:#f0d9a8}.ib-pk .sv-out.sx-wait .sv-iok{color:#8a4f06}
+.ib-pk .oacts{display:flex;gap:8px;flex-wrap:wrap}.ib-pk .ohint{font-size:12px;color:var(--mute,#77736a)}
