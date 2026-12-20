@@ -422,7 +422,7 @@ var Steps=(function(){
       '<button class="ocb" type="button" data-occopy="'+esc(w.lines[1][0])+'" title="'+esc(w.lines[1][0])+'">'+esc(w.no?"No: "+w.no:"No")+"</button></div>"+
       '<span class="pk-th">Copies the answer for the Claude chat: the run carries on from this step.</span></div>'
       /* a try or a test that stopped for you: nothing to answer, so the question and a way to talk it over */
-      :b.ask&&b.st[2]==="ask"?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+"</span><b>"+esc(b.ask)+'</b><div class="pk-tb"><button class="ocb" type="button" data-occopy="'+esc("Let’s talk about "+b.who+": ")+'">Talk about it</button></div></div>':"";
+      :b.ask&&b.st[2]==="ask"?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+"</span><b>"+esc(String(b.ask).replace(/^you:\s*/i,"").replace(/^./,function(c){return c.toUpperCase()}))+'</b><div class="pk-tb"><button class="ocb" type="button" data-occopy="'+esc("Let’s talk about "+b.who+": ")+'">Talk about it</button></div></div>':"";
     var M=b.made,lk=function(x){return x.href?'<button class="olk" type="button" data-copy-path="'+esc(x.href)+'" data-copy-msg="Link copied" title="'+esc(x.href)+'">Copy link</button>':""};
     var txt=M.length?M.map(function(x){return esc(x.t)}).join(" · "):w||b.ask&&b.st[2]==="ask"?"Nothing sent yet: it waits for you":b.st[2]==="fail"||b.st[2]==="stop"?"Stopped before anything came out":"Nothing made or sent";
     var pv=M.map(function(x){return pvHtml(x.pv)}).join("");
@@ -456,7 +456,7 @@ var Steps=(function(){
       if(sk.length)h='<div class="oask">'+sk.map(function(k){return'<span class="oask-r"><span class="oask-k">'+esc(k)+"</span> "+esc(String(n.show[k]).slice(0,160))+"</span>"}).join("")+"</div>";
       h+=b(n.yes?"Copy “yes”: "+n.yes:"Copy “yes”",n.lines[0][0],1)+b(n.no?"Copy “no”: "+n.no:"Copy “no”",n.lines[1][0]);hint="Paste it into the Claude chat and send it: the run carries on from the step that waits."}
     else if(n&&n.kind==="stop"){h=b("Copy rerun",n.lines[0][0],1)+b("Copy for Claude",n.lines[1][0]);hint="If a rerun fails too, paste the second one."}
-    else if(!running){if(r.wf&&!o.test&&!r.try)h=b("Run again","rerun workflow "+r.wf);h+=b("Ask Claude","Let’s talk about "+who+": ")}
+    else if(!running){h=b("Ask Claude","Let’s talk about "+who+": ");if(r.wf&&!o.test&&!r.try)h+=b("Run again","rerun workflow "+r.wf)}
     /* o.details is drawn by flowBox as its own footer row, the same under every outcome */
     if(o.test||(r&&r.try))hint=(hint?hint+" ":"")+(r&&r.sample?"A test run on a sample: nothing was saved or sent.":r&&r.try&&r.try_real?"A try for real: every step ran on your real data, saves and sends included.":r&&r.try?"A test run on your real data: nothing was saved or sent.":"A test on recorded data: nothing real was read or sent.");
     if(!h&&!hint)return"";
