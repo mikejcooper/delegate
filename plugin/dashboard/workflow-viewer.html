@@ -1406,7 +1406,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-recr{display:grid;grid-template-columns:120px minmax(0,220px) minmax(0,1fr) 10px;gap:12px;align-items:baseline;text-align:left;border:0;border-radius:8px;background:none;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
 .cx-recr:hover{background:color-mix(in srgb,#c7baf3 16%,transparent)}.cx-recr em{font-style:normal;color:#8a8a84;font-size:12px}.cx-recr b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wf-pin{margin:12px 14px 0}
-.tx-pk{margin:12px 10px 10px}.cx-pkb{margin:4px 14px 10px}.cx-pkb .pk-t{white-space:normal}.pk-bar{border-radius:12px;border:1.5px solid #cfc4f3;background:#f1eefc;padding:11px 14px 12px;display:flex;flex-direction:column;gap:8px}.pk-bar .wf-nav{width:26px;height:26px;font-size:15px}.pk-bar .pk-ctx{margin-top:1px}
+.tx-pk{margin:12px 10px 10px}.tx-pk~.is-l .pa-later>.pa-r{opacity:.42}.tx-pk~.is-l .pa-dw:has(>.pa-g.pa-later)>.pa-ex{opacity:.42}.cx-pkb{margin:4px 14px 10px}.cx-pkb .pk-t{white-space:normal}.pk-bar{border-radius:12px;border:1.5px solid #cfc4f3;background:#f1eefc;padding:11px 14px 12px;display:flex;flex-direction:column;gap:8px}.pk-bar .wf-nav{width:26px;height:26px;font-size:15px}.pk-bar .pk-ctx{margin-top:1px}
 .pk-r{display:flex;align-items:center;gap:8px;min-width:0}.pk-t{font-size:14.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-kind{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4b3fc4;border:1px solid #4b3fc4;border-radius:5px;padding:2px 6px;white-space:nowrap}
 .pk-bar .wf-pos{white-space:nowrap}.pk-bar .wf-x{white-space:nowrap}
@@ -3183,11 +3183,13 @@ function agentSteps(v,kix,o){o=o||{};
   if(ki<0&&(v.path||[]).length){var jmk=isEd(v)?(v.just_marks||{}):{},sby={};v.steps.forEach(function(s){sby[s.key]=s});
     var pmk=function(st){if(/^rm:/.test(st.key||""))return{skipped:true,moved:MKW[st.mk]||"removed"};var m=v.draft?(sby[st.key]||{}).mark||"":jmk[st.key]||mkOf(sby[st.key]);
       return!m?null:/new$/.test(m)?{added:true}:/del$/.test(m)?{skipped:true,moved:MKW[m]}:{moved:MKW[m]||m}};
+    /* a decision's branch row (key "step#j") in an example: the branch it took stays bright, the others dim */
+    var txBr=function(st){var m=/^(.+)#(\d+)$/.exec(st.key||"");if(!m||!TW)return null;var pm=TW.M[m[1]],t=(TW.tk||{})[m[1]];return{on:!!(pm&&pm.on),took:!!(t&&[].concat(t).map(Number).indexOf(+m[2])>=0)}};
     list=Path.list(v.path,{id:"w:"+v.id+(TW?":x":""),all:all||!!TW,mark:pmk, /* an example walks every step: open them all, or a loop's would hide it */
       after:function(st){return rmd.filter(function(q){return q.after===st.key}).map(function(q){return{n:"–",key:"rm:"+q.key,mk:q.mk,title:q.title||q.what||"",line:"",face:{k:"ag",t:"✦"}}})},
-      state:TW?function(st){var m=TW.M[st.key];return m&&!m.on?"later":null}:null,
+      state:TW?function(st){var b=txBr(st);if(b)return b.on&&b.took?null:"later";var m=TW.M[st.key];return m&&!m.on?"later":null}:null,
       said:TW?function(st){var m=TW.M[st.key];return m&&m.on&&m.r?m.r:null}:null,
-      right:TW?function(st){var m=TW.M[st.key];if(!m)return null;if(!m.on)return'<span class="pa-dim">not reached</span>';return m.t?'<span class="pa-ans">'+esc(m.t)+"</span>":""}:null})}
+      right:TW?function(st){var b=txBr(st);if(b)return!b.on?'<span class="pa-dim">not reached</span>':b.took?'<span class="pa-ans">this example</span>':'<span class="pa-dim">not this time</span>';var m=TW.M[st.key];if(!m)return null;if(!m.on)return'<span class="pa-dim">not reached</span>';return m.t?'<span class="pa-ans">'+esc(m.t)+"</span>":""}:null})}
   /* what goes in: the trigger (its name, when it runs, what it takes); what comes out: each path's result, then where
      the trigger stops with nothing to hand on */
   var oin=isOpen("in"),oout=isOpen("out"),sch=E.schedule&&E.schedule.text||"";
@@ -3527,7 +3529,7 @@ function txWalk(v,ek){var cur=(UI.tryEx||{})[UI.view];if(cur==null)return null;v
   /* the newest real run of this same item: its steps' own results, in place of the example's general words */
   var run=txRun(v,x);if(run){var R={};(run.steps||[]).forEach(function(r){var k=r.key||r.step||r.title;if(k&&!(k in R))R[k]=String(r.result||r.out||r.summary||"").replace(/\*\*/g,"")});
     v.steps.forEach(function(s){var t=R[s.title];if(t&&M[s.key]){if(s.type==="dec")M[s.key].t=t;M[s.key].r=t;M[s.key].on=true;M[s.key].sp=true}})}
-  return{x:x,M:M,run:run}}
+  return{x:x,M:M,run:run,tk:tk}}
 /* only words that name this item count: an order or claim number, or a capitalised name that isn't a step's or
    kind's own word; two of them, or one number, make a match */
 function txRun(v,x){var com={};[].concat(v.steps.map(function(z){return z.title}),(v.case_kinds||[]).map(function(k){return k.label}),[cN(v),cN(v,1),"email","customer","nothing","answer","draft","drafted","would","waits"]).join(" ").toLowerCase().split(/[^a-z0-9-]+/).forEach(function(w){com[w]=1});
