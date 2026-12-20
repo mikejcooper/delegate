@@ -3055,7 +3055,7 @@ function cxPathCase(v,c,k,line,cp,H,you,when){
   var live=!you&&at.indexOf(".")>0&&!closed?at:"";
   /* what happened at each step (Core steps UI 13): the run's trail lines for it, else its history lines there */
   var trail=function(st){return cxTrail(c,st)};
-  var list=Path.list(P,{id:"c:"+c.key,at:at,closed:closed,you:you&&!closed,live:live,sw:sw,ask:mode,mark:markAdd,after:after,under:under,right:right,know:true,trail:trail,noTrail:cxNoTrail(c)});
+  var list=Path.list(P,{id:"c:"+c.key,at:at,closed:closed,you:you&&!closed,live:live,sw:sw,ask:mode,mark:markAdd,after:after,under:under,right:right,know:true,trail:trail,before:cxBefore(c),noTrail:cxNoTrail(c)});
   /* Approve: covers the plan as set, from here to the first step that asks you */
   var foot="";if(!closed&&you){var flat=[];P.forEach(function(s){flat.push(s)});var i0=-1;flat.forEach(function(s,i){if(String(s.n)===at.split(".")[0])i0=i});
     var stop=null;for(var j=i0+1;j<flat.length;j++)if(mode(flat[j])==="ask"){stop=flat[j];break}
@@ -3120,7 +3120,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
   else if(b.dataset.cxdd){UI.cxDD=!UI.cxDD;UI.vmenu=false}
   else if(b.dataset.vmenu){UI.vmenu=!UI.vmenu;UI.cxDD=false}
   else if(b.dataset.cxact){var A2=UI.cxAct||(UI.cxAct={});A2[b.dataset.cxact]=!A2[b.dataset.cxact]}
-  else if(b.dataset.cxclose){UI.casePg=null;UI.navPush=true}
+  else if(b.dataset.cxclose){UI.casePg=null;if(UI.caseFrom){UI.wtab=UI.caseFrom;UI.kindPg=null}UI.caseFrom=null;UI.navPush=true}
   else if(b.dataset.cxkind){var K3={};K3[b.dataset.cxkind]=!(UI.cxKind||{})[b.dataset.cxkind];UI.cxKind=K3}
   else if(b.dataset.knowf!=null)UI.knowF=b.dataset.knowf;
   else if(b.dataset.cxkf!=null){if(b.dataset.cxkf==="menu")UI.cxKF=!UI.cxKF;else{UI.caseK=b.dataset.cxkf;UI.cxKF=false}}
@@ -3229,7 +3229,7 @@ function agentSteps(v,kix,o){o=o||{};
         said:function(st){var j=stL.indexOf(st.key);if(exI.indexOf(j)<0)return null;return j===lastI&&pc.does?pc.does:j===exI[0]&&pc.gets?pc.gets:null},
         right:function(st){var j=stL.indexOf(st.key);if(j<0)return null;return exI.indexOf(j)>=0?'<span class="sx-here">this email</span>':j<pidx?esc("done before"):esc("later")}})};
     list=(ck.path&&pc&&pc.ex?exPath():ck.path?Path.list(ck.path,{id:"k:"+v.id+":"+ki,all:lv==="full"&&!A.shut,know:true,
-        at:pc&&pidx>-1&&pidx<stL.length?String(pidx+1):"",closed:!!(pc&&pc.status==="closed"),trail:pc?function(st){return cxTrail(pc,st)}:null,noTrail:pc?cxNoTrail(pc):"",
+        at:pc&&pidx>-1&&pidx<stL.length?String(pidx+1):"",closed:!!(pc&&pc.status==="closed"),trail:pc?function(st){return cxTrail(pc,st)}:null,before:pc?cxBefore(pc):"",noTrail:pc?cxNoTrail(pc):"",
         right:function(st){if(pc)return null;var on=atS.on[st.key]||[];return on.length?'<span class="cx-chips">'+on.map(cxChip).join("")+"</span>":null}})
       :(ck.steps||[]).map(function(x,j){return kRow("k"+ki+"s"+j,j+1,x,j)}).join(""))+(ck.ways||[]).map(function(w,wi){return'<div class="is-sep"></div><div class="ck-way"><b>Another way: '+esc(w.label)+"</b><span>"+[w.when?"when "+esc(w.when):"",w.from?"from "+esc(w.from):""].filter(Boolean).join(" · ")+"</span></div>"+(w.steps||[]).map(function(x,j){return kRow("k"+ki+"w"+wi+"s"+j,"\u21b3",x)}).join("")}).join("");
     var sp=ck.spot||{},oi=isOpen("kin"+ki);
@@ -3454,11 +3454,13 @@ function wfActs(r,o){var a=Steps.acts(r,o||{}),W2=(warnsOf(r)||[]).filter(functi
   return(a||W2.length)?'<div class="wf-acts">'+W2.map(function(s){return'<div class="wf-warn"><b>⚠ '+esc(s.title)+'</b><button type="button" class="ocb" data-occopy="'+esc("fix warning "+s.id+": "+s.title)+'">Copy the fix</button><button type="button" class="ocb" data-occopy="'+esc("dismiss warning "+s.id)+'">Copy dismiss</button></div>'}).join("")+a+"</div>":""}
 function wfBar(kind,ids,i,title,meta,all){var nb=function(id,l,ch){return'<button type="button" class="wf-nav" aria-label="'+l+'"'+(id?' data-pick'+kind+'="'+esc(id)+'"':" disabled")+">"+ch+"</button>"};
   return'<div class="wf-bar '+kind+'">'+nb(ids[i-1],"Newer","‹")+nb(ids[i+1],"Older","›")+"<b>"+esc(title)+"</b>"+meta+'<span class="wf-sp"></span><span class="wf-pos">'+(i<0?"":(i+1)+" of "+ids.length)+"</span>"+all+'<button type="button" class="wf-x" data-wftab="'+(UI.pickFrom||"how")+'" title="'+(UI.pickFrom==="things"?"Back to the list":UI.pickFrom==="act"?"Back to Activity":"Back to the plan")+'">'+(UI.pickFrom&&UI.pickFrom!=="how"?"back to the list ":"")+"✕</button></div>"}
+/* a case's step done with nothing on it: done before its first update (the board keeps a case's history from then) */
+function cxBefore(c){var H=(c.history||[]).filter(function(e){return e.run!=="publish"&&e.at}).map(function(e){return e.at}).sort();return H.length?"done before "+ckDay(H[0]):"done"}
 /* a case picked: the same pick bar, its kind as a chip in the context line, Talk about it there too */
 function cxPkBar(v,c,k,kc,last,you,closed){var cs=ckCases(v,k),ids=cs.map(function(x){return x.key}),i=ids.indexOf(c.key),a=function(id){return id?'data-casepg="'+esc(id)+'"':""};
   var hl=esc(c.summary||c.now||(last&&last.text)||c.what||"");
   return'<div class="cx-pkb">'+pkBar({kind:"Case",nav:[a(ids[i-1]),a(ids[i+1])],title:c.key+(c.what?" · "+c.what:""),pill:wfPill(closed?["none","Closed"]:you?["you","Needs you"]:["done","Open"]),i:i,n:ids.length,
-    back:['data-cxclose="1"',"back to "+k.label],headline:hl,
+    back:['data-cxclose="1"',UI.caseFrom==="cases"?"back to Cases":UI.caseFrom==="runs"?"back to Activity":"back to "+k.label],headline:hl,
     ctx:[kc,c.since?"Opened "+esc(ckDay(c.since)):"",c.version?"on "+esc(c.version):"",last&&last.run&&last.run!=="publish"?'<button type="button" class="lnk pk-l" data-showrun="'+esc(last.run)+'">Open its last run ›</button>':"",
       '<button type="button" class="cx-kbt" data-copy="'+esc(cxLine(v,c.key,"ask: "))+'" data-ck="cxtalk:'+esc(c.key)+'" title="Copies a line for the Claude chat">'+(UI.copied==="cxtalk:"+c.key?"Copied":"Talk about it")+"</button>"]})+"</div>"}
 /* The one pick bar (the canvas "One run view", Proposed): anything picked on How it works (an item, a run, an example,
@@ -3744,7 +3746,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
   if(b.dataset.ntog){var N=UI.navOpen||(UI.navOpen={});N[b.dataset.ntog]=!(N[b.dataset.ntog]!==false);render();return}
   if(b.dataset.ktab){UI.kTab=b.dataset.ktab;UI.navPush=true;render();return}
   if(b.dataset.kindnav){var p=b.dataset.kindnav.split("|");if(UI.view!==p[0])go(p[0]);UI.kindPg=+p[1];UI.casePg=null;UI.kTab="ov";UI.tab="overview";UI.navPush=true;render();window.scrollTo(0,0);return}
-  if(b.dataset.casepg){if(UI.pick||UI.wfTab!=="how"){UI.pick=null;UI.pickKind=null;UI.pickThing=null;UI.wantRun="";UI.exRun=null;UI.ex=null;UI.follow=null;UI.wfTab="how"}UI.casePg=b.dataset.casepg;UI.cxDD=false;UI.navPush=true;render();var cc=document.querySelector(".cx-inl");if(cc)cc.scrollIntoView({block:"start"});else window.scrollTo(0,0);return}
+  if(b.dataset.casepg){if(!UI.casePg)UI.caseFrom=UI.wtab==="cases"||UI.wtab==="runs"?UI.wtab:null;UI.wtab="how";if(UI.pick||UI.wfTab!=="how"){UI.pick=null;UI.pickKind=null;UI.pickThing=null;UI.wantRun="";UI.exRun=null;UI.ex=null;UI.follow=null;UI.wfTab="how"}UI.casePg=b.dataset.casepg;UI.cxDD=false;UI.navPush=true;render();var cc=document.querySelector(".cx-inl");if(cc)cc.scrollIntoView({block:"start"});else window.scrollTo(0,0);return}
   var n=+b.dataset.kindsel;UI.kindPg=n>=0?n:null;UI.casePg=null;UI.kTab="ov";UI.tab="overview";UI.navPush=true;render();window.scrollTo(0,0)},true);
 /* one suggested update (memTab, and a part's Versions on a tracker's bar) */
 function memSgRow(v,x){var n=cmdName(v),s=x.s;

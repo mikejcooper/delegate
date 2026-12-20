@@ -24,6 +24,7 @@
                  quote, files, tone: "fail"}] (Core steps UI 13). An opened step shows it as a dated trail, each line
                  opening to its details and its run (run "memory": seen by memory before any run, no run to open); the usual explainer moves behind "How it usually goes". A done step
                  with no lines says nothing was recorded there (o.noTrail: why, in a few words)
+     o.before    a case's done step with nothing on it: when it was done by ("done before 18 Dec")
      o.said(st)  an item picked (a run, an example, a moment) without a trail: what happened on it at this step, as
                  its grey line in place of the usual one: "text" or {text, at}; null keeps the usual line
      o.attr(st)  a run: attributes for a step's row (the board's own click: what it read and gave), or ""
@@ -100,7 +101,7 @@ var Path=(function(){
       if(right===esc(st.out||""))right=esc(day(cl.at)+(clock(cl.at)?", "+clock(cl.at):""))}
     else if(o.said&&(cl=o.said(st))&&(cl.text||typeof cl==="string")){line='<span class="pa-sc">'+md(cl.text||cl)+"</span>";
       if(cl.at&&right===esc(st.out||""))right=esc(day(cl.at)+(clock(cl.at)?", "+clock(cl.at):""))}
-    else if(o.trail&&s==="done")line='<span class="pa-sn">'+(o._after&&o._after[st.n]?"not needed: it closed before this":"nothing recorded")+"</span>";
+    else if(o.trail&&s==="done")line='<span class="pa-sn">'+(o._after&&o._after[st.n]?"not needed: it closed before this":o.before||"nothing recorded")+"</span>";
     var tags=(live?'<span class="pa-livep">LIVE</span>':"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
     var sw=o.sw&&s==="later"?o.sw(st):"";
     var A=o.attr?o.attr(st)||"":"";
