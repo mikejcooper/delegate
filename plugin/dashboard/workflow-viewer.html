@@ -1866,7 +1866,8 @@ function outcomeHtml(v,ex,items){var K=kindWord(v),all=!!ex.all,k=all?"info":(ex
 /* the run reviewer's open warnings for one run (core-run-reviewer, suggestions.py): the outcome box's Warnings tab.
    Only real runs that the reviewer has checked get the tab */
 function warnsOf(r){var S=(B&&B.suggestions)||{};if(!r||!(S.reviewed||{})[r.id])return null;return(S.items||[]).filter(function(s){return s.run===r.id&&s.status==="open"})}
-function runOutcomeHtml(v,ex,r){var sk=(v.steps||[]).map(function(z){return z.key});return Steps.outcome(r,{loopNodes:RunPath.loopNodes(r,W,B.runs),stepNo:function(k){var i=sk.indexOf(k);return i<0?0:i+1},kind:isD(UI.view)&&!dEntry(UI.view)?"Request":kindWord(v),test:!!(ex.test||(r&&testRow(r))),took:Steps.took(r),detail:UI.odet,toggle:true,warnings:warnsOf(r),wtab:UI.owtab})}
+function runOutcomeHtml(v,ex,r,pk){ /* pk: picked on How it works, where the steps below say the detail: no Simple / Detail */
+  var sk=(v.steps||[]).map(function(z){return z.key});return Steps.outcome(r,{loopNodes:RunPath.loopNodes(r,W,B.runs),stepNo:function(k){var i=sk.indexOf(k);return i<0?0:i+1},kind:isD(UI.view)&&!dEntry(UI.view)?"Request":kindWord(v),test:!!(ex.test||(r&&testRow(r))),took:Steps.took(r),detail:pk?false:UI.odet,toggle:!pk,warnings:warnsOf(r),wtab:UI.owtab})}
 /* Examples: a few usual journeys in plain words (the architect writes them; the counts come from the runs) */
 /* Helper: everything you can do to this workflow (each copies one line for the chat, like every board button),
    and its examples. Panels follow its state: no Discard without a draft, Pause only with a schedule. */
@@ -3259,7 +3260,7 @@ function wfRunPath(v,rows,id,o){o=o||{};var by={},sby={};rows.forEach(function(x
   var stx=function(x){return!x||x.off||!x.status?"later":x.status==="needs_user"?"you":x.status==="failed"?"fail":x.status==="live"?"now":"done"};
   var rt=function(x){if(!x||x.off||!x.status)return'<span class="pa-dim">didn\u2019t run</span>';if(x.status==="needs_user")return'<span class="pa-here y">waits for your yes</span>';
     if(x.status==="failed")return'<span class="pa-bad">failed</span>';
-    var t=x.answer||x.right||"",d=(sby[x.key]||{}).type==="dec";return(t&&(d||x.answer)?'<span class="pa-ans">'+esc(t)+"</span>":"")+(x.took?'<span class="pa-tk">'+esc(x.took)+"</span>":"")};
+    var t=x.answer||x.right||"",d=(sby[x.key]||{}).type==="dec";return(t&&(d||x.answer)?'<span class="pa-ans">'+esc(t)+"</span>":"")+(x.took?'<span class="pa-tk">'+esc(x.took)+"</span>":"")+(x.whole?'<span class="pa-wr" title="This step ran once for the whole run, not for this one alone">whole run</span>':"")};
   var said=function(st){var x=by[st.key];if(!x||x.off||!x.status||x.answer||(sby[x.key]||{}).type==="dec")return null;return x.said||x.right||null};
   var mine=function(st){return sby[st.key]||/#/.test(st.key||"")||(st.kids||[]).some(function(k){return sby[k.key]})};
   /* a step that opens shows what it read and gave (the board's inspector), so its row doesn't open the plan's own notes */
@@ -3379,7 +3380,8 @@ function wfThingsOf(v,ek){var E=wfE(v,ek),by={},T=[];
   return T.sort(function(a,b){return ts(b.last.started)-ts(a.last.started)})}
 function wfMomThings(m){return B.runs.filter(function(r){return r.kind==="run"&&r.wf&&(r.group===m.id||r.id===m.id||r.batch===m.id)})}
 function wfMomOf(r){var g=r&&r.group&&B.runs.filter(function(z){return z.id===r.group})[0];return g&&g.kind==="trigger"?g:r}
-function wfState(r){var e=r&&r.end||{};if(live(r))return["run","Running"];if(r.state==="waiting"||e.attention==="action"||e.status==="needs_user"||e.waiting)return["you","Needs you"];if(r.state==="stalled")return["stop","Stopped"];return["done","Done"]}
+function wfState(r){var bt=r&&r.kind!=="run"&&r.kind!=="batch"?B.runs.filter(function(z){return z.kind==="batch"&&z.group===r.id})[0]:null;if(bt)r=bt; /* a moment of a loop workflow: its one run says how it went */
+  var e=r&&r.end||{};if(live(r))return["run","Running"];if(r.state==="waiting"||e.attention==="action"||e.status==="needs_user"||e.waiting)return["you","Needs you"];if(r.state==="stalled")return["stop","Stopped"];return["done","Done"]}
 function wfWhy(m){var q=m.group&&B.runs.filter(function(z){return z.id===m.group})[0]||m,wk=q.woken||"";
   return q.try?["try","A try"]:/daily sweep/i.test(wk)?["sweep","Daily sweep"]:wk?["watch","Woken by "+wk+"’s watcher"]:q.scheduled||q.schedule?["sched","On its schedule"]:["hand","Run by hand"]}
 function wfCl(t){return String(t||"").replace(/\*\*/g,"")}
@@ -3403,7 +3405,8 @@ function wfMomentList(v,ek){var M=wfMomentsOf(v,ek);if(!M.length)return'<div cla
       (th.length?'<div class="wf-chips">'+th.map(wfThingChip).join("")+"</div>":"")+"</div>"}).join("")+
     (M.length>12&&!UI.wfAll?'<button type="button" class="wf-more" data-wfall="1">Show all '+M.length+"</button>":"")+"</div>"}
 /* the run the page shows for a picked moment can be its batch or first item (a try is shown so): still the same moment */
-function wfIsPicked(id){if(!UI.pick||!id)return false;if(UI.pick===id)return true;if(UI.pickKind!=="moment")return false;var r=B.runs.filter(function(z){return z.id===id})[0];return!!(r&&wfMomOf(r).id===UI.pick)}
+function wfIsPicked(id){if(!UI.pick||!id)return false;if(UI.pick===id)return true;
+  if(UI.pickKind==="thing"){var it=B.runs.filter(function(z){return z.id===UI.pick})[0];return!!(it&&it.batch===id)}if(UI.pickKind!=="moment")return false;var r=B.runs.filter(function(z){return z.id===id})[0];return!!(r&&wfMomOf(r).id===UI.pick)}
 function wfPickNorm(){if(!UI.pick||UI.pickKind||!B)return;var r=B.runs.filter(function(z){return z.id===UI.pick})[0];
   if(r&&r.kind==="run"&&r.wf){UI.pickKind="thing";UI.pickThing=r.wf;UI.wfTab="things"}else{UI.pickKind="moment";UI.wfTab="act"}}
 function wfResolve(){if(!B||!B.runs)return;if(UI.pickThing&&!UI.pick){var R=B.runs.filter(function(r){return r.kind==="run"&&r.wf===UI.pickThing}).sort(function(a,b){return ts(b.started)-ts(a.started)});
@@ -3435,7 +3438,7 @@ function wfMomentCard(v,m,ek,bare){var R=wfMomThings(m).filter(function(x){retur
 function wfActs(r,o){var a=Steps.acts(r,o||{}),W2=(warnsOf(r)||[]).filter(function(s){return s.severity!=="info"});
   return(a||W2.length)?'<div class="wf-acts">'+W2.map(function(s){return'<div class="wf-warn"><b>⚠ '+esc(s.title)+'</b><button type="button" class="ocb" data-occopy="'+esc("fix warning "+s.id+": "+s.title)+'">Copy the fix</button><button type="button" class="ocb" data-occopy="'+esc("dismiss warning "+s.id)+'">Copy dismiss</button></div>'}).join("")+a+"</div>":""}
 function wfBar(kind,ids,i,title,meta,all){var nb=function(id,l,ch){return'<button type="button" class="wf-nav" aria-label="'+l+'"'+(id?' data-pick'+kind+'="'+esc(id)+'"':" disabled")+">"+ch+"</button>"};
-  return'<div class="wf-bar '+kind+'">'+nb(ids[i-1],"Newer","‹")+nb(ids[i+1],"Older","›")+"<b>"+esc(title)+"</b>"+meta+'<span class="wf-sp"></span><span class="wf-pos">'+(i<0?"":(i+1)+" of "+ids.length)+"</span>"+all+'<button type="button" class="wf-x" data-wftab="how" title="Back to the plan">✕</button></div>'}
+  return'<div class="wf-bar '+kind+'">'+nb(ids[i-1],"Newer","‹")+nb(ids[i+1],"Older","›")+"<b>"+esc(title)+"</b>"+meta+'<span class="wf-sp"></span><span class="wf-pos">'+(i<0?"":(i+1)+" of "+ids.length)+"</span>"+all+'<button type="button" class="wf-x" data-wftab="'+(UI.pickFrom||"how")+'" title="'+(UI.pickFrom==="things"?"Back to the list":UI.pickFrom==="act"?"Back to Activity":"Back to the plan")+'">'+(UI.pickFrom&&UI.pickFrom!=="how"?"back to the list ":"")+"✕</button></div>"}
 /* a thing or a moment picked: the card's tabs, the bar, and what links it to the other (its activity; what it touched) */
 function wfPickedHead(v,ek){wfPickNorm();var cx=wfCx(v),r=B.runs.filter(function(z){return z.id===(UI.pickKind==="thing"?UI.pick:UI.pick)})[0]||{id:UI.pick},h="";
   if(UI.pickKind==="thing"&&!cx){var T=wfThingsOf(v,ek),ids=T.map(function(t){return t.wf}),i=ids.indexOf(UI.pickThing),t=T[i]||{runs:[r]};
@@ -3738,10 +3741,10 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
   if(b.dataset.pickrun){UI.ex=null;UI.exRun=null;UI.pick=UI.wantRun=b.dataset.pickrun;UI.navPush=true;render();return}
   UI.ex=null;UI.exRun=null;UI.wantRun="";UI.follow=null;UI.wfAll=false;
   if(b.dataset.pickthing!=null){var R=B.runs.filter(function(r){return r.kind==="run"&&r.wf===b.dataset.pickthing}).sort(function(x,y){return ts(y.started)-ts(x.started)});if(!R.length)return;
-    UI.wfTab="things";UI.pickKind="thing";UI.pickThing=b.dataset.pickthing;UI.pick=R[0].id;UI.start=runStartOf(R[0])||UI.start}
+    UI.wfTab="things";UI.pickKind="thing";UI.pickThing=b.dataset.pickthing;UI.pick=R[0].id;UI.start=runStartOf(R[0])||UI.start;if(!b.closest(".wf-bar"))UI.pickFrom="things"}
   else if(b.dataset.pickmoment!=null){var r0=B.runs.filter(function(z){return z.id===b.dataset.pickmoment})[0],m=r0?wfMomOf(r0):{id:b.dataset.pickmoment};
-    UI.wfTab="act";UI.pickKind="moment";UI.pickThing=null;UI.pick=m.id;UI.casePg=null;UI.kindPg=null;UI.start=reqEntry(m)||runStartOf(m)||UI.start}
-  else{UI.wfTab=b.dataset.wftab;UI.pick=null;UI.pickKind=null;UI.pickThing=null}
+    UI.wfTab="act";UI.pickKind="moment";UI.pickThing=null;UI.pick=m.id;UI.casePg=null;UI.kindPg=null;UI.start=reqEntry(m)||runStartOf(m)||UI.start;if(!b.closest(".wf-bar"))UI.pickFrom="act"}
+  else{UI.wfTab=b.dataset.wftab;UI.pick=null;UI.pickKind=null;UI.pickThing=null;UI.pickFrom=null}
   if(UI.pick){UI.wantRun=UI.pick;(UI.unfollow=UI.unfollow||{})[UI.pick]=1}
   UI.navPush=true;render();window.scrollTo(0,0)});
 /* leaving a picked thing or moment for a case, a kind or another of the card's tabs */
@@ -4161,9 +4164,13 @@ function renderPage(){UI.openRun="";
   if(ib){UI.lpick=UI.lpick||{};
     var iL=loopsOf(v).filter(function(L){if(L.in&&ir.parent)UI.lpick[ib.id+"|"+L.in]=ir.parent;return loopRuns(ib,L,v).some(function(x){return x.id===ir.id})})[0];
     if(iL)UI.lpick[ib.id+"|"+iL.key]=ir.id;
+    if(isTabbed(v)&&!wfCx(v)&&!UI.pick&&ir.wf){UI.pick=ir.id;UI.pickKind="thing";UI.pickThing=ir.wf;UI.pickFrom=UI.pickFrom||"how"}
     if(UI.exRun===iq)UI.exRun=ib.id;else UI.wantRun=ib.id;
     if(!UI.pick)try{history.replaceState(null,"","?w="+encodeURIComponent(UI.view)+"&run="+encodeURIComponent(ib.id))}catch(e){}}
   if(UI.wantRun){var wi=runs.map(function(x){return x.run}).indexOf(UI.wantRun);if(wi>=0){UI.ex="r"+wi;if(wi>=10)UI.allRuns=true;UI.wantRun=""}else if(B.runs.some(function(z){return z.id===UI.wantRun})){UI.exRun=UI.wantRun;UI.wantRun=""}} /* ?run=<run id>: open on that real run */
+  var pkId=UI.exRun||(UI.ex&&UI.ex[0]==="r"&&runs[+UI.ex.slice(1)]?runs[+UI.ex.slice(1)].run:"");
+  if(pkId&&!UI.pick&&isTabbed(v)&&!isD(UI.view)){var pr0=B.runs.filter(function(z){return z.id===pkId})[0];
+    if(pr0){if(pr0.kind==="run"&&pr0.wf&&!pr0.batch&&!wfCx(v)){UI.pick=pr0.id;UI.pickKind="thing";UI.pickThing=pr0.wf}else{UI.pick=wfMomOf(pr0).id;UI.pickKind="moment";UI.pickThing=null}UI.pickFrom=UI.pickFrom||"how"}}
   var ex=null,R=null;
   if(UI.ex&&UI.ex[0]==="r"&&runs[+UI.ex.slice(1)])ex=runs[+UI.ex.slice(1)];
   if(UI.exRun&&!isD(UI.view)){var rr0=B.runs.filter(function(z){return z.id===UI.exRun&&(z.state==="done"||live(z)||z.kind!=="run")})[0];if(rr0){var isB0=rr0.kind==="batch";ex=realEx(rr0,v.steps,rr0.kind!=="run"&&!isB0);ex.test=!!testRow(rr0);ex.req=rr0.kind!=="run"&&!isB0;if(ex.req){ex.res={};ex.taken={}}}} /* a request's lines are the trigger's: none is a workflow step */ /* a run picked in the versions panel, or a request (its trigger's run) on its workflow's page */
@@ -4186,8 +4193,10 @@ function renderPage(){UI.openRun="";
   UI.tabsHtml=tabbed?tabsHtml(v,runs):"";if(UI.tab==="versions"&&!hasHist(v))UI.tab="overview";var tab=tabNow();
   UI.exCtx=runMode?null:ex;
   if(picked)UI.tab="overview";
-  var pkTh=picked&&UI.pickKind==="thing"&&!wfCx(v),pkOut="",pkMo=picked&&UI.pickKind==="moment"; /* a moment picked: its card, the steps added up over what it touched (wfMomentCard) */ /* an item picked: its run fills the How it works card (wfPickedHead in runCard's pre); its outcome and decisions follow the steps */
-  var h=pkTh?headHtml(v):picked?headHtml(v)+'<section class="agw cx-map cx-sec wf-sec">'+wfPickedHead(v,UI.start)+"</section>"+runOutcomeHtml(v,ex,rr)
+  var pkTh=picked&&UI.pickKind==="thing"&&!wfCx(v),pkOut="",pkMo=picked&&UI.pickKind==="moment"&&!bat; /* a moment picked: its card, the steps added up over what it touched (wfMomentCard) */ /* an item picked: its run fills the How it works card (wfPickedHead in runCard's pre); its outcome and decisions follow the steps */
+  var pkHead=function(){var w0=UI.wfCard;UI.wfCard=true;try{return wfPickedHead(v,UI.start)}finally{UI.wfCard=w0}};
+  var pkIn=picked&&!pkTh&&!pkMo&&!!bat; /* a loop run picked: its bar and outcome go inside the steps card, as a thing's do */
+  var h=pkTh||pkIn?headHtml(v):picked?headHtml(v)+'<section class="agw cx-map cx-sec wf-sec">'+pkHead()+"</section>"+runOutcomeHtml(v,ex,rr,1)
     :runMode?runHeadHtml(v,ex,rr,paths):headHtml(v);
   if(picked)UI.runInfo="";
   if(v.debug&&!runMode)h=debugBar(v)+h;
@@ -4258,7 +4267,8 @@ function renderPage(){UI.openRun="";
     else if(z){(z.tags||[]).slice(0,4).forEach(function(t){facts.push(["","",cut40(t)])});
       if(!facts.length){var oo=(z.io||{}).out||{};Object.keys(oo).filter(function(k){return oo[k]!=null&&oo[k]!==""&&typeof oo[k]!=="object"}).slice(0,3).forEach(function(k){facts.push(["",k.replace(/_/g," "),cut40(oo[k])])})}}
     var off=runMode&&!isReq&&(!stt||stt==="skipped"),pend=off&&!stt&&rr&&live(rr)&&!(agg&&agg.reached); /* a run still going: a step it hasn't got to yet is "not yet", never "didn't run" */
-    items.push({desc:s.what&&s.what!==title?s.what:"",facts:off?[]:facts,off:off,lchain:lch,combines:s.combines||"",makes:s.makes||"",took:runMode&&rr&&rr.took!=null&&tookOf[s.key]!=null&&!(bat&&(lch.length||s.combines))?Steps.dur(tookOf[s.key]):"",type:s.type,answer:s.type==="dec"&&alt?alt.when:"",right:runMode?(pend?"not yet":agg?(agg.reached?agg.text:"not reached"):lpr&&!z?"not reached":cut(z&&z.result||res||"")):"",branch:branch,branchDec:s.on?s.on.step:"",tip:s.tip||"",det:det,nAnswers:s.alts?s.alts.length:0,alts:s.alts||null,
+    var said=runMode&&!pend&&!agg&&!(lpr&&!z)&&!(s.type==="dec"&&alt)?String(z&&z.result||res||"").replace(/\*\*/g,""):"";
+    items.push({said:said,whole:!!(pkTh&&bat&&!lch.length&&stt&&stt!=="skipped"),desc:s.what&&s.what!==title?s.what:"",facts:off?[]:facts,off:off,lchain:lch,combines:s.combines||"",makes:s.makes||"",took:runMode&&rr&&rr.took!=null&&tookOf[s.key]!=null&&!(bat&&(lch.length||s.combines))?Steps.dur(tookOf[s.key]):"",type:s.type,answer:s.type==="dec"&&alt?alt.when:"",right:runMode?(pend?"not yet":agg?(agg.reached?agg.text:"not reached"):lpr&&!z?"not reached":cut(z&&z.result||res||"")):"",branch:branch,branchDec:s.on?s.on.step:"",tip:s.tip||"",det:det,nAnswers:s.alts?s.alts.length:0,alts:s.alts||null,
       kind:"row",key:s.key,nest:!!s.nest,open:opened,stage:s.stage,status:stt,sk:sk,lane:s.lane,tag:stt==="failed"?"Failed":s.tag||TAGW[s.type]||s.type,tagKind:stt==="failed"?"fail":s.type,title:title,sub:sub,extra:extra,insp:insp,mark:mark,markTip:mark==="moved"?s.moved_why||"":"",was:was,count:null}); /* one item is inspected at a time: no count of the run's other items */
     if(s.starts&&viewDef(s.starts)){var t=viewDef(s.starts),tsk=skillOf(t.skill||(t.match||{}).skill||"");
       items.push({kind:"row",stage:s.stage,n:"↳",status:stt?"":undefined,sk:tsk,tag:"Next",tagKind:"next",title:shortOf(t)+" runs next",sub:"Its own item once this run ends, with its own row in the Inbox",extra:'<button class="lnk sublnk" data-view="'+esc(s.starts)+'">Open its steps: '+esc(shortOf(t))+" →</button>"})}
@@ -4326,8 +4336,8 @@ function renderPage(){UI.openRun="";
   var agView=!runMode&&!dEntry(UI.view)&&!isD(UI.view)&&v.steps.length>0;
   var wfTabbed=!picked&&!runMode&&tabbed&&tab==="overview"&&!(v.case_kinds||[]).length&&!ptOn; /* every published workflow: one steps card (GOES IN, one line a step, COMES OUT), the case workflows' own; a draft keeps the card that marks its changes */
   var rcOn=runMode&&!isReq&&rr&&!isD(UI.view)&&!dEntry(UI.view)&&items.some(function(x){return x.kind==="row"}); /* a run of one item: the workflow's own steps card, marked */
-  var pkPre="";if(pkTh){pkPre=wfPickedHead(v,UI.start);h=h.slice(0,hMark)} /* the email's own row says what changed: no banners above its steps */
-  if(rcOn)h+=runCard(v,rr,items,{pre:pkPre,picked:pkTh,path:pkTh?"t:"+v.id+":"+rr.id:"",after:pkTh?wfActs(rr):"",loops:loopsOf(v).length?loopMap(v,bat,rr):null,detail:!!UI.detail,staged:!!(v.stages||[]).length,took:ex.took?ex.took.replace(/^Took /,""):"",entry:(entryOf(trigEntry(v,rr).ek)||{}).name||"",when:rr.started?clock(ts(rr.started)):"",
+  var pkPre="";if(pkIn)pkPre=pkHead()+'<div class="wf-pout">'+runOutcomeHtml(v,ex,rr,1)+"</div>";if(pkTh){var pkR=B.runs.filter(function(z){return z.id===UI.pick})[0]||rr;pkPre=wfPickedHead(v,UI.start)+'<div class="wf-pout">'+runOutcomeHtml(v,ex,pkR,1)+"</div>";h=h.slice(0,hMark)} /* the email's own row says what changed: no banners above its steps */
+  if(rcOn)h+=runCard(v,rr,items,{pre:pkPre,picked:pkTh||pkIn,path:pkTh||pkIn?"t:"+v.id+":"+rr.id:"",after:pkTh?wfActs(rr):"",loops:loopsOf(v).length?loopMap(v,bat,rr):null,detail:!!UI.detail,staged:!!(v.stages||[]).length,took:ex.took?ex.took.replace(/^Took /,""):"",entry:(entryOf(trigEntry(v,rr).ek)||{}).name||"",when:rr.started?clock(ts(rr.started)):"",
     extraTools:notRun.length&&!pkTh?'<label class="nrun"><input type="checkbox" data-notrun="1"'+(UI.showNotRun?" checked":"")+"> Show steps it didn’t run</label>":""})+pkOut;
   else if(agView&&wfTabbed&&(UI.wfTab==="things"||UI.wfTab==="act"))h+=agentSteps(v,null,{pre:'<div class="wf-tbin">'+wfTabs(v,UI.start,UI.wfTab)+"</div>",body:UI.wfTab==="things"?wfThingList(v,UI.start):wfMomentList(v,UI.start)});
   else if(runMode&&isReq&&rr&&(v.path||[]).length&&!dEntry(UI.view)&&!isD(UI.view))h+=wfMomentCard(v,rr,trigEntry(v,rr).ek,true); /* a request: its emails added up on the plan's rows */

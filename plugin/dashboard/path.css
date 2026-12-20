@@ -106,6 +106,7 @@
 .pa-tu{align-self:flex-start;font:inherit;font-size:13px;font-weight:600;color:#5b45c9;background:none;border:0;padding:0;cursor:pointer}
 .pa-ex-u{margin:4px 0 0!important;padding:0;opacity:.85}
 .pa-sc{color:var(--ink,#2b2823);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pa-sc i{font-style:normal;color:var(--mut,#9a958a)}.pa-sn{font-style:italic}
+.pa-wr{flex:none;font-size:11px;line-height:16px;color:var(--mut,#6b6658);border:1px solid var(--line,#d8d3c7);border-radius:999px;padding:1px 8px;margin-left:6px}
 .pa-tn{margin:0;font-size:14px;line-height:21px;color:var(--mut,#6b6658);font-style:italic}
 .pa-ts{font-size:11px;font-weight:600;letter-spacing:.04em;color:#8a857a;border:1px solid var(--bd,#d8d3c8);border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:1px}
 .pa-tb>div:not([class]){display:grid;grid-template-columns:72px 1fr;gap:8px}.pa-tb>div:not([class])>b{min-width:0}
