@@ -348,8 +348,8 @@ differences:
   run", "read": "each run", "from": "this agent's own runs"}. Write its
   first state in the folder's data/cases.json from "cases" (each open
   case: key, kind, what, waiting_on, owed, since, due, you_promised,
-  status, the step it is at, and "seen": the count of cases of its kind
-  it was learned from). The things, each named after this tracker, never
+  status, the step it is at, "seen": the count of cases of its kind
+  it was learned from, and its "trail" from deep_dive.json). The things, each named after this tracker, never
   generically, so its starts never share a name or id with another
   tracker's (its "naming" "short" as below, with the case's noun: "Candidate
   news", "Repair job news"; "Candidates list", "Repair jobs list"):
@@ -394,7 +394,16 @@ In deep_dive.json, a tracker adds (with "flow" in "case": "stream" | "handful"):
              "due": "<YYYY-MM-DD or empty>", "since": "<YYYY-MM-DD or empty>",
              "you_promised": "<what you said you'd do, or empty>",
              "source": "<where you confirmed it>", "checked": true,
-             "new": false}],
+             "new": false,
+             "trail": [{"step": "<its kind's step label, exactly>",
+                        "at": "<YYYY-MM-DDTHH:MM, or the day>",
+                        "text": "<what happened there, under 15 words>",
+                        "where": "<the app and place you saw it>"}]}],
+  Each case's "trail" is what you saw happen at each step of its kind's
+  route, oldest first: one line per step it has passed or is at (the
+  email that opened it, your reply, the ask still missing). The case's
+  page shows these on its steps; a case with no trail shows every step
+  as "Nothing recorded", so every case past its first step needs one.
   "case": {"key": "", "flow": "stream | handful", "items": ["<who: what>"], "ends": "",
            "noun": {"one": "<the user's own word for one, e.g. case, deal, candidate>", "many": "<its plural>"},
            "sources": ["<where cases and their news come from>"],

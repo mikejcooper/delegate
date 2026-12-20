@@ -416,6 +416,40 @@ def case_kinds(folder):
     return out
 
 
+def seed_trails(rows, kinds):
+    """A case tracker's first cases (deep-dive.md "trail"): what was seen at each step becomes the case's trail, one
+    line per step, so its page shows it on the steps instead of "Nothing recorded". Each line names a step of its
+    kind's route; "where" becomes the line's detail, and its run is "memory" (no run to open). Returns what is wrong,
+    or None: a case past its kind's first step with no trail, or a line on a step its kind doesn't have."""
+    low = lambda t: str(t or "").strip().lower()
+    steps = {low(k["label"]): [s.get("label") for s in k.get("steps") or []]
+             + [s.get("label") for w in k.get("ways") or [] for s in w.get("steps") or []] for k in kinds}
+    bad = []
+    for c in rows:
+        names = steps.get(low(c.get("kind")))
+        if names is None:
+            continue   # a kind the build doesn't know: nothing to check it against
+        T = c.get("trail") if isinstance(c.get("trail"), list) else []
+        if not T and (c.get("status") == "closed" or (names and low(c.get("step")) not in ("", low(names[0])))):
+            bad.append(f"{c['key']} has no \"trail\" (what you saw at each step it has passed)")
+            continue
+        out = []
+        for x in T:
+            if not isinstance(x, dict) or not x.get("step") or not x.get("text"):
+                continue
+            step = next((n for n in names if low(n) == low(x["step"])), None)
+            if step is None:
+                bad.append(f"{c['key']}: its trail names \"{x['step']}\", which isn't a step of {c.get('kind')}")
+                continue
+            line = {"step": step, "at": x.get("at") or c.get("since") or "", "text": x["text"], "run": "memory"}
+            if x.get("where"):
+                line["details"] = [["Seen in", x["where"]]]
+            out.append(line)
+        if out:
+            c["trail"] = sorted(out, key=lambda y: str(y["at"]))
+    return "; ".join(bad) or None
+
+
 def set_aside_earlier(stem, agent_id):
     """Build it again after a build that failed its checks (or after changing the design): the earlier build of this
     agent, still unpublished, is set aside in history/deleted/ (its skill folder and board file) and built afresh,
@@ -475,9 +509,15 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, sched
                              f"\"cases\" list, each with its own \"key\" (e.g. the bill's sender and date): fix {src}")
             if len({c["key"] for c in rows}) != len(rows):
                 raise N.Stop(f"{x['file']}: two entries share a \"key\"; each needs its own")
+            wrong = seed_trails(rows, case_kinds(folder))
+            if wrong:
+                raise N.Stop(f"{x['file']}: {wrong}. Add each case's trail from what you read (deep-dive.md), in {src}")
         os.makedirs(dest, exist_ok=True)
         if x.get("keeps") and os.path.isfile(os.path.join(dest, x["file"])):
             continue   # runs keep it up to date: a rebuild never puts the first state back over it
+        if x.get("keeps") and x["file"].endswith(".json"):
+            N.save_json(os.path.join(dest, x["file"]), kept)   # with each case's trail seeded
+            continue
         shutil.copyfile(src, os.path.join(dest, x["file"]))
 
     # the inner steps (checkpoint, save, schedule) each rebuilt the board too: they leave it to the one build at the end

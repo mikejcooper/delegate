@@ -163,5 +163,22 @@ check(13, agent_build._sub("Add it to {shared}/due.json; notes in {work}", "`wor
       == "Add it to the kept `due.json`; notes in `work`/x",
       "a kept file named in a step reads as the kept file, with no folder path")
 
+# 14
+K = [{"label": "Faults", "steps": [{"label": "Customer reports fault"}, {"label": "Reply"}, {"label": "Send it"}]}]
+rows = [{"key": "A-1", "kind": "faults", "step": "Send it", "trail": [
+            {"step": "reply", "at": "2026-01-02T10:05", "text": "You replied", "where": "Outlook"},
+            {"step": "Customer reports fault", "at": "2026-01-02T10:00", "text": "Emailed"}]},
+        {"key": "A-2", "kind": "Faults", "step": "Customer reports fault"},
+        {"key": "B-1", "kind": "Other", "step": "x"}]
+ok = agent_build.seed_trails(rows, K) is None
+t = rows[0]["trail"]
+missing = agent_build.seed_trails([{"key": "A-3", "kind": "Faults", "step": "Reply"}], K)
+off = agent_build.seed_trails([{"key": "A-4", "kind": "Faults", "status": "closed",
+                                "trail": [{"step": "Refund", "text": "x"}]}], K)
+check(14, ok and [x["step"] for x in t] == ["Customer reports fault", "Reply"] and t[1]["run"] == "memory"
+      and t[1]["details"] == [["Seen in", "Outlook"]] and "trail" not in rows[1]
+      and missing and "A-3" in missing and off and "Refund" in off,
+      "a tracker's first cases carry what was seen at each step; one past its first step without it is refused")
+
 print("all passed" if not fails else f"{len(fails)} failed: {fails}")
 sys.exit(1 if fails else 0)

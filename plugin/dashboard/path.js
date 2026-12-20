@@ -22,7 +22,7 @@
      o.ask(st)   with a case: "handle" or "ask", how the step is set; the rail stops at the first "ask"
      o.trail(st) with a case: what happened at this step, oldest first: [{at, text, run, details: [[label, value]],
                  quote, files, tone: "fail"}] (Core steps UI 13). An opened step shows it as a dated trail, each line
-                 opening to its details and its run; the usual explainer moves behind "How it usually goes". A done step
+                 opening to its details and its run (run "memory": seen by memory before any run, no run to open); the usual explainer moves behind "How it usually goes". A done step
                  with no lines says nothing was recorded there (o.noTrail: why, in a few words)
      o.attr(st)  a run: attributes for a step's row (the board's own click: what it read and gave), or ""
      o.state(st) a run: each step's own state instead of o.at: "done" | "you" (waits for your yes) | "fail" | "check"
@@ -68,13 +68,13 @@ var Path=(function(){
   function trailBox(st,o,T){var key=(o.id||"")+"|"+st.n,last=T.length-1;
     /* a step done before any run recorded it (the case came in past it): say so, never pass the usual off as it */
     var h=!T.length?'<p class="pa-tn">Nothing recorded at this step: '+esc(o.noTrail||"no run has reported what happened here")+".</p>":'<div class="pa-tr">'+T.map(function(x,i){var k=key+"|t"+i,op=!!state.open[k],D=x.details||[],F=x.files||[];
-      var has=D.length||x.quote||F.length||x.run&&x.run!=="sample",dot="pa-td"+(x.tone==="fail"?" f":i===last?" l":"");
+      var has=D.length||x.quote||F.length||x.run&&x.run!=="sample"&&x.run!=="memory",dot="pa-td"+(x.tone==="fail"?" f":i===last?" l":"");
       var line='<span class="pa-tw">'+esc(day(x.at))+'</span><i class="'+dot+'"></i><span class="pa-tt">'+md(x.text)+(x.sample?' <span class="pa-ts" title="A sample line, not from a real run">sample</span>':"")+"</span>";
       if(!has)return'<div class="pa-tl">'+line+"</div>";
       var body=op?'<div class="pa-tb">'+D.map(function(d){return"<div><b>"+esc(d[0])+"</b><span>"+md(d[1])+"</span></div>"}).join("")+
         (x.quote?'<blockquote class="pa-tq">'+esc(x.quote)+"</blockquote>":"")+
         (F.length?'<div class="pa-tf">'+F.map(function(f){return"<span>"+esc(f)+"</span>"}).join("")+"</div>":"")+
-        '<div class="pa-tk">'+(clock(x.at)?esc(day(x.at)+", "+clock(x.at)):"")+(x.run&&x.run!=="publish"&&x.run!=="sample"?'<button type="button" class="lnk" data-showrun="'+esc(x.run)+'">Open the run \u203a</button>':"")+"</div></div>":"";
+        '<div class="pa-tk">'+(clock(x.at)?esc(day(x.at)+", "+clock(x.at)):"")+(x.run&&x.run!=="publish"&&x.run!=="sample"&&x.run!=="memory"?'<button type="button" class="lnk" data-showrun="'+esc(x.run)+'">Open the run \u203a</button>':"")+"</div></div>":"";
       return'<div class="pa-tl'+(op?" open":"")+'"><button type="button" class="pa-th" data-patr="'+esc(k)+'" aria-expanded="'+op+'">'+line+'<span class="pa-tc">'+(op?"\u25be":"\u203a")+"</span></button>"+body+"</div>"}).join("")+"</div>";
     var uk=key+"|usual",uo=!!state.open[uk],ex=explain(st,o);
     if(ex)h+='<button type="button" class="pa-tu" data-patr="'+esc(uk)+'" aria-expanded="'+uo+'">'+(uo?"Hide how it usually goes":"How it usually goes \u203a")+"</button>"+(uo?ex.replace('class="pa-ex"','class="pa-ex pa-ex-u"'):"");
