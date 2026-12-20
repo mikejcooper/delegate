@@ -91,11 +91,17 @@ var Path=(function(){
       if(s==="in"&&o.live&&String(o.live).indexOf(st.n+".")===0)right='<span class="pa-on">on '+esc(o.live)+" ▾</span>";
       else if(s==="now"&&!live&&!o.state)right=o.you?'<span class="pa-here y">waits for your yes</span>':'<span class="pa-here">now</span>';
       else right=esc(st.out||"")}
+    /* a case picked (o.trail): the grey line says what happened on it at this step, the newest line, dated on the
+       right; a step it passed with nothing recorded says so; a step not reached yet keeps the usual line */
+    var cl=T.length?T[T.length-1]:null,line=markLine(st,m);
+    if(cl){line='<span class="pa-sc">'+md(cl.text)+(T.length>1?' <i>+'+(T.length-1)+" more</i>":"")+"</span>";
+      if(right===esc(st.out||""))right=esc(day(cl.at)+(clock(cl.at)?", "+clock(cl.at):""))}
+    else if(o.trail&&s==="done")line='<span class="pa-sn">'+(o._after&&o._after[st.n]?"not needed: it closed before this":"nothing recorded")+"</span>";
     var tags=(live?'<span class="pa-livep">LIVE</span>':"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
     var sw=o.sw&&s==="later"?o.sw(st):"";
     var A=o.attr?o.attr(st)||"":"";
     var h='<div class="'+cls+'"'+(tap?' data-paopen="'+esc(key)+'" aria-expanded="'+open+'" role="button" tabindex="0"':"")+'><div class="pa-r'+(A?" pa-tap":"")+'"'+(A?" "+A:"")+'><span class="pa-n">'+esc(st.n)+"</span>"+face(st,s)+
-      '<span class="pa-t"><b>'+markTitle(st,m)+tags+'</b><span class="pa-s">'+markLine(st,m)+"</span></span>"+
+      '<span class="pa-t"><b>'+markTitle(st,m)+tags+'</b><span class="pa-s">'+line+"</span></span>"+
       '<span class="pa-o">'+(sw?sw+(m&&m.sugg?'<span class="pa-sg">◇ suggested</span>':""):right)+"</span>"+(tap||A?'<span class="pa-cv" aria-hidden="true">\u203a</span>':"")+"</div>"+(o.under&&o.under(st)?'<div class="pa-u">'+o.under(st)+"</div>":"")+"</div>";
     /* an opened step is a drawer (Core steps UI 14): its row tinted, what it opened in a white tray inside it */
     if(open&&tap){var ex=T.length||o.trail&&s==="done"?trailBox(st,o,T):explain(st,o);
@@ -104,6 +110,9 @@ var Path=(function(){
   function list(path,o){o=o||{};
     /* the purple rail: from where it is, down the steps the agent moves on its own, to the first that asks you */
     var flat=[];(path||[]).forEach(function(st){flat.push(st)});
+    /* a closed case: the steps after the last one anything happened at were never needed */
+    o._after={};if(o.trail&&o.closed){var li=-1;flat.forEach(function(st,i){if((o.trail(st)||[]).length)li=i});
+      if(li>-1)flat.slice(li+1).forEach(function(st){o._after[st.n]=1})}
     var rail={};if(o.at&&!o.closed&&o.sw){var go=false;flat.forEach(function(st){if(String(st.n)===String(o.at).split(".")[0])go=true;else if(go){if(o.ask&&o.ask(st)==="ask")go=false;else rail[st.n]=1}})}
     return'<div class="pa-l">'+(path||[]).map(function(st){return row(st,o,0).replace('class="pa-g',rail[st.n]?'class="pa-rail pa-g':'class="pa-g')+
       (o.after?o.after(st):[]).map(function(x){return row(x,o,0)}).join("")}).join("")+"</div>"}
