@@ -2258,7 +2258,7 @@ function trigLine(v,ex,rr,isTest,runMode){var es=(v.entries||[]).filter(function
   var own=(trigStage(v,true,rr,false)||[]).filter(function(x){return x.n!=="↳"}),lastT=ts(tr.started),cut=function(x){x=String(x||"");return x.length>90?x.slice(0,87)+"…":x};
   t.items=own.map(function(x){var z=x._z||{},p=x._p||{},tt=ts(z.t),took=tt&&lastT?Math.max(0,tt-lastT):null;if(tt)lastT=tt;
     var st={key:x.key,title:x.title,what:p.what||z.step||"",tip:p.tip||"",why:p.why,type:p.type||"",alts:p.alts},opened=!!UI.why[x.key];
-    return Object.assign({},x,{_z:null,_p:null,open:opened,tip:p.tip||"",type:p.type||"",sub:z.sub||"",right:cut(z.result||""),took:tr.took!=null&&took!=null?Steps.dur(took):"",
+    return Object.assign({},x,{_z:null,_p:null,open:opened,tip:p.tip||"",type:p.type||"",sub:z.sub||"",right:cut(z.result||""),said:String(z.result||"").replace(/\*\*/g,""),took:tr.took!=null&&took!=null?Steps.dur(took):"",
       insp:opened?Steps.inspector(stepInspector(st,{runMode:true,rr:tr,z:z,took:took})):""})});
   if(own.length&&lastT>ts(tr.started))t.took=Steps.dur(lastT-ts(tr.started));
   if(isReq)t.items.push(handOnRow(v,en,{mode:"req",n:forks(rr).length}));
@@ -3176,7 +3176,8 @@ function agentSteps(v,kix,o){o=o||{};
     list=Path.list(v.path,{id:"w:"+v.id+(TW?":x":""),all:all||!!TW,mark:pmk, /* an example walks every step: open them all, or a loop's would hide it */
       after:function(st){return rmd.filter(function(q){return q.after===st.key}).map(function(q){return{n:"–",key:"rm:"+q.key,mk:q.mk,title:q.title||q.what||"",line:"",face:{k:"ag",t:"✦"}}})},
       state:TW?function(st){var m=TW.M[st.key];return m&&!m.on?"later":null}:null,
-      right:TW?function(st){var m=TW.M[st.key];if(!m)return null;if(!m.on)return'<span class="pa-dim">not reached</span>';return m.t?'<span class="pa-ans">'+esc(m.t)+"</span>":null}:null})}
+      said:TW?function(st){var m=TW.M[st.key];return m&&m.on&&m.r?m.r:null}:null,
+      right:TW?function(st){var m=TW.M[st.key];if(!m)return null;if(!m.on)return'<span class="pa-dim">not reached</span>';return m.t?'<span class="pa-ans">'+esc(m.t)+"</span>":""}:null})}
   /* what goes in: the trigger (its name, when it runs, what it takes); what comes out: each path's result, then where
      the trigger stops with nothing to hand on */
   var oin=isOpen("in"),oout=isOpen("out"),sch=E.schedule&&E.schedule.text||"";
@@ -3213,7 +3214,12 @@ function agentSteps(v,kix,o){o=o||{};
       var on=atS.on[x.label]||[],chips=on.map(cxChip).join(""),ny=on.some(cxNeedsYou);
       if(!stt)right=chips?'<span class="cx-chips">'+chips+"</span>":x.asks==="always"?cxMode(x):"";
       return'<div class="is-g cx-kg'+(open?" open":"")+(stt?" sx-g"+stt:"")+(ny&&!stt?" cx-y":"")+'"><button type="button" class="is-r cx-r" data-agrow="'+esc(K+k)+'" aria-expanded="'+open+'"><span class="is-n cx-num">'+num+"</span>"+cxWhoH(x,stt)+'<span class="is-t"><b>'+esc(x.label)+'</b><span class="is-s">'+(cxSub(x)?esc(cxSub(x))+" \u00b7 ":"")+cxWhyBtn(wk)+'</span></span><span class="is-o">'+right+"</span></button>"+exDoes+(wo?'<div class="is-b">'+cxWhyH(v,ck,x)+"</div>":"")+(open?kBody(x):"")+"</div>"};
-    list=(ck.path&&!(pc&&pc.ex)?Path.list(ck.path,{id:"k:"+v.id+":"+ki,all:lv==="full"&&!A.shut,know:true,
+    var exPath=function(){var lastI=exI.length?exI[exI.length-1]:-1;
+      return Path.list(ck.path,{id:"k:"+v.id+":"+ki+":ex",know:true,
+        state:function(st){var j=stL.indexOf(st.key);if(j<0)return null;return exI.indexOf(j)>=0||j<pidx?"done":"later"},
+        said:function(st){var j=stL.indexOf(st.key);if(exI.indexOf(j)<0)return null;return j===lastI&&pc.does?pc.does:j===exI[0]&&pc.gets?pc.gets:null},
+        right:function(st){var j=stL.indexOf(st.key);if(j<0)return null;return exI.indexOf(j)>=0?'<span class="sx-here">this email</span>':j<pidx?esc("done before"):esc("later")}})};
+    list=(ck.path&&pc&&pc.ex?exPath():ck.path?Path.list(ck.path,{id:"k:"+v.id+":"+ki,all:lv==="full"&&!A.shut,know:true,
         at:pc&&pidx>-1&&pidx<stL.length?String(pidx+1):"",closed:!!(pc&&pc.status==="closed"),trail:pc?function(st){return cxTrail(pc,st)}:null,noTrail:pc?cxNoTrail(pc):"",
         right:function(st){if(pc)return null;var on=atS.on[st.key]||[];return on.length?'<span class="cx-chips">'+on.map(cxChip).join("")+"</span>":null}})
       :(ck.steps||[]).map(function(x,j){return kRow("k"+ki+"s"+j,j+1,x,j)}).join(""))+(ck.ways||[]).map(function(w,wi){return'<div class="is-sep"></div><div class="ck-way"><b>Another way: '+esc(w.label)+"</b><span>"+[w.when?"when "+esc(w.when):"",w.from?"from "+esc(w.from):""].filter(Boolean).join(" · ")+"</span></div>"+(w.steps||[]).map(function(x,j){return kRow("k"+ki+"w"+wi+"s"+j,"\u21b3",x)}).join("")}).join("");
@@ -3252,8 +3258,9 @@ function agentSteps(v,kix,o){o=o||{};
 function wfRunPath(v,rows,id,o){o=o||{};var by={},sby={};rows.forEach(function(x){if(x.key)by[x.key]=x});v.steps.forEach(function(s){sby[s.key]=s});
   var stx=function(x){return!x||x.off||!x.status?"later":x.status==="needs_user"?"you":x.status==="failed"?"fail":x.status==="live"?"now":"done"};
   var rt=function(x){if(!x||x.off||!x.status)return'<span class="pa-dim">didn\u2019t run</span>';if(x.status==="needs_user")return'<span class="pa-here y">waits for your yes</span>';
-    if(x.status==="failed")return'<span class="pa-bad">failed</span>'+(x.right?'<span class="pa-rt">'+esc(x.right)+"</span>":"");
-    var t=x.answer||x.right||"",d=(sby[x.key]||{}).type==="dec";return(t?d?'<span class="pa-ans">'+esc(t)+"</span>":'<span class="pa-rt" title="'+esc(t)+'">'+esc(t)+"</span>":"")+(x.took?'<span class="pa-tk">'+esc(x.took)+"</span>":"")};
+    if(x.status==="failed")return'<span class="pa-bad">failed</span>';
+    var t=x.answer||x.right||"",d=(sby[x.key]||{}).type==="dec";return(t&&(d||x.answer)?'<span class="pa-ans">'+esc(t)+"</span>":"")+(x.took?'<span class="pa-tk">'+esc(x.took)+"</span>":"")};
+  var said=function(st){var x=by[st.key];if(!x||x.off||!x.status||x.answer||(sby[x.key]||{}).type==="dec")return null;return x.said||x.right||null};
   var mine=function(st){return sby[st.key]||/#/.test(st.key||"")||(st.kids||[]).some(function(k){return sby[k.key]})};
   /* a step that opens shows what it read and gave (the board's inspector), so its row doesn't open the plan's own notes */
   var path=(v.path||[]).filter(mine).map(function(st){var c=Object.assign({},st);if(by[st.key]&&by[st.key].insp){delete c.why;delete c.short;delete c.facts}
@@ -3262,7 +3269,7 @@ function wfRunPath(v,rows,id,o){o=o||{};var by={},sby={};rows.forEach(function(x
   var agg=function(st){var K=(st.kids||[]).map(function(k){return by[k.key]}).filter(Boolean);if(!K.length)return null;var S=K.map(stx);
     return S.indexOf("fail")>=0?"fail":S.indexOf("you")>=0?"you":S.indexOf("now")>=0?"now":S.every(function(z){return z==="later"})?"later":"done"};
   path.forEach(function(st){var k=id+"|"+st.n;if(!(k in Path.state.open)&&agg(st)&&!/#/.test(((st.kids||[])[0]||{}).key||""))Path.state.open[k]=true});
-  return Path.list(path,{id:id,
+  return Path.list(path,{id:id,said:said,
     state:function(st){if(by[st.key])return stx(by[st.key]);if(/#/.test(st.key||""))return null;return agg(st)||"later"},
     right:function(st){if(by[st.key]){var x=by[st.key];return x.open&&x.insp?"":rt(x)}var lp=LP(st);if(lp!=null)return lp;if(/#/.test(st.key||"")||agg(st))return null;return rt(null)},
     attr:function(st){var x=by[st.key];return x&&x.key&&x.open!=null?'data-stepkey="'+esc(x.key)+'" role="button" tabindex="0" aria-expanded="'+!!x.open+'"':""},
@@ -3458,12 +3465,14 @@ function txWalk(v,ek){var cur=(UI.tryEx||{})[UI.view];if(cur==null)return null;v
   var inLp={},lastLp=-1;loopsOf(v).forEach(function(lp){(lp.steps||[]).forEach(function(k){inLp[k]=1})});
   steps.forEach(function(s,i){if(inLp[s.key])lastLp=i});
   var known=Object.keys(tk).length||Object.keys(res).length,M={};
-  steps.forEach(function(s,i){var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];M[s.key]={on:!known||i<stop||(stop<=lastLp&&i>lastLp&&!inLp[s.key]),sp:!!a,t:a?"\u2192 "+(a.when||""):""}});
+  steps.forEach(function(s,i){var t=tk[s.key],a=t&&s.alts&&s.alts[t[0]];M[s.key]={on:!known||i<stop||(stop<=lastLp&&i>lastLp&&!inLp[s.key]),sp:!!a,t:a?"\u2192 "+(a.when||""):"",r:res[s.key]||""}});
+  /* the first step takes this example's item, the last one it reaches gives what this example ends with */
+  var onS=steps.filter(function(s){return M[s.key].on});if(onS.length){if(x.gets)M[onS[0].key].r=x.gets;var ok=okText(x.ok);if(ok)M[onS[onS.length-1].key].r=ok}
   /* a branch step it took: its result shows on the decision it came from */
   steps.forEach(function(s){if(s.on&&M[s.key]&&M[s.key].t&&M[s.on.step])M[s.on.step].t+=(M[s.on.step].t?" \u00b7 ":"")+M[s.key].t});
   /* the newest real run of this same item: its steps' own results, in place of the example's general words */
   var run=txRun(v,x);if(run){var R={};(run.steps||[]).forEach(function(r){var k=r.key||r.step||r.title;if(k&&!(k in R))R[k]=String(r.result||r.out||r.summary||"").replace(/\*\*/g,"")});
-    v.steps.forEach(function(s){var t=R[s.title];if(t&&M[s.key]){M[s.key].t=t;M[s.key].on=true;M[s.key].sp=true}})}
+    v.steps.forEach(function(s){var t=R[s.title];if(t&&M[s.key]){if(s.type==="dec")M[s.key].t=t;M[s.key].r=t;M[s.key].on=true;M[s.key].sp=true}})}
   return{x:x,M:M,run:run}}
 /* only words that name this item count: an order or claim number, or a capitalised name that isn't a step's or
    kind's own word; two of them, or one number, make a match */

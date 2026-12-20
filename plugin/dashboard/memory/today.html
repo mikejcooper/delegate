@@ -2665,7 +2665,11 @@ function ideaSteps(j, m, n, lv, outN) {
   const addNode = (x) => Object.assign(Path.fromSteps([x])[0], {n: '+', key: 'add:' + x.i, line: 'suggested' + (svApp(x.where) ? ' · ' + svApp(x.where) : ''), out: x.makes || '', why: [{t: x.why || ''}].filter((w) => w.t), _add: x});
   const isOpenP = (st) => !!Path.state.open[pid + '|' + st.n];
   const stgOf = (st) => /^stage:/.test(st.key) ? +st.key.slice(6) : X && byLab[st.key] != null ? stOf(byLab[st.key]) : -1;
+  // the picked example: what you did then, as the grey line of the step its moment is on (a stage's first step, or
+  // the stage itself in the overview)
   list = Path.list(P, {id: pid,
+    said: (st) => { if (!X || st._add) return null; const si = stgOf(st), m = si >= 0 ? mo('s' + si) : null;
+      return m && m.did ? m.did : null; },
     right: (st) => { if (st._add) return null; const si = X ? stgOf(st) : -1;
       return (si >= 0 ? exChip(mo('s' + si)) : esc(st.out || '')) + (byLab[st.key] != null ? mark(st.key) : ''); },
     under: (st) => {
