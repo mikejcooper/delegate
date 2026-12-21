@@ -78,6 +78,7 @@ CHANGE_THRESHOLD = 4.0   # for fallback checks, how much must change to keep a c
 NEAR_BOX = (600, 400)    # points around the click / cursor read as "near" text
 DESCRIBE_EVERY_S = 600   # send pending screenshots to Claude this often (when on)
 AUDIO_EVERY_S = 5        # look for audio sessions the app finished recording (see audio.py)
+SLOW_PASS_S = 10   # a pass slower than this is logged as "slow: …"
 IMAGE_WIDTH = 1600       # desktop image width sent to Claude
 SHOT_WIDTH = 1728        # kept screenshots: whole desktop at this width (1 pixel per point on a laptop)
 SHOT_SAME = 1.5          # a kept screenshot this similar to the last kept one is skipped
@@ -144,6 +145,11 @@ def open_db():
         db.execute("pragma journal_mode=wal")
         db.execute("pragma synchronous=normal")
         db.execute("create index if not exists events_pending_img on events(id) where img is not null")
+        # Every lookup by kind and session (audio, speech) or by kind and time (the echo check, a day's active time)
+        # reads the index, never the whole table: without them one echo check read the 1.3 GB table ~1,500 times
+        # and froze the recorder for hours (21 Dec).
+        db.execute("create index if not exists events_kind_trigger on events(kind, trigger)")
+        db.execute("create index if not exists events_kind_ts on events(kind, ts)")
         db.commit()
     except sqlite3.OperationalError as ex:
         print(f"database setup postponed: {ex}", flush=True)
@@ -1097,17 +1103,22 @@ class Recorder:
         self.describer = threading.Thread(target=describe_pending, kwargs={"log": self.say}, daemon=True)
         self.describer.start()
 
-    def maybe_audio(self, now):
-        """Audio (videos, Looms, calls) is recorded by the app; log finished sessions as events.
-        Runs while idle too: watching a video or on a call you often don't touch the keyboard."""
-        if now - self.last_audio < AUDIO_EVERY_S:
-            return
-        self.last_audio = now
-        try:
-            for kind, app, folder in self.audio_events.sync():
-                self.say(f"audio ({kind}): {app} ({folder})")
-        except Exception as ex:
-            self.say(f"audio: {ex}")
+    def audio_loop(self):
+        """Audio (videos, Looms, calls) is recorded by the app; log its lines and finished sessions as events, and
+        work out what was heard (heard.py). Runs while idle too: watching a video or on a call you often don't touch
+        the keyboard. On its own thread with its own database connection: working out what was heard can take a
+        while, and it must never hold up screen captures and input (on the main loop it froze them for hours)."""
+        events = AudioEvents(open_db(), log)
+        while True:
+            time.sleep(AUDIO_EVERY_S)
+            t = time.monotonic()
+            try:
+                for kind, app, folder in events.sync():
+                    self.say(f"audio ({kind}): {app} ({folder})")
+            except Exception as ex:
+                self.say(f"audio: {ex}")
+            if time.monotonic() - t > SLOW_PASS_S:
+                self.say(f"slow: audio pass took {time.monotonic() - t:.0f}s")
 
     def audio_context_loop(self):
         """While apps make sound, log which window / tab it comes from (audio_context.py). On its own
@@ -1127,16 +1138,20 @@ class Recorder:
 
     def run(self):
         self.inputs.start()
-        self.audio_events, self.last_audio = AudioEvents(self.db, log), 0.0
         threading.Thread(target=self.audio_context_loop, daemon=True).start()
+        threading.Thread(target=self.audio_loop, daemon=True).start()
         log(self.db, "start")
         self.say(f"recording to {DB_PATH} (Ctrl-C to stop)")
+        last_pass = time.monotonic()   # stops while the Mac sleeps, so a sleep never reads as a slow pass
         while True:
             sleep(TICK_S)
             now = time.time()
+            took = time.monotonic() - last_pass - TICK_S
+            if took > SLOW_PASS_S:   # a pass of this loop held up captures and input: say so
+                self.say(f"slow: main loop pass took {took:.0f}s")
+            last_pass = time.monotonic()
             if os.environ.get("DAY_RECORDER_APP") and os.getppid() == 1:
                 break  # the app that started us has gone
-            self.maybe_audio(now)
 
             paused = (DATA_DIR / "paused").exists()
             if paused != self.paused:

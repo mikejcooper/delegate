@@ -49,14 +49,17 @@ def session_kind(con, sid):
     return (r[0] or "", r[1] or "") if r else ("", "")
 
 
+SESSION_MAX_S = 12 * 3600   # a session that started longer ago than this, with no end logged, didn't play at a
+
+
 def _sessions_around(con, a, b):
-    """Sessions that played between a and b: [(session id, start, end or None)]."""
-    out = []
-    for sid, s in con.execute("select trigger, ts from events where kind='audio_start' and ts <= ? and trigger is not null", (b,)):
-        e = con.execute("select ts from events where kind='audio_end' and trigger=?", (sid,)).fetchone()
-        if e is None or e[0] >= a:
-            out.append((sid, s, e[0] if e else None))
-    return out
+    """Sessions that played between a and b: [(session id, start, end or None)]. One query on the kind indexes:
+    only sessions that started before b (and at most SESSION_MAX_S before a) and hadn't ended by a. It used to
+    look up the end of every session ever recorded, one full read of the table each."""
+    return [(sid, s, e) for sid, s, e in con.execute(
+        "select s.trigger, s.ts, (select e.ts from events e where e.kind='audio_end' and e.trigger=s.trigger) as te "
+        "from events s where s.kind='audio_start' and s.trigger is not null and s.ts <= ? and s.ts >= ? "
+        "and (te is null or te >= ?)", (b, a - SESSION_MAX_S, a))]
 
 
 def interpret(con, sessions, rebuild=False, finished=(), log=lambda *a: None):
@@ -66,6 +69,7 @@ def interpret(con, sessions, rebuild=False, finished=(), log=lambda *a: None):
     import audio_kind
     ensure(con)
     done = 0
+    writes = []   # (sql, values), written together at the end: no write lock is held while it reads
     for sid in sessions:
         raw = con.execute("select id, ts, ts_end, app, detail, track from events where kind='speech' and trigger=? "
                           "order by ts, id", (sid,)).fetchall()
@@ -79,8 +83,8 @@ def interpret(con, sessions, rebuild=False, finished=(), log=lambda *a: None):
             _kind_cache[sid] = (key, kind, why)
         _, kind, why = _kind_cache[sid]
         old = session_kind(con, sid)[0]
-        con.execute("insert or replace into session_inferred (session, kind, kind_reason, version, updated) values (?,?,?,?,?)",
-                    (sid, kind, why, VERSION, time.time()))
+        writes.append(("insert or replace into session_inferred (session, kind, kind_reason, version, updated) "
+                       "values (?,?,?,?,?)", (sid, kind, why, VERSION, time.time())))
         have = set() if (rebuild or old != kind) else {i for (i,) in con.execute(
             "select event_id from speech_inferred where event_id in (select id from events where kind='speech' and trigger=?)", (sid,))}
         todo = [r for r in raw if r[0] not in have]
@@ -103,9 +107,13 @@ def interpret(con, sessions, rebuild=False, finished=(), log=lambda *a: None):
                 echo = 1 if audio.is_echo(a, b, text or "", played) else 0
             title, url, who, how = audio.attribute(a, track == "mic", kind, samples, end=b, starts=starts)
             title = audio.capture_title(con, app, title, a) if title else ""
-            con.execute("insert or replace into speech_inferred (event_id, who, title, url, how, title_norm, echo, version, updated) "
-                        "values (?,?,?,?,?,?,?,?,?)", (rid, who, title, url, how, norm_title(title), echo, VERSION, time.time()))
+            writes.append(("insert or replace into speech_inferred (event_id, who, title, url, how, title_norm, echo, "
+                           "version, updated) values (?,?,?,?,?,?,?,?,?)",
+                           (rid, who, title, url, how, norm_title(title), echo, VERSION, time.time())))
             done += 1
+    con.commit()   # end any read before writing
+    for sql, vals in writes:
+        con.execute(sql, vals)
     con.commit()
     return done
 
