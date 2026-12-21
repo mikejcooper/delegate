@@ -1040,7 +1040,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .upc-f{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--bd);padding-top:12px}
 .upc-f a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:9px;background:var(--cta);color:var(--ctafg);font-size:13.5px;font-weight:600;text-decoration:none}
 .mt-strip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:11px 16px;border-radius:12px;border:1px solid var(--pbd3);background:var(--pbg2);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
-.mt-strip>i{width:9px;height:9px;border-radius:50%;background:var(--purple);flex:none}.mt-strip>span{flex:1;min-width:0}.mt-strip em{font-style:normal;color:var(--mut)}.mt-strip>b{font-size:13px;color:var(--pfg)}
+.mt-strip>i{width:9px;height:9px;border-radius:50%;background:var(--purple);flex:none}.mt-strip>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt-strip>b{flex:none}.mt-strip em{font-style:normal;color:var(--mut)}.mt-strip>b{font-size:13px;color:var(--pfg)}
 @media (max-width:640px){.mt-r{grid-template-columns:12px minmax(0,1fr)}.mt-r>div:last-child{grid-column:2}.mt-sg{flex-wrap:wrap}}
 /* a workflow built from an agent idea (its board definition has "from_agent"): its steps in the Agents page's own
    tree (memory/today.html, "The agent"): what goes in, numbered steps on a purple rail, ◆ where it can go different
@@ -3646,6 +3646,10 @@ function memUpdCard(x){var u=x.u,mk=x.mk||{};if(!u||!(u.changes||[]).length)retu
   return'<section class="upc" aria-label="Suggested update"><div class="upc-h"><b>Suggested update</b><span>from what you did by hand'+(u.span?", "+esc(u.span):"")+'</span></div>'+
     "<h3>"+u.changes.length+" change"+(u.changes.length>1?"s":"")+" to "+esc(u.title)+"</h3><ol>"+u.changes.map(function(r){var a=[st(r),tm((r.seen||[]).length||1)].filter(Boolean).join(" · ");return"<li><span>"+esc(r.what)+"</span><small>"+esc(a)+"</small></li>"}).join("")+"</ol>"+
     '<div class="upc-f"><a href="'+esc(busy||done?memIdeaHref(x.s.name):updHref(x.s.name))+'" target="_top">'+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</a></div></section>"}
+/* the same update on the Overview: the slim bar every suggestion uses there; See the change opens its page */
+function memUpdBar(x){var u=x.u,mk=x.mk||{};if(!u||!(u.changes||[]).length)return"";
+  var busy=mk.status==="running"||mk.status==="starting",done=mk.status==="done"&&!mk.published,n=u.changes.length;
+  return'<div class="mt" style="margin:10px 0 0"><a class="mt-strip" href="'+esc(busy||done?memIdeaHref(x.s.name):updHref(x.s.name))+'" target="_top" style="text-decoration:none"><i aria-hidden="true"></i><span><b>Suggested update</b> <em>· '+u.changes.slice(0,2).map(function(r){return esc(r.what)}).join(" · ")+(n>2?" · …":"")+"</em></span><b>"+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</b></a></div>"}
 /* a change to what a tracker reads: the words that would wake it, tested on the emails already seen */
 function readLine(c){var r=c.read_check;if(!c.read||!r)return"";return'<span class="id-read">Would also wake it for '+r["new"]+" of the "+r.seen+" emails seen (sender or subject has <b>"+esc(c.read)+"</b>)"+(r.examples&&r.examples.length?": "+r.examples.map(function(x){return"“"+esc(x)+"”"}).join(", "):"")+"</span>"}
 /* an update's page in the Builder (idea:<slug>, kind change), where the Agents page's card opens it too */
@@ -3653,7 +3657,7 @@ function updHref(n){return"/workflow-viewer.html?w="+encodeURIComponent("idea:"+
 function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
   var cards=L.filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length});
   if(cards.length){var rest=L.filter(function(x){return cards.indexOf(x)<0});
-    return cards.map(memUpdCard).join("")+(rest.length?'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+rest.length+" more suggestion"+(rest.length>1?"s":"")+"</b> <em>· "+rest.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>':"")}
+    return cards.map(memUpdBar).join("")+(rest.length?'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+rest.length+" more suggestion"+(rest.length>1?"s":"")+"</b> <em>· "+rest.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>':"")}
   return'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+L.length+" suggested update"+(L.length>1?"s":"")+"</b> <em>· "+L.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>'}
 /* the Cases tab: a workflow built from an agent that keeps a case file (<work>/agent-<id>/cases.json) shows each
    case's state as its runs left it: the step of its kind's route, who it waits on since when, when it's due, what you
@@ -4268,7 +4272,7 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="helper"){h+=helperHtml(v,paths,runs);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="share"&&v.share){h+=shareHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(tabbed&&tab==="overview"&&!(v.from_agent&&(v.case_kinds||[]).length&&!runMode))h+=memStrip(v); /* a tracker from an agent: in its bar's Versions instead (ptSugs) */
-  if(tabbed&&tab==="overview"&&!runMode&&v.from_agent&&(v.case_kinds||[]).length&&memHasTab(v))h+=memSugs(v).filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length}).map(memUpdCard).join("")+needsCard(v); /* a tracker's suggested update shows here too (it's what to do next) */
+  if(tabbed&&tab==="overview"&&!runMode&&v.from_agent&&(v.case_kinds||[]).length&&memHasTab(v))h+=memSugs(v).filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length}).map(memUpdBar).join("")+needsCard(v); /* a tracker's suggested update shows here too (it's what to do next) */
   var ptOn=!runMode&&!!v.from_agent&&!isD(UI.view)&&v.steps.length>0&&(v.case_kinds||[]).length>0&&tab==="overview",ptDec=""; /* a case tracker from an agent: its parts and kinds bar (ptBar) holds the decisions */
   var decIn=!runMode&&!isD(UI.view); /* a workflow's decisions fold into its steps card, above GOES IN (ptDecFold) */
   if(ptOn||decIn){UI.ptR=R;ptDec=decHtml(v,R,ex,paths)}else if(pkTh)pkOut=""; /* its buttons sit under COMES OUT (wfActs); what each step decided is on its row */else h+=runMode?decRunHtml(v,ex,rr):decHtml(v,R,ex,paths);
