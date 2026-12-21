@@ -51,31 +51,56 @@ var Steps=(function(){
     return'<button class="fl-row fl-stg'+(S&&S.trig?" fl-trg":"")+(S&&S.wf?" fl-wfs":"")+(flag?" st-"+flag:"")+'" type="button" data-stage="'+esc(key)+'" aria-expanded="'+open+'"><div class="fl-rail"></div><div class="fl-ln2"><span class="fl-nn">'+n+'</span></div><div class="fl-body"><span class="fl-stt"><span class="fl-chev" aria-hidden="true">'+(open?"▾":"▸")+"</span>"+(S&&S.trig?'<span class="fl-trgtag">Trigger</span>':"")+(S&&S.wfTag?'<span class="fl-wftag">Workflow</span>':"")+esc(S.title||key)+'<span class="fl-stc">'+(S&&S.note?esc(S.note)+" · ":"")+info.count+" step"+(info.count===1?"":"s")+"</span>"+
       (flag==="failed"||flag==="needs_user"?'<span class="fl-flag '+flag+'">'+(flag==="failed"?"Failed":"Needs you")+"</span>":"")+
       "</span></div></button>"}
-  /* a step opened under its row: Summary · Data · Logic in a run, Logic alone outside one.
+  /* a step opened under its row: Summary · Raw · Logic in a run, Logic alone outside one.
      o = {key, tabs:["summary","data","logic"], cur, meta, view:"table"|"json",
           summary:{inn, tags:[], out, warn, how} | {derived, goKey, goLabel},
           data:{inn:[[k,v]], out:[[k,v,flag]], note} | {derived, goKey, goLabel},
           logic:{what, rule, ruleText, ruleOpen, opts:[{w,t,on}], mark, missing}} */
-  var TABW={summary:"Summary",data:"Data",logic:"Logic"};
+  var TABW={summary:"Summary",data:"Raw",logic:"Logic"};
   function val(v){return v==null?"":Array.isArray(v)?(v.length?v.map(val).join(", "):"(none)"):typeof v==="object"?JSON.stringify(v):String(v)}
   function kv(rows){return'<div class="fl-kv">'+rows.map(function(r){return'<div class="fl-kvr'+(r[2]?" warn":"")+'"><span class="fl-kk">'+esc(r[0])+'</span><span class="fl-kvv">'+esc(val(r[1]))+(r[2]?'<span class="fl-flagt">'+esc(r[2])+"</span>":"")+"</span></div>"}).join("")+"</div>"}
   function json(rows){var o={};rows.forEach(function(r){o[r[0]]=r[1]});return'<pre class="fl-json">'+esc(JSON.stringify(o,null,2))+"</pre>"}
   function derived(d,key){return'<div class="fl-iempty"><span>'+esc(d.derived)+"</span>"+(d.goKey?'<button class="fl-lbtn" type="button" data-gostep="'+esc(d.goKey)+'">'+esc(d.goLabel||"Open that step")+"</button>":"")+"</div>"}
-  /* the step panel (the step details design): tabs only when there is more than one (a run: Summary · Data · Logic;
+  /* the step panel (the step details design): tabs only when there is more than one (a run: Summary · Raw · Logic;
      a workflow page: Logic alone, no tab bar). Summary: any warning as one line on top, then one sentence and a few
      fact chips. Data: what went in and what came out as a plain list, JSON a link away. Logic: one sentence (the rule
      only when it adds something), a decision's options with the one taken highlighted, and the rule text on request. */
   var NOTEW={uncertain:"Not sure:",failed:"Failed:",needs_user:"Waiting on you:"};
   /* the step panel, frame A (the step details design): a soft card under its step with no lines inside, the tabs a small
-     switch (a run: Summary · Data · Logic; a workflow page: none, Logic alone), the status in small grey type.
+     switch (a run: Summary · Raw · Logic; a workflow page: none, Logic alone), the status in small grey type.
      Summary: any warning on top, one sentence, a few fact chips. Data: what came out as clean rows, what went in below,
      everything else ("All fields") and JSON on request. Logic, read top to bottom: the question (the step's tip), this
      run's answer in a blue box, the other answers in one grey line, then "How it decides" for the rule. */
+  /* a run's step opened: the one way every step opens (Path.opened, Core steps UI 15): its line in plain words, its
+     quote, one grey line saying how it ran, and Evidence › · Raw · Logic opening in place under it, one at a time.
+     A workflow page (Logic alone) keeps the plain panel below. */
   function inspector(o){
+    var tabs=o.tabs||["logic"];
+    if(tabs.length>1&&typeof Path!=="undefined"&&Path.opened)return runOpened(o);
+    return frame(o)}
+  function wrapB(h){return'<div class="fl-insp fi2 fi-bare fi-in"><div class="fi-b">'+h+"</div></div>"}
+  function runOpened(o){var z=o.z||{},S=o.summary||{},st=o.status||z.status,io=z.io||{},O=io.out||{};
+    var text=S.derived||z.result||z.step||S.out||"",links=[];
+    var ev=S.html||(S.derived?"":body(o,"summary"));
+    if(ev&&!S.derived&&!(S.html&&!/class="pa-ds"/.test(S.html)))links.push({id:"ev",label:"Evidence \u203a",html:(S.warn&&st!=="failed"?'<p class="fi-note '+esc(NOTEW[st]?st:"warn")+'"><b>'+esc(NOTEW[st]||"Note:")+"</b> "+esc(S.warn)+"</p>":"")+ev});
+    if(o.data&&!o.data.derived)links.push({id:"raw",label:"Raw",html:wrapB(body(o,"data"))});
+    links.push({id:"logic",label:"Logic",html:wrapB(body(o,"logic"))});
+    if(S.derived&&S.goKey)links.unshift({id:"go",label:(S.goLabel||"Open that step")+" \u203a",attr:'data-gostep="'+esc(S.goKey)+'"'});
+    /* the line says what it did; what it gave (a sentence, a draft) is its quote: a step whose result is long output
+       and which said why (because) reads "because" as its line and its result as the quote, as the design board has it */
+    var quote=O.quote,qf=O.quote_from||"";
+    if(quote==null&&!S.derived&&z.because&&z.result&&String(z.result).length>60){quote=z.result;text=z.because}
+    var at=z.t?(String(z.t).match(/T(\d\d:\d\d)/)||[])[1]||"":"";
+    var meta=[Path.ran?Path.ran(z):"",o.took>0?"took "+dur(o.took):""].filter(Boolean).join(" · ")||(S.derived?"worked out, not logged":"");
+    return'<div class="pa-op-run">'+Path.opened({key:"run:"+o.key,lines:[{at:"",text:text,tone:st==="failed"?"fail":st==="needs_user"?"wait":"",quote:quote,quoteFrom:qf}],meta:meta,links:links})+"</div>"}
+  function frame(o){
     var tabs=o.tabs||["logic"],cur=tabs.indexOf(o.cur)>=0?o.cur:tabs[0],k=esc(o.key),bare=tabs.length<2&&!o.meta,h='<div class="fl-insp fi2'+(bare?" fi-bare":"")+'" role="region" aria-label="Step details">';
     /* no tabs and no status (a workflow page): no header row, only the × in the corner */
     h+='<div class="fi-h">'+(tabs.length>1?'<span class="fi-tabs" role="tablist">'+tabs.map(function(t){return'<button class="'+(t===cur?"on":"")+'" type="button" role="tab" aria-selected="'+(t===cur)+'" data-itab="'+k+'|'+t+'">'+TABW[t]+"</button>"}).join("")+"</span>":"")+
       '<span class="fi-meta">'+esc(o.meta||"")+'</span><button class="fi-x" type="button" data-iclose="'+k+'" aria-label="Close this step">×</button></div><div class="fi-b">';
+    return h+body(o,cur)+"</div></div>"}
+  /* one panel's body: summary, data (Raw) or logic */
+  function body(o,cur){var k=esc(o.key),h="";
     var lab=function(t){return'<span class="fi-lab">'+esc(t)+"</span>"},rows=function(list){return'<div class="fi-rows">'+list.map(function(r){return'<div class="'+(r[2]?"warn":"")+'"><span>'+esc(r[0])+"</span><span>"+(isList(r[1])?listHtml(r[1]):esc(val(r[1])))+(r[2]?"<em>"+esc(r[2])+"</em>":"")+"</span></div>"}).join("")+"</div>"};
     /* a list of items (e.g. io.out.seen: "subject · sender · time · id · kept"): one line each, its first part the name,
        the middle parts quiet, a last part that says kept or stopped as a small mark */
@@ -87,6 +112,8 @@ var Steps=(function(){
     var go=function(d){return'<p class="fi-p mut">'+esc(d.derived)+"</p>"+(d.goKey?'<button class="fi-lk" type="button" data-gostep="'+esc(d.goKey)+'">'+esc(d.goLabel||"Open that step")+" ›</button>":"")};
     if(cur==="summary"){var s=o.summary||{},st=o.status;
       if(s.derived)h+=go(s);
+      /* a step with its trace line: the same sections as any opened step (Path.detail), a warning above them */
+      else if(s.html)h+=(s.warn&&st!=="failed"?'<p class="fi-note '+esc(NOTEW[st]?st:"warn")+'"><b>'+esc(NOTEW[st]||"Note:")+"</b> "+esc(s.warn)+"</p>":"")+s.html;
       else h+=(NOTEW[st]||s.warn?'<p class="fi-note '+esc(st||"warn")+'"><b>'+esc(NOTEW[st]||"Note:")+"</b> "+esc(s.warn||s.out||"")+"</p>":"")+(s.out&&!(NOTEW[st]&&!s.warn)?'<p class="fi-p">'+esc(s.out)+"</p>":"")+
         ((s.tags||[]).length?'<div class="fi-chips">'+s.tags.map(function(t){return"<span>"+esc(t)+"</span>"}).join("")+"</div>":"")}
     if(cur==="data"){var d=o.data||{},js=o.view==="json",all=!!o.allFields;
@@ -109,7 +136,7 @@ var Steps=(function(){
       if(L.missing)h+='<p class="fi-note warn">'+esc(L.missing)+"</p>";
       if(L.ruleText||(L.rule&&L.rule!==q))h+='<button class="fi-lk" type="button" data-rule="'+k+'" aria-expanded="'+!!L.ruleOpen+'">'+(L.ruleOpen?"How it decides ▴":"How it decides ▾")+"</button>"+
         (L.ruleOpen?(L.rule&&L.rule!==q?'<p class="fi-p sm">'+esc(L.rule)+"</p>":"")+(L.ruleText?'<blockquote class="fi-rule">'+esc(L.ruleText)+"</blockquote>":""):"")}
-    return h+"</div></div>"}
+    return h}
 
   /* o: {stages:[{key,title,n,notes}] or null, state:{stage:{}}, prefix, detail, info(key, rows) -> {count, notes, answers, last}}
      Items with no stage before the first stage show flat; later ones stay in the stage before them. */
@@ -247,7 +274,7 @@ var Steps=(function(){
      (decisions and steps on one answer too, so the board counts as the skill does), what it found on the right (on the
      workflow page, what it makes), the grey ↻ on steps that repeat, a step on one answer indented under its decision.
      On a run, a step that didn't run stays as a faded line saying why (x.off). Detail adds a grey sentence and fact
-     chips under each line; a click opens the step's Summary · Data · Logic panel, inset under it. */
+     chips under each line; a click opens the step's Summary · Raw · Logic panel, inset under it. */
   function flatNum(items,o){var h="",n=0,lastDec="",LW=loopWrap(o);
     var dot=function(x){return CMARK[x.mark]?'<span class="c-mdot c-mk-'+esc(x.mark)+'" title="'+esc(CMARK[x.mark]+(x.markTip?": "+x.markTip:""))+'" aria-label="'+esc(CMARK[x.mark])+'"></span>':""};
     var rt=function(x){var st=x.status||"";if(x.open&&x.insp&&o.mode==="run"&&st!=="live")return"";if(st==="failed")return'<span class="c-a fail">failed</span>';
@@ -499,7 +526,7 @@ var Steps=(function(){
       var btn=function(n){return n.href?'<button class="olk" type="button" data-copy-path="'+esc(n.href)+'" data-copy-msg="Link copied" title="'+esc(n.href)+'">Copy link</button>':n.copy?'<button class="olk" type="button" data-copy-path="'+esc(n.copy)+'" title="'+esc(n.copy)+'">'+esc(n.lab||"Copy path")+"</button>":""};
       PH=Path.list(rows,{id:"run:"+(o.wkey||m.summary||""),state:function(st){return SKN[st._n.k]||"done"},
         right:function(st){var n=st._n,k=NK[n.k]||NK.made;return btn(n)||(n.k==="quiet"?"":'<span class="pa-k">'+esc(n.kw||k[1])+"</span>")},
-        under:function(st){var n=st._n;return(pvHtml(n.pv)||"")+(n.acts?'<div class="efa">'+n.acts+"</div>":"")}}).replace('class="pa-l"','class="pa-l pa-run"').replace(/class="pa-g pa-done"([^>]*)>(<div class="pa-r"><span class="pa-n">\d+<\/span><span class="pa-f pa-ag"[^>]*>\u2726<i class="pa-ok"[^>]*>\u2713<\/i><\/span><span class="pa-t"><b>\d+ steps? ran fine)/g,'class="pa-g pa-done pa-quiet"$1>$2');
+        under:function(st){var n=st._n;return(pvHtml(n.pv)||"")+(n.acts?'<div class="efa">'+n.acts+"</div>":"")}}).replace('class="pa-l"','class="pa-l pa-run"').replace(/class="pa-g pa-done"([^>]*)>(<div class="pa-r"><span class="pa-n">\d+<\/span><span class="pa-f pa-ag"[^>]*>\u2726<\/span><span class="pa-t"><b>\d+ steps? ran fine)/g,'class="pa-g pa-done pa-quiet"$1>$2');
 }
     ns.forEach(function(n){
       if(PH)return;

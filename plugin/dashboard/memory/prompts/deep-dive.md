@@ -13,8 +13,8 @@ the user did, look at the matter as it is now, and decide. The finder's
 ideas are hints, not your brief: keep, change or drop them.
 
 The line that started you names the idea, its folder, and how you were
-started: "(chat)", "(deep dive)", "(deep dive, then build)" or "(look
-into)" (a goal or pattern with no agent: see its own section). Everything you write goes in that folder.
+started: "(chat)", "(deep dive)", "(research, then plan)" (the older
+"(deep dive, then build)" means the same) or "(look into)" (a goal or pattern with no agent: see its own section). Everything you write goes in that folder.
 
 ## What you're given (in the folder)
 - agent.json   "name", "folder"; "idea": what the finder wrote (summary,
@@ -468,23 +468,36 @@ when it helps. When the user says what they want or don't want, add it to
 "notes" (create deep_dive.json with only "notes" if it isn't there) and say
 "Noted on the page." When they want the deep dive, carry on as below.
 
-## Started with "(deep dive, then build)"
-The page's one button: the whole way in one go. Do everything under
-"(deep dive)" below; then, instead of stopping at "The steps are on the
-page", go straight on as if asked to build it (After the deep dive: write
-build.json, asking anything in "open" in one question-tool call), and
-build it in this same chat as "(chat): build it." says: a new agent
-through core-architect's Build from an agent, an improvement through its
-change to the workflow. It ends as a draft on the board. Then ask once, in
-one question-tool call, what happens next. A build that only reads and
-shows: "Publish now" (Recommended) or "Leave the draft". One that sends,
-posts, saves or updates (the build's "next" says it stops for a try):
-"Try once, then publish" (Recommended: one try for real through the
-dispatcher, its phrase "for real", then publish it with the names
-build.json gives, and set its schedule), "Publish now" (no try, marked
-not validated), or "Leave the draft". That answer is the only approval:
-never stop to ask the user to press another button, copy another line,
-pick how the try runs or confirm the names.
+## Started with "(research, then plan)"
+The page's Start research button (the older "(deep dive, then build)" is
+the same). The page shows it as Seen › **Research** › Draft › Connect ›
+Check › Publish, and promises about 20 minutes. Do everything under "(deep
+dive)" below; then, instead of stopping at "The steps are on the page", go
+straight on and write build.json (After the deep dive: asking anything in
+"open" in one question-tool call), then lay it out as the **plan**, not
+built: `python3 -I <plugin>/dashboard/scripts/new_workflow.py from-agent
+<folder> --draft-only`. The idea's page follows to the draft by itself: the
+workflow's real steps page, marked as a plan. Say in one line that the plan
+is on the board, and that "Carry on: connect" there builds it once (1 to 2
+minutes). Stop: never build it here, never ask a question after it.
+An improvement to a workflow (**An improvement**) is not planned this way:
+it is drafted as a change to that workflow, as "(chat): build it." says.
+
+## Changing the plan
+A line "change the plan of the agent idea "<name>" (folder <f>): <what>"
+is the plan page's Ask for a change. Nothing is built yet, so it is quick:
+edit build.json to match (its steps, paths, examples, naming), put
+`"mark": "chg"` on each step this request changed (and take it off every
+step it didn't, so the page marks only the latest), add the request to
+build.json's "asked" list (the user's words), and run the same
+`from-agent <folder> --draft-only` again. Answer in one line: what changed.
+No questions unless the request can't be done without one.
+
+## Researching again
+When start.json has "again" (the page's Research again or Run research
+again), read the "asked" list of the build.json you move to earlier/ and
+treat each line as part of the user's note: what they asked to change in
+the last plan still stands as direction. The new plan replaces the old one.
 
 ## Started with "(deep dive)"
 1. **Start.** The page's button only copies your line, so you start it.
@@ -625,7 +638,9 @@ conversation:
   instead of waiting for a set time; "reads" names each source it
   watches, ";" between ("Outlook · …; Slack (Nower) · …"). Left out, an
   event is still watched as soon as it arrives, with no reason given. Then
-  say: "Ready. Press Build it on the page." Everything on the page goes
+  lay it out as the plan (`new_workflow.py from-agent <folder>
+  --draft-only`) and say: "The plan is on the board: change anything
+  there, then Carry on: connect builds it." Everything on the page goes
   in: every thing it does, every step and way, nothing held back or
   dropped. Data the runs keep up to date ("keeps": true: a due list, a
   case file) has its first state in the folder's data/<file> as

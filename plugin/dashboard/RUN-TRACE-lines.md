@@ -24,7 +24,7 @@ stopped.
 ## How to write them
 - **Plain words.** `step`, `result`, `verdict`, `summary` and `next` are one short sentence a six-year-old would follow (e.g. "Looked at my email", "Found 6 new emails, 2 from Google about my account"). Technical detail goes in `trigger` / `why`.
 - **Say what it found, not how much it read.** A step's `result` (its Summary on the board) is what came out that matters for the next step, in a line: "A court case in Wiltshire", "About GTA 6's release; mentions a Manchester gamer once", never only a count or a size ("Read the article: 164 words"). Counts go in `tags` or `io`, beside the finding. The workflow's step says what to report; when it doesn't, report what the next step needs to know.
-- **Summary on top, the detail underneath.** `result` and `tags` stay the short summary (the Summary tab). What the step read or made goes in `io.out` (the Data tab), so anyone can look one level down and see it, as short fields, not paragraphs:
+- **Summary on top, the detail underneath.** `result` and `tags` stay the short summary (the Summary tab). What the step read or made goes in `io.out` (the Raw tab), so anyone can look one level down and see it, as short fields, not paragraphs:
   - **A read of a list** (a trigger's get, a feed, a search): `io.out.seen`, one line per item it saw, in the source's own words: `"<subject or headline> · <sender or source> · <time> · <its ID> · kept"` or `"… · stopped: <2-4 word reason>"` (e.g. `"Card payment declined · Revolut · 20 Nov 00:38 · AAMk… · stopped: bank notice"`). The keep step logs the same list, now with every kept or stopped mark.
   - **A read of one thing** (an email, an article, a page): the facts it found, one field each (e.g. `property`, `address`, `price`, `agent`, `dates`), and for the fact the next step relies on, the exact phrase it came from (`"quote":"Bid Deadline: Wednesday 2nd December 2026"`).
   - **A decision:** the answer and the phrase or fact it rests on.
@@ -32,6 +32,23 @@ stopped.
   - **Something it made that the user can open** (a page, a file, a report, a draft, a Notion page): also `"made": {"name": "<what it is, 2-4 words>", "kind": "<page|file|report|draft|note>", "href": "<where>"}` on the step line itself (beside `io`), so the outcome lists it with an **Open** button. `href` is a web link (`https://…`), a page the board serves (`pages/<file>`, as a workflow's own page script prints it), or the file's path on this computer (the button then copies the path). One per step; leave it out when nothing was made.
 
   A few lines per step (about 50-150 tokens); a long list of items, about 15 tokens each. Still no full bodies, passwords, tokens or personal ID numbers (**Privacy**).
+- **How a step opens.** A run's step and a case's step open the same way (`Path.opened`): dated lines in plain
+  words saying what the step did (a run's step one line, its `result`, or its `because` when the result is long output
+  such as a summary; a case's step one line per thing that happened), the exact words under the line (`io.out.quote`,
+  or that long result), then one grey line saying how it ran (`via`, how long) with its links, each opening in place
+  under it, one at a time: **Evidence ›**, **Raw**, **Logic** on a run's step; **Evidence ›**, **Open the run ›**,
+  **Usual path ›** on a case's. So write each step's `result` as what it did, in plain words, and put what it made or
+  relied on word for word in `io.out.quote`. **Evidence ›** shows the same labelled sections, each only when its field is there, in this order: **Started from**
+  (`in`, else `io.in`), **Looked at** (`io.out.seen`, else `io.in.sources` or `io.in.pages`: each one kept or passed
+  over, with why), **Evidence** (`io.out.quote`: the exact words relied on, a string or a list, with
+  `io.out.quote_from`, where they are from in a few words, e.g. "Chloe's reply · Outlook"; and `shot`, a screenshot
+  the step saved), **Found** (the other `io.out` fields: at most 6, each named for what it is with the value after
+  it, `{"revenue":"$5M ARR, self-reported"}`, never the value as the name), **Because** (`because`: the reason or
+  rule, one line, on every step that did something), **Did** (`made`), **Asked you** (`ask` and `answer`), **Needs
+  you** (`status` `needs_user`, with `next` when there is something to do). Under them, how it ran (`via`, its cost
+  tag). Nothing is generated when the step is opened: what the step line says is what shows, and any field outside
+  these is still there under **Raw**. `run_item.py line` names in its `"shape"` what would open badly (a missing
+  `because`, a value used as a name, a quote that is a whole body): fix it in the next line.
 - **Log after, never before.** Write a step only once it has finished, with its real outcome. Log decisions, not tool calls. Never rewrite earlier lines. End line goes last.
 - **Hand-offs** to another skill are steps in the same trace (`skill` + `from`), not forks.
 - **Privacy.** No passwords, tokens, personal ID numbers or full email bodies. Message and workflow IDs are fine.

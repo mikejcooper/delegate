@@ -11,6 +11,7 @@
         step of the workflow is written unstamped, with "unmatched": true, and the output's "warning" lists the
         titles it can use: rename the step and log it again. "wstep": null says on purpose that a line is not a
         workflow step (a connection check, your context). A code step (its "key" written by flow.py) needs no stamp.
+        The output's "shape" lists what would open badly on the board (step_shape.py): fix it in the next line.
 
     run_item.py queue <request id> --entry <trigger id> --skill <workflow skill> [--try [--real] | --test]
                       --items '[{"wf": "wf-…", "item": "<item key>", "label": "<short name>", "input": {…}}, …]'
@@ -455,6 +456,13 @@ def main(argv):
         out = {"wrote": append(a.run, obj)}
         if obj_warn.get(a.run):
             out["warning"] = obj_warn[a.run]
+        try:   # what would open badly on the board (RUN-TRACE-lines.md, "How a step opens"): said, never refused
+            import step_shape
+            shape = step_shape.check(obj)
+        except Exception:
+            shape = []
+        if shape:
+            out["shape"] = shape
         print(json.dumps(out, ensure_ascii=False))
     elif a.cmd == "start":
         cmd_start(a)

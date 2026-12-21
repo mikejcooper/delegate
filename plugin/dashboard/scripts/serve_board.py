@@ -283,7 +283,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(*share_run(["topics"]))
         if clean == "/share-memory/preview":   # the Share page: what a memory share would hold (reads memory, writes nothing)
             return self.reply(*share_preview(self.path))
-        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE)):
+        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE), ("/debug-notes.json", paths.DEBUG_NOTES)):
             if self.path.split("?", 1)[0] == name and not os.path.exists(f):
                 return self.reply(200, None)   # nothing to say (most folders, most of the time): no banner, no 404
         super().do_GET()

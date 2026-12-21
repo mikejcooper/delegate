@@ -15,6 +15,10 @@
                                          asks start on "ask"; it can always be switched
             "always": true,              its kind says it always asks (the switch still starts on "ask")
             "if_new": true,              it asks only when the case is new to the agent
+            "prose": ["<sentence>", ...], a kind's opened step in plain words (**bold**, __underline__), no labels
+            "learned": [{"t", "f", "tag", "guess", "key", "v"?, "at"?}], a kind's step: each rule it keeps and where
+                     it was learnt (the step's "What it learned" and the Playbook); v and at, the version that added it
+            "meta": "<who · how long · asks>", a kind's: its grey line moves here; "line" is then its short explainer
             "why": [{"g", "t", "f"}],    what it is built from (rules, decisions, Knowledge, the reply it writes like):
                                          shown under the opened step as "Why it works this way"
             "detail": {what, where, tracker, done_when, template},
@@ -102,6 +106,83 @@ def _kind_why(k, st, knowledge):
     return out
 
 
+def _sentence(s):
+    s = _cap(s)
+    return s if not s or s[-1] in ".?!»”" else s + "."
+
+
+def _bold_when(text):
+    """'Within 30 days: refund. Over 30: credit.' → each sentence's 'when' in bold"""
+    out = []
+    for part in re.split(r"(?<=\.)\s+", str(text or "").strip()):
+        m = re.match(r"^([^:*]{2,60}):\s+(.+)$", part)
+        out.append(f"**{m.group(1)}**: {m.group(2)}" if m else part)
+    return " ".join(p for p in out if p)
+
+
+def _kind_prose(k, st, knowledge):
+    """An opened step in plain sentences (Core steps UI 15): what happens, Claude's part, what it decides, the rules
+    it keeps (where each was learnt underlined), how it writes, where, and when it is done. **bold**, __underline__;
+    no labels. Built here, never at view time."""
+    lab, P = st.get("label"), []
+    what, when = str(st.get("what") or "").strip(), _when(st.get("when"))
+    m = re.match(r"^(only when [^:]+):\s*\1:\s*", what, re.I)          # a repeated "Only when …:" prefix
+    if m:
+        what = what[m.end() - len(what):] if False else m.group(1) + ": " + what[m.end():]
+    first = _sentence(what)
+    if when and not what.lower().startswith(when.lower()):
+        first = _cap(when) + ": " + _low(first)
+    if st.get("where"):
+        W = [f"__{w.strip()}__" for w in str(st["where"]).split(";") if w.strip()]
+        first += " In " + (", ".join(W[:-1]) + " and " + W[-1] if len(W) > 1 else W[0]) + "."
+    if first:
+        P.append(first)
+    if st.get("tracker"):
+        tr = str(st["tracker"]).strip().rstrip(".")
+        P.append("✦ Claude " + tr[:1].lower() + tr[1:] + ".")
+    dec = [d for d in k.get("decisions") or [] if d.get("at") == lab]
+    for d in dec:
+        P.append(_bold_when(d.get("text") or d.get("question") or ""))
+    rules = []
+    for a in k.get("assumed") or []:
+        if a.get("step") != lab or (dec and (a.get("tag") or "").lower() == "yardstick"):
+            continue
+        # where each rule was learnt is no longer in the sentence: it is the step's "What it learned" list
+        rules.append(_sentence(a.get("text", "")))
+    for e in knowledge or []:
+        if any(x.get("kind") == k.get("label") and x.get("step") == lab for x in e.get("applies") or []):
+            rules.append(_sentence(e.get("title", "")))
+    if rules:
+        P.append(" ".join(rules[:3]))
+    t = st.get("template") or {}
+    if t.get("pattern"):
+        P.append("It writes like " + (f"__your reply to {t['from']}__" if t.get("from") else "this") + f": “{t['pattern']}”")
+    if st.get("done_when"):
+        P.append("Done when **" + str(st["done_when"]).strip().rstrip(".") + "**.")
+    return P
+
+
+def _learned(k, st, knowledge):
+    """What a kind's step learned (the step's "What it learned" and the Playbook): each rule it keeps, in a few
+    words, with where it was learnt. A rule from "my guess" is a guess (shown amber, with Correct it). Its version
+    is added later, by build_workflows.lesson_versions, from the skill's own history."""
+    lab, out = st.get("label"), []
+    for a in k.get("assumed") or []:
+        if a.get("step") != lab or not a.get("text"):
+            continue
+        src = str(a.get("from") or "").strip()
+        guess = (a.get("basis") == "mine") or src.lower().startswith("my guess")
+        if guess:
+            src = re.sub(r"^my guess[,:]?\s*(from\s+)?", "", src, flags=re.I).strip()
+        out.append({"t": _sentence(a["text"]), "f": src, "tag": a.get("tag") or "", "guess": guess,
+                    "key": str(a["text"]).strip()})
+    for e in knowledge or []:
+        if any(x.get("kind") == k.get("label") and x.get("step") == lab for x in e.get("applies") or []):
+            out.append({"t": _sentence(e.get("title", "")), "f": "; ".join(e.get("evidence") or []), "tag": "",
+                        "guess": False, "key": str(e.get("title") or "").strip()})
+    return out
+
+
 def _kind_step(k, st, n, knowledge):
     f = face(st.get("by"))
     always = st.get("asks") == "always"
@@ -114,6 +195,16 @@ def _kind_step(k, st, n, knowledge):
     # "What:"), then the facts the row doesn't already show: where, done when (who and how long are in its grey line)
     node["short"] = st.get("short") or st.get("what") or ""
     node["facts"] = [[k, st[x]] for k, x in (("Where", "where"), ("Done when", "done_when")) if st.get(x)]
+    # closed, the grey line is the step's short explainer; who, how long and whether it asks move to the opened
+    # step's last line (meta); a person's step Claude drafts or chases for carries a ✦ badge on its face (help)
+    node["meta"] = node["line"] if f["k"] != "ag" else " · ".join(
+        ["Claude"] + [p for p in node["line"].split(" · ")[1:] if p])
+    if st.get("short"):
+        node["line"] = st["short"]
+    if f["k"] != "ag" and st.get("tracker"):
+        node["face"] = dict(f, help=st["tracker"])
+    node["prose"] = _kind_prose(k, st, knowledge)
+    node["learned"] = _learned(k, st, knowledge)
     if always:
         node["always"] = True
     if st.get("asks") == "if_new":

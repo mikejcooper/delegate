@@ -487,7 +487,7 @@ def board_entry(skill, tr, wid):
         {"label": "If: nothing new", "res": {steps[0]["key"]: "Nothing found"} if steps else {},
          "taken": {steps[0]["key"]: [1]} if steps else {},
          "out": ["stop", "Says there is nothing and stops"]}]
-    return {"name": tr["name"], "icon": tr["name"][:1].upper(), "category": "New",
+    return {"name": tr["name"], "icon": tr["name"][:1].upper(), "category": "Unpublished",
             "desc": tr.get("desc") or tr.get("summary") or f"Keeps {tr['takes']} from {tr['reads'].split('·')[-1].strip()} of {tr['reads'].split('·')[0].strip().title()}.",
             "when": tr.get("when") or "Mentions " + tr["starts_on"][0], "noun": tr.get("noun", "item"), "feeds": [wid],
             "steps": steps, "simulated": sims}

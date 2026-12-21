@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debugging</title>
+<style>
+/* The Debugging tab: parts of Delegate itself to look at again later, from /debug-notes.json (paths.DEBUG_NOTES,
+   in the folder's config: your own notes, never shipped). Each note: what it is, what we know, the options, the
+   lean, and the line to paste when it's time to decide. Read only: notes are added and changed from the chat. */
+:root{--bg:#F6F5F2;--card:#FFFFFF;--line:#E4E2DC;--soft:#F1EFEA;--ink:#1C1C1A;--ink2:#3A3935;--mut:#65635D;--faint:#B9B6AD;--btnbd:#D6D3CB;
+  --amb:#9a5d00;--ambb:#fcefd9;--ok:#1e6b3e;--okb:#dff1e6;--acc:#1D4ED8;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1c1a;--card:#262624;--line:#3d3d3a;--soft:#2c2c29;--ink:#f1efe8;--ink2:#dcdad2;--mut:#b4b2a9;--faint:#6f6d66;--btnbd:#55554f;
+  --amb:#f2c26b;--ambb:#3a2f1c;--ok:#8fd3a8;--okb:#1f3427;--acc:#9db8f5}}
+:root[data-theme=dark]{--bg:#1c1c1a;--card:#262624;--line:#3d3d3a;--soft:#2c2c29;--ink:#f1efe8;--ink2:#dcdad2;--mut:#b4b2a9;--faint:#6f6d66;--btnbd:#55554f;
+  --amb:#f2c26b;--ambb:#3a2f1c;--ok:#8fd3a8;--okb:#1f3427;--acc:#9db8f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit}
+.pg{max-width:860px;margin:0 auto;padding:22px 24px 60px}
+.hd{margin-bottom:18px}.hd h1{margin:0;font-size:22px;letter-spacing:-.01em}.hd p{margin:2px 0 0;color:var(--mut);font-size:13px}
+h2.sec{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;display:flex;gap:8px;align-items:center}
+h2.sec span{font-weight:500;letter-spacing:0;text-transform:none;background:var(--soft);border-radius:999px;padding:0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:12px;width:100%;padding:14px 18px;border:0;background:transparent;text-align:left;cursor:pointer}
+.ch:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:14px}
+.ch h3{margin:0;font-size:15px;font-weight:600;flex:1;min-width:0}
+.ch .sum{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:1px}
+.tag{flex:none;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--ambb);color:var(--amb)}
+.tag.done{background:var(--okb);color:var(--ok)}
+.cv{flex:none;color:var(--mut);font-size:12.5px;font-weight:600}
+.bd{padding:0 18px 16px;border-top:1px solid var(--line)}
+.bd h4{margin:14px 0 6px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.bd ul{margin:0;padding-left:18px}.bd li{margin:3px 0;color:var(--ink2)}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:9px 12px}.opt b{font-weight:600}.opt span{display:block;color:var(--mut);font-size:13px}
+.opt.pick{border-color:var(--acc)}.opt.pick b::after{content:" · leaning";font-weight:500;color:var(--acc);font-size:12px}
+.ft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
+.cp{margin-left:auto;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--btnbd);background:var(--card);font-size:13px;font-weight:600;cursor:pointer}
+.cp:hover{border-color:var(--faint)}
+.empty{color:var(--mut);padding:28px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:14px}
+</style>
+</head>
+<body>
+<header id="topbar" data-page="debugging" data-poll></header>
+<script src="topbar.js"></script>
+<main class="pg">
+  <div class="hd"><h1>Debugging</h1><p>Parts of Delegate to look at again: what we know so far, the options, and the line to paste when it’s time to decide.</p></div>
+  <div id="notes"><p class="empty">Loading…</p></div>
+</main>
+<script>
+var N=[],OPEN={},COPIED="";
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function day(t){if(!t)return"";var d=new Date(t+"T12:00:00");return isNaN(d)?t:d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
+function card(n){var op=OPEN[n.id]!==undefined?OPEN[n.id]:n.status!=="done",done=n.status==="done";
+  return'<section class="card"><button class="ch" type="button" data-tog="'+esc(n.id)+'" aria-expanded="'+op+'"><h3>'+esc(n.title)+(n.summary?'<span class="sum">'+esc(n.summary)+"</span>":"")+'</h3><span class="tag'+(done?" done":"")+'">'+(done?"Decided":"To revisit")+'</span><span class="cv">'+(op?"\u2303":"\u2304")+"</span></button>"+
+    (op?'<div class="bd">'+(n.why?"<h4>Why it’s here</h4><p style=\"margin:0;color:var(--ink2)\">"+esc(n.why)+"</p>":"")+
+      ((n.facts||[]).length?"<h4>What we know</h4><ul>"+n.facts.map(function(f){return"<li>"+esc(f)+"</li>"}).join("")+"</ul>":"")+
+      ((n.options||[]).length?'<h4>Options</h4><div class="opts">'+n.options.map(function(o){return'<div class="opt'+(o.lean?" pick":"")+'"><b>'+esc(o.title)+"</b><span>"+esc(o.detail||"")+"</span></div>"}).join("")+"</div>":"")+
+      (n.decided?"<h4>Decided</h4><p style=\"margin:0;color:var(--ink2)\">"+esc(n.decided)+"</p>":"")+
+      '<div class="ft"><span>Added '+esc(day(n.added))+(n.revisit?" · look again "+esc(n.revisit):"")+"</span>"+(n.line&&!done?'<button class="cp" type="button" data-copy="'+esc(n.line)+'">'+(COPIED===n.id?"\u2713 Copied: paste it into the chat":"Copy line to decide")+"</button>":"")+"</div></div>":"")+"</section>"}
+function draw(){var el=document.getElementById("notes"),open=N.filter(function(n){return n.status!=="done"}),done=N.filter(function(n){return n.status==="done"});
+  el.innerHTML=!N.length?'<p class="empty">Nothing to revisit. Ask in the chat to add a note here.</p>':
+    (open.length?'<h2 class="sec">To revisit <span>'+open.length+"</span></h2>"+open.map(card).join(""):"")+(done?(done.length?'<h2 class="sec" style="margin-top:22px">Decided <span>'+done.length+"</span></h2>"+done.map(card).join(""):""):"")}
+function load(){fetch("debug-notes.json?ts="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){N=(j&&j.notes)||[];draw()}).catch(function(){N=[];draw()})}
+document.addEventListener("click",function(e){var t=e.target.closest("[data-tog]");if(t){var n=N.filter(function(x){return x.id===t.dataset.tog})[0];OPEN[n.id]=t.getAttribute("aria-expanded")!=="true";draw();return}
+  var c=e.target.closest("[data-copy]");if(c){navigator.clipboard.writeText(c.dataset.copy).catch(function(){});var id=c.closest(".card").querySelector("[data-tog]").dataset.tog;COPIED=id;draw();setTimeout(function(){if(COPIED===id){COPIED="";draw()}},2500)}});
+load();setInterval(function(){if(!document.hidden)load()},15000);
+</script>
+</body>
+</html>

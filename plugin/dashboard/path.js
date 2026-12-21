@@ -2,8 +2,10 @@
    all come to the board as a Path (scripts/path_model.py: build_workflows.py puts it on each workflow as "path" and
    on each kind as "path") and are drawn here, so they always look the same. Styles in path.css.
 
-   A row: number · face (who moves it: ✦ the agent, You, or someone's initial; ✓ when done) · title and one grey
-   line (who · how long · when it applies · whether it asks you; no tags) · the right side (what it makes, "3 steps").
+   A row: number · face (who moves it: ✦ the agent, You, or someone's initial; only who, never a state badge) · title
+   and one grey line (who · how long · when it applies · whether it asks you) · the right side. With a case or a run
+   the right side says where the step is, in words: "✓ Done" and when, a "Needs you" pill, "● Running", or a step
+   still to come's switch; a step you changed carries a small tag after its title (o.tag).
    Clicking a step opens its sub-steps and, under them, "Why it works this way" (what it was built from).
 
    Path.list(path, o) -> html
@@ -12,17 +14,21 @@
      o.at        with a case: the number of the step (or sub-step, "2.1") it is on; steps before it are done
      o.closed    with a case: it ended, every step is done
      o.you       with a case: it waits for your yes at o.at (gold)
-     o.live      with a case: the sub-step working now ("6.2"): green with LIVE; its parent says "on 6.2"
-     o.sw(st)    with a case: the switch html for a step still to come (Handle it | Ask me first), or ""
+     o.live      with a case: the sub-step working now ("6.2"): "● Running" on its right; its parent says "on 6.2"
+     o.sw(st)    with a case: the switch html for a step still to come (✦ Claude | You), or ""
+     o.tag(st)   a small tag after the title ("Edited" when you changed what the step sends), or ""
      o.mark(st)  {call: n, was, wastitle, moved, added, skipped, sugg} its own call's marks on a step, or null
      o.under(st) html under a step's row (what it waits for your yes on, its call's line), or ""
      o.right(st) html for the right side instead of st.out, or null
-     o.know      "See them in Knowledge" target: true shows the link (data-ptab="knowledge")
+     o.know      the Playbook tab is there: a step's "What it learned" ends with "See it in the Playbook" (data-ptab=
+                 "knowledge", data-pbkey: the step's key); a step with nothing learned links to it plainly
      o.after(st) steps its own call adds after a step: [step], drawn with a dashed teal outline, or []
-     o.ask(st)   with a case: "handle" or "ask", how the step is set; the rail stops at the first "ask"
+     o.ask(st)   with a case: "handle" or "ask", how the step is set
      o.trail(st) with a case: what happened at this step, oldest first: [{at, text, run, details: [[label, value]],
                  quote, files, tone: "fail"}] (Core steps UI 13). An opened step shows it as a dated trail, each line
-                 opening to its details and its run (run "memory": seen by memory before any run, no run to open); the usual explainer moves behind "How it usually goes". A done step
+                 opening to its sections (Path.detail: the run's own step line when o.stepOf(line, st) finds it, else the
+                 line's details) and its run (run "memory": seen by memory before any run, no run to open); the usual
+                 explainer moves behind a small "Usual path ›". A done step
                  with no lines says nothing was recorded there (o.noTrail: why, in a few words)
      o.before    a case's done step with nothing on it: when it was done by ("done before 18 Dec")
      o.said(st)  an item picked (a run, an example, a moment) without a trail: what happened on it at this step, as
@@ -34,17 +40,19 @@
    window.render(). The board writes nothing: switches and buttons copy a line for the chat ([data-copy]). */
 var Path=(function(){
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-  var state={open:{}};
+  var state={open:{},pan:{},sel:{}};
   function num(n){return String(n).split(".").map(Number)}
   /* a before b in the path's order: "2" < "2.1" < "2.2" < "3" */
   function before(a,b){var x=num(a),y=num(b);for(var i=0;i<Math.max(x.length,y.length);i++){var p=x[i]==null?-1:x[i],q=y[i]==null?-1:y[i];if(p!==q)return p<q}return false}
   function stOf(st,o){if(o.state){var x=o.state(st);if(x)return x==="you"?"now":x}if(o.closed)return"done";if(!o.at)return"";
     var at=String(o.at),n=String(st.n);
     if(n===at)return"now";
-    if(at.indexOf(n+".")===0)return"in";                         /* the parent of the sub-step it is on */
+    if(at.indexOf(n+".")===0&&(st.kids||[]).length)return"in";    /* the parent of the sub-step it is on */
     return before(n,at)?"done":"later"}
   function face(st,s){var f=st.face||{k:"ag",t:"✦"},n=f.k==="ag"?"The agent does this step":f.k==="you"?"You do this step":(f.name||f.t)+" does this step";
-    return'<span class="pa-f pa-'+esc(f.k)+'" title="'+esc(n)+'">'+esc(f.t)+(s==="done"?'<i class="pa-ok" aria-label="done">✓</i>':"")+"</span>"}
+    /* their step, Claude drafts or chases for it: a small ✦ badge on their face */
+    if(f.help&&f.k!=="ag")n+="; Claude "+f.help;
+    return'<span class="pa-f pa-'+esc(f.k)+(f.help&&f.k!=="ag"?" pa-hp":"")+'" title="'+esc(n)+'">'+esc(f.t)+(f.help&&f.k!=="ag"?'<i class="pa-hb" aria-hidden="true">✦</i>':"")+"</span>"}
   /* an opened step's explainer (Core steps UI 1b): what happens there in plain words, **bold** kept from its
      "In short:"; then "good to know", one bullet each for what it learnt or decides there, its "when" in bold and
      what happens underlined, who taught it a link to Knowledge; then the facts with bold labels: where, how long,
@@ -57,7 +65,23 @@ var Path=(function(){
     else h=esc(t);
     var f=r.f?(o.know?' \u00b7 <span role="button" tabindex="0" class="pa-src" data-ptab="knowledge">'+esc(r.f)+"</span>":' \u00b7 <span class="pa-src">'+esc(r.f)+"</span>"):"";
     return"<li>"+h+f+"</li>"}
-  function explain(st,o){var R=st.why||[],F=st.facts||[],h="";
+  /* a kind's opened step (Core steps UI 15): a few plain sentences, **bold** and __underlined__, no labels; then one
+     grey line, who · how long · whether it asks, and Knowledge */
+  /* "What it learned" (the step's lessons, path_model._learned): each rule in a few words, where it was learnt
+     under it and the version that added it; a guess amber. Opens under the step's grey line; its last link goes
+     to the Playbook tab at this step's lines (data-pbkey) */
+  function verChip(le){return le.guess?'<span class="pa-lv g">guess</span>':le.v?'<span class="pa-lv">'+esc(le.v==="draft"?"Draft":le.v)+"</span>":""}
+  function learned(st,o,key,open){var L=st.learned||[];
+    return open?'<div class="pa-lrn">'+L.map(function(le){return'<div class="pa-lr'+(le.guess?" g":"")+'"><b>'+esc(le.t)+"</b><small>"+(le.f?"from <u>"+esc(le.f)+"</u>":"")+verChip(le)+"</small></div>"}).join("")+
+      (o.know?'<span role="button" tabindex="0" class="pa-wk pa-lpb" data-ptab="knowledge" data-pbkey="'+esc(st.key||st.title||"")+'">See it in the Playbook \u203a</span>':"")+"</div>":""}
+  function prose(st,o){var h=st.prose.map(function(p){return"<p>"+md(p).replace(/__([^_]+)__/g,"<u>$1</u>")+"</p>"}).join(""),
+      L=st.learned||[],lk=(o.id||"")+"|"+st.n+"|learn",lo=!!state.open[lk],
+      kl=L.length?'<span role="button" tabindex="0" class="pa-wk" data-patr="'+esc(lk)+'" aria-expanded="'+lo+'">What it learned \u00b7 '+L.length+' <i aria-hidden="true">'+(lo?"\u25b4":"\u25be")+"</i></span>":
+        o.know?'<span role="button" tabindex="0" class="pa-wk" data-ptab="knowledge">Playbook \u203a</span>':"";
+    if(st.meta||kl)h+='<div class="pa-pm">'+esc(st.meta?st.meta.charAt(0).toUpperCase()+st.meta.slice(1):"")+(st.meta&&kl?" \u00b7 ":"")+kl+"</div>";
+    if(L.length)h+=learned(st,o,lk,lo);
+    return'<div class="pa-ex pa-pr">'+h+"</div>"}
+  function explain(st,o){if((st.prose||[]).length)return prose(st,o);var R=st.why||[],F=st.facts||[],h="";
     if(st.short)h+='<p class="pa-sh">'+md(st.short)+"</p>";
     if(R.length)h+='<ul class="pa-gk">'+R.map(function(r){return goodToKnow(r,o)}).join("")+"</ul>";
     var fl=F.map(function(x){return"<b>"+esc(x[0])+"</b> "+esc(x[1])}),kl=o.know&&R.length?'<span role="button" tabindex="0" class="pa-wk" data-ptab="knowledge">Knowledge \u203a</span>':"";
@@ -68,58 +92,141 @@ var Path=(function(){
   function clock(t){var m=String(t||"").match(/T(\d\d:\d\d)/);return m?m[1]:""}
   /* a step that has happened on a case (Core steps UI 13): one dated line per thing that happened, each opening to
      what exactly happened (who, when, the words, what it read) and its run; the usual explainer one click away */
-  function trailBox(st,o,T){var key=(o.id||"")+"|"+st.n,last=T.length-1;
+  function trailBox(st,o,T){var key=(o.id||"")+"|"+st.n,ex=explain(st,o);
+    var usual=ex?{id:"usual",label:"Usual path \u203a",swap:true,html:ex.replace('class="pa-ex"','class="pa-ex pa-ex-u"')}:null;
+    var lines=T.map(function(x){var z=trailStep(x,st,o),has=(x.details||[]).length||x.quote||(x.files||[]).length||x.run&&x.run!=="sample"&&x.run!=="memory";
+      var ls=[],ev=has?detail(z,{key:key+"|ev",noFoot:true}):"";if(/class="pa-ds"/.test(ev))ls.push({id:"ev",label:"Evidence \u203a",html:ev}); /* only when there is something to show */
+      if(x.run&&x.run!=="publish"&&x.run!=="sample"&&x.run!=="memory")ls.push({id:"run",label:"Open the run \u203a",attr:'data-showrun="'+esc(x.run)+'"'});
+      if(usual)ls.push(usual);
+      var q=x.quote||((z.io||{}).out||{}).quote;
+      return{at:day(x.at),text:String(x.text||"").replace(/^\d{1,2} [A-Z][a-z]{2}:\s*/,""),tone:x.tone,sample:x.sample,quote:q,quoteFrom:x.quote_from||((z.io||{}).out||{}).quote_from||"",meta:ranOf(z),links:ls}});
     /* a step done before any run recorded it (the case came in past it): say so, never pass the usual off as it */
-    var h=!T.length?'<p class="pa-tn">Nothing recorded at this step: '+esc(o.noTrail||"no run has reported what happened here")+".</p>":'<div class="pa-tr">'+T.map(function(x,i){var k=key+"|t"+i,op=!!state.open[k],D=x.details||[],F=x.files||[];
-      var has=D.length||x.quote||F.length||x.run&&x.run!=="sample"&&x.run!=="memory",dot="pa-td"+(x.tone==="fail"?" f":i===last?" l":"");
-      var line='<span class="pa-tw">'+esc(day(x.at))+'</span><i class="'+dot+'"></i><span class="pa-tt">'+md(x.text)+(x.sample?' <span class="pa-ts" title="A sample line, not from a real run">sample</span>':"")+"</span>";
-      if(!has)return'<div class="pa-tl">'+line+"</div>";
-      var body=op?'<div class="pa-tb">'+D.map(function(d){return"<div><b>"+esc(d[0])+"</b><span>"+md(d[1])+"</span></div>"}).join("")+
-        (x.quote?'<blockquote class="pa-tq">'+esc(x.quote)+"</blockquote>":"")+
-        (F.length?'<div class="pa-tf">'+F.map(function(f){return"<span>"+esc(f)+"</span>"}).join("")+"</div>":"")+
-        '<div class="pa-tk">'+(clock(x.at)?esc(day(x.at)+", "+clock(x.at)):"")+(x.run&&x.run!=="publish"&&x.run!=="sample"&&x.run!=="memory"?'<button type="button" class="lnk" data-showrun="'+esc(x.run)+'">Open the run \u203a</button>':"")+"</div></div>":"";
-      return'<div class="pa-tl'+(op?" open":"")+'"><button type="button" class="pa-th" data-patr="'+esc(k)+'" aria-expanded="'+op+'">'+line+'<span class="pa-tc">'+(op?"\u25be":"\u203a")+"</span></button>"+body+"</div>"}).join("")+"</div>";
-    var uk=key+"|usual",uo=!!state.open[uk],ex=explain(st,o);
-    if(ex)h+='<button type="button" class="pa-tu" data-patr="'+esc(uk)+'" aria-expanded="'+uo+'">'+(uo?"Hide how it usually goes":"How it usually goes \u203a")+"</button>"+(uo?ex.replace('class="pa-ex"','class="pa-ex pa-ex-u"'):"");
-    return'<div class="pa-ex pa-ex-tr">'+h+"</div>"}
+    return'<div class="pa-ex pa-ex-tr">'+opened({key:key,lines:lines,links:usual?[usual]:[],
+      empty:'<p class="pa-tn">Nothing recorded at this step: '+esc(o.noTrail||"no run has reported what happened here")+".</p>"})+"</div>"}
+  /* one step opened (RUN-TRACE-lines.md, "How a step opens"): the same labelled sections for any step, whatever it
+     touched, each only when the step line has its field: Started from, Looked at, Evidence, Found, Because, Did,
+     Asked you, Needs you; then how it ran. Drawn from what was recorded, never generated. z: a trace step line;
+     o: {key (for the Looked at fold), foot: html for the footer's right side (Raw · Open the run · Usual path)} */
+  var SKIP={seen:1,quote:1,quote_from:1,link:1,url:1,href:1,file:1,path:1,thread_ts:1,reply_ts:1,message_id:1,id:1,page:1};
+  function sval(v){if(v==null)return"";if(Array.isArray(v))return v.map(sval).join(" · ");if(typeof v==="object")return Object.keys(v).map(function(k){return k+": "+sval(v[k])}).join(" · ");var t=String(v);return/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t)?day(t)+", "+clock(t):t}
+  function detail(z,o){o=o||{};z=z||{};var io=z.io||{},I=io.in||{},O=io.out||{},F=io.flags||{},h="",key=o.key||"";
+    var sec=function(l,b){return b?'<div class="pa-ds"><span class="pa-dl">'+l+'</span><div class="pa-dv">'+b+"</div></div>":""};
+    var kv=function(rows){return rows.map(function(r){return'<div class="pa-dk"><span>'+esc(r[0])+"</span><span>"+md(r[1])+(r[2]?'<em class="pa-dw">'+esc(r[2])+"</em>":"")+"</span></div>"}).join("")};
+    /* Started from: the sentence the step wrote, else what it was given (ids and links left to Raw) */
+    var inn=z.in?md(z.in):kv(Object.keys(I).filter(function(k){return!SKIP[k]&&k!=="sources"&&k!=="pages"&&!/(^|_)id$/.test(k)}).slice(0,3).map(function(k){return[k.replace(/_/g," "),sval(I[k])]}));
+    /* Looked at: each thing it went through, kept or passed over; a long list folds after 5 */
+    var seen=Array.isArray(O.seen)?O.seen:Array.isArray(I.sources)?I.sources:Array.isArray(I.pages)?I.pages:[],fk=key+"|seen",all=!!state.open[fk];
+    var look=seen.length?seen.slice(0,all?seen.length:5).map(function(x){var p=String(x).split(" · "),last=p.length>1?p[p.length-1]:"",mk=/^(kept|stopped|skipped|carried on|earlier)/i.test(last)?last:"";if(mk)p.pop();
+        p=p.filter(function(q,i){return!i||!(/\u2026/.test(q)||/^[\w+\/=.-]{14,}$/.test(q)&&!/\s/.test(q))}); /* ids stay in Raw */
+        var on=!mk||/^(kept|carried)/i.test(mk);
+        return'<div class="pa-dlk'+(on?"":" off")+'"><i>'+(on?"●":"○")+"</i><span>"+esc(p[0])+(p.length>1?' <small>'+esc(p.slice(1).join(" · "))+"</small>":"")+"</span>"+(mk?"<em>"+esc(mk.replace(/^stopped:\s*/i,""))+"</em>":"")+"</div>"}).join("")+
+      (seen.length>5?'<button type="button" class="pa-dm" data-patr="'+esc(fk)+'" aria-expanded="'+all+'">'+(all?"Fewer":"+ "+(seen.length-5)+" more")+"</button>":""):"";
+    /* Evidence: the exact words relied on, and a screenshot the step saved */
+    var Q=O.quote==null?[]:[].concat(O.quote).filter(Boolean),qf=O.quote_from||"";
+    var ev=Q.map(function(q){return'<blockquote class="pa-dq">“'+esc(q)+"”"+(qf?"<small>"+esc(qf)+"</small>":"")+"</blockquote>"}).join("")+
+      (z.shot?'<a class="pa-dsh" href="'+esc(z.shot)+'" target="_blank" rel="noopener"><img src="'+esc(z.shot)+'" alt="Screenshot the step saved" loading="lazy"></a>':"");
+    /* Found: the facts it pulled out, label: value, a flag beside one that looks wrong */
+    var fk2=Object.keys(O).filter(function(k){return!SKIP[k]&&O[k]!=null&&O[k]!==""}),found=kv(fk2.slice(0,6).map(function(k){return[k.replace(/_/g," "),sval(O[k]),F[k]]}))+
+      (fk2.length>6?'<div class="pa-dmore">+ '+(fk2.length-6)+" more under Raw</div>":"");
+    /* Did: what it made, sent or changed */
+    var M=z.made,did="";
+    if(M&&M.name){var pv=M.preview,pic=typeof pv==="string"&&/\.(png|jpe?g|gif|webp|avif)$/i.test(pv)&&pv!==z.shot; /* the same picture shown once, as evidence */
+      did='<div class="pa-dmd">'+(pic?'<img src="'+esc(pv)+'" alt="">':"")+'<div><span class="pa-dmk">'+esc(M.kind||"")+(pv&&pv.to?" · to "+esc(pv.to):"")+"</span><b>"+esc(pv&&pv.title||M.name)+"</b>"+(pv&&pv.line?"<span>"+esc(pv.line)+"</span>":"")+"</div></div>"+
+        (M.href?'<a class="pa-dop" href="'+esc(M.href)+'" target="_blank" rel="noopener">Open ›</a>':"")}
+    /* Asked you, and the answer */
+    var A=z.ask,ask=A?esc(A.q||"")+(A.show?kv(Object.keys(A.show).map(function(k){return[k,sval(A.show[k])]})):"")+
+      '<div class="pa-dk"><span>Answer</span><span>'+esc(z.answer||(z.type==="Approved Automatically"?"Yes, automatically":z.status==="needs_user"?"Waiting for you":"Yes"))+"</span></div>":"";
+    var need=z.status==="needs_user"&&!A?esc(z.next||z.result||"")+(z.why&&z.why!==z.result?'<div class="pa-dmore">'+esc(z.why)+"</div>":""):"";
+    var bad=z.status==="failed"?esc(z.why||z.result||""):"";
+    h+=sec("Started from",inn)+sec("Looked at",look)+sec("Evidence",ev)+sec("Found",found)+sec("Because",esc(z.because||(z.status!=="failed"&&z.status!=="needs_user"?z.why||"":"")))+
+      sec("Did",did)+sec("Asked you",ask)+sec("Needs you",need)+sec("Went wrong",bad);
+    if(!h)h='<p class="pa-tn">'+(z.memory?"Seen by memory before any run recorded this step: nothing more was kept.":"This step recorded only its result: "+esc(z.result||"nothing more")+".")+"</p>";
+    var ran=o.noFoot?"":ranOf(z,true);
+    return'<div class="pa-det">'+h+(ran||o.foot?'<div class="pa-dft"><span>'+esc(ran)+"</span>"+(o.foot||"")+"</div>":"")+"</div>"}
+  /* how a step ran, in a few words: the system and the way in, who read it, a cost tag, and (when) the time */
+  function ranOf(z,when){z=z||{};var V=z.via||{},cost=(z.tags||[]).filter(function(t){return/\$\d/.test(t)&&/haiku|read by|cost/i.test(t)})[0]||"";
+    return[V.connection?V.connection.charAt(0).toUpperCase()+V.connection.slice(1):"",V.method==="connector"?"connector":V.method==="chrome"?"your Chrome":V.method==="browser"?"built-in browser":V.method||"",
+      V.by?"read by "+V.by:"",z.lean?"read directly":"",cost.replace(/^Read by Haiku · /,""),when&&z.t&&clock(z.t)?day(z.t)+", "+clock(z.t):""].filter(Boolean).join(" · ")}
+  /* ONE way to open a step, for a run's step and a case's step alike (Core steps UI 15, RUN-TRACE-lines.md "How a
+     step opens"): dated lines in plain words (a run's step: one line; a case's: one per thing that happened, oldest
+     first); the picked line's exact words (its quote) under it; then one grey line saying how it ran, with its links.
+     Each link opens in place under that line, one at a time, and closes on a second click: Evidence › (what it read and
+     took from it: Path.detail's sections), Raw, Logic on a run's step; Evidence ›, Open the run ›, Usual path › on a
+     case's. A link with swap (Usual path) shows in place of the lines, with "‹ Back to what happened".
+     o: {key, lines:[{at, text, tone:"fail"|"wait", sample, quote, quoteFrom, meta, links}], empty (html when no lines),
+         meta, links:[{id, label, html, attr (a link that goes elsewhere: its own attributes), swap}]} — a line's own
+         meta and links win over o's; a line is picked by clicking it (the newest by default) */
+  function opened(o){var key=o.key,Ls=o.lines||[],pk=state.sel[key],last=Ls.length-1;pk=pk!=null&&pk<=last?pk:last;
+    var P=Ls[pk]||{},links=P.links||o.links||[],cur=state.pan[key]||"",sw=links.filter(function(l){return l.id===cur&&l.swap})[0];
+    var btn=function(l){var on=l.id===cur;return l.attr?'<button type="button" class="pa-pl" '+l.attr+">"+esc(l.label)+"</button>":
+      '<button type="button" class="pa-pl'+(on?" on":"")+'" data-pan="'+esc(key+"|"+l.id)+'" aria-expanded="'+on+'">'+esc(l.label)+"</button>"};
+    var grey=function(m,ls){m=m||"";return m||ls.length?'<div class="pa-pg">'+(m?"<span>"+esc(m)+"</span>":"")+ls.map(btn).join("")+"</div>":""};
+    if(sw)return'<div class="pa-op"><button type="button" class="pa-pl pa-back" data-pan="'+esc(key+"|"+sw.id)+'">‹ Back to what happened</button>'+sw.html+(sw.meta?grey(sw.meta,[]):"")+"</div>";
+    var h=Ls.length?Ls.map(function(x,i){var dot="pa-td"+(x.tone==="fail"?" f":x.tone==="wait"?" w":i===last?" l":""),many=Ls.length>1;
+      /* the time at the end of the line, grey, as a row's date is (a run's step has none: its row says it) */
+      var line='<i class="'+dot+'"></i><span class="pa-tt">'+md(x.text||"")+(x.sample?' <span class="pa-ts" title="A sample line, not from a real run">sample</span>':"")+"</span>"+(x.at?'<span class="pa-tw2">'+esc(x.at)+"</span>":"");
+      return many?'<button type="button" class="pa-tl pa-tlb'+(i===pk?" pk":"")+'" data-pasel="'+esc(key+"|"+i)+'" aria-pressed="'+(i===pk)+'">'+line+"</button>":'<div class="pa-tl">'+line+"</div>"}).join(""):(o.empty||"");
+    var Q=P.quote==null?[]:[].concat(P.quote).filter(Boolean);
+    h+=Q.map(function(q){return'<blockquote class="pa-pq">“'+esc(q)+"”"+(P.quoteFrom?"<small>"+esc(P.quoteFrom)+"</small>":"")+"</blockquote>"}).join("");
+    h+=grey(P.meta!=null?P.meta:o.meta,links);
+    var op=links.filter(function(l){return l.id===cur&&!l.attr})[0];
+    if(op)h+='<div class="pa-pan">'+op.html+"</div>";
+    return'<div class="pa-op">'+h+"</div>"}
+  /* a case's trail line as a step line for detail(): the run's own step when the board has it (o.stepOf), else what
+     the line itself carries: its details (Seen in → how it ran, Why → Because), its quote and files */
+  function trailStep(x,st,o){var z=o.stepOf?o.stepOf(x,st):null;if(z)return z;
+    var out={},via=null,because="";(x.details||[]).forEach(function(d){var l=String(d[0]);if(/^seen in$/i.test(l))via={connection:String(d[1])};else if(/^why$|^because$/i.test(l))because=String(d[1]).replace(/\*\*/g,"");else out[l]=d[1]});
+    if(x.quote)out.quote=x.quote;if((x.files||[]).length)out.files=x.files;
+    return{result:x.text,t:x.at,status:x.tone==="fail"?"failed":"done",because:because,via:via,io:{out:out},memory:x.run==="memory"}}
   function markTitle(st,m){if(m&&m.wastitle)return'<s class="pa-was">'+esc(m.wastitle)+"</s> → "+esc(st.title);return esc(st.title)}
-  function markLine(st,m){if(m&&m.was!=null)return'<s class="pa-was">'+esc(m.was)+'</s> → <span class="pa-now">'+esc(m.now!=null?m.now:st.line)+"</span>";return esc(st.line)}
+  function markLine(st,m){if(m&&m.was!=null)return'<s class="pa-was">'+esc(m.was)+'</s> → <span class="pa-now">'+esc(m.now!=null?m.now:st.line)+"</span>";return md(st.line)}
   function row(st,o,lvl){
     var s=stOf(st,o),key=(o.id||"")+"|"+st.n,kids=st.kids||[],open=key in state.open?!!state.open[key]:!!kids.length&&(o.all||s==="now"||s==="in");
     var m=o.mark?o.mark(st):null,live=o.live&&String(o.live)===String(st.n),T=o.trail?o.trail(st)||[]:[],
-      tap=kids.length||(st.why||[]).length||st.short||(st.facts||[]).length||T.length;
-    var cls="pa-g"+(lvl?" pa-kid":"")+(s?" pa-"+s:"")+(open?" open":"")+(s==="now"&&(o.you||o.state&&o.state(st)==="you")?" pa-you":"")+(live?" pa-live":"")+(m&&m.added?" pa-add":"")+(m&&m.skipped?" pa-skip":"")+(m?" pa-call":"");
-    var right=o.right?o.right(st):null;
+      tap=kids.length||(st.why||[]).length||st.short||(st.facts||[]).length||(st.prose||[]).length||T.length;
+    var cls="pa-g"+(lvl?" pa-kid":"")+(s?" pa-"+s:"")+(open?" open":"")+(s==="now"&&(o.you||o.state&&o.state(st)==="you")?" pa-you":"")+(live?" pa-live":"")+(m&&m.added?" pa-add":"")+(m&&m.skipped?" pa-skip":"")+(m?" pa-call":"")+(o.cls?" "+(o.cls(st)||""):"");
+    var right=o.right?o.right(st):null,ownRight=right!=null&&right!=="";
     if(right==null){
       if(s==="in"&&o.live&&String(o.live).indexOf(st.n+".")===0)right='<span class="pa-on">on '+esc(o.live)+" ▾</span>";
-      else if(s==="now"&&!live&&!o.state)right=o.you?'<span class="pa-here y">waits for your yes</span>':'<span class="pa-here">now</span>';
+      else if(s==="now"&&!live&&!o.state)right=o.you?'<span class="pa-st y">Needs you</span>':'<span class="pa-here">Now</span>';
       else right=esc(st.out||"")}
     /* a case picked (o.trail): the grey line says what happened on it at this step, the newest line, dated on the
        right; a step it passed with nothing recorded says so; a step not reached yet keeps the usual line */
     var cl=T.length?T[T.length-1]:null,line=markLine(st,m);
-    if(cl){line='<span class="pa-sc">'+md(cl.text)+(T.length>1?' <i>+'+(T.length-1)+" more</i>":"")+"</span>";
+    /* the step waiting on you: what you need to do (o.nowLine), not the last note about it */
+    if(s==="now"&&o.nowLine){line='<span class="pa-sc pa-do">'+md(o.nowLine)+"</span>";cl=null}
+    else if(cl){line='<span class="pa-sc">'+md(String(cl.text||"").replace(/^\d{1,2} [A-Z][a-z]{2}:\s*/,""))+(T.length>1?' <i>+'+(T.length-1)+" more</i>":"")+"</span>";
       if(right===esc(st.out||""))right=esc(day(cl.at)+(clock(cl.at)?", "+clock(cl.at):""))}
     else if(o.said&&(cl=o.said(st))&&(cl.text||typeof cl==="string")){line='<span class="pa-sc">'+md(cl.text||cl)+"</span>";
       if(cl.at&&right===esc(st.out||""))right=esc(day(cl.at)+(clock(cl.at)?", "+clock(cl.at):""))}
-    else if(o.trail&&s==="done")line='<span class="pa-sn">'+(o._after&&o._after[st.n]?"not needed: it closed before this":o.before||"nothing recorded")+"</span>";
-    var tags=(live?'<span class="pa-livep">LIVE</span>':"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
-    var sw=o.sw&&s==="later"?o.sw(st):"";
+    /* a step it passed with nothing recorded: the step's own short explainer, never a bare "done"; "not needed" when it
+       closed before this step */
+    else if(o.trail&&s==="done"&&o._after&&o._after[st.n])line='<span class="pa-sn">not needed: it closed before this</span>';
+    /* where the step is, in words on the right (Proposal C): done, needs you, running */
+    var stf=o.at||o.closed||o.state,ys=s==="now"&&(o.you||o.state&&o.state(st)==="you");
+    /* done: "✓ Done" alone, with the date it happened when a line recorded one (never "decides" or what it makes:
+       that is the plan's, not what happened); done with nothing recorded, when the case says so ("before 14 Dec") */
+    if(stf&&s==="done"){var dd=cl&&typeof cl.at==="string"&&cl.at?esc(day(cl.at)+(clock(cl.at)?", "+clock(cl.at):"")):o.trail&&!(o._after&&o._after[st.n])?esc(String(o.before||"").replace(/^done\s*/,"")):"";
+      if(ownRight&&!dd)dd=right; /* the page's own (a run's: how long it took) */
+      right='<span class="pa-st d">✓ Done</span>'+(dd?'<span class="pa-sd">'+dd+"</span>":"")}
+    else if(ys&&o.state)right='<span class="pa-st y">Needs you</span>';
+    else if(live)right='<span class="pa-st r">● Running</span>';
+    var tags=(o.tag?o.tag(st)||"":"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
+    var sw=o.sw&&(s==="later"||s==="now"&&o.swNow)?o.sw(st):""; /* o.swNow: the step waiting on you gets one too */
     var A=o.attr?o.attr(st)||"":"";
-    var h='<div class="'+cls+'"'+(tap?' data-paopen="'+esc(key)+'" aria-expanded="'+open+'" role="button" tabindex="0"':"")+'><div class="pa-r'+(A?" pa-tap":"")+'"'+(A?" "+A:"")+'><span class="pa-n">'+esc(st.n)+"</span>"+face(st,s)+
+    var h='<div class="'+cls+'"'+(tap?' data-paopen="'+esc(key)+'" aria-expanded="'+open+'" role="button" tabindex="0"':"")+'><div class="pa-r'+(A?" pa-tap":"")+'"'+(A?" "+A:"")+'><span class="pa-n">'+esc(st.shown||st.n)+"</span>"+face(o.face?Object.assign({},st,{face:o.face(st)||st.face}):st,s)+
       '<span class="pa-t"><b>'+markTitle(st,m)+tags+'</b><span class="pa-s">'+line+"</span></span>"+
-      '<span class="pa-o">'+(sw?sw+(m&&m.sugg?'<span class="pa-sg">◇ suggested</span>':""):right)+"</span>"+(tap||A?'<span class="pa-cv" aria-hidden="true">\u203a</span>':"")+"</div>"+(o.under&&o.under(st)?'<div class="pa-u">'+o.under(st)+"</div>":"")+"</div>";
+      '<span class="pa-o">'+(sw?sw+(m&&m.sugg?'<span class="pa-sg">◇ suggested</span>':""):right)+"</span>"+(tap||A?'<span class="pa-cv" aria-hidden="true">\u203a</span>':'<span class="pa-cv" aria-hidden="true"></span>')+"</div>"+(o.under&&o.under(st)?'<div class="pa-u">'+o.under(st)+"</div>":"")+"</div>";
     /* an opened step is a drawer (Core steps UI 14): its row tinted, what it opened in a white tray inside it */
     if(open&&tap){var ex=T.length||o.trail&&s==="done"?trailBox(st,o,T):explain(st,o);
       h='<div class="pa-dw'+(lvl?" pa-dw-k":"")+'">'+h+ex+(kids.length?'<div class="pa-in">'+kids.map(function(k){return row(k,o,1)}).join("")+"</div>":"")+"</div>"}
     return h}
   function list(path,o){o=o||{};
-    /* the purple rail: from where it is, down the steps the agent moves on its own, to the first that asks you */
     var flat=[];(path||[]).forEach(function(st){flat.push(st)});
     /* a closed case: the steps after the last one anything happened at were never needed */
     o._after={};if(o.trail&&o.closed){var li=-1;flat.forEach(function(st,i){if((o.trail(st)||[]).length)li=i});
       if(li>-1)flat.slice(li+1).forEach(function(st){o._after[st.n]=1})}
-    var rail={};if(o.at&&!o.closed&&o.sw){var go=false;flat.forEach(function(st){if(String(st.n)===String(o.at).split(".")[0])go=true;else if(go){if(o.ask&&o.ask(st)==="ask")go=false;else rail[st.n]=1}})}
-    return'<div class="pa-l">'+(path||[]).map(function(st){return row(st,o,0).replace('class="pa-g',rail[st.n]?'class="pa-rail pa-g':'class="pa-g')+
+    return'<div class="pa-l">'+(path||[]).map(function(st){return row(st,o,0)+
       (o.after?o.after(st):[]).map(function(x){return row(x,o,0)}).join("")}).join("")+"</div>"}
   /* an agent idea's steps (a deep dive's map route, or an idea's path or kind: {label, by, who, what, where, asks,
      waits, when, check_in, tracker, done_when, makes}) as a Path, so an idea draws its steps exactly as the workflow it
@@ -161,5 +268,11 @@ var Path=(function(){
   document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-patr]");if(!b)return;
     var k=b.getAttribute("data-patr");state.open[k]=b.getAttribute("aria-expanded")!=="true";
     if(typeof window.render==="function")window.render()});
+  /* a step's links (Path.opened): one open at a time, a second click closes it; a line picked shows its own */
+  document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-pan],[data-pasel]");if(!b)return;ev.stopPropagation();
+    var a=b.getAttribute("data-pan"),s=b.getAttribute("data-pasel"),i;
+    if(a!=null){i=a.lastIndexOf("|");var k=a.slice(0,i),id=a.slice(i+1);state.pan[k]=state.pan[k]===id?"":id}
+    else{i=s.lastIndexOf("|");state.sel[s.slice(0,i)]=+s.slice(i+1)}
+    if(typeof window.render==="function")window.render()},true);
   document.addEventListener("keydown",function(ev){if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("[data-paopen]")){ev.preventDefault();ev.target.click()}});
-  return{list:list,state:state,count:count,find:find,before:before,esc:esc,fromSteps:fromSteps,face:faceOf}})();
+  return{list:list,opened:opened,ran:ranOf,state:state,count:count,find:find,before:before,esc:esc,fromSteps:fromSteps,face:faceOf,detail:detail}})();

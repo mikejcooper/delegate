@@ -125,7 +125,7 @@ def draft_of(B, stem, agent_id):
               "text": (lambda t: t if t.rstrip()[-1:] in ".?!" else t.rstrip() + ".")(s.get("text") or s.get("what") or s["title"])}
         if typ != "dec":
             st["makes"] = s.get("makes") or "its answer"
-        for x in ("alts", "on", "combines", "sk", "continues", "stage"):
+        for x in ("alts", "on", "combines", "sk", "continues", "stage", "mark"):   # mark "chg": changed in the plan, shown UPDATED
             if s.get(x):
                 st[x] = s[x]
         steps.append(st)

@@ -648,11 +648,12 @@ def merge_drafts(defs, errs):
 
 def new_category(defs):
     """The reserved category `new` (core-architect Create mode): a new workflow and its trigger, from the first draft
-    until they are named. Listed first, so the sidebar's New group is a design area above the real categories."""
+    until they are named. Listed first, so the sidebar's Unpublished group sits above the real categories: a stage, not
+    a subject, so grey rather than an area colour."""
     cats = defs.setdefault("categories", {})
     cats.pop("new", None)
-    defs["categories"] = {"new": {"name": "New", "tone": "purple", "section": "workflows",
-                                  "desc": "Being designed: not named or published yet"}, **cats}
+    defs["categories"] = {"new": {"name": "Unpublished", "tone": "grey", "section": "workflows",
+                                  "desc": "Built but not published yet: each moves to its own area on its first publish"}, **cats}
 
 
 WAY_IN = {"connector": "MCP", "chrome": "external browser", "browser": "built-in browser", "api": "API"}
@@ -859,6 +860,82 @@ def followups(defs, errs):
         if "**Follow-up item" in text and not starts:
             errs.append(f"{w['id']}: {sk} hands back a follow-up item, but no step on the board has \"starts\" "
                         f"(the workflow it runs next)")
+
+
+def lesson_versions(defs):
+    """Each case kind's lessons (path_model._learned) get the version that first held them: the first saved
+    version whose skill folder has the lesson's words, with its date; still only in the draft: "draft". Never an
+    error: without a history the lessons just have no version."""
+    try:
+        import skill_history
+    except (Exception, SystemExit):
+        return
+    norm = lambda t: re.sub(r"\s+", " ", str(t or "")).strip().lower()
+    texts = {}
+
+    def text_at(commit, sk):
+        if (commit, sk) not in texts:
+            try:
+                rel = f"{skill_history.SKILLS_REL}/{sk}"
+                files = skill_history.git("ls-tree", "-r", "--name-only", commit, "--", rel, check=False).split()
+                texts[(commit, sk)] = norm(" ".join(skill_history.git("show", f"{commit}:{f}", check=False)
+                                                    for f in files if f.endswith(".md")))
+            except (Exception, SystemExit):
+                texts[(commit, sk)] = ""
+        return texts[(commit, sk)]
+    for w in defs["workflows"]:
+        sk, H = w.get("history_skill"), w.get("history") or []
+        for k in w.get("case_kinds") or []:
+            for st in k.get("path") or []:
+                for le in st.get("learned") or []:
+                    key = norm(le.get("key"))[:60]
+                    hit = next((x for x in H if key and x.get("commit") and key in text_at(x["commit"], sk)), None) if sk else None
+                    if hit:
+                        le["v"], le["at"] = hit["v"], hit.get("t")
+                    elif w.get("edited") or not H:
+                        le["v"] = "draft"
+
+
+def step_playbook(defs):
+    """A workflow without case kinds gets a Playbook too (w["playbook"]): each step a line in plain words (its short
+    explainer), under its stage when it has stages, with the version that added or last changed it, found from the
+    history's change lines ('+ Added step "X"', '~ Reworded "X"', renamed to "X"), else its first version; a step the
+    open draft adds or changes is "draft". The version's own note is where it was learnt."""
+    for w in defs["workflows"]:
+        if w.get("case_kinds") or not w.get("path"):
+            continue
+        H = [x for x in w.get("history") or [] if not str(x.get("text") or "").startswith(("Saved automatically", "Restored", "Renamed:"))]
+        marks = w.get("step_marks") or {}
+
+        def ver(title, key):
+            if w.get("edited") and marks.get(key) in ("new", "changed", "edited"):
+                return {"v": "draft"}
+            q = f'"{title}"'
+            hit = None
+            for x in H:
+                for c in x.get("changes") or []:
+                    if q in c and not c.startswith("- "):
+                        hit, how = x, c.lstrip("+~ ").strip()
+            if not hit and H:
+                hit, how = H[0], ""
+            if not hit:
+                return {"v": "draft"} if w.get("edited") else {}
+            return {"v": hit["v"], "at": hit.get("t"), "f": hit.get("text") or "", "how": how}
+        out = []
+
+        def add(st, sec):
+            t = str(st.get("short") or st.get("line") or "").strip()
+            le = dict({"t": (st.get("title") or "") + (": " + t if t else ""), "guess": False, "key": st.get("key") or ""},
+                      **ver(st.get("title") or "", st.get("key") or ""))
+            out.append({"sec": sec, "n": st.get("n"), "title": st.get("title"), "key": st.get("key"), "le": le})
+        for st in w["path"]:
+            kids = st.get("kids") or []
+            if kids and str(st.get("key") or "").startswith("stage:"):
+                for k in kids:
+                    add(k, st.get("title"))
+            else:
+                add(st, "Steps")
+        w["playbook"] = out
 
 
 def attach_history(defs):
@@ -1358,6 +1435,8 @@ def main():
     defs.pop("_about", None)
     names(defs)
     attach_history(defs)
+    lesson_versions(defs)
+    step_playbook(defs)
     tests_check(defs, merge_errs)
     merge_errs += page_lines(defs)
     examples_check(defs, merge_errs)
@@ -1382,6 +1461,12 @@ def main():
         fh.write("window.WFDEF=" + json.dumps(defs, ensure_ascii=False) + ";\n")
     errs = merge_errs + contract_errs + check(by_start(defs)) + layout(defs)
     print(f"Wrote {OUT}")
+    # a new workflow's plan (drafts/<stem>.json) isn't built yet: what's wrong in it is fixed before Carry on builds
+    # it (new_workflow.py create refuses it then), so it never stops the rest of the board from updating
+    plan = [e for e in errs if re.match(r"(trigger )?draft-", e)]
+    errs = [e for e in errs if e not in plan]
+    for e in plan:
+        print("WARN (plan, fix before it is built) " + e)
     for e in errs:
         print("ERROR " + e)
     BUILD_ERRORS[:] = errs

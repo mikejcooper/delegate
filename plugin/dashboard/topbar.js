@@ -1,10 +1,10 @@
 /* The top bar, the same on every board page: the logo and name on the left (a soft tile, the same grey as the
-   side panel), a thin divider and the Inbox · Builder · Memory · Analytics switch, then a live dot and one split button on the right.
+   side panel), a thin divider and the Inbox · Builder · Memory · Analytics · Debugging switch, then a live dot and one split button on the right.
    The button's face follows the page: "Run" (run your triggers) on the Inbox, "Build" (add a workflow) on the Builder pages;
    ▾ opens both. A page can give its own (TopBar.page = {main: {k, t}, items: [{k, t, d, i} or {head}], sig, on(k)}): the
    Memory tab's is "Build an agent", with Ask your memory and Open in a browser under ▾. While a trigger run is pulling items in, the face shows "Running 2/5" instead, and clicking it
    opens the Run triggers panel on the Inbox.
-   Use: <header id="topbar" data-page="inbox|library|memory|analytics"></header> then <script src="topbar.js"></script>.
+   Use: <header id="topbar" data-page="inbox|library|memory|analytics|debugging"></header> then <script src="topbar.js"></script>.
    It reads window.BOARD, which the Inbox and Builder already load; on a page that doesn't (data-poll), it loads
    board-data.js itself. The Inbox sets TopBar.onRun to open its own panel instead of reloading the page.
    Along the bottom of the window, one strip (docked, so it never moves the page) says what Claude is doing right
@@ -82,6 +82,7 @@ var IC={
   lib:'<rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="8" y="3" width="8" height="8" rx="1.5"/>', /* Builder: building blocks */
   mem:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', /* Memory: a clock face, the time you spent */
   ana:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', /* Analytics: bars on a baseline */
+  dbg:'<path d="M8 6a4 4 0 0 1 8 0"/><rect x="6" y="6" width="12" height="14" rx="6"/><path d="M12 10v10M6 13H2M22 13h-4M6 9 3 7M18 9l3-2M6 17l-3 2M18 17l3 2"/>', /* Debugging: a bug */
   run:'<path d="M6 4l14 8-14 8z"/>',ask:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',ext:'<path d="M7 17L17 7M9 7h8v8"/>',add:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M6 9l6 6 6-6"/>'};
 var ACTS={run:{t:"Run",d:"Run your workflows: pull in new items now",i:"run"},add:{t:"Build",d:"Add a new workflow",i:"add"}};
 var KEY="board.newact";
@@ -118,7 +119,7 @@ function render(){
       '<button type="button" role="menuitem" data-tb="p:'+esc(x.k)+'">'+svg(IC[x.i]||IC.add,15)+"<span><b>"+esc(x.t)+"</b>"+(x.d?"<small>"+esc(x.d)+"</small>":"")+"</span></button>"}).join("")+"</div>"
     :open?'<div class="tb-menu" role="menu">'+["run","add"].map(function(k){var x=ACTS[k];return'<button type="button" role="menuitem" data-tb="'+k+'">'+svg(IC[x.i],15)+"<span><b>"+esc(x.t)+"</b><small>"+esc(x.d)+"</small></span>"+""+"</button>"}).join("")+"</div>":"";
   el.innerHTML='<a class="tb-brand" href="workflows.html"><span class="tb-logo">'+svg(IC.logo,16)+'</span><span class="tb-name">Delegate</span>'+(ver?'<span class="tb-ver" title="Delegate version">v'+esc(ver)+"</span>":"")+'</a><span class="tb-div" aria-hidden="true"></span>'+
-    '<div class="tb-seg" role="navigation" aria-label="Board pages"><a href="workflows.html"'+(page==="inbox"?' aria-current="page"':"")+">"+svg(IC.inbox)+'Inbox</a><a href="workflow-viewer.html"'+(page==="library"?' aria-current="page"':"")+">"+svg(IC.lib)+'Builder</a><a href="memory.html"'+(page==="memory"?' aria-current="page"':"")+">"+svg(IC.mem)+'Memory</a><a href="analytics.html"'+(page==="analytics"?' aria-current="page"':"")+">"+svg(IC.ana)+"Analytics</a></div>"+
+    '<div class="tb-seg" role="navigation" aria-label="Board pages"><a href="workflows.html"'+(page==="inbox"?' aria-current="page"':"")+">"+svg(IC.inbox)+'Inbox</a><a href="workflow-viewer.html"'+(page==="library"?' aria-current="page"':"")+">"+svg(IC.lib)+'Builder</a><a href="memory.html"'+(page==="memory"?' aria-current="page"':"")+">"+svg(IC.mem)+'Memory</a><a href="analytics.html"'+(page==="analytics"?' aria-current="page"':"")+">"+svg(IC.ana)+"Analytics</a><a href=\"debugging.html\""+(page==="debugging"?' aria-current="page"':"")+">"+svg(IC.dbg)+"Debugging</a></div>"+
     '<div class="tb-r"><span class="tb-dot'+(badBuild()?" bad":fresh?" on":"")+'" role="img" aria-label="'+(badBuild()?"Board not updating":fresh?"Live":"Not live")+'" title="'+(badBuild()?"The board couldn't update: see the red line":B?(fresh?"Live":"Not live")+" · updated "+ago(B.built):"Loading…")+'"></span>'+
     '<span class="tb-split'+(L?" run":"")+'">'+main+'<button class="tb-more" type="button" data-tb="menu" aria-haspopup="menu" aria-expanded="'+open+'" aria-label="More actions">'+svg(IC.chev,13)+"</button></span>"+menu+"</div>"}
 function act(k){open=false;
@@ -244,7 +245,7 @@ function init(){
   document.addEventListener("click",function(ev){if(open&&ev.target.isConnected&&!el.contains(ev.target)) /* a click in the bar re-renders it, so its target is gone */{open=false;SIG="";render()}});
   document.addEventListener("keydown",function(ev){if(open&&ev.key==="Escape"){open=false;SIG="";render();var m=el.querySelector(".tb-more");if(m)m.focus()}});
   /* switching pages goes back to where you last were on that page (its address: view, workflow, run, memory page) */
-  var FILE={inbox:"workflows.html",library:"workflow-viewer.html",memory:"memory.html",analytics:"analytics.html"},here=function(){return location.pathname.split("/").pop()+location.search+location.hash};
+  var FILE={inbox:"workflows.html",library:"workflow-viewer.html",memory:"memory.html",analytics:"analytics.html",debugging:"debugging.html"},here=function(){return location.pathname.split("/").pop()+location.search+location.hash};
   var saveHere=function(){try{if(FILE[page]&&here().indexOf(FILE[page])===0)localStorage.setItem("board.last."+page,here())}catch(e){}};
   saveHere();setInterval(saveHere,1000);window.addEventListener("pagehide",saveHere);
   el.addEventListener("click",function(ev){var a=ev.target.closest(".tb-seg a");if(!a||a.getAttribute("aria-current")==="page")return;saveHere();

@@ -217,15 +217,19 @@ put back from the Versions tab. `<name>` is the skill without `workflow-` (`secu
 option's tooltip and in the "Copied" line; the menus close on a click outside or Escape.
 
 **The state bar.** When the page is in a particular state, one bar at the top says so, and the page takes a
-faint stripe and a coloured left edge in the same colour: **violet** for a draft. A published workflow's draft
-shows three steps, **Draft → Validate → Publish**. At Draft: the title "Draft v5", one line under it on how it
-differs from v4 (`draft_summary`, written by Claude; else the last edit's note), and **Details** at the end of that
-line, which opens `draft_details` grouped as Does differently, New and No longer does, each with its reason and Show
-step, the plain list from `draft_changes` folded last under "Every edit" (only the plain list when there are no
-details). **Validate**, the main (recommended) button, copies `validate workflow <name>`; **Publish now** beside it copies `publish workflow <name> without validating` (saved at once, no checks or review, the version marked not validated); Undo, Run it again and Discard sit in ⋯. At Validate, once
-the impact review is written and something will no longer happen (a "gone" line, or a past run that will or might
-end differently): "Validate v5 · Approve what will no longer happen, in the chat", that list open with Show on the
-flow for each run, and what it does instead), also on an import waiting for a yes
+faint stripe and a coloured left edge in the same colour: **violet** for a draft. Every stage bar (an idea, a new
+workflow, a draft) is the **V4 header** (`v4head`): a slim text track (stages done ✓, the ones that open again
+clickable with a dotted underline; the current one a filled pill; one looked at again an outlined pill), the title,
+**Details ⌄** (closed by default; it holds the line on where it stands, the changes and anything else) and the
+buttons. A published workflow's draft shows **Draft → Publish**, with **Connect** between while a change adds an
+account that isn't connected (its Details: What it needs). At Draft: the title "Draft v5", in Details the line on
+how it differs from v4 (`draft_summary`) and `draft_details` grouped as Does differently, New and No longer does.
+**Publish v5**, the one button, copies `publish workflow <name>`: Claude checks it against earlier runs and saves it,
+stopping only when something will no longer happen. Then the bar reads "Approve to publish v5", that list open in
+Details (`approveBody`, with Show on the flow for each run), and **Approve and publish**. Undo, Run it again, Try it
+as a test / for real, Publish without checking and Discard sit in ⋯. Under the bar, **Ask for a change**: typing
+shows **Copy prompt**, which copies "change workflow <name>: <what>". The page's own steps mark each changed one
+(CHANGED, NEW) in place. The same violet bar shows on an import waiting for a yes
 ("Draft · importing …", **Import it**) and on a new workflow; **blue** for a run or test going on now
 ("Running now · …" or "Testing now · …" with a pulsing dot, the step it's on, **Chat about this**, **Open in Inbox ↗** and **✕ Close**);
 **grey** for a finished run or test you opened ("Viewing a run · …" / "Viewing a test · <path>", which says
@@ -262,7 +266,7 @@ trigger as a step like the others ("Check the BBC front page", its tile where a 
 every stage by one line, and it always opens to its own steps (get, keep, and **Hand on this <item>**, whose Data is exactly what the workflow was given), each with the same panel (on a run, the item it found
 on the right; a run started by hand still opens, saying the trigger didn't run); the outcome is one sentence that opens to Makes ·
 Does · Then you.
-**A step's panel** (click a step): on a run, Summary · Data · Logic; on a workflow page, Logic alone with no tab bar.
+**A step opened** (click a step): one way for a run's step and a case's step alike (`Path.opened` in path.js, Core steps UI 15, RUN-TRACE-lines.md "How a step opens"). Dated lines in plain words, starting under the step title, each line's time at its end in grey (a run's step: one line with no time, since its row has it; a case's: one per thing that happened, each clickable to show its own), the picked line's exact words under it, then one grey line saying how it ran, with links that open in place under it, one at a time, a second click closing it: **Evidence ›** (the labelled sections: Started from, Looked at, Evidence, Found, Because, Did, Asked you, Needs you, each only when the step line has it; `Path.detail`), **Raw** (what went in and came out) and **Logic** (the rule and the answer it took) on a run's step; **Evidence ›**, **Open the run ›** (the one link that leaves the page) and **Usual path ›** (the step's explainer in place of the lines, with "‹ Back to what happened") on a case's. Evidence shows only when there is something in it. A workflow page with no run keeps Logic alone. Nothing is generated on opening. Any new place that opens a step uses `Path.opened` (or `Steps.inspector`, which draws a run's step with it), never a panel of its own.
 Summary is any warning as one line on top (not sure, failed, waiting on you), then one sentence and a few fact chips;
 Data is what went in and came out as a plain list, with "Show as JSON"; Logic is one sentence, a decision's options
 with the one taken highlighted, and "Show the rule" for the skill's own words (`Steps.inspector` in `steps.js`).
@@ -392,7 +396,12 @@ Where each skill sits on the board follows the architect's rule 22 (the board fo
 
 ## Drafts (new workflows being drafted, and imports waiting for a yes)
 
-**A new workflow's four steps: Draft → Connect → Try → Publish.** The try reads real data once, the way the user
+**A new workflow's steps: Draft → Connect → Check → Publish** (from an agent idea: **Seen → Research →** first;
+Seen and Research open the idea page again, looked at, with Research again / Run research again). The Draft is the
+plan, not built: the real steps page from the draft file, **Ask for a change** under the bar ("change the new workflow
+draft <stem>: …", or "change the plan of the agent idea …" for one from an idea, each step it changed marked UPDATED),
+and **Carry on: connect ›** builds it once (`create the new workflow <stem>`, or the idea's `delegate build agent …`).
+**Check** is the try. The try reads real data once, the way the user
 picks on the Try bar: **Try as a test** copies "<phrase> as a test" (the older "held back" still works; every save, write and send held back: `run_item.py
 start … --try`) and **Try for real** copies "<phrase> for real" (every step runs and the items count as handled:
 `--try --real`, the header and done-list line marked `try_real`); the first recording of each path it took is that path's
@@ -697,7 +706,7 @@ The build WARNs (never stops a draft) on a stage over 7 lines open, a branch of 
 Moved here from the architect's rules: how the Builder draws a workflow and a run. The rules keep what a skill's
 text must say; this is how the page shows it.
 
-**Flat workflows (rule 23).** A workflow of 7 steps or fewer stays flat: one stage would only add a row. It is still drawn like stage lines, so short and long read the same: every step a bold numbered line, decisions and steps on one answer included, so the board counts as the skill does, with what it makes on the right from the step's own `makes` (2 to 5 words, like a stage's); a step that runs on one answer sits indented under its decision with "only if …". On a run, a step that didn't run stays as a faded line saying why. Simple and Detail draw the same lines: Detail adds one grey sentence (the step's `what`) and a row of small fact chips under each (on a run, what it found; on the workflow page, when it runs and what it gives), and a click on any line opens its Summary · Data · Logic panel, inset under it. A decision's options say what happens in plain words, never a field name on its own.
+**Flat workflows (rule 23).** A workflow of 7 steps or fewer stays flat: one stage would only add a row. It is still drawn like stage lines, so short and long read the same: every step a bold numbered line, decisions and steps on one answer included, so the board counts as the skill does, with what it makes on the right from the step's own `makes` (2 to 5 words, like a stage's); a step that runs on one answer sits indented under its decision with "only if …". On a run, a step that didn't run stays as a faded line saying why. Simple and Detail draw the same lines: Detail adds one grey sentence (the step's `what`) and a row of small fact chips under each (on a run, what it found; on the workflow page, when it runs and what it gives), and a click on any line opens its Summary · Raw · Logic panel, inset under it. A decision's options say what happens in plain words, never a field name on its own.
 
 **Folds (rule 23).**
 plain steps in a row (reads, checks, writes) fold into one line only when it saves room: 4 or more

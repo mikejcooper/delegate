@@ -10,7 +10,10 @@ merges them in under a lock, case by case, onto the file as it is now. Nothing a
         each case is matched by "key" and its fields are written over the stored ones (a new key is added); each
         touched case gets "last_run" (this run) and "updated" (now), and a line at the top of its "history" (newest
         first, the last 50): {"at", "run", "text", "step"}, the text being the case's "last_event" when the run gave
-        one, else what changed ("Opened as <kind>", "Moved to <step>", "Closed"). A case's page on the board shows it. --set writes top-level fields the same way
+        one, else what changed ("Opened as <kind>", "Moved to <step>", "Closed"). A case's page on the board shows it.
+        A case may also carry "did": [{"step", "text", "at"}], one per step the run saw happen (what that step did, in
+        a few words, and when, from the email or message): each becomes its own history line at that step, so the
+        case page shows what each done step did, not its usual description. "did" itself is never stored. --set writes top-level fields the same way
         (e.g. a kind's "seen" count: '{"kinds": {"Plan changes": {"seen": 3}}}', merged one level down).
         In test mode (test_mode.py on) nothing is written: it prints what it would have written.
         Each touched case also gets "version": the skill version the run used (its done-list row), so a case says
@@ -142,16 +145,20 @@ def cmd_update(a):
         for c in cases:
             c = dict(c, last_run=a.run, updated=now, **({"version": ver} if ver else {}))
             c.pop("history", None)  # history is only ever added to, here
+            did = c.pop("did", None) or []   # what each step it saw happen did: one line each, under that step
             old = by.get(c["key"])
             line = {"at": now, "run": a.run, "text": history_text(old, c)}
             if c.get("step"):
                 line["step"] = c["step"]
+            lines = [{"at": str(x.get("at") or now), "run": a.run, "text": str(x["text"]).strip(), "step": str(x["step"])}
+                     for x in did if isinstance(x, dict) and x.get("step") and str(x.get("text") or "").strip()]
+            lines.sort(key=lambda x: x["at"], reverse=True)
             if old is not None:
                 old.update(c)
-                old["history"] = ([line] + (old.get("history") or []))[:HISTORY_MAX]
+                old["history"] = ([line] + lines + (old.get("history") or []))[:HISTORY_MAX]
                 changed.append(c["key"])
             else:
-                c["history"] = [line]
+                c["history"] = [line] + lines
                 d["cases"].append(c)
                 added.append(c["key"])
         d["updated"] = now

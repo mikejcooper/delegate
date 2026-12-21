@@ -161,7 +161,7 @@ def post(path, body):
             if d.get("implement"):                       # What I'd change's Implement: the changes unticked come out first
                 return _json(today.implement_start(d.get("src", ""), d["name"], [str(x)[:300] for x in (d.get("off") or [])][:20]))
             picks = "reset" if d.get("reset") else {str(k)[:4]: v for k, v in (d.get("picks") or {}).items() if v in ("tick", "cross")}
-            return _json(today.make_start(d.get("src", ""), d["name"], picks))
+            return _json(today.make_start(d.get("src", ""), d["name"], picks, str(d.get("note") or "")[:2000]))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
     if path == "/memory/real":                          # It's real, on work the agent finder left out as a test

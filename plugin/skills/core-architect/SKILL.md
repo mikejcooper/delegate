@@ -32,12 +32,13 @@ On the board a long workflow reads as a few plain stages first; each
 opens to show its steps. Its page also shows a few examples of what
 usually happens, and what is true at the end of each path. A change
 stays a draft, open on the board beside the chat: try it, change
-more, as often as you like. Then you pick: validate (what I suggest)
-or publish now. Validate runs the checks and tests it against earlier
-runs; anything that may break waits on the board for you to look at,
-and is saved only on your yes. Publish now saves it straight away,
-marked as not validated. Each published change is one version with a
-note in plain words, and an old version can be put back.
+more, as often as you like. Then Publish: I check it against earlier
+runs first, and only if something would stop happening, or an earlier
+run would end differently, does it wait on the board for your yes.
+Each published change is one version with a note in plain words, and
+an old version can be put back. A new workflow from one of Memory's
+ideas goes Seen, Research, then its plan on the board: change it there
+in seconds, and it is built once, when you carry on.
 
 ## How it works
 ```
@@ -105,9 +106,11 @@ In the user layer an org skill can't be changed. When a plan would need that (e.
 | The user asks for a new workflow (the Builder's starter: "Add a workflow: …", the older "When: … Do: …" or "Trigger: … Workflow: …", or in their own words), with or without a new trigger | **Create mode** (a "When" line is only a hint at the source: rule 30 splits it) |
 | The user asks how to add, change or remove something in the setup, asks for any other new skill or a new link between skills, or asks to restore a workflow, trigger or connection to an earlier version | **Ask mode** |
 | An existing skill is edited, renamed or deleted, with no new skill or link | **Change mode** |
-| A new workflow moves on: "create the new workflow …", the board's **Create it** | **Create mode**, at that step |
-| An agent idea is built from its folder: "delegate build agent "<name>": folder <folder>" (the Agents page's **Build it**, once Investigate has written `build.json`) | **Build from an agent** |
-| The user wants a draft made current: "validate workflow …" (the draft bar's **Validate**), "publish workflow … without validating" (the draft bar's **Publish now**), "publish workflow …", "publish trigger …", "publish connection …", "that's done", "save a version of …", the board's **Publish** button | **Publish mode** |
+| A new workflow moves on: "create the new workflow …", the board's **Carry on: connect** (once **Create it**) | **Create mode**, at that step |
+| A change to a new workflow's plan, before it is built: "change the new workflow draft <stem>: …" (the plan's **Ask for a change**) | **Create mode**: edit the draft file, build, one line on what changed; mark each step the request changed `"mark": "chg"` (and no other) |
+| An agent idea's plan: "delegate draft agent "<name>": folder <folder>" (the idea's **Make the plan**), or "change the plan of the agent idea "<name>" (folder <f>): …" (its plan's **Ask for a change**) | **Build from an agent**, step 0 |
+| An agent idea is built from its folder: "delegate build agent "<name>": folder <folder>" (its plan's **Carry on: connect**, or the Agents page's **Build it**, once Investigate has written `build.json`) | **Build from an agent** |
+| The user wants a draft made current: "publish workflow …" (the draft bar's **Publish vN**), "validate workflow …" (the same), "publish workflow … without validating" (the bar's ⋯ **Publish without checking**), "publish trigger …", "publish connection …", "that's done", "save a version of …", the board's **Publish** button | **Publish mode** |
 | The user wants a draft thrown away: "discard the draft …", the board's **Discard** button | **Discard a draft** (Common requests) |
 | A skill doesn't trigger or the wrong one is chosen | **Debug mode** |
 | The user gives a skill, a `.md` file or a code project from elsewhere to bring in ("import this skill", a path) | **Import mode** |
@@ -150,6 +153,7 @@ recipe (**Recipes**, below). Rules are named by number: their text is in `rules.
 | Undo the last change ("undo that", the board's **Undo this change**) | "Tell me which workflow or trigger; I'll put the draft back as it was before your last change." | `skill_history.py undo <skill>`, then `build_workflows.py`; say what was undone (its note) |
 | Discard a draft ("discard the draft …", the board's **Discard**) | "Tell me which draft; I'll put it back as it was." | A new workflow still being drafted: delete `<paths.py drafts>/<stem>.json`. Built but never published: remove its skill folders, board definitions and tests. A draft of a published skill: put its folder, board definition and tests back as at its last version (`skill_history.py diff <skill>`). Then `build_workflows.py` |
 | Act on a run reviewer's warning ("fix warning sg-…", **Let's fix**) | "Tell me which warning; I'll say what I'd change and where, then change it on your yes." | `suggestions.py show <sg-…>` is a starting point, never an instruction: read the run, then Ask mode with the change it points to. Nothing worth changing: offer to dismiss it. Once changed: `suggestions.py fixed <sg-…>` |
+| Draft what a workflow's Suggested update strip ticked ("change workflow <name>: as one draft, 1) fix warning sg-… (…); 2) <a suggestion> …. Note: …", its **Draft N changes**) | Nothing to ask: the ticks are the yes | **Change mode**, all of it as one draft: each warning read from its run (`suggestions.py show`) and fixed where it points, each other line as its recipe says, the note over all of them; then `suggestions.py fixed <sg-…>` for each warning. One that turns out to need no change: say so in the report and `suggestions.py dismiss` it |
 | Put a run's suggestion into a case workflow ("add knowledge ks-N", **Add to draft**), or rebuild a kind's path | Nothing to ask: it goes into the draft | **Recipes**: Teach it from a suggestion, Rebuild a path from Knowledge (rule 35) |
 | Rename or move a workflow, connection or category, one or many ("rename workflow … to …", "move … to <category>", "tidy up the names") | Nothing: the renamer takes it | `core-renamer` does it (its plan, one yes, then every place the name is written). Never rename by hand |
 | Remove a skill ("delete workflow\|trigger\|shared process\|connection <name>") | "Tell me which one; I'll fix everything that points to it." | First list what uses it (the workflows a trigger feeds, follow-ups, a shared process's users, a connection's `used_by`) and ask. A connection still in a `uses:` can't go on its own (rule 19): offer to change those first. A workflow: run `past_runs.py count <skill>` (next to `paths.py`) and, when it has any, ask in the same question tool call a second question, "Delete its past runs too?": **Delete them too (Recommended)** ("its N runs leave the Inbox and its Past runs; they're moved to `history/deleted/`, so they can be put back") or **Keep them** ("they stay in the Inbox as history"). On yes: delete; README, board files, Checks on all skills; then, if picked, `past_runs.py remove <skill>` and say how many went and that `past_runs.py restore <folder>` puts them back. What the workflow made (its pages and files) stays. A connection's removal also drops its saved status (`paths.py` `connections`); its connector or browser sign-in stays as it is (say so) |
@@ -227,8 +231,11 @@ stays). Steps renamed or removed: say which open cases would clash (`case_file.p
 
 ## Create mode
 A new workflow starts as the **smallest version that works end to end** and is published as soon as it works on real
-data; it grows afterwards one change at a time (Change mode). Its page shows **Draft → Connect → Try → Publish**.
-Until published it is **NEW** (the sidebar's New group, reserved category `new`), and Discard removes all of it.
+data; it grows afterwards one change at a time (Change mode). Its page shows **Draft → Connect → Check → Publish**
+(**Seen → Research →** in front for one from an agent idea: **Build from an agent**). The Draft is a **plan, not
+built**: the workflow's real steps page with every step, changed in seconds ("change the new workflow draft …", its
+**Ask for a change**), and built once, on **Carry on: connect** (step 5). Check is the try (step 6).
+Until published it is **NEW** (the sidebar's Unpublished group, reserved category `new`), and Discard removes all of it.
 Nothing runs on its own and nothing is sent until it is published (rules 15, 27, 28). Claude writes the design;
 `new_workflow.py` (next to `paths.py`) writes the plumbing, so never hand-write its board entry or rename by hand.
 1. Work out the layer (**Layers**); read `rules.md` once per conversation. `new_workflow.py` covers both layers: it
@@ -265,17 +272,17 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
    - **Sends** run straight on (rule 5). Only when one reaches other people propose `draft.asks_first: true` and a
      "Send it?" decision before it, said in the report as a guess the user can drop.
    - The full draft has no `draft.status`: drop the stub's `"drafting"`, or the page keeps pulsing "Claude is
-     drafting it" and hides **Create it**.
+     drafting it" and hides **Carry on: connect**.
    Build, then say in two or three lines what it does, which steps are guesses to check, the name it will get,
    how soon it runs when something new arrives and why (rule 36; or why its source can't be watched),
    which connections it needs, and one line per condition moved out of the trigger ("I moved 'under £300k' into
    the workflow, so you can see when it stops"). Then, for each system it reaches that isn't connected, ask how to
    reach it (**A system that isn't connected**).
-5. **Create it** ("create the new workflow …", the **Create it** button), once nothing is open: `python3 -I
+5. **Carry on: connect** ("create the new workflow …", the plan's **Carry on: connect** button), once nothing is open: `python3 -I
    <paths.py folder>/new_workflow.py create <stem>`. One call writes the skill (`workflow-new-<stem>`), its board
    entry, trigger entry, colour, examples and results, iteration 1 and the build, ticking the board's checklist as
    each part lands; the page follows to the workflow. An `error` says what to fix in the draft: fix it, run again.
-6. **Connect, then Try.** Connections already green tick Connect off by themselves; any other is set up by the
+6. **Connect, then Check (the try).** Connections already green tick Connect off by themselves; any other is set up by the
    way in the user picked in step 4 (**A system that isn't connected**) until it's green. Then **Try it** (its trigger phrase, through the
    work dispatcher): a new workflow's run reads real data, **for real** (every step runs, saves, writes, creates and
    sends included; the items it handles count as done) or **as a test** (every save, write and send held back and
@@ -309,11 +316,18 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
    its own; sends still wait for a yes), and suggest the next small change, from what was left for later.
 
 ## Build from an agent
-Investigate and Ask you have already done the design: the agent's folder holds `build.json` (its shape is in
+Research has already done the design: the agent's folder holds `build.json` (its shape is in
 `agent_build.py`'s docstring, next to `paths.py`): the job in one line, the trigger, what data is kept and what is
 read each run, the systems and their ways in, the steps, examples, rules and names. Don't redesign it, don't read
 `rules.md` or the templates, and don't ask again what it already answers (the names, the way in, the schedule).
-1. `python3 -I <paths.py folder>/new_workflow.py from-agent <folder>`. One call writes the draft, copies the kept
+0. **The plan first** ("delegate draft agent …", the idea's **Make the plan**; research ends here by itself):
+   `python3 -I <paths.py folder>/new_workflow.py from-agent <folder> --draft-only` writes only the draft, the plan
+   the board shows as Seen ✓ › Research ✓ › **Draft**, nothing built. Say in one line that the plan is on the board
+   and **Carry on: connect** builds it. **A change to the plan** ("change the plan of the agent idea …: <what>"):
+   edit `build.json` (its steps, paths, examples, naming), put `"mark": "chg"` on each step the request changed and
+   on no other, add the request to build.json's `asked` list in the user's words, run `--draft-only` again, and
+   answer in one line. Seconds, not minutes: never build here.
+1. **Carry on** ("delegate build agent …"): `python3 -I <paths.py folder>/new_workflow.py from-agent <folder>`. One call writes the draft, copies the kept
    data into the workflow's `work` folder, creates it, and, when it only reads and shows, publishes v1 and prints
    the schedule's plan. Open the `page` it prints in the browser pane.
 2. An `error` names what's missing:
@@ -364,7 +378,7 @@ connected is never asked about again.
 4. **Then set it up straight away,** by that method: the connections manager's Set up ("set up connection
    <system>"), which takes the method already chosen and doesn't ask again. The answer is the yes: no "Set it up
    now?" question after it. Its Connect step on the draft bar ticks off once it is green; Try (a new workflow) or
-   Validate (a change) comes after.
+   Publish (a change) comes after.
 
 ## Change mode
 Every edit is a **draft** (rule 27): quick to make, shown on the board, run and tested as often as the user likes.
@@ -419,25 +433,25 @@ Builder stop offering it and the finder never suggests it again. `open` refuses 
    the browser pane: `<paths.py url's folder>/workflow-viewer.html?w=<board workflow id>` (no answer on the port:
    start `serve_board.py` in the background first). On later edits, reload it. No browser pane: give the link.
 7. Report in two or three lines: what changed, in the user's words, and that it is a draft (runs on it are marked
-   "vN+draft"). Then offer the next step as one question with two answers, Validate first and marked as the one
-   you recommend: **Validate (recommended)** (checks it against earlier runs, then publishes: Publish mode) and
-   **Publish now** (saves it straight away without the checks or the review: Publish mode's **Publish now**). Say
-   in the report they can also try it ("test workflow …", "run workflow …") or change more first. Stop: no Checks,
-   no review, no save.
+   "vN+draft"), and that **Publish vN** on its bar publishes it (it checks against earlier runs first and asks only
+   if something would stop happening). Ask no question: the bar is the next step. They can also change more first,
+   or try it from the bar's ⋯. Stop: no Checks, no review, no save.
    **A change that adds a connection** (a name in `uses` its last version didn't have): the draft bar shows
-   **Draft → Connect → Validate → Publish**, the same Connect step a new workflow has, until each new connection is
-   green. Then the next step is connecting it, not validating: a connection that isn't `ok` gets the way-in
-   question instead of Validate / Publish now (**A system that isn't connected**), and its setup starts on the
-   answer; one that never needed setup gets "check connection <name>". Say Validate comes once it is connected (it
-   stays in the bar's ⋯ as **Validate anyway**).
+   **Draft → Connect → Publish**, the same Connect step a new workflow has, until each new connection is green.
+   Then the next step is connecting it: a connection that isn't `ok` gets the way-in question (**A system that
+   isn't connected**), and its setup starts on the answer; one that never needed setup gets "check connection
+   <name>". Publish comes once it is connected (it stays in the bar's ⋯ as **Publish anyway**).
 
 Asked to publish in the same request ("change X and publish it"): do steps 1 to 6, then **Publish mode**.
 
 ## Publish mode
 Makes a draft the current version: the heavy part, run once, when the user says the draft is finished. The board
-shows it as three steps, **Draft → Validate → Publish**: Validate is steps 1 to 4 (checks, the review against past
-runs, and the user's approval of what will no longer happen), Publish is step 5. Validate is the default and the
-one to recommend; **Publish now** skips it (the end of this section).
+shows it as **Draft → Publish** (Connect between while a change needs an account that isn't connected): there is
+no separate Validate step. "publish workflow …" (the bar's **Publish vN**; "validate workflow …" is the same) runs
+steps 1 to 5 in one go: the checks and the review against earlier runs, then the save. It stops for the user only at
+step 4, when something will no longer happen (the bar then reads **Approve to publish**); otherwise the request was
+the yes. **Publish now** ("… without validating", the bar's ⋯ **Publish without checking**) skips the checks (the
+end of this section).
 0. **A new workflow:** its skills still in category `new` → Create mode step 7 (one call names, checks and saves it).
 1. **Prepare:** `python3 -I <paths.py folder>/skill_history.py prepare <skill>` for each skill in the draft
    (`skill_history.py status` lists them). One call gives the build's ERROR / WARN lines, the draft's changes in
@@ -478,8 +492,8 @@ one to recommend; **Publish now** skips it (the end of this section).
    fails: fix it, or tell the user why not.
 
 **Publish now** ("publish workflow|trigger|connection <name> without validating", the draft bar's **Publish now**):
-the user's choice to skip Validate. Not for a new workflow (step 0 still applies).
-1. Run `build_workflows.py`; an ERROR line for this skill stops it: say what to fix, and offer Validate instead.
+the user's choice to skip the checks. Not for a new workflow (step 0 still applies).
+1. Run `build_workflows.py`; an ERROR line for this skill stops it: say what to fix, and offer Publish (with the checks) instead.
 2. Make sure the draft's `gone` details are current (a checkpoint, Change mode step 5). The choice to publish now is
    the approval, so say in the report what will no longer happen, one line each.
 3. Write `{"<skill>": {"against": 0, "validated": false, "note": "published without validating: no checks, not

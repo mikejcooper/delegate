@@ -612,6 +612,8 @@ def improving(src, skill):
         sug = dd.get("suggest") or {}
         u = update_of(data_dir, a)
         out.append({"name": a.get("name", ""), "summary": sug.get("short") or a.get("summary", ""), "update": u,
+                    # the strip's Draft N changes: make_start writes the ticked ones and the note, this line starts it
+                    "line": make_line(a.get("name", ""), deep_folder(mem, a.get("name", ""))) if u else "",
                     "make": made_of(data_dir, deep_folder(mem, a.get("name", "")), u) if u else None,
                     "missing": a.get("missing", ""), "changes": [o.get("do") for o in a.get("options") or [] if o.get("do")],
                     "saves_min_week": a.get("min_per_week") or 0, "deep": bool(dd.get("done") or sug)})
@@ -748,7 +750,9 @@ def builder_ideas(src=""):
             "decided": [{k: x.get(k, "") for k in ("tag", "text", "kind", "basis", "from", "step")} for x in dd.get("assumed") or [] if isinstance(x, dict) and x.get("text")],
             "started": dd.get("started", ""),
             "seen": a.get("seen") or [], "ideas": [{"do": o.get("do", ""), "when": o.get("when", "")} for o in a.get("options") or [] if isinstance(o, dict)],
-            "lines": {"chat": L.get("chat", ""), "deep": L.get("deep", ""), "build": build, "change": L.get("implement", "")},
+            "lines": {"chat": L.get("chat", ""), "deep": L.get("deep", ""), "build": build, "change": L.get("implement", ""),
+                      # build.json written, not built: its plan on the board first (new_workflow.py from-agent --draft-only)
+                      "plan": f'delegate draft agent "{nm.replace(chr(34), chr(39))}": folder {a.get("folder", "")}' if b and build else ""},
             # the default page fits every shape: a case tracker shows kinds and cases, a job its paths and the times it
             # happened, a change (to a workflow or something outside) what it would change and where that was seen
             "kind": "change" if a.get("status") == "improves" and a.get("target") else "case" if (a.get("shape") == "case" or cases) else "job",
@@ -760,6 +764,23 @@ def builder_ideas(src=""):
                         for c in a.get("changes") or [] if isinstance(c, dict) and c.get("what")],
             "deep_changes": [{"step": c.get("step", ""), "text": c.get("text", ""), "was": c.get("was", "")} for c in dd.get("changes") or [] if isinstance(c, dict)],
         })
+        if imp:   # it now suggests a change: the research its workflow was built from, still in its folder, for the
+            #       workflow's Seen and Research (the create track) to open again
+            od, oa = _json(d / "deep_dive.json", None) or {}, _json(d / "agent.json", None) or {}
+            if od.get("status") == "done" and od.get("map"):
+                osug, ocase = od.get("suggest") or {}, od.get("case") or {}
+                out[-1]["orig"] = {
+                    "stage": 2, "deep": "done", "kind": "case" if (a.get("shape") == "case" or od.get("cases")) else "job",
+                    "target": None, "goal": od.get("goal", ""), "note": od.get("note", ""), "short": osug.get("short", ""),
+                    "explainer": osug.get("explainer", ""), "saves": osug.get("saves", ""),
+                    "needs": [{"app": x.get("app", ""), "ok": bool(x.get("ok"))} for x in osug.get("needs") or [] if isinstance(x, dict)],
+                    "runs": [{"when": x.get("when", ""), "does": x.get("does", ""), "why": x.get("why", ""), "how_soon": x.get("how_soon", ""), "watches": x.get("watches", "")} for x in ocase.get("runs") or [] if isinstance(x, dict)],
+                    "kinds": _idea_kinds(od.get("map")), "paths": _idea_paths(od.get("map")),
+                    "cases": [{k: x.get(k, "") for k in ("key", "what", "kind", "status", "waiting_on", "owed", "since", "due")} for x in od.get("cases") or [] if isinstance(x, dict)],
+                    "plan": [{"t": x.get("t", ""), "d": x.get("d", ""), "st": x.get("st", "")} for x in od.get("plan") or [] if isinstance(x, dict)],
+                    "found": [{"text": x.get("text", ""), "source": x.get("source", "")} for x in od.get("found") or [] if isinstance(x, dict) and x.get("text")],
+                    "decided": [{k: x.get(k, "") for k in ("tag", "text", "kind", "basis", "from", "step")} for x in od.get("assumed") or [] if isinstance(x, dict) and x.get("text")],
+                    "started": od.get("started", ""), "seen": oa.get("seen") or a.get("seen") or [], "changes": [], "deep_changes": []}
     return out
 
 
@@ -778,10 +799,10 @@ def deep_folder(mem, name):
 def deep_lines(name, folder):
     """The two lines the page copies for the chat: talk about the idea, or start its deep dive."""
     q, f, p = name.replace('"', "'"), _tilde(folder) + "/", _tilde(DEEP_PROMPT)
-    # "deep" is the page's one button: the deep dive, then straight on to the build, publish being the one yes;
-    # "deep_only" stops after the deep dive, for shaping the steps first
+    # "deep" is the page's Start research: the deep dive, then its plan drafted on the board (not built: the draft's
+    # Carry on builds it); "deep_only" stops after the deep dive, for shaping the steps first
     return {"chat": f'Let\'s talk about the agent idea "{q}". Follow {p}, folder {f} (chat).',
-            "deep": f'Deep dive on the agent idea "{q}", then build it. Follow {p}, folder {f} (deep dive, then build).',
+            "deep": f'Research the agent idea "{q}", then draft its plan. Follow {p}, folder {f} (research, then plan).',
             "deep_only": f'Deep dive on the agent idea "{q}". Follow {p}, folder {f} (deep dive).'}
 
 
@@ -1080,7 +1101,7 @@ def make_line(name, folder):
     return f'Make the change from the agent idea "{q}". Follow {_tilde(MAKE_PROMPT)}, folder {_tilde(folder)}/ (make the change).'
 
 
-def make_start(src, name, picks):
+def make_start(src, name, picks, note=""):
     """The update page's Start the deep dive: its changes (by their row, all of them), written to make.json in the idea's folder with
     the workflow's version now, so the copied line is enough. The chat fills in the rest as it goes."""
     import datetime as dt
@@ -1104,11 +1125,11 @@ def make_start(src, name, picks):
     deep_start(src, name, mode="chat")   # agent.json: the idea and the workflow it changes
     now = dt.datetime.now().isoformat(timespec="seconds")
     plan = [{"t": "Read what you did", "st": "todo"}, {"t": "Wrote them into a draft", "st": "todo"},
-            {"t": "Checked it still fits together", "st": "todo"}, {"t": "Tried each on its case", "st": "todo"}]
+            {"t": "Checked it still fits together", "st": "todo"}, {"t": "Read it against earlier runs", "st": "todo"}]
     m = {"status": "starting", "skill": u["skill"], "title": u["title"], "base": u["version"], "started": now, "updated": now,
          "changes": [{k: r[k] for k in ("what", "step", "for", "seen", "read") if r.get(k) or k != "read"} for r in keep],
          "left_out": [r["what"] for r in u["changes"] if picks.get(str(r["i"])) == "cross"],
-         "plan": plan, "now": "Waiting for the chat to start"}
+         "plan": plan, "now": "Waiting for the chat to start", **({"note": note} if note else {})}
     tmp = (d / "make.json").with_suffix(".tmp")
     tmp.write_text(json.dumps(m, indent=2, ensure_ascii=False))
     tmp.replace(d / "make.json")

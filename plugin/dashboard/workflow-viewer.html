@@ -38,7 +38,7 @@ nav{flex:1 1 240px;max-width:280px;display:flex;flex-direction:column}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
 .dot-seen{background:#1e8a4c}.dot-inf{border:1.5px dashed var(--mut)}.dot-att{width:7px;height:7px;background:#d4a017}
 .cdot{display:inline-block;width:8px;height:8px;border-radius:2px;flex:none}
-.cat-blue{background:var(--bar-s)}.cat-teal{background:var(--bar-i)}.cat-amber{background:var(--bar-n)}.cat-purple{background:var(--bar-a)}.cat-none{background:var(--need)}
+.cat-grey{background:var(--mut)}.cat-blue{background:var(--bar-s)}.cat-teal{background:var(--bar-i)}.cat-amber{background:var(--bar-n)}.cat-purple{background:var(--bar-a)}.cat-none{background:var(--need)}
 .eyebrow{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
 .nsearch{display:flex;flex-direction:column;gap:8px;padding:0 4px 12px}
 .nsearch input[type=search]{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--bd2);background:var(--card);color:var(--fg);font:inherit;font-size:14px}
@@ -391,7 +391,7 @@ main.isdraft,main.isrun,main.isview{--scf:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) main.isdraft{--sc:#b9a8ff;--sct:#2c2546;--scb:#55488f;--scd:#e4dcff;--scs:#bcb1e8;--scf:#1c1830}:root:not([data-theme=light]) main.isrun{--sc:#9db8f5;--sct:#22304f;--scb:#3d5488;--scd:#d8e3fb;--scs:#a9bbe0;--scf:#14203a}:root:not([data-theme=light]) main.isview{--sc:#b8c1cd;--sct:#2c3038;--scb:#4f5663;--scd:#e2e6ec;--scs:#aab2bd;--scf:#1c1f24}}
 :root[data-theme=dark] main.isdraft{--sc:#b9a8ff;--sct:#2c2546;--scb:#55488f;--scd:#e4dcff;--scs:#bcb1e8;--scf:#1c1830}:root[data-theme=dark] main.isrun{--sc:#9db8f5;--sct:#22304f;--scb:#3d5488;--scd:#d8e3fb;--scs:#a9bbe0;--scf:#14203a}:root[data-theme=dark] main.isview{--sc:#b8c1cd;--sct:#2c3038;--scb:#4f5663;--scd:#e2e6ec;--scs:#aab2bd;--scf:#1c1f24}
 main.isdraft,main.isrun,main.isview{background-image:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--sc) 5%,transparent) 0 10px,transparent 10px 20px);box-shadow:inset 2px 0 0 var(--scb)}
-main.isdraft,main.isrun,main.isview{padding-left:16px;margin-left:-16px}
+main.isdraft,main.isrun,main.isview,main.isidea{padding-left:16px;margin-left:-16px} /* isidea: an idea's page lines up with a workflow's, without the draft stripes */
 .stbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:12px;background:var(--sct);color:var(--scd);border:1px solid var(--scb)}
 .stbar.dbg{--sc:#a15c07;--sct:#fdf3e1;--scb:#ecc98a;--scd:#6b3a00;--scs:#7d5a2c;--scf:#ffffff}
 .ktag.k-imported{background:var(--k-ib,#e8eefc);color:var(--k-i,#2b55c6)}.ktag.k-debug{background:color-mix(in srgb,#f3a144 16%,transparent);color:#9a4b00}
@@ -621,6 +621,43 @@ details.runinfo.pb{padding:0 20px;gap:0}details.runinfo>summary{min-height:48px;
 .nbst .ok{color:var(--ok);font-weight:600}.nbst .ok i{background:var(--bar-w);border-color:var(--bar-w);color:#fff}.nbst li.ok::after{background:var(--bar-w)}
 .nbst .on{color:var(--fg);font-weight:700}.nbst .on i{background:var(--cta);border-color:var(--cta);color:var(--ctafg);box-shadow:0 0 0 4px var(--soft)}
 @media (max-width:640px){.nbst li:not(.on) span{display:none}}
+/* the V4 header: slim text track, title, Details toggle, buttons */
+.stbar.v4h{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;background:var(--card);border-color:var(--bd);color:var(--fg);padding:12px 16px}
+.v4top{display:flex;align-items:center;gap:10px}
+.stbar.v4h .v4top{margin:-12px -16px 0;padding:10px 16px;background:color-mix(in srgb,var(--fg) 3%,var(--card));border-bottom:1px solid var(--bd);border-radius:11px 11px 0 0}
+.v4trk{flex:1;display:flex;align-items:center;margin:0;padding:0;list-style:none;font-size:13px;color:var(--fg);min-width:0}
+.v4trk>li:not(.v4ln){flex:none;display:flex}
+.v4trk .v4ln{flex:1 1 auto;min-width:12px;height:2px;margin:0 8px;background:var(--bd);border-radius:1px}.v4trk .v4ln.ok{background:var(--ok)}
+.v4trk .v4s,.v4trk .v4go{display:inline-flex;align-items:center;gap:7px;padding:2px 4px 2px 2px;border:0;border-radius:999px;background:none;font:inherit;color:inherit;line-height:1.4}
+.v4trk .v4go{cursor:pointer}.v4trk .v4go:hover span{text-decoration:underline;text-underline-offset:3px}.v4trk .v4go:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.v4trk i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;font-weight:700;box-sizing:border-box}
+.v4trk li.ok i{background:var(--ok);color:#fff}.v4trk li.on i{background:var(--cta);color:var(--ctafg)}.v4trk li.fut i{border:1.5px solid var(--bd2);color:var(--mut);background:var(--card)}
+.v4trk li.on span,.v4trk li.vw span{font-weight:700}.v4trk li.fut span{color:var(--mut)}
+.v4trk li.vw i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc)}.v4trk li.vw span{color:var(--acc)}
+@media (max-width:640px){.v4trk li:not(.on):not(.vw) i+span{display:none}}
+.v4row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.v4tt{font-size:16px;font-weight:700;min-width:0}.v4tt .dver{font-weight:400;color:var(--mut)}
+.v4dt{font:inherit;font-size:13px;font-weight:600;color:var(--acc);background:none;border:0;padding:2px 4px;cursor:pointer}.v4dt:hover{text-decoration:underline}
+.v4bt{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.stbar.v4h .stb{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--bd2);background:var(--card);color:var(--fg);font-size:13.5px}.stbar.v4h .stb.pub{background:var(--cta);border-color:var(--cta);color:var(--ctafg)}.stbar.v4h .stb.nbm{width:36px;padding:0;justify-content:center}
+.stbar.v4h .stcp{font-size:13px;font-weight:600;color:var(--ok)}
+.v4body{display:flex;flex-direction:column;gap:10px;padding-top:8px;border-top:1px solid var(--bd);font-size:13.5px;color:var(--fg)}
+.v4sub{margin:0;line-height:1.55;color:var(--mut)}
+.v4body .dtl{padding:0;color:var(--fg)}.v4body .dtg b,.v4body .dwhy{color:var(--mut)}
+.v4body .cnp,.v4body .nbcn{margin:0}
+.mt-tk{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:8px}.mt-tk label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.mt-tk input{margin-top:3px}
+.mt-tk label>span{display:flex;flex-direction:column;gap:2px}.mt-tk li.off b{color:var(--mut);text-decoration:line-through}.mt-ds1{font-size:12.5px;color:var(--mut)}.mt-ds1 em{font-style:normal;opacity:.8}
+.mt-note{display:flex;flex-direction:column;gap:4px;margin:8px 0}.mt-note textarea{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--bd2);border-radius:8px;resize:vertical}
+.mt-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.mt-foot>span{flex:1;font-size:12.5px;color:var(--mut)}
+button.mt-go{font:inherit;cursor:pointer}.mt-go.off{color:var(--mut);font-weight:400}
+.dd-next h3{margin:6px 0 0;font-size:15px}.dd-next h3 span{font-weight:400;font-size:13px;color:var(--mut,#8a8a84);margin-left:8px}
+.dd-cta .stb.pub,.mt-det .stb.pub{background:var(--cta);border-color:var(--cta);color:var(--ctafg);height:36px;border-radius:10px;padding:0 14px}
+.v4chips{display:flex;flex-wrap:wrap;gap:6px}.v4chips button{cursor:pointer;font:inherit}
+.v4prog{height:6px;border-radius:3px;background:var(--bd);overflow:hidden;margin:4px 0}.v4prog i{display:block;height:100%;background:var(--cta);transition:width .4s}
+.v4ask{display:flex;flex-direction:column;gap:8px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.v4ask [hidden]{display:none!important}.v4ask b{font-size:13.5px}.v4ask textarea{font:inherit;font-size:13.5px;padding:8px 10px;color:var(--fg);background:var(--bg);border:1px solid var(--bd2);border-radius:8px;resize:vertical;min-height:44px}
+.v4ask .v4aw{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.v4ask .v4aw span{font-size:12.5px;color:var(--mut)}
+
 .crhd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}.crhd h2{margin:0;font-size:18px}.crhd span{font-size:13px;color:var(--mut)}
 .crlist{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:14px;background:var(--card);overflow:hidden}
 .crw{display:flex;flex-direction:column;gap:16px;padding:16px 20px;border-top:1px solid var(--bd)}.crw:first-child{border-top:0}.crw.need{background:var(--needb2,#fffaf3)}.crw.hl,.crtile.hl{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -910,16 +947,39 @@ button.kp-r{width:100%;font:inherit;font-size:13.5px;text-align:left;border:0;bo
 .wrap{max-width:none;margin:0;padding:0;gap:0;flex-wrap:nowrap;align-items:stretch}
 main#app{padding:24px 28px 40px;max-width:1240px}
 nav#nav{flex:0 0 244px;max-width:none;position:sticky;top:56px;align-self:flex-start;height:calc(100vh - 56px);overflow-y:auto;background:var(--side);border-right:1px solid var(--bd);padding:14px 10px 24px}
-nav#nav.fold{flex-basis:52px;padding:10px 0;align-items:center;overflow-x:hidden}
-nav#nav.fold .nsearch,nav#nav.fold #navlist{display:none}
-/* folding by scroll: the list fades out, then the bar slides shut; opening, it slides back and the list fades in */
-nav#nav.anim{transition:flex-basis .28s ease,padding .28s ease;overflow:hidden}
-nav#nav.anim:not(.fold)>*{min-width:224px;animation:navin .3s ease}
-nav#nav.anim.fold>*{animation:navin .16s ease}
-/* shutting: the bar narrows with its list still in place, clipped as it goes (never blanked first), then the rail fades in */
-nav#nav.closing{flex-basis:52px;padding:10px 0;overflow:hidden;transition:flex-basis .24s ease,padding .24s ease,width .22s ease}
-nav#nav.closing>*{min-width:224px;margin-left:10px;opacity:0;transition:opacity .2s ease .04s} /* fades as it narrows, so nothing is left to jump when the rail takes its place */
-nav#nav.peek.closing{width:52px}
+/* folded is the same sidebar, only narrower: nothing is redrawn or moved. The list keeps its full width underneath and
+   is clipped; the names fade out and the chips, the fold button and the headers' marks stay exactly where they were
+   (the chips sit 9px in, the fold button 11px in, in both widths) */
+nav#nav{overflow-x:hidden}nav#nav.ready{transition:flex-basis .24s ease} /* .ready: not on the page's first draw */
+nav#nav>*{min-width:224px}
+nav#nav.fold,nav#nav.closing{flex-basis:52px}
+nav#nav.peek.closing{width:52px;transition:width .22s ease}
+nav#nav .nm,nav#nav .cn,nav#nav .gc,nav#nav .nclk,nav#nav .n,nav#nav .nsearch,nav#nav .nk>span:not(.chv),nav#nav .ncat>.chv,nav#nav .ncat>.cdot,nav#nav .nk>svg,nav#nav .t2g,nav#nav .t3g,nav#nav .nnote{transition:opacity .16s ease}
+:is(nav#nav.fold,nav#nav.closing) :is(.nm,.cn,.gc,.nclk,.n,.nk>span:not(.chv),.nk.sx:not(.nidea)>.chv,.ncat>.chv,.nk>svg,.t2g,.t3g,.nnote,.nb:not(.nwf)){opacity:0}
+nav#nav .nk.sx>.chv{transition:opacity .16s ease}
+:is(nav#nav.fold,nav#nav.closing) .nsearch{opacity:0;pointer-events:none}
+:is(nav#nav.fold,nav#nav.closing) :is(.t2g,.t3g,.nb:not(.nwf)){pointer-events:none}
+:is(nav#nav.fold,nav#nav.closing) .nb.nwf{background:transparent!important;border-color:transparent!important}
+/* folded, a section or area heading becomes a short rule in the chips' column, and Overview's icon drops into the
+   search box's place, under the fold button */
+nav#nav .nk.sx,nav#nav .ncat.nf{position:relative}
+/* A · glyph tiles: everything that stays when folded sits in one 52px column, centred 26px in: the Overview and
+   search icons, each workflow's tile, each area's colour bar, the fold button at the foot */
+.navh .ovl{padding-left:8px;gap:10px;min-height:32px}
+.nsearch{padding-left:4px}.nsearch .nsi{position:absolute;left:8px;top:9px;color:var(--mut);pointer-events:none;z-index:1}
+.nsearch input[type=search]{padding-left:30px!important}
+:is(nav#nav.fold,nav#nav.closing) .nsearch{opacity:1;pointer-events:none}
+:is(nav#nav.fold,nav#nav.closing) .nsearch :is(input,.ndchip){opacity:0}
+.nsearch input,.nsearch .ndchip{transition:opacity .16s ease}
+.ncat.nf>.cdot{position:absolute;left:calc(var(--rx,16px) - 8px);top:50%;margin-top:-1.5px;width:16px;height:3px;border-radius:2px;box-shadow:none}
+.ncat.nf{padding-left:calc(var(--rx,16px) + 16px)!important}.ncat.nf>.chv{order:3;margin-left:2px}.ncat.nf>.gc{order:2;margin-left:auto}
+:is(nav#nav.fold,nav#nav.closing) .ncat>.cdot{opacity:1}
+:is(nav#nav.fold,nav#nav.closing) .nk.sx:not(.nidea){opacity:0}
+.nfoot{position:sticky;bottom:-24px;margin:10px -10px -24px;padding:8px 10px 12px;background:var(--side)}
+.nfoot .nfold{display:inline-flex}
+.nmeta{flex:none;margin-left:auto;font-size:11.5px;font-weight:500;color:var(--mut);transition:opacity .16s ease}
+:is(nav#nav.fold,nav#nav.closing) .nmeta{opacity:0}
+
 @keyframes navin{from{opacity:0}to{opacity:1}}
 /* hovering the folded bar opens it over the page for a look (the page doesn't move); moving off folds it again */
 nav#nav.peek{position:fixed;top:56px;left:0;z-index:40;width:244px;height:calc(100vh - 56px);box-shadow:8px 0 32px rgba(0,0,0,.22);animation:navpeek .22s ease}
@@ -929,13 +989,22 @@ nav#nav.peek>*{min-width:224px;animation:navin .25s ease}
 @media (prefers-reduced-motion:reduce){nav#nav.anim,nav#nav.closing{transition:none}nav#nav.anim>*{animation:none}}
 .navh{display:flex;align-items:center;gap:6px;margin:0 0 8px}
 .navh .ovl{flex:1;margin:0}
+.navh .nfold{order:-1;margin-left:1px}.navh .ovl{flex:1}
 .nfold{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}
 .nfold:hover{background:var(--pill);color:var(--fg)}
 .nfold.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.nrail{display:flex;flex-direction:column;align-items:center;gap:5px}
+.nrail{display:flex;flex-direction:column;align-items:center;gap:8px}
 .nrail .sep{width:24px;height:1px;background:var(--bd);margin:2px 0}
 .nri{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:28px;border:0;border-radius:8px;background:var(--pill);color:var(--fg);font:700 10.5px/1 Inter,system-ui,sans-serif;cursor:pointer}
-.nri .cdot{position:absolute;top:-2px;right:-2px;width:7px;height:7px;box-shadow:0 0 0 2px var(--side)}
+.nri{background:transparent;width:34px;height:28px;padding:0}.nri:hover,.nri.on{background:transparent;box-shadow:none}
+/* the chip: one look in the rail and the open sidebar */
+.nwc{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--tc) 14%,transparent);color:var(--tc)}
+.nwc.unpub{background:transparent;border:1.5px dashed color-mix(in srgb,var(--tc) 70%,transparent);box-sizing:border-box}
+:is(nav#nav.fold,nav#nav.closing) .nb.nwf.sel .nwc{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--tc)}
+/* the open sidebar's workflow rows: the chip sits in the rail's column, against the sidebar (navAlign pads the name) */
+#navlist .nb.nwf{gap:8px;min-height:32px;padding-top:3px;padding-bottom:3px;margin:1px 0;padding-right:8px}
+.nb.nwf .nwc{position:absolute;left:14px}
+.nb.nwf .nm{font-weight:500}
 .nri:hover{background:var(--card)}.nri.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.1),inset 0 0 0 1.5px var(--fg)}
 .ovl.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .ntabs{gap:2px;margin:0 2px 10px;padding:3px;border:0;background:var(--pill);border-radius:9px}
@@ -960,7 +1029,7 @@ nav#nav.peek>*{min-width:224px;animation:navin .25s ease}
 .nk[aria-expanded=true] .chv,.ncat.nf[aria-expanded=true] .chv{transform:rotate(90deg)}
 .ncat.nf{width:calc(100% - 8px);min-height:30px;margin:1px 4px;padding:4px 6px;border-radius:7px;font-size:13.5px;font-weight:500;color:var(--fg);text-transform:none;letter-spacing:0}
 .ncat.nf:hover{background:var(--sct,rgba(0,0,0,.04))}
-.nkids{margin:0 0 4px 17px;padding-left:8px;border-left:1px solid var(--bd2)}
+.nkids{margin:0 0 4px 17px;padding-left:8px;border-left:1px solid var(--bd2)}.nkids:has(.nwf){border-left-color:transparent} /* workflow tiles: no tree line through them */
 .nkids .nb.l1,.t1g .nkids .nb.l1{padding-left:10px;font-size:13.5px;font-weight:500;min-height:30px}
 .nkids .nb.l2{padding-left:22px}
 .nsec>.nb.l1{padding-left:28px}
@@ -1004,7 +1073,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 @media (max-width:760px){main#app{padding:16px 14px 96px;min-width:0}
   nav#nav.drawer{position:fixed;top:56px;left:0;bottom:auto;z-index:40;width:min(300px,86vw);height:calc(100vh - 56px);flex-basis:auto;box-shadow:0 18px 48px rgba(0,0,0,.35)}
   #navscrim{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:39;background:rgba(0,0,0,.35)}
-  main.isdraft,main.isrun,main.isview{margin-left:0;padding-left:16px} /* the coloured edge sits against the rail, not under it */
+  main.isdraft,main.isrun,main.isview,main.isidea{margin-left:0;padding-left:16px} /* the coloured edge sits against the rail, not under it */
   .runs>h3{flex-wrap:wrap;white-space:nowrap;row-gap:4px}.runs>h3>.n{order:3;flex-basis:100%;white-space:normal} /* Past runs: the heading and filters, then the counts */
   .stbar .stt,.stbar.slim .stt{flex-basis:calc(100% - 40px)}.stbar.slim{flex-wrap:wrap} /* the banner: its words across, its buttons on the next line */}
 #navscrim[hidden]{display:none}
@@ -1040,7 +1109,45 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .upc-f{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--bd);padding-top:12px}
 .upc-f a{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:9px;background:var(--cta);color:var(--ctafg);font-size:13.5px;font-weight:600;text-decoration:none}
 .mt-strip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:11px 16px;border-radius:12px;border:1px solid var(--pbd3);background:var(--pbg2);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
-.mt-strip>i{width:9px;height:9px;border-radius:50%;background:var(--purple);flex:none}.mt-strip>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt-strip>b{flex:none}.mt-strip em{font-style:normal;color:var(--mut)}.mt-strip>b{font-size:13px;color:var(--pfg)}
+.mt-upd{flex-direction:column;gap:0;align-items:stretch}.mt-upd .mt-strip{margin:0}.mt-upd.open .mt-strip{border-radius:12px 12px 0 0}.mt-strip>.mt-cv{flex:none;font-size:12.5px;font-weight:600;color:var(--pfg);white-space:nowrap}.mt-go{flex:none;font-size:13px;font-weight:600;color:var(--pfg);background:var(--card);border:1px solid var(--pbd3);border-radius:8px;padding:5px 11px;text-decoration:none}.mt-go:hover{background:var(--pbg2);border-color:var(--purple)}
+.mt-det{border:1px solid var(--pbd3);border-top:0;border-radius:0 0 12px 12px;background:var(--card,#fff);padding:12px 18px 14px 37px;font-size:13.5px;line-height:1.5}
+.mt-dh{margin:0 0 8px;color:var(--mut);font-size:12.5px}.mt-det ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px}.mt-det li>b{font-weight:600;display:block}
+.mt-dm{display:block;font-size:12.5px;color:var(--mut)}.mt-ds{margin-top:5px;font-size:12.5px}.mt-ds>span{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.mt-ds em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}.mt-ds small{color:var(--mut);font-size:12px}
+.mt-strip>i{width:9px;height:9px;border-radius:50%;background:var(--purple);flex:none}
+/* the Suggested update, opened: one purple card holding one white list of the changes (a hairline between them),
+   a one-line note and the button. Each change: tick, what it does, where, and the moment it was learned from */
+.mt-upd.open{background:var(--pbg2);border:1px solid var(--pbd3);border-radius:14px;overflow:hidden}
+.mt-upd.open .mt-strip{border:0;border-radius:0;background:transparent;padding:12px 16px}
+.mt-upd.open .mt-det{border:0;border-radius:0;background:transparent;padding:0 16px 14px;font-size:13.5px}
+.mt-upd .mt-det ol.mt-tk{gap:0;margin:0 0 10px;padding:0;background:var(--card,#fff);border-radius:10px;overflow:hidden}
+.mt-upd .mt-tk li{padding:12px 14px;border-top:1px solid var(--pbd2,#E2DAF8)}.mt-upd .mt-tk li:first-child{border-top:0}
+.mt-upd .mt-tk label{gap:12px}
+.mt-upd .mt-tk li.off{opacity:.5}.mt-upd .mt-tk li.off b{text-decoration:line-through}
+.mt-upd .mt-tk input{accent-color:var(--purple);width:16px;height:16px;margin-top:2px;flex:none}
+.mt-upd .mt-tk label>span{gap:1px;min-width:0}
+.mt-upd .mt-tk b{font-size:14px;font-weight:600}
+.mt-upd .mt-tk li{padding:0}.mt-rw{display:flex;align-items:center;gap:12px;padding:0 6px 0 14px}
+.mt-rt{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:11px 4px}
+.mt-rt>b{flex:1;min-width:0}.mt-rt>.mt-dm{white-space:nowrap;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}.mt-rt>svg{flex:none;color:var(--mut)}
+.mt-rt:hover>svg{color:var(--pfg)}.mt-upd .mt-rw input{margin-top:0}
+.mt-rd{margin:-2px 14px 12px 42px;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.5;color:var(--mut)}.mt-rd p{margin:0}.mt-rd b{font-size:13px;color:var(--ink,inherit)}
+.mt-cs{font-size:12px;font-weight:600;color:#9a5d00;background:#fcefd9;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.mt-upd .mt-dm,.mt-upd .mt-ds1{font-size:12.5px;color:var(--mut)}
+.mt-upd .mt-ds1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.mt-upd .mt-note{margin:0 0 10px}
+.mt-upd .mt-note textarea{width:100%;box-sizing:border-box;background:var(--card,#fff);border:1px solid transparent;border-radius:10px;padding:9px 12px;min-height:0;resize:vertical}
+.mt-upd .mt-note textarea:focus{outline:none;border-color:var(--purple)}
+.mt-upd .mt-foot{justify-content:space-between}
+.mt-chat{border:0;background:transparent;padding:0;color:var(--pfg);opacity:.75;font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);cursor:pointer}.mt-chat:hover{opacity:1;text-decoration-color:currentColor}
+.mt-upd .mt-foot>.mt-split{position:relative;display:inline-flex;flex:none;margin-left:auto}.mt-upd.open{overflow:visible}.mt-upd .mt-det .mt-split>.mt-go{border-radius:9px 0 0 9px}
+.mt-more{border:0;border-left:1px solid rgba(255,255,255,.3);background:var(--purple);color:#fff;padding:0 9px;border-radius:0 9px 9px 0;cursor:pointer;display:flex;align-items:center}.mt-more:hover{background:#5b3fc4}
+.mt-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:340px;background:var(--card,#fff);border:1px solid var(--pbd3);border-radius:12px;box-shadow:0 8px 24px rgba(40,30,90,.15);padding:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.mt-pop textarea{width:100%;box-sizing:border-box;border:1px solid var(--bd2);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px;resize:vertical}.mt-pop textarea:focus{outline:none;border-color:var(--purple)}
+.mt-upd .mt-det .mt-pop .mt-go{border-radius:9px}
+.mt-upd .mt-det .mt-go{background:var(--purple);border-color:var(--purple);color:var(--card);padding:7px 14px;border-radius:9px;font-size:13.5px}
+.mt-upd .mt-det .mt-go:hover{background:var(--purple);border-color:var(--purple);filter:brightness(.92)}
+.mt-strip>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt-strip>b{flex:none}.mt-strip em{font-style:normal;color:var(--mut)}.mt-strip>b{font-size:13px;color:var(--pfg)}
 @media (max-width:640px){.mt-r{grid-template-columns:12px minmax(0,1fr)}.mt-r>div:last-child{grid-column:2}.mt-sg{flex-wrap:wrap}}
 /* a workflow built from an agent idea (its board definition has "from_agent"): its steps in the Agents page's own
    tree (memory/today.html, "The agent"): what goes in, numbered steps on a purple rail, ◆ where it can go different
@@ -1270,6 +1377,25 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-apg{background:#7b5ce0;color:#fff;font-weight:600;font-size:14px;padding:9px 22px;cursor:pointer}
 .cx-apx{background:#6a4bd0;color:#fff;border:0;border-left:1px solid rgba(255,255,255,.25);font:inherit;padding:0 10px;cursor:pointer}
 .cx-ex2{gap:8px}
+/* the hand-over row (Proposal C): Hand N steps to Claude and one note for any of them; the page saves nothing */
+.cx-ho{margin:10px 14px 14px;padding:10px 14px;border-radius:10px;background:#fffbf4;border:1px solid #ecd9b5;display:flex;flex-direction:column;gap:10px} /* lined up with GOES IN, the steps and COMES OUT */
+.cx-hob{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cx-hle{font-size:13px;color:var(--mut,#6b6658)}
+.cx-hl li.cx-hls b,.cx-hl li.cx-hls span{color:#8a5a10;font-weight:600}
+.cx-hl{display:flex;flex-direction:column;gap:6px}.cx-hlh{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a5a10}
+.cx-hl ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cx-hl li{display:grid;grid-template-columns:20px minmax(140px,auto) 1fr;gap:10px;font-size:13px;line-height:18px;align-items:baseline}
+.cx-hl li b{font-weight:600}.cx-hl li span:last-child{color:var(--mut,#6b6658)}.cx-hln{color:#8a857a;font-size:12px}
+.cx-ho .cx-apg{border:1px solid #1d1b16;border-radius:8px;font:inherit;font-size:13px;line-height:18px;font-weight:600;background:#1d1b16;color:#fff;padding:6px 14px;cursor:pointer}
+.cx-han{font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--mut,#6b6658);background:transparent;border:1px dashed #cfc6b3;border-radius:8px;padding:6px 12px;cursor:pointer}
+.cx-han:hover{color:var(--fg);border-color:#a89f8b}
+.cx-hoi{margin-left:auto;font-size:13px;color:var(--mut,#6b6658)}
+.cx-hr{font-size:13px;color:var(--mut,#6b6658)}
+.cx-hn{display:flex;flex-direction:column;gap:6px}.cx-hnh{font-size:12.5px;color:var(--mut,#6b6658)}
+.cx-hnt{font:inherit;font-size:14px;line-height:21px;border:1px solid #7b5ce0;border-radius:9px;padding:8px 12px;box-shadow:0 0 0 3px #efeafe;resize:vertical;background:#fff;color:var(--fg)}
+.cx-hy{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--bd2,#e5e1d8);border-left:3px solid #e8890c;border-radius:9px;padding:8px 12px;font-size:14px;line-height:21px}
+.cx-hy>span{flex:1}.cx-hy b{font-size:11px;letter-spacing:.06em;color:#c4700a;margin-right:8px}
+.cx-hx{font:inherit;background:none;border:0;color:var(--mut,#6b6658);cursor:pointer;padding:0 2px}
 /* All cases */
 .cx-ct{background:var(--card);border:1px solid var(--bd2);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column}
 .cx-ct h2{margin:0;font-size:16px}.cx-ct>p{margin:2px 0 12px;color:var(--mute);font-size:13px}
@@ -1292,6 +1418,42 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-tt{font-style:normal;font-size:11px;color:var(--mute);border:1px solid var(--bd2);border-radius:6px;padding:0 6px;margin-left:6px}
 /* Knowledge */
 .cx-know{display:flex;flex-direction:column;gap:16px}
+/* the Playbook: one page of the workflow's rules, a version chip on each line opening its source card */
+.pb-c{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:14px;padding:20px 24px 10px}
+.pb-hd{display:flex;align-items:flex-start;gap:12px}.pb-hd>div{flex:1;min-width:0}
+.pb-hd h2{margin:0;font-size:20px;font-weight:700}.pb-hd p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.pb-dl{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd2);border-radius:8px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.pb-lg{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--mut);margin:12px 0 4px}.pb-lg .pb-v{cursor:default;margin:0 4px 0 0}
+.pb-am{color:#9a5d00}
+.pb-s{padding:14px 0;border-top:1px solid var(--bd)}
+.pb-s h3{margin:0;font-size:15.5px;font-weight:700;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pb-s h3 span{font-size:12.5px;font-weight:400;color:var(--mut)}.pb-s h3 .lnk{font-size:12.5px}
+.pb-s ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.pb-s li{padding:5px 0;line-height:1.5}.pb-s li.g{color:#9a5d00}
+.pb-s li.hl{background:#f1eefc;border-radius:6px;box-shadow:0 0 0 5px #f1eefc}
+.pb-f{font-size:12px;color:var(--mut)}
+.pb-w{position:relative;display:inline-block}
+.pb-v{display:inline-flex;align-items:center;gap:3px;margin-left:8px;font:inherit;font-size:11.5px;font-weight:600;color:var(--mut);border:1px solid var(--bd2);background:var(--soft);border-radius:6px;padding:0 6px;vertical-align:1px;cursor:pointer;white-space:nowrap}
+.pb-v.g{color:#9a5d00;border-color:#f0d9b0;background:#fcefd9}.pb-v.on{border-color:#5b45c9;background:#f1eefc;color:#5b45c9}.pb-v.g.on{border-color:#9a5d00;color:#9a5d00;background:#fcefd9}
+.pb-card{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:380px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:14px 16px;font-size:13px;line-height:1.5;color:var(--fg);white-space:normal}
+.pb-ch{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}.pb-ch.g{color:#9a5d00}
+.pb-cf{font-weight:600;margin-top:2px}.pb-ho{font-size:12.5px;color:var(--mut);margin-top:2px}.pb-cf.mut{font-weight:400}
+.pb-cm{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)}.pb-cm>span:nth-child(odd){color:var(--mut)}
+.pb-ca{margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pb-fix{font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:#9a5d00;border:0;border-radius:7px;padding:4px 10px;cursor:pointer}
+/* the playbook in dark mode: amber and purple marks on the dark card */
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]) .pb-am,:root:not([data-theme=light]) .pb-s li.g,:root:not([data-theme=light]) .pb-ch.g{color:#e9b96a}
+:root:not([data-theme=light]) .pb-v.g,:root:not([data-theme=light]) .pb-v.g.on{color:#e9b96a;border-color:#6b5428;background:#3a2f1a}
+:root:not([data-theme=light]) .pb-v.on{border-color:#9b82ff;background:#2e2a48;color:#c9bcff}
+:root:not([data-theme=light]) .pb-s li.hl{background:#2e2a48;box-shadow:0 0 0 5px #2e2a48}
+:root:not([data-theme=light]) .pb-card{box-shadow:0 12px 32px rgba(0,0,0,.5)}
+}
+:root[data-theme=dark] .pb-am,:root[data-theme=dark] .pb-s li.g,:root[data-theme=dark] .pb-ch.g{color:#e9b96a}
+:root[data-theme=dark] .pb-v.g,:root[data-theme=dark] .pb-v.g.on{color:#e9b96a;border-color:#6b5428;background:#3a2f1a}
+:root[data-theme=dark] .pb-v.on{border-color:#9b82ff;background:#2e2a48;color:#c9bcff}
+:root[data-theme=dark] .pb-s li.hl{background:#2e2a48;box-shadow:0 0 0 5px #2e2a48}
+:root[data-theme=dark] .pb-card{box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .cx-sg{background:color-mix(in srgb,#d3c7f9 16%,transparent);border:1.5px solid #d8d0f5;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .cx-sg h3,.cx-wkn h3{margin:0;font-size:15px;color:#3b2e9a}.cx-wkn h3{color:var(--ink)}
 .cx-sg h3 span,.cx-wkn h3 span{font-weight:400;font-size:12.5px;color:var(--mute);margin-left:8px}
@@ -1300,6 +1462,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .cx-sgr span,.cx-kr span{color:var(--mute);font-size:12.5px}.cx-sgr em,.cx-kr em{font-style:normal;color:#6e4fd6;font-size:12.5px}
 .cx-sgr b,.cx-kr b{font-weight:600}
 .cx-ic{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,#9b7cf3 16%,transparent);color:#6e4fd6;display:flex;align-items:center;justify-content:center;font-size:13px}
+.cx-kbt.cx-tlk{border:0;background:none;padding:0;color:#4b3fc4;font-weight:600}
 .cx-kbt{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--bd2);background:var(--card);border-radius:8px;padding:5px 12px;cursor:pointer;color:var(--ink)}
 .cx-kbt.p{background:#6e4fd6;border-color:#6e4fd6;color:#fff}.cx-kbt.l{border:0;background:none;color:#6e4fd6;padding:2px 4px}
 .cx-wkn{background:var(--card);border:1px solid var(--bd2);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
@@ -1412,6 +1575,11 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .pk-bar .wf-pos{white-space:nowrap}.pk-bar .wf-x{white-space:nowrap}
 .pk-h{margin:0;font-size:14.5px;line-height:21px;color:var(--ink)}
 .pk-ctx{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--mute)}.pk-ctx>span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
+.cx-pkb .pk-ctx>span:has(.cx-sp){margin-left:auto}.cx-sl{display:inline-flex;align-items:center;gap:8px}.cx-sd{width:7px;height:7px;border-radius:50%;background:#5b45c9}.cx-sd.y{background:#a8721f}.cx-sd.d{background:#3f8f5a}
+.cx-sl b{font-size:12.5px;font-weight:600;color:#5b45c9}.cx-sl b.cx-sw-y{color:#8a5a10}.cx-sl b.cx-sw-d{color:#3f8f5a}.cx-sm{color:var(--mute)}
+.cx-sb{display:inline-flex;gap:3px;width:96px}.cx-sb i{flex:1;height:3px;border-radius:2px;background:#e3dfd5}.cx-sb i.d{background:#3f8f5a}.cx-sb i.y{background:#a8721f}.cx-sb i.w{background:#5b45c9}
+.cx-hp{border-top:1px solid #ddd6f6;padding-top:8px}.cx-hpb{font:inherit;font-size:12.5px;font-weight:600;color:#5b45c9;background:none;border:0;padding:0;cursor:pointer}.cx-hpb span{font-weight:400;color:var(--mute)}
+.cx-hpl{display:flex;flex-direction:column;gap:6px;padding:8px 0 2px}.cx-hpl>div{display:grid;grid-template-columns:70px 1fr;gap:12px;font-size:13.5px;line-height:20px}.cx-hpl>div>span:first-child{color:var(--mute)}.cx-hpp{color:var(--mute)}
 .pk-ctx .wf-chip,.pk-ctx .wf-mchip{font-size:12px;padding:1px 8px}.pk-ctx .wf-chip{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-l{font-size:12.5px}.pk-wo{color:#8a4f06;font-weight:600}.pk-w{color:#8a4f06}.pk-more{color:var(--mute)}
 .pk-fold{margin:6px 14px;border:1px dashed #dcd9cf;border-radius:10px;padding:10px 14px;font-size:13px;color:var(--mute)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pk-bar{background:#2c2546;border-color:#55488f}:root:not([data-theme=light]) .pk-kind{color:#cbbfff;border-color:#9d8ef0}:root:not([data-theme=light]) .pk-w{color:#f0b35a}:root:not([data-theme=light]) .pk-fold{border-color:#4a4a45}:root:not([data-theme=light]) .wf-x,:root:not([data-theme=light]) .wf-nav{background:var(--card);border-color:var(--bd2);color:var(--fg)}:root:not([data-theme=light]) .wf-gtl{background:var(--card)}:root:not([data-theme=light]) .pk-wo{color:#f6c77d}:root:not([data-theme=light]) .wf-warn{background:#3a2c17;border-color:#5c4422}:root:not([data-theme=light]) .wf-th,:root:not([data-theme=light]) .wf-chip{background:var(--card);border-color:var(--bd2)}:root:not([data-theme=light]) .wf-th.you,:root:not([data-theme=light]) .wf-chip.you{background:#3a2c17;border-color:#5c4422;color:#f6c77d}}:root[data-theme=dark] .pk-bar{background:#2c2546;border-color:#55488f}:root[data-theme=dark] .pk-kind{color:#cbbfff;border-color:#9d8ef0}:root[data-theme=dark] .pk-w{color:#f0b35a}:root[data-theme=dark] .pk-fold{border-color:#4a4a45}:root[data-theme=dark] .wf-x,:root[data-theme=dark] .wf-nav{background:var(--card);border-color:var(--bd2);color:var(--fg)}:root[data-theme=dark] .wf-gtl{background:var(--card)}:root[data-theme=dark] .pk-wo{color:#f6c77d}:root[data-theme=dark] .wf-warn{background:#3a2c17;border-color:#5c4422}:root[data-theme=dark] .wf-th,:root[data-theme=dark] .wf-chip{background:var(--card);border-color:var(--bd2)}:root[data-theme=dark] .wf-th.you,:root[data-theme=dark] .wf-chip.you{background:#3a2c17;border-color:#5c4422;color:#f6c77d}
@@ -1531,7 +1699,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 </style></head><body>
 <header id="topbar" data-page="library"></header>
 <script src="topbar.js"></script>
-<div class="wrap"><nav id="nav" aria-label="Triggers and workflows"><div id="navtop"></div><div class="nsearch"><input id="q" type="search" placeholder="Search workflows" aria-label="Search workflows" autocomplete="off"></div><div id="navlist"></div></nav><main id="app"><div class="card empty">Loading…</div></main></div>
+<div class="wrap"><nav id="nav" aria-label="Triggers and workflows"><div id="navtop"></div><div class="nsearch"><svg class="nsi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Search workflows" aria-label="Search workflows" autocomplete="off"></div><div id="navlist"></div></nav><main id="app"><div class="card empty">Loading…</div></main></div>
 <script src="runpath.js"></script>
 <script src="steps.js"></script>
 <script src="path.js"></script>
@@ -1668,9 +1836,9 @@ function catTone(c){var x=(W.categories||{})[c];return x?x.tone:"none"}
 function navHtml(counts,recent,att){
   att=att||{};var q=UI.q.toLowerCase().trim(),tab=UI.navTab==="drafts"?"drafts":"all"; /* All, or the Drafts filter in the search box (the Workflows tab is gone) */ /* the Triggers tab is gone (a trigger lives inside its workflow): a remembered one shows All */
   function hit(t){return!q||String(t||"").toLowerCase().indexOf(q)>=0}
-  function row(id,name,title,lvl){var n=counts[id]||0,on=pageOf(UI.view)===id&&UI.kindPg==null&&!UI.casePg;
+  function row(id,name,title,lvl,w){var n=counts[id]||0,on=pageOf(UI.view)===id&&UI.kindPg==null&&!UI.casePg;
     var sv=viewDef(id),sc=sv&&!isD(id)?schedOf(sv):null;
-    return'<button class="nb l'+lvl+(n?"":" none")+(on?" sel":"")+'" data-view="'+esc(id)+'" title="'+esc(title||name)+'"'+(on?' aria-current="page"':"")+'><span class="nm">'+esc(name)+"</span>"+
+    return'<button class="nb l'+lvl+(w?" nwf":"")+(n?"":" none")+(on?" sel":"")+'" data-view="'+esc(id)+'" title="'+esc((title||name)+(w&&isCaseWf(w)?" · a case workflow: follows each case across many runs":""))+'"'+(on?' aria-current="page"':"")+'>'+(w?wfChip(w,"nwc"):"")+'<span class="nm">'+esc(name)+"</span>"+(w&&isCaseWf(w)&&openCases(w)?'<span class="nmeta">'+openCases(w)+" open</span>":"")+
       (sc?'<span class="nclk'+(sc.paused?" off":"")+'" role="img" aria-label="'+(sc.paused?"schedule paused":"runs on a schedule: "+esc(RunPath.schedText(sc)))+'">'+XI.clock+"</span>":"")+
       "</button>"}  /* no count and no dot on a workflow row */
   function kidRow(k,w){return'<button class="nb l2'+(UI.view===k.id?" sel":"")+'" data-view="'+esc(k.id)+'" title="'+esc(shortOf(k)+": part of "+shortOf(w)+", runs inside each of its runs")+'"><span class="nm">'+esc(shortOf(k))+'</span><span class="n">part of</span></button>'}
@@ -1684,14 +1852,13 @@ function navHtml(counts,recent,att){
   KINDS.forEach(function(k){K[k[0]]={cats:{},n:0}});
   skills.forEach(function(s){
     var kind=kindOf(s),c=catOfSkill(s),html="",ids=[],sh=String((W.skills[s]||{}).short||s).replace(/ \(shared\)$/,"").replace(/ trigger$/,""),cl=c?catLabel(c):"";
-    var R=function(id,name,title,lvl){ids.push(id);return row(id,name,title,lvl)};
+    var R=function(id,name,title,lvl,w){ids.push(id);return row(id,name,title,lvl,w)};
     if(kind==="trigger"){var ek=Object.keys(W.entries||{}).filter(function(k){return W.entries[k].skill===s})[0];
       if(ek){var e=entryOf(ek),ow=wfOfEntry(ek);if(hit(e.name+" "+cl))html=ow?R(ow.id,shortOf(ow),"Its trigger: "+entryName(e),1):R("disp:"+ek,e.name,"Started by "+entryName(e),1)}else if(hit(sh+" "+cl))html='<div class="nsk off">'+esc(sh)+"</div>"}
     else if(kind==="workflow"){var ws=W.workflows.filter(function(w){return(w.skill===s||(w.draft&&s==="draft:"+String(w.id).slice(6)))&&!w.parent}); /* an import has no skill yet: its board key is draft:<name> */
       ws.forEach(function(w){var ks=W.workflows.filter(function(k){return k.parent===w.id});
-        if(hit([shortOf(w),w.name,w.desc,cl].join(" "))||ks.some(function(k){return hit(shortOf(k))})){var CKs=w.case_kinds||[],nOpen=(UI.navOpen||{})[w.id]!==false;
-          html+=(CKs.length?'<div class="nwrap"><button type="button" class="ntog'+(nOpen?" on":"")+'" data-ntog="'+esc(w.id)+'" aria-expanded="'+nOpen+'" aria-label="Show or hide its kinds of '+cN(w)+'">›</button>'+R(w.id,shortOf(w),wtitle(w),1)+"</div>":R(w.id,shortOf(w),wtitle(w),1))+ks.map(function(k){ids.push(k.id);return kidRow(k,w)}).join("");
-          if(CKs.length&&nOpen)html+='<div class="nkh">Kinds of '+esc(cN(w))+"</div>"+CKs.map(function(k,j){var on=UI.view===w.id&&UI.kindPg===j&&(!UI.casePg||w.kinds_from==="skill"),n=ckOpen(w,k).length,fc=(k.from_cases||[]).length;return'<button class="nb l2'+(on?" sel":"")+'" type="button" data-kindsel="'+j+'" data-kindnav="'+esc(w.id)+"|"+j+'" title="'+esc(k.label)+'"><span class="nm">'+esc(ckShort(k.label))+(fc<3?'<span class="kp-dot" title="first guess"></span>':"")+'</span><span class="n">'+n+"</span></button>"}).join("")}});
+        if(hit([shortOf(w),w.name,w.desc,cl].join(" "))||ks.some(function(k){return hit(shortOf(k))})){
+          html+=R(w.id,shortOf(w),wtitle(w),1,w)+ks.map(function(k){ids.push(k.id);return kidRow(k,w)}).join("")}});
       if(!ws.length&&hit(sh+" "+cl))html='<div class="nsk off" title="No steps drawn yet">'+esc(sh)+"</div>"}
     else if(kind==="connection"){var cn=connOf(s.slice(11))||{system:sh},cst=connSt(cn),nm=cn.system||sh;
       if(hit(nm+" connection")){ids.push("conn:"+s.slice(11));html='<button class="nb l1 ncn'+(UI.view==="conn:"+s.slice(11)?" sel":"")+'" type="button" data-view="conn:'+esc(s.slice(11))+'" title="'+esc(nm+": "+(cn.setup_now?"setting up":cst[0])+(cn.why?" · "+cn.why:""))+'"><span class="nm">'+esc(nm)+'</span><span class="cnc '+(cn.setup_now?"run":cst[1])+'">'+(cn.setup_now?"Setting up":cst[0])+"</span></button>";cnRows.push({need:!!(cn.setup_now||cn.status!=="ok"),html:html})}}
@@ -1719,7 +1886,7 @@ function navHtml(counts,recent,att){
   /* top: Overview as a quiet link, then the All · Triggers · Workflows tabs with counts; the search box under them follows the tab */
   /* Drafts: every workflow with changes not published yet, and every new one being drafted or built; the ones being worked on first */
   var drafts=W.workflows.filter(function(w){return!w.parent&&(w.draft||w.category==="new"||((w.edited||w.updating)&&kindOf(w.skill||"")==="workflow"))});
-  function draftState(w){return w.updating||(w.draft&&w.draft.building)?["Updating…","run"]:w.draft&&w.draft.status==="drafting"?["Drafting…","run"]:w.draft&&w.draft.kind==="new"?["New · draft","new"]:w.draft?["Import","new"]:w.category==="new"?["New · not published","new"]:[nextVer(w)+" draft","chg"]}
+  function draftState(w){return w.updating||(w.draft&&w.draft.building)?["Updating…","run"]:w.draft&&w.draft.status==="drafting"?["Drafting…","run"]:w.draft&&w.draft.kind==="new"?["Unpublished · draft","new"]:w.draft?["Import","new"]:w.category==="new"?["Unpublished","new"]:[nextVer(w)+" draft","chg"]}
   function draftsBody(){var rk={run:0,"new":1,chg:2},rows=drafts.filter(function(w){return hit([shortOf(w),w.name,w.desc].join(" "))}).sort(function(a,b){return rk[draftState(a)[1]]-rk[draftState(b)[1]]}); /* being built first, then new, then edits */
     if(!rows.length)return'<div class="nempty">'+(q?"No drafts match.":"No drafts: every workflow is published.")+"</div>";
     return rows.map(function(w){var st=draftState(w),on=pageOf(UI.view)===w.id;
@@ -1727,9 +1894,7 @@ function navHtml(counts,recent,att){
   var cnt={all:KINDS.reduce(function(a,k){return a+K[k[0]].n},0),trigger:K.trigger.n,workflow:K.workflow.n,drafts:drafts.length};
   var pk=!!UI.navPeek&&!NARROW.matches&&!!UI.navFold,navEl=document.getElementById("nav"),fd=navFolded()&&!pk,dr=NARROW.matches&&!fd;if(navEl){navEl.classList.toggle("fold",fd);navEl.classList.toggle("drawer",dr);navEl.classList.toggle("peek",pk);if(navEl.parentElement)navEl.parentElement.classList.toggle("navpeek",pk)}
   var scrim=document.getElementById("navscrim");if(scrim)scrim.hidden=!dr;
-  if(fd){document.getElementById("navtop").innerHTML=railHtml();return""}
-  document.getElementById("navtop").innerHTML='<div class="navh"><button class="ovl'+(UI.view==="home"?" on":"")+'" type="button" data-view="home"'+(UI.view==="home"?' aria-current="page"':"")+'>'+OVICON+"Overview</button>"+
-    '<button class="nfold" type="button" data-navfold="1" aria-label="Fold the sidebar away" title="Fold away  [">'+FOLDICON(false)+"</button></div>"+
+  document.getElementById("navtop").innerHTML='<div class="navh"><button class="ovl'+(UI.view==="home"?" on":"")+'" type="button" data-view="home" title="Overview"'+(UI.view==="home"?' aria-current="page"':"")+'>'+OVICON+'<span class="nm">Overview</span></button></div>'+
     "";
   var qi=document.getElementById("q");if(qi)qi.placeholder=tab==="drafts"?"Search drafts":"Search";
   var ns=document.querySelector(".nsearch"),dc=document.getElementById("ndrafts");if(ns&&!dc){dc=document.createElement("button");dc.id="ndrafts";dc.type="button";ns.appendChild(dc)}
@@ -2045,8 +2210,8 @@ function isEd(v){return!!(v&&(v.edited||v.updating||v.draft||UI.editWait===v.id)
 /* a new workflow's four steps (core-architect Create mode): a minimal Draft → Connect → Try (one real run, the way the
    user picks: for real, every step runs, or held back, every save and send held back; what it reads is recorded and
    becomes its tests) → Publish (names confirmed first). -1: not a new workflow.
-   Until published its skills sit in the reserved category "new" (the sidebar's New group) */
-var NEWSTEPS=["Draft","Connect","Try","Publish"]; /* the try reads real data once and its recordings are the tests: no separate Test step */
+   Until published its skills sit in the reserved category "new" (the sidebar's Unpublished group) */
+var NEWSTEPS=["Draft","Connect","Check","Publish"]; /* the try reads real data once and its recordings are the tests: no separate Test step */
 /* the recorded paths: [{path, case, test}] (test: its latest result, or null); gaps: paths with no real example */
 function recTests(v){return(v.tests||[]).filter(function(c){return c.recorded}).map(function(c){return{path:c.path,id:c.id,test:pathTest(v,c.path,""),from:c.from_run||"",sample:!!c.sample}})}
 /* how many paths a try covered, real data and samples apart: "Tried on real data: 1 path, on a sample: 1 path" */
@@ -2072,16 +2237,60 @@ function tried(v){var r=recTests(v);return r.length>0&&!r.some(function(x){retur
 var NB_KEEP=30*60*1000;
 function nbIsOpen(){try{return Date.now()<(+localStorage.getItem("dlg.nbOpen")||0)}catch(e){return false}}
 function nbSetOpen(o){try{if(o)localStorage.setItem("dlg.nbOpen",String(Date.now()+NB_KEEP));else localStorage.removeItem("dlg.nbOpen")}catch(e){}}
-function nbShut(at,title,sub,busy,labels){var L=labels||NEWSTEPS,tx=function(x){return x?(x.html!=null?x.html:esc(x)):""};
-  var dots='<span class="nbmi" aria-hidden="true">'+L.map(function(l,i){return'<i class="'+(i<at?"ok":i===at?"on":"")+'"></i>'}).join("")+"</span>";
-  var line=tx(sub).replace(/<button[\s\S]*?<\/button>/g,"").replace(/<[^>]+>/g,"").trim();
-  return'<div class="stbar nb4 shut" data-nbtog="1" role="button" tabindex="0" aria-expanded="false" title="Open: its steps and buttons">'+(busy?'<span class="pdot"></span>':"")+dots+
-    '<span class="nbsl">'+(L[at]&&tx(title).replace(/<[^>]+>/g,"").indexOf(L[at])!==0?esc(L[at])+" \u00b7 ":"")+(Math.min(at,L.length-1)+1)+" of "+L.length+'</span><b class="nbtt">'+tx(title)+"</b>"+(line?'<span class="nbln">'+line+"</span>":"")+
-    '<span class="nbop">Open '+XI.chev+"</span></div>"}
-function nbar(at,title,sub,main,more,busy,foot,labels){if(!nbIsOpen())return nbShut(at,title,sub,busy,labels);var open=UI.menu==="nbmore";
-  var steps='<ol class="nbst" aria-label="Getting it live">'+(labels||NEWSTEPS).map(function(l,i){return'<li class="'+(i<at?"ok":i===at?"on":"")+'"'+(i===at?' aria-current="step"':"")+'><i>'+(i<at?"✓":i+1)+"</i><span>"+l+"</span></li>"}).join("")+"</ol>";
-  var m=more&&more.length?'<span class="xm"><button class="stb nbm" type="button" data-menu="nbmore" aria-expanded="'+open+'" aria-haspopup="true" aria-label="More">⋯</button>'+(open?'<div class="xmenu" role="menu">'+more.map(xopt).join("")+"</div>":"")+"</span>":"";
-  return'<div class="stbar nb4"><div class="nbtop">'+steps+'<button class="nbcl" type="button" data-nbtog="0" title="Close it to one line">Close <span aria-hidden="true">\u25b4</span></button></div>'+'<div class="nbrow">'+(busy?'<span class="pdot"></span>':"")+'<div class="stt"><b>'+(title.html!=null?title.html:esc(title))+"</b>"+(sub?"<span>"+(sub.html!=null?sub.html:esc(sub))+"</span>":"")+"</div>"+(main||"")+m+"</div>"+(foot||"")+"</div>"}
+/* the V4 header, one for every stage bar (an idea, a new workflow, a draft): a slim text track (stages done are ✓ and,
+   where they can be opened again, clickable; the one you're on a filled pill), the title, Details ⌄ (closed by
+   default; it holds the sentence on where it stands and anything else the bar says) and the buttons.
+   labels: strings, or {t, go: {attr: value}} for a stage done that opens again (data-* attributes on its button).
+   detKey: where Details' open state is kept (per page); open: opened by default the first time this key is seen */
+/* the stage bar's track: a numbered stepper. Done stages a green ✓, the one you're at black, the rest grey; the one
+   you're looking at (looking back) gets a blue ring. Every stage with somewhere to go is a button. */
+function v4Track(L,at,viewing){return'<ol class="v4trk" aria-label="Stages">'+L.map(function(l,i){var t=typeof l==="string"?l:l.t,go=typeof l==="string"?null:l.go,
+    done=i<at,on=i===at,vw=viewing!=null&&viewing===i&&!on,cls=(done?"ok":on?"on":"fut")+(vw?" vw":""),
+    ln=i<L.length-1?'<li class="v4ln'+(i<at?" ok":"")+'" aria-hidden="true"></li>':"";
+    var inner='<i aria-hidden="true">'+(done?"✓":i+1)+"</i><span>"+esc(t)+"</span>";
+    var el=go&&!(on&&(viewing==null||viewing===i))?'<button type="button" class="v4go" title="Open '+esc(t)+'"'+Object.keys(go).map(function(k){return" "+k+'="'+esc(go[k])+'"'}).join("")+">"+inner+"</button>":'<span class="v4s">'+inner+"</span>";
+    return'<li class="'+cls+'"'+(on?' aria-current="step"':"")+(vw?' aria-label="'+esc(t)+', looking at it now"':"")+">"+el+"</li>"+ln}).join("")+"</ol>"}
+function v4Open(key,dflt){var D=UI.v4det||(UI.v4det={});if(key in D)return D[key];
+  if(dflt){try{var k="dlg.v4o."+key;if(!localStorage.getItem(k)){localStorage.setItem(k,"1");D[key]=true;return true}}catch(e){}}
+  return false}
+function v4head(o){var L=o.labels||NEWSTEPS,key=o.detKey||("bar:"+UI.view),open=v4Open(key,o.open),tx=function(x){return x?(x.html!=null?x.html:esc(x)):""};
+  var mOpen=UI.menu==="nbmore",more=o.more&&o.more.length?'<span class="xm"><button class="stb nbm" type="button" data-menu="nbmore" aria-expanded="'+mOpen+'" aria-haspopup="true" aria-label="More">⋯</button>'+(mOpen?'<div class="xmenu" role="menu">'+o.more.map(xopt).join("")+"</div>":"")+"</span>":"";
+  var body=(o.sub?'<p class="v4sub">'+tx(o.sub)+"</p>":"")+(o.det||"");
+  return'<div class="stbar v4h'+(o.cls?" "+o.cls:"")+'"><div class="v4top">'+v4Track(L,o.at,o.viewing)+(o.busy?'<span class="pdot" title="Claude is working on it"></span>':"")+"</div>"+
+    '<div class="v4row"><b class="v4tt">'+tx(o.title)+"</b>"+(body?'<button class="v4dt" type="button" data-v4det="'+esc(key)+'" aria-expanded="'+open+'">Details <span aria-hidden="true">'+(open?"⌃":"⌄")+"</span></button>":"")+
+    '<span class="v4bt">'+(o.main||"")+more+"</span></div>"+(open&&body?'<div class="v4body">'+body+"</div>":"")+"</div>"}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-v4det]");if(!b)return;ev.preventDefault();var D=UI.v4det||(UI.v4det={}),k=b.dataset.v4det;D[k]=b.getAttribute("aria-expanded")!=="true";render()});
+/* the bars' old call: nbar(stage, title, line, buttons, ⋯ menu, busy, more below, stage names) */
+function nbar(at,title,sub,main,more,busy,foot,labels,x){x=x||{};return v4head({at:at,title:title,sub:sub,main:main,more:more,busy:busy,det:foot,labels:labels,open:x.open,detKey:x.detKey,viewing:x.viewing,cls:x.cls})}
+/* the agent idea a new workflow comes from (its draft's or board entry's from_agent), while that idea is still listed */
+function agentOf(v){return(v&&(v.from_agent||(v.draft&&v.draft.from_agent)))||""}
+function ideaFor(aid){if(!aid)return null;return(UI.ideas||[]).filter(function(i){return i.slug===aid||String(i.folder||"").replace(/\/+$/,"").split("/").pop()===aid})[0]||null}
+/* the create track: Seen → Research → Draft → Connect → Check → Publish for a workflow from an agent idea (Seen and
+   Research open the idea again while it is listed), Draft → Connect → Check → Publish for one described in the chat */
+/* each finished stage opens what it stands for: Seen and Research the idea's memory and research (its original
+   research when the idea now suggests a change), Draft what was built ("What I'd build"), Connect the Connections tab,
+   Check this page's checks */
+function crLabels(v){var a=agentOf(v),cn={"data-ptab":"connections"},tr=tryRun(v),ck=tr?{"data-showrun":tr}:null,
+    pb=(v.history||[]).length?{"data-ptab":"versions"}:null,ns=newStep(v),dr0={"data-ptab":"overview"};
+  if(ns<1)cn=null; /* not built yet: nothing to connect */
+  if(!a)return{L:[{t:"Draft",go:dr0},{t:"Connect",go:cn},{t:"Check",go:ck},{t:"Publish",go:pb}],off:0};var i=ideaFor(a),io=i;
+  if(i&&i.kind==="change"){if(!i.orig)io=null;i=null} /* the idea now suggests a change to it: its own Seen and Research are the original's */
+  var g=function(at){return io?{"data-v4idea":io.slug,"data-v4at":at}:null};
+  return{L:[{t:"Idea",go:g("research")},{t:"Draft",go:g("build")||dr0},{t:"Connect",go:cn},{t:"Check",go:ck},{t:"Publish",go:pb}],off:1,idea:i}}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-v4wf]");if(!b)return;ev.preventDefault();
+  UI.view=b.dataset.v4wf;UI.tab=b.dataset.v4tab||"overview";UI.navPush=true;render();scrollTo(0,0)});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-v4idea]");if(!b)return;ev.preventDefault();
+  (UI.ideaAt||(UI.ideaAt={}))[b.dataset.v4idea]=b.dataset.v4at;
+  /* a case idea's Research is its page's What I found tab, its Draft the plan (How it works) */
+  var ii=ideaOf(b.dataset.v4idea),kk=ii&&(ii.kind==="change"&&ii.orig?ii.orig.kind:ii.kind);if(kk==="case"&&ii.kind==="change")(UI.ideaTab||(UI.ideaTab={}))[b.dataset.v4idea]={seen:"seen",research:"found",build:"ov"}[b.dataset.v4at]||"ov";
+  else if(kk==="case"&&/^(research|build)$/.test(b.dataset.v4at))(UI.ideaTab||(UI.ideaTab={}))[b.dataset.v4idea]=b.dataset.v4at==="research"?"found":"ov";
+  UI.view="idea:"+b.dataset.v4idea;UI.navPush=true;render();scrollTo(0,0)});
+/* Ask for a change: under a plan or a draft. Typing shows Copy prompt, which copies the request for the chat */
+function askBox(key,prefix,ph,hint){var t=(UI.ask||{})[key]||"";
+  return'<div class="v4ask"><b>Ask for a change</b><textarea rows="2" data-v4ask="'+esc(key)+'" data-pre="'+esc(prefix)+'" placeholder="'+esc(ph||"e.g. leave out anything under £20, or ask me before cancelling")+'">'+esc(t)+'</textarea>'+
+    '<div class="v4aw"><button class="stb pub" type="button" data-copy="'+esc(prefix+t)+'" data-ck="ask:'+esc(key)+'" data-chat="1"'+(t.trim()?"":" hidden")+'>⧉ Copy prompt</button><span>'+(UI.copied==="ask:"+key?"✓ Copied. Paste it into the chat with Claude.":(hint||"Changes to the plan take seconds; nothing is built until you carry on."))+"</span></div></div>"}
+document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.v4ask==null)return;(UI.ask||(UI.ask={}))[t.dataset.v4ask]=t.value;
+  var b=t.parentNode.querySelector("[data-ck]");if(b){b.hidden=!t.value.trim();b.setAttribute("data-copy",t.dataset.pre+t.value.trim())}});
 /* the connection the bar's button is for: one being set up first, then the first that isn't connected */
 function barConn(v){var t=usesOf(v).filter(function(x){var c=connOf(x.name);return!x.builtin&&!(c&&c.status==="ok"&&!c.setup_now)});
   var su=t.filter(function(x){return(connOf(x.name)||{}).setup_now})[0]||t[0];return su?su.name:""}
@@ -2095,13 +2304,16 @@ function willBe(v){var n=v.naming;return n?"Will be "+(n.category_name||n.catego
 /* a new workflow being drafted in the chat (core-architect Create mode): its bar. While Claude creates it, a
    checklist of what is being made; once nothing is open, Connect creates it and reads real data once */
 function newBar(v){var d=v.draft||{},open=(v.steps||[]).filter(function(s){return s.mark==="ask"}).length,busy=d.status==="drafting",nm=v.short||String(v.id).replace(/^draft-/,"");
+  var CR=crLabels(v),o=CR.off,i=CR.idea,carry=i&&i.lines&&i.lines.build?i.lines.build:"create the new workflow "+nm;
   if(d.building&&d.building.length){var now=d.building.filter(function(x){return x.s==="now"})[0];
-    return nbar(1,"Claude is creating it",now?now.t+"…":"",'',null,true)+'<div class="cnp bld">'+d.building.map(function(x){return'<div class="cnr"><span class="bk '+esc(x.s)+'">'+(x.s==="done"?"✓":x.s==="now"?"●":"○")+'</span><span class="cns">'+esc(x.t)+"</span></div>"}).join("")+"</div>"}
+    return nbar(o+1,"Building it",now?now.t+"…":"About 1 to 2 minutes: it writes every step once, then connects.",'',null,true,'<div class="cnp bld">'+d.building.map(function(x){return'<div class="cnr"><span class="bk '+esc(x.s)+'">'+(x.s==="done"?"✓":x.s==="now"?"●":"○")+'</span><span class="cns">'+esc(x.t)+"</span></div>"}).join("")+"</div>",CR.L,{open:true})}
   var more=[{t:"Discard",s:"Remove this draft",cmd:"discard the draft "+nm,ck:"nbmore:disc"}];
-  var bar=busy?nbar(0,"Claude is drafting it","From your message in the chat. The steps appear here as Claude writes them.","",null,true):
-    open?nbar(0,"Draft · "+open+" open question"+(open>1?"s":""),"In orange below: answer in the chat.",'<span class="stb off">Create it</span>',more):
-    nbar(0,"Ready to create","Claude creates this small version. Then try it once on your real data: for real is best, so you see exactly what it does.",stCopy("Create it","create the new workflow "+nm,"newcreate",true),more,false,connLine(v));
-  return bar}
+  var n=(v.steps||[]).filter(function(s){return!s.on&&s.type!=="dec"}).length,chg=(v.steps||[]).filter(function(s){return s.mark==="chg"}).length;
+  var line=(i?"Research is done. ":"")+"This is the plan, not built yet: change anything below and it updates in seconds. Carry on builds it once (about 1 to 2 minutes), then connects."+(chg?" "+chg+" step"+(chg>1?"s":"")+" updated since the last plan.":"");
+  var bar=busy?nbar(o,"Claude is drafting it","From your message in the chat. The steps appear here as Claude writes them.","",null,true,"",CR.L):
+    open?nbar(o,"Draft · "+open+" open question"+(open>1?"s":""),"In orange below: answer in the chat.",'<span class="stb off">Carry on: connect</span>',more,false,"",CR.L):
+    nbar(o,{html:esc(v.short||nm)+' <span class="dver">· the plan</span>'},line,stCopy("Carry on: connect ›",carry,"newcreate",true),more,false,connLine(v),CR.L,{open:!!i,detKey:"plan:"+v.id});
+  return bar+(busy?"":askBox("plan:"+v.id,(i?"change the plan of the agent idea \""+i.name.replace(/"/g,"'")+"\" (folder "+i.folder+"): ":"change the new workflow draft "+nm+": ")))}
 /* a draft of a published workflow (or one never published): Claude updating it, or what its last change did, with
    Undo (the iteration before), Run again (the item it was last tried on), Discard and Publish */
 function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf(v);
@@ -2115,7 +2327,7 @@ function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf
   var ns=newStep(v),btns=(it>1?stCopy("Undo this change","undo the last change to "+N+" "+n,"undo"):"")+(last?stCopy("Run again","rerun workflow "+last.wf,"again").replace('title="Copies','title="Runs the draft again on “'+esc(last.label||"the last item")+'”. Copies'):"")+
     stCopy("Discard","discard the draft of "+N+" "+n,"disc");
   if(ns>=1&&ns<=3){ /* a new workflow: one main button for its step; the rest in ⋯ */
-    var more=[];if(it>1)more.push({t:"Undo this change",s:v.iter_note||"",cmd:"undo the last change to workflow "+n,ck:"nbmore:undo"});
+    var CR=crLabels(v),o=CR.off,more=[];if(it>1)more.push({t:"Undo this change",s:v.iter_note||"",cmd:"undo the last change to workflow "+n,ck:"nbmore:undo"});
     var e0=(v.entries||[]).filter(function(k){return(W.entries||{})[k]})[0],tryCmd="delegate run "+n;
     if(ns>=2&&v.recordings){more.push({t:"Try it again for real",s:"Another try on real data: every step runs, saves and sends included",cmd:tryCmd+": for real",ck:"nbmore:tryreal"});
       more.push({t:"Try it again as a test",s:"Another try on real data: nothing saved or sent, more examples recorded",cmd:tryCmd+": as a test",ck:"nbmore:try"})}
@@ -2123,44 +2335,45 @@ function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf
     var gaps=(v.test_gaps||[]).length,rec=recTests(v).length,todo=usesOf(v).filter(function(x){if(x.builtin)return false;var c=connOf(x.name);return!c||c.status!=="ok"});
     if(ns===1){var sys=function(x){return(connOf(x.name)||{}).system||x.name},fst=barConn(v),fc=connOf(fst)||{system:fst,status:"unknown"},rest=todo.filter(function(x){return x.name!==fst}).map(sys),
         tn=todo.map(function(x){return x.name}),okn=usesOf(v).filter(function(x){return!x.builtin&&tn.indexOf(x.name)<0}).map(sys);
-      return nbar(1,todo.length>1?"Connect "+todo.length+" accounts":"Connect "+(cLab(fc)||fst),(okn.length?okn.join(" and ")+(okn.length>1?" are":" is")+" connected. ":"")+
-        (rest.length?"Start with "+fc.system+", then "+rest.join(", ")+".":okn.length?fc.system+" is the last one.":"Then it can try one real run."),crBtn(fst,fc),more)}
+      return nbar(o+1,todo.length>1?"Connect "+todo.length+" accounts":"Connect "+(cLab(fc)||fst),(okn.length?okn.join(" and ")+(okn.length>1?" are":" is")+" connected. ":"")+
+        (rest.length?"Start with "+fc.system+", then "+rest.join(", ")+".":okn.length?fc.system+" is the last one.":"Then it can try one real run."),crBtn(fst,fc),more,false,"",CR.L)}
     var us=usesOf(v),sysn=us.filter(function(x){return!x.builtin&&!/send|post|draft|write|create|update|\badd|make|save|build|put|change|remove|delete|label|move/i.test(x.what||"")}).map(function(x){return(connOf(x.name)||{}).system||x.name}).join(" and "); /* only what it reads: a send or a write is held back */
     if(!sysn&&us.some(function(x){return x.builtin||/^web$/i.test(x.name)}))sysn="web pages"; /* a workflow that only reads the web: "Reads your real Notion" named the place it writes to */
-    if(ns===2){var lt=lastTryReq(v);return nbar(2,"Try it on real data",lt?"Last try "+ago(ts(lt.started))+": "+((lt.end||{}).verdict||"nothing came in")+" Try it again when there is something to read.":"Try it for real: it runs once on your real "+(sysn||"data")+", every step included, so you see exactly what it does. Not ready for that? Try as a test sends and saves nothing.",stCopy("Publish now","publish workflow "+n+" without a try","nskip").replace('title="Copies','title="Publish it without trying it first: no tests until a real run takes a path. Copies')+stCopy(lt?"Test again":"Try as a test",tryCmd+": as a test","ntry").replace('title="Copies','title="Reads your real data; saves, writes and sends nothing, and shows what it would do. Copies')+stCopy(lt?"Try again for real":"Try for real",tryCmd+": for real","ntryreal",true).replace('title="Copies','title="Every step runs: saves, writes, creates and sends included. Copies'),more)}
-    return nbar(3,"Ready to publish",triedLine(recTests(v))+(gaps?", "+gaps+" with no real example yet":"")+". "+willBe(v)+" You confirm the names when you publish.",(tryRun(v)?'<button class="stb" type="button" data-showrun="'+esc(tryRun(v))+'" title="Open the try on the flow: what it read, what it worked out, and what it would have sent">View the try'+tryCount(v)+'</button>':"")+stCopy("Publish v1","publish workflow "+n,"draft",true),more)}
+    if(ns===2){var lt=lastTryReq(v);return nbar(o+2,"Check it on your real data",lt?"Last try "+ago(ts(lt.started))+": "+((lt.end||{}).verdict||"nothing came in")+" Try it again when there is something to read.":"Try it for real: it runs once on your real "+(sysn||"data")+", every step included, so you see exactly what it does. Not ready for that? Try as a test sends and saves nothing.",stCopy("Publish now","publish workflow "+n+" without a try","nskip").replace('title="Copies','title="Publish it without trying it first: no tests until a real run takes a path. Copies')+stCopy(lt?"Test again":"Try as a test",tryCmd+": as a test","ntry").replace('title="Copies','title="Reads your real data; saves, writes and sends nothing, and shows what it would do. Copies')+stCopy(lt?"Try again for real":"Try for real",tryCmd+": for real","ntryreal",true).replace('title="Copies','title="Every step runs: saves, writes, creates and sends included. Copies'),more,false,"",CR.L)}
+    return nbar(o+3,{html:"Publish <span class=\"dver\">v1</span>"},triedLine(recTests(v))+(gaps?", "+gaps+" with no real example yet":"")+". "+willBe(v)+" You confirm the names when you publish.",(tryRun(v)?'<button class="stb" type="button" data-showrun="'+esc(tryRun(v))+'" title="Open the try on the flow: what it read, what it worked out, and what it would have sent">View the try'+tryCount(v)+'</button>':"")+stCopy("Publish v1","publish workflow "+n,"draft",true),more,false,"",CR.L)}
   /* a published workflow's draft: three steps, Draft → Validate → Publish. Draft: the title, Claude's one line on
      how it differs from the published version, and Details at its end (the reasons, or the plain list of edits);
      Validate copies the command that checks it against past runs. Validate: once that review is written and
      something will no longer happen, the list of it, approved in the chat. Publish: the save */
   var ck=v.draft_change_keys||{},raw=(v.draft_changes||[]).map(function(t){return{t:t,keys:ck[t]||[]}}).concat(v.side_drafts||[]),dt=v.draft_details||[];
+  /* a published workflow's draft (the update): Draft → Check → Publish, with Connect after Draft only while a change needs an
+     account that isn't connected yet. Publish checks the draft against earlier runs first; only when something would
+     stop happening, or an earlier run would end differently, does it stop for your approval */
   var more=[];if(it>1)more.push({t:"Undo this change",s:v.iter_note||"",cmd:"undo the last change to "+N+" "+n,ck:"nbmore:undo"});
   if(last)more.push({t:"Run it again",s:"On “"+(last.label||"the last item")+"”",cmd:"rerun workflow "+last.wf,ck:"nbmore:again"});
+  if(N==="workflow"){more.push({t:"Try it as a test",s:"Reads your real data; saves and sends nothing",cmd:"test workflow "+n+" on real data",ck:"nbmore:dtry"});
+    more.push({t:"Try it for real",s:"One real run of the draft, every step included",cmd:"delegate run "+n,ck:"nbmore:dtryreal"})}
+  more.push({t:"Publish without checking",s:"Save it as "+nextVer(v)+" without checking it against earlier runs",cmd:"publish "+N+" "+n+" without validating",ck:"nbmore:pubnow"});
   more.push({t:"Discard",s:"Put it back as "+(cur||"it was"),cmd:"discard the draft of "+N+" "+n,ck:"nbmore:disc"});
   var live=pr&&pr.current!==false,apr=live&&!pr.confirmed&&(dt.some(function(d){return d.kind==="gone"})||(pr.runs||[]).some(function(z){return z.verdict==="will"||z.verdict==="might"}));
-  /* a change that adds a connection: Draft → Connect → Validate → Publish. Connect stays until each new one is
-     connected, the same button as a new workflow's Connect step; Validate and Publish now wait in ⋯ meanwhile */
-  var nc=(v.uses_new||[]).filter(function(x){return connOf(x)}),ds=nc.length?["Draft","Connect","Validate","Publish"]:DSTEPS,sh=nc.length?1:0;
+  var nc=(v.uses_new||[]).filter(function(x){return connOf(x)}),ds=(nc.length?["Draft","Connect","Check","Publish"]:DSTEPS).map(function(t){return{t:t,go:{Draft:{"data-ptab":"overview"},Connect:{"data-ptab":"connections"},Publish:{"data-ptab":"versions"}}[t]}}),sh=nc.length?1:0;
   var ncTodo=nc.filter(function(x){var c=connOf(x);return!(c.status==="ok"&&!c.setup_now)});
+  var ask=""; /* no Ask for a change under a published workflow's draft: Edit by the title copies the same line */
+  var detl=has0()?'<div class="dtl">'+(dt.length?detBody(dt,raw).replace(/^<div class="dtl">|<\/div>$/g,""):chgList(raw))+"</div>":"";
+  function has0(){return dt.length||raw.length}
+  var line=v.draft_summary||(it>1&&v.iter_note)||(cur?"Edits since "+cur+".":"Not published yet.");
+  line=String(line).trim().replace(/[^.!?]$/,"$&.");
+  var sub=line+(it?" Iteration "+it+".":"")+" Real runs still use "+(cur||"the published version")+" until you publish."+(last&&!tried?" Not tried since this change.":"")+(rv?" "+rv+".":"");
   if(ncTodo.length&&!apr){var fn=ncTodo.filter(function(x){return connOf(x).setup_now})[0]||ncTodo[0],fc=connOf(fn),sy=function(x){return connOf(x).system||x};
-    more.unshift({t:"Validate anyway",s:"Check it against past runs before "+fc.system+" is connected",cmd:"validate "+N+" "+n,ck:"nbmore:val"});
-    return nbar(1,ncTodo.length>1?"Connect "+ncTodo.length+" new accounts":"Connect "+cLab(fc),"This change adds "+nc.map(sy).join(" and ")+". "+(ncTodo.length>1?"Start with "+fc.system+", then "+ncTodo.filter(function(x){return x!==fn}).map(sy).join(", ")+". ":"")+"Check "+(nc.length>1?"they work":"it works")+" before you validate. Real runs still use "+(cur||"the published version")+".",crBtn(fn,fc),more,false,connLine(v),ds)}
-  if(apr){var ag=pr.against||0; /* validated: the checks passed and the review is written; one button approves and publishes */
-    return nbar(2+sh,{html:'Ready to publish <span class="dver">'+esc(nextVer(v))+"</span>"},(ag?"Checked against "+ag+" past run"+(ag>1?"s":"")+". ":"")+"Look over what changes below. Publishing approves it.",
-      stCopy("Approve and publish","publish "+N+" "+n+": approved","apub",true).replace('title="Copies','title="Approves the changes below and saves the draft as '+esc(nextVer(v))+'. Copies'),more,false,approveBody(v,pr),ds)}
-  var open=!!UI.stchOpen,has=dt.length||raw.length,line=v.draft_summary||(it>1&&v.iter_note)||(cur?"Edits since "+cur+".":"Not published yet.");
-  var sub={html:(v.draft_summary?'<span class="dlab">Changes:</span> ':"")+esc(line)+(has?' <button class="stchtog" type="button" data-stchtog="1" aria-expanded="'+open+'">Details '+XI.chev+"</button>":"")};
-  if(!tried&&N==="workflow"){ /* not tried since this change: try it for real first (the draft is what runs); test, Validate second */
-    more.unshift({t:"Publish now",s:"Save it as "+nextVer(v)+" without the checks or a try",cmd:"publish "+N+" "+n+" without validating",ck:"nbmore:pubnow"});
-    sub.html+=" Try it for real to see the change on your real data.";
-    return nbar(sh?2:0,{html:(sh?"Connected · ":"")+'Draft <span class="dver">'+esc(nextVer(v))+"</span>"},sub,
-      stCopy("Validate","validate "+N+" "+n,"draft").replace('title="Copies','title="Checks the draft against past runs and shows what will no longer happen, for you to approve. Copies')+
-      stCopy("Try as a test","test workflow "+n+" on real data","dtry").replace('title="Copies','title="Reads your real data; saves, writes and sends nothing, and shows what it would do. Copies')+
-      stCopy("Try for real","delegate run "+n,"dtryreal",true).replace('title="Copies','title="Runs the draft once on your real data, every step included: saves, writes and sends. Copies'),more,false,
-      has&&open?'<div class="dtl">'+(dt.length?detBody(dt,raw).replace(/^<div class="dtl">|<\/div>$/g,""):chgList(raw))+"</div>":"",ds)}
-  return nbar(sh?2:0,{html:(sh?"Connected · ":"")+'Draft <span class="dver">'+esc(nextVer(v))+"</span>"},sub,stCopy("Publish now","publish "+N+" "+n+" without validating","dpubnow").replace('title="Copies','title="Saves the draft as '+esc(nextVer(v))+' straight away, without the checks or the review against past runs. Validate is safer. Copies')+stCopy("Validate","validate "+N+" "+n,"draft",true).replace('title="Copies','title="Recommended: checks the draft against past runs and shows what will no longer happen, for you to approve. Copies'),more,false,
-    has&&open?'<div class="dtl">'+(dt.length?detBody(dt,raw).replace(/^<div class="dtl">|<\/div>$/g,""):chgList(raw))+"</div>":"",ds)}
-var DSTEPS=["Draft","Validate","Publish"];
+    more.unshift({t:"Publish anyway",s:"Before "+fc.system+" is connected",cmd:"publish "+N+" "+n,ck:"nbmore:val"});
+    var need='<div class="dtl"><b>What it needs</b>'+nc.map(function(x){var c=connOf(x),st=connSt(c);return"<div>"+esc(cLab(c)||x)+' <span class="cnc '+st[1]+'">'+st[0]+"</span>"+(c.used_by_step?" · "+esc(c.used_by_step):"")+"</div>"}).join("")+"</div>";
+    return nbar(1,ncTodo.length>1?"Connect "+ncTodo.length+" new accounts":"Connect "+cLab(fc),"This change adds "+nc.map(sy).join(" and ")+". "+(ncTodo.length>1?"Start with "+fc.system+", then "+ncTodo.filter(function(x){return x!==fn}).map(sy).join(", ")+". ":"")+"Then publish. Real runs still use "+(cur||"the published version")+".",crBtn(fn,fc),more,false,need+detl,ds)+ask}
+  if(apr){var ag=pr.against||0; /* checked: something would stop happening or end differently; one button approves and publishes */
+    return nbar(ds.length-2,{html:'Approve to publish <span class="dver">'+esc(nextVer(v))+"</span>"},(ag?"Checked against "+ag+" earlier run"+(ag>1?"s":"")+". ":"")+"Look over what changes. Publishing approves it.",
+      stCopy("Approve and publish","publish "+N+" "+n+": approved","apub",true).replace('title="Copies','title="Approves the changes and saves the draft as '+esc(nextVer(v))+'. Copies'),more,false,approveBody(v,pr),ds,{open:true,detKey:"apr:"+v.id})}
+  return nbar(sh?2:0,{html:(sh?"Connected · ":"")+'Draft <span class="dver">'+esc(nextVer(v))+"</span>"},sub,
+    stCopy("Publish "+nextVer(v),"publish "+N+" "+n,"draft",true).replace('title="Copies','title="Checks the draft against earlier runs, then saves it as '+esc(nextVer(v))+'. It asks for your approval only if something would stop happening. Copies'),more,false,detl,ds)+ask}
+var DSTEPS=["Draft","Check","Publish"]; /* Check: publishing checks the draft against earlier runs; it stops there for your approval only when something would change */
 /* a run going on now (blue) or one you opened (grey) */
 function runBar(v,ex,r,isTest,p,took){var running=r&&(r.state==="running"||r.state==="scanning"),back='<button class="stb" type="button" data-runclose="1" title="Back to the '+(isD(UI.view)&&pageOf(UI.view)===UI.view?"trigger":"workflow")+'">✕ Close</button>',open='<a class="stb" href="'+esc(ex.href)+'" data-open="1" title="'+(isD(UI.view)?"See its items on the Inbox page":"Open it on the Inbox page")+'">'+(isD(UI.view)?"See its items ↗":"Open in Inbox ↗")+"</a>";
   var tag=isTest?' <span class="xtag test">TEST</span>':"",who=isD(UI.view)?entryName(entryOf(dEntry(UI.view))||{}):shortOf(v);
@@ -2393,7 +2606,7 @@ function headBox(o){ /* o: {cat, tone, kind, title, badge, badgeCls, hist, ver, 
 function verLabel(v){var hs=v.history||[],cur=curVer(v);if(!hs.length&&!v.edited)return"";
   var last=hs[hs.length-1],d=last&&last.t?new Date(last.t*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
   /* short: the version and, while editing, "draft"; the date and the rest are in its tooltip, and a click opens Versions */
-  var txt=cur?esc(cur)+(v.edited?" draft":"")+(d?" · "+esc(d):""):"Not published",tip=(cur?cur+(d?", last published "+d:""):"Not published yet")+(v.edited&&cur?" · editing a draft":"")+" · open its versions";
+  var txt=cur?esc(cur)+(v.edited?" draft":"")+(d?" · "+esc(d):""):"Draft",tip=(cur?cur+(d?", last published "+d:""):"Not published yet")+(v.edited&&cur?" · editing a draft":"")+" · open its versions";
   return'<button class="vlink'+(v.edited?" drf":"")+'" type="button" data-hist="1" title="'+esc(tip)+'">'+XI.clock+txt+" · <u>Versions</u></button>"}
 /* Change: one button that copies the request for the chat (going back to an earlier version lives in History) */
 function chgBtn(noun,n){var ck="chg",done=UI.copied===ck;
@@ -2413,8 +2626,8 @@ function tabsHtml(v,runs){var t=UI.tab||"overview",ex=examplesOf(v),b=function(i
      version link. More's menu is a row under the bar, so the bar's own scrolling never clips it */
   var sec=isSec(v),ext=usesOf(v).filter(function(u){return!u.builtin});
   var more=(sec?[]:[["runs","Past runs",runs.length]]).concat(memHasTab(v)?[["memory","Memory",memSugs(v).length||null]]:[]).concat([["helper","Helper"]]).concat(v.share&&!v.debug?[["share","Share"]]:[]),
-    inMore=more.filter(function(x){return x[0]===t})[0],kn=v.kinds_from==="skill",nNew=(v.knowledge_new||[]).length;
-  return(t!=="overview"||((v.case_kinds||[]).length&&v.from_agent)?"":startTabs(v))+'<div class="ptabs" role="tablist" aria-label="This page">'+b("overview","Overview")+(casesOf(v)&&!sec?b("cases",cN(v,1,1),casesOf(v).cases.filter(function(c){return c.status!=="closed"}).length):"")+(kn?b("knowledge","Knowledge"+(nNew?' <span class="knew">'+nNew+" new</span>":""),(v.knowledge||[]).length):"")+
+    inMore=more.filter(function(x){return x[0]===t})[0],kn=v.kinds_from==="skill"||!!(v.playbook||[]).length,nNew=(v.knowledge_new||[]).length;
+  return(t!=="overview"||((v.case_kinds||[]).length&&v.from_agent)?"":startTabs(v))+'<div class="ptabs" role="tablist" aria-label="This page">'+b("overview","Overview")+(casesOf(v)&&!sec?b("cases",cN(v,1,1),casesOf(v).cases.filter(function(c){return c.status!=="closed"}).length):"")+(kn?b("knowledge","Playbook"+(nNew?' <span class="knew">'+nNew+" new</span>":""),pbLessons(v).length):"")+
     (ext.length?b("connections","Connections"+(connsOk(v)?"":'<span class="crdot" aria-label="needs you"></span>'),ext.length):"")+(hasHist(v)?b("versions","Versions",(v.history||[]).length):"")+b("analytics","Analytics")+b("settings","Settings")+
     '<button role="tab" type="button" data-ptab="__more" aria-haspopup="menu" aria-expanded="'+!!UI.pmore+'" aria-selected="'+!!inMore+'">'+(inMore?"More · "+inMore[1]:"More")+' <span aria-hidden="true">▾</span></button></div>'+
     (UI.pmore?'<div class="pmenu" role="menu">'+more.map(function(x){return'<button role="menuitem" type="button" data-ptab="'+x[0]+'"'+(x[0]===t?' aria-current="true"':"")+">"+x[1]+(x[2]!=null?'<span class="ptn">'+x[2]+"</span>":"")+"</button>"}).join("")+"</div>":"")}
@@ -2807,7 +3020,9 @@ function stepInspector(s,c){
   o.meta=(SAIDW[z.status]||"Done")+(z.t?" · "+hhmmss(z.t):"")+(c.took!=null?" · took "+Steps.dur(c.took):"");
   o.status=z.status;
   o.summary={inn:z.in||(inp?pairsOf(inp).filter(function(p){return!/(^|_)id$|^link$/.test(p[0])}).map(function(p){return String(p[1])}).join(" · "):""),
-    tags:z.tags||[],out:z.result||z.step||"",warn:z.warn||(z.status==="failed"?z.why:""),how:z.why||""};
+    tags:z.tags||[],out:z.result||z.step||"",warn:z.warn||(z.status==="failed"?z.why:""),how:z.why||"",
+    html:typeof Path!=="undefined"&&Path.detail?Path.detail(z,{key:"i:"+s.key,noFoot:true}):""};
+  o.z=z;o.took=c.took;
   if(io.in||io.out)o.data={inn:pairsOf(io.in),out:pairsOf(io.out).map(function(p){var f=(io.flags||{})[p[0]];return f?[p[0],p[1],f]:p})};
   else o.data={note:"This trace was written before steps logged their data, so this shows what the trace has"+(inp?", and the item it was handed.":"."),
     inn:inp?pairsOf(inp):[],out:[["result",z.result],["status",z.status],["type",z.type],["why",z.why],["because",z.because],["skill",z.skill]].filter(function(p){return p[1]})};
@@ -2869,7 +3084,7 @@ function newHead(v){var d=v.draft||{},t=d.trigger||{},id=v.id,n=d.needs||{},req=
     (req.length||opt.length?hrow(id+":work","work","Each run needs",req.map(esc).concat(opt.map(function(x){return esc(x)+' <span class="hm">(optional)</span>'})),req.length||1,"optional","inline"):"")+
     (uses.length?hrow(id+":uses","uses","Uses",uses,uses.length,"more","inline"):"");
   var busy=d.status==="drafting",nm=d.naming||{};
-  return headBox({cat:"New",tone:cat(catKey(v)).tone,kind:"workflow",title:shortOf(v),
+  return headBox({cat:"Unpublished",tone:cat(catKey(v)).tone,kind:"workflow",title:shortOf(v),
     ver:'<span class="vlink drf">'+(busy?"Drafting":"Draft")+(nm.short?" · will be "+esc(nm.category_name||nm.category||"")+" \u203a "+esc(nm.short):"")+"</span>",
     summary:busy?(d.request?"\u201c"+String(d.request).trim()+"\u201d":"Claude is drafting it from your message."):summaryOf(v),desc:v.desc,rows:busy?"":rows,
     examples:!busy&&UI.exCtx?exBlock(v,UI.exCtx,(v.simulated||[]).map(function(x){return Object.assign({kind:"inf"},x)})):""})}
@@ -2928,6 +3143,12 @@ function cxBuilt(v,k){var K=(v.knowledge||[]).filter(function(e){return(e.applie
 function cxBuiltH(v,k){var b=cxBuilt(v,k),cv=curVer(v);
   return'<div class="pt-meta cx-bl">'+esc(k.label)+"\u2019s usual path"+(cv?" \u00b7 "+esc(cv):"")+(k.takes?" \u00b7 usually "+esc(k.takes):"")+" \u00b7 built from <b>"+agPlural(b.n,"thing","things")+"</b> it knows"+(b.sh?" \u00b7 "+b.sh+" shared with other kinds":"")+' \u00b7 <span role="button" tabindex="0" class="cx-wk" data-ptab="knowledge">See them in Knowledge \u203a</span></div>'}
 function cxChip(c){var st=caseState(c);return'<span role="button" tabindex="0" class="cx-chip'+(st==="you"||st==="late"?" y":"")+'" data-casepg="'+esc(c.key)+'" title="'+esc((c.what||"")+(c.waiting_on?" \u00b7 waiting on "+c.waiting_on:""))+'">'+esc(c.key)+"</span>"}
+/* a case's trail line opened: the step line its run wrote, when the board has that run, so it opens into the same
+   sections as any run's step (Path.detail); null leaves the trail line's own details */
+function cxStepOf(x,st){if(!x||!x.run||/^(memory|sample|publish)$/.test(x.run))return null;
+  var r=(B.runs||[]).filter(function(q){return q.id===x.run})[0];if(!r)return null;
+  var names=[x.step,st&&st.title,st&&st.key].filter(Boolean),S=(r.steps||[]).filter(function(z){return z.status&&(names.indexOf(z.step)>=0||names.indexOf(z.title)>=0||names.indexOf(z.wstep)>=0)});
+  return S.length?S[S.length-1]:null}
 function cxLine(v,key,t){return"delegate case "+key+" of workflow "+cmdName(v)+": "+t} /* the dispatcher's "A case, by hand" */
 /* All cases (design C6): one table, filters on top; each row opens its case */
 function cxCasesTab(v){var C=casesOf(v),CK=v.case_kinds||[],f=UI.caseF||"open",kf=UI.caseK||"",noun=cN(v);
@@ -2960,17 +3181,45 @@ function cxKnowTab(v){var K=v.knowledge||[],N=v.knowledge_new||[],CK=v.case_kind
   var h='<div class="cx-know">';
   if(N.length)h+='<section class="cx-sg"><h3>Suggested from runs · '+N.length+'<span>things its runs noticed; nothing changes unless you add them</span></h3>'+N.map(function(x){var cs=(x.evidence||[]).map(function(e){return e.case}).filter(Boolean);
     return'<div class="cx-sgr"><span class="cx-ic">✦</span><div><b>'+esc(x.text)+"</b><span>seen in "+(cs.length?cs.map(function(k){return'<button type="button" class="lnk" data-casepg="'+esc(k)+'">'+esc(k)+"</button>"}).join(", "):"a run")+(x.evidence&&x.evidence[0]&&x.evidence[0].version?" · on "+esc(x.evidence[0].version):"")+"</span><em>would add a rule to "+esc(ckShort(x.kind||""))+(x.step?" · "+esc(x.step):"")+"</em></div>"+cp("Add",D+"add knowledge "+x.id+" to workflow "+n,"kadd:"+x.id,"cx-kbt p")+cp("Dismiss",D+"dismiss knowledge "+x.id+" of workflow "+n,"kdis:"+x.id)+"</div>"}).join("")+"</section>";
+  return h+pbHtml(v)+"</div>"}
+/* the Playbook (the Knowledge tab): the whole workflow on one page, each kind's rules in plain lines (its steps'
+   lessons, path_model._learned), each with a small version chip that opens where it was learnt: the source, the
+   version and date that added it, the step it is used in; a guess amber, with Correct it. Download saves it as a
+   Markdown file. A step's "What it learned" links here (UI.pbKey highlights that step's lines) */
+function pbLessons(v){if(v.kinds_from!=="skill"&&(v.playbook||[]).length)return v.playbook.map(function(x,i){return{le:x.le,k:{label:x.sec},ki:"w",st:{n:x.n,title:x.title,key:x.key},id:"w|"+i,sec:x.sec}});var out=[];(v.case_kinds||[]).forEach(function(k,ki){var walk=function(P){(P||[]).forEach(function(st){(st.learned||[]).forEach(function(le,li){out.push({le:le,k:k,ki:ki,st:st,id:ki+"|"+st.n+"|"+li})});walk(st.kids)})};walk(k.path)});return out}
+function pbDay(t){return t?new Date(t*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+", "+new Date(t*1000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):""}
+function pbSrc(v,f){var keys={};((casesOf(v)||{cases:[]}).cases||[]).forEach(function(c){keys[c.key]=1});
+  return esc(f).replace(/\b([A-Z]{2,4}-\d{2,6})\b/g,function(m){return keys[m]?'<button type="button" class="lnk" data-casepg="'+m+'">'+m+"</button>":m})}
+function pbCard(v,x){var le=x.le,g=le.guess,n=cmdName(v),D="delegate ",ck="pbfix:"+x.id;
+  var ver=le.v&&le.v!=="draft"?"<b>"+esc(le.v)+"</b>"+(le.at?" \u00b7 "+esc(pbDay(le.at)):""):"Not published yet: it is in the draft";
+  if(x.ki==="w")return'<div class="pb-card" role="dialog" aria-label="Where it came from"><div class="pb-ch">'+(le.v&&le.v!=="draft"?"Came in with "+esc(le.v):"In the draft")+"</div>"+
+    (le.f?'<div class="pb-cf">'+esc(le.f)+"</div>":'<div class="pb-cf mut">Not published yet: it is in the draft</div>')+(le.how?'<div class="pb-ho">'+esc(le.how)+"</div>":"")+
+    '<div class="pb-cm"><span>Added in</span><span>'+ver+'</span><span>Used in</span><span>Step '+esc(x.st.n)+" "+esc(x.st.title)+"</span></div>"+
+    '<div class="pb-ca"><button type="button" class="lnk" data-pbstep="w|'+esc(x.st.n)+'">Open step '+esc(x.st.n)+" \u203a</button>"+(le.v&&le.v!=="draft"?'<button type="button" class="lnk" data-hist="1" data-at="'+esc(le.v)+'">See '+esc(le.v)+" \u203a</button>":"")+"</div></div>";
+  return'<div class="pb-card" role="dialog" aria-label="Where it was learnt"><div class="pb-ch'+(g?" g":"")+'">'+(g?"Claude\u2019s guess \u00b7 thin evidence":"Learned from")+"</div>"+
+    (le.f?'<div class="pb-cf">'+(g?"Only "+pbSrc(v,le.f):pbSrc(v,le.f))+"</div>":'<div class="pb-cf mut">No single source: from the deep dive</div>')+
+    '<div class="pb-cm"><span>Added in</span><span>'+ver+'</span><span>Used in</span><span>'+esc(ckShort(x.k.label))+" \u00b7 Step "+esc(x.st.n)+" "+esc(x.st.title)+"</span></div>"+
+    '<div class="pb-ca"><button type="button" class="lnk" data-pbstep="'+x.ki+"|"+esc(x.st.n)+'">Open step '+esc(x.st.n)+" \u203a</button>"+
+    (g?'<button type="button" class="pb-fix" data-copy="'+esc(D+"change workflow "+n+": in "+x.k.label+", step "+x.st.n+" ("+x.st.title+"), Claude guessed \u201c"+le.t.replace(/\.$/,"")+"\u201d. Correct it: ")+'" data-chat="1" data-ck="'+esc(ck)+'">'+(UI.copied===ck?"Copied: add the right rule in the chat":"Correct it")+"</button>":"")+"</div></div>"}
+function pbHtml(v){var L=pbLessons(v),CK=v.case_kinds||[],K=v.knowledge||[],cases=(casesOf(v)||{cases:[]}).cases;if(!L.length&&!K.length)return'<section class="pb-c"><p class="mut">Nothing learned yet: its steps have no rules with a source.</p></section>';
+  var chip=function(x){var le=x.le,on=UI.pbOpen===x.id;return'<span class="pb-w"><button type="button" class="pb-v'+(le.guess?" g":"")+(on?" on":"")+'" data-pbsrc="'+esc(x.id)+'" aria-expanded="'+on+'" title="Where it was learnt">'+esc(le.guess?(le.v&&le.v!=="draft"?le.v+" \u00b7 ":"")+"guess":le.v==="draft"||!le.v?"Draft":le.v)+' <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2h6v6M10 2L3 9"/></svg></button>'+(on?pbCard(v,x):"")+"</span>"};
   var labels=CK.map(function(k){return k.label}),every=function(x){var ks={};(x.applies||[]).forEach(function(a){ks[a.kind]=1});return!(x.applies||[]).length||labels.every(function(l){return ks[l]})};
-  var groups=[{id:"whole",t:"Whole workflow",s:"applies to every kind",items:K.filter(every),ex:[]}].concat(CK.map(function(k){return{id:k.label,t:ckShort(k.label),s:"",items:K.filter(function(x){return!every(x)&&(x.applies||[]).some(function(a){return a.kind===k.label})}),ex:k.from_cases||[]}}));
-  var tabs=[["all","All"],["whole","Whole workflow"]].concat(CK.map(function(k){return[k.label,ckShort(k.label)]}));
-  h+='<section class="cx-wkn"><div class="cx-wkh"><h3>What it knows <span>'+K.length+" things · the usual paths are built from these</span></h3>"+cp("+ Add",D+"change workflow "+n+": it should know that ","kaddnew","cx-kbt l")+'</div><div class="pt-seg cx-kft">'+tabs.map(function(t){return'<button type="button" data-knowf="'+esc(t[0])+'" class="'+(kf===t[0]?"on":"")+'">'+esc(t[1])+"</button>"}).join("")+"</div>";
-  var cases=(casesOf(v)||{cases:[]}).cases;
-  groups.filter(function(g){return kf==="all"||kf===g.id}).forEach(function(g){
-    if(g.items.length)h+='<div class="cx-gh">'+esc(g.t.toUpperCase())+(g.s?"<span>"+esc(g.s)+"</span>":"")+"</div>"+g.items.map(function(x){var ev=x.evidence||[];
-      return'<div class="cx-kr"><span class="cx-ic">✦</span><div><b>'+esc(x.title)+(x.since?' <i class="cx-since">since '+esc(x.since)+"</i>":"")+"</b><span>"+esc(x.text)+"</span>"+(ev.length?"<em>from "+esc(ev.join("; "))+"</em>":"")+shapes(x.applies)+"</div></div>"}).join("");
-    if(g.id!=="whole"&&(g.ex.length||kf===g.id))h+='<div class="cx-gh">'+esc(g.t.toUpperCase())+" · EXAMPLES<span>"+g.ex.length+" past "+esc(cN(v,g.ex.length!==1))+" used</span>"+cp("Rebuild the path",D+"rebuild the "+g.id+" path of workflow "+n,"kreb:"+g.id,"cx-kbt l")+"</div>"+g.ex.map(function(key){var c=cases.filter(function(z){return z.key===key})[0]||{};
-      return'<button type="button" class="cx-kr cx-kx" data-casepg="'+esc(key)+'"><span class="cx-ic">▣</span><div><b>'+esc(key)+(c.what?" · "+esc(c.what):"")+"</b><span>"+esc(c.status==="closed"?cap1(c.last_event||"closed")+(c.closed?" · closed "+ckDay(c.closed):""):c.step?"open · at "+c.step:"")+"</span></div></button>"}).join("")});
-  return h+"</section></div>"}
+  var W=K.filter(every),h='<section class="pb-c"><div class="pb-hd"><div><h2>'+esc(v.title||v.name||cmdName(v))+': the playbook</h2><p>Everything it does, on one page. '+(v.kinds_from==="skill"?"Each line links to where it learned it.":"Each line links to the version that added it.")+'</p></div><button type="button" class="pb-dl" data-pbdl="1">Download \u2193</button></div>'+
+    '<div class="pb-lg"><span><span class="pb-v">v1</span> the version that added it</span><span><span class="pb-v">Draft</span> not published yet</span><span><b class="pb-am">amber</b> = Claude\u2019s guess</span></div>';
+  if(W.length)h+='<div class="pb-s"><h3>Whole workflow<span>every kind</span></h3><ul>'+W.map(function(x){return"<li>"+esc(x.title)+((x.evidence||[]).length?' <span class="pb-f">from '+esc(x.evidence.join("; "))+"</span>":"")+"</li>"}).join("")+"</ul></div>";
+  if(L.length&&L[0].ki==="w"){var secs=[];L.forEach(function(x){if(secs.indexOf(x.sec)<0)secs.push(x.sec)});
+    secs.forEach(function(sn){h+='<div class="pb-s"><h3>'+esc(sn)+"</h3><ul>"+L.filter(function(x){return x.sec===sn}).map(function(x){var t=x.le.t,i=t.indexOf(": ");
+      return'<li class="'+(UI.pbKey&&UI.pbKey===x.st.key?"hl":"")+'" data-pbk="'+esc(x.st.key||"")+'">'+(i>0?"<b>"+esc(t.slice(0,i))+"</b>"+esc(t.slice(i)):esc(t))+chip(x)+"</li>"}).join("")+"</ul></div>"});
+    return h+"</section>"}
+  CK.forEach(function(k,ki){var mine=L.filter(function(x){return x.ki===ki}),ex=k.from_cases||[];if(!mine.length&&!ex.length)return;
+    h+='<div class="pb-s"><h3>'+esc(ckShort(k.label))+"<span>"+(k.path||[]).length+" steps"+(ex.length?" \u00b7 built from "+ex.map(function(key){return'<button type="button" class="lnk" data-casepg="'+esc(key)+'">'+esc(key)+"</button>"}).join(", "):"")+"</span></h3><ul>"+
+      mine.map(function(x){return'<li class="'+(x.le.guess?"g":"")+(UI.pbKey&&UI.pbKey===x.st.key?" hl":"")+'" data-pbk="'+esc(x.st.key||"")+'">'+esc(x.le.t)+chip(x)+"</li>"}).join("")+"</ul></div>"});
+  return h+"</section>"}
+function pbMarkdown(v){var L=pbLessons(v),t=(v.name||cmdName(v))+": the playbook",md="# "+t+"\n";
+  if(L.length&&L[0].ki==="w"){var last=null;L.forEach(function(x){if(x.sec!==last){md+="\n## "+x.sec+"\n\n";last=x.sec}md+="- "+x.le.t+" _("+(x.le.v&&x.le.v!=="draft"?x.le.v:"draft")+(x.le.how?": "+x.le.how:"")+")_\n"});return md}
+  (v.case_kinds||[]).forEach(function(k,ki){var mine=L.filter(function(x){return x.ki===ki});if(!mine.length)return;md+="\n## "+ckShort(k.label)+"\n\n";
+    mine.forEach(function(x){var le=x.le;md+="- "+le.t+" _(step "+x.st.n+" "+x.st.title+"; "+(le.guess?"Claude's guess, ":"")+(le.f?"from "+le.f+"; ":"")+(le.v&&le.v!=="draft"?le.v:"draft")+")_\n"})});
+  return md}
 function cap1(t){t=String(t||"");return t.charAt(0).toUpperCase()+t.slice(1)}
 function cxNeedsYou(c){var st=caseState(c);return st==="you"}
 /* Cases ▾ (design 4.2): only for finding cases. The kind's open ones (needs you first), then its closed ones, those its
@@ -2981,13 +3230,13 @@ function cxCasesDD(v,k){var C=k?ckCases(v,k):((casesOf(v)||{}).cases||[]),ex=k?(
     return'<button type="button" class="cx-ddr" data-casepg="'+esc(c.key)+'"><span class="cx-who cx-'+(y?"you":"ag")+'">'+(y?"You":"\u2726")+"</span>"+(cd?'<i class="cx-ck">\u2713</i>':"<i></i>")+"<b>"+esc(c.key)+"</b><span>"+esc(cd?(c.last_event||c.step||"closed"):(c.step||"not on a step yet")+(y?" \u00b7 needs your OK":c.waiting_on?" \u00b7 waiting on "+c.waiting_on:""))+"</span>"+(ex.indexOf(c.key)>=0?'<em class="cx-ex">example</em>':"<em></em>")+"<i>\u203a</i></button>"};
   return'<span class="cx-dd"><button type="button" class="cx-ddb'+(open?" on":"")+'" data-cxdd="1" aria-expanded="'+open+'" aria-haspopup="menu">'+cN(v,1,1)+(op.length?"<small>"+op.length+"</small>":"")+" "+(open?"\u25b4":"\u25be")+"</button>"+
     (open?'<span class="cx-ddm" role="menu">'+(op.length?'<span class="cx-ddg">Open \u00b7 '+op.length+"</span>"+op.map(row).join(""):'<span class="cx-ddg">None open</span>')+(cl.length?'<span class="cx-ddg">Closed \u00b7 '+cl.length+"</span>"+cl.map(row).join(""):"")+
-      '<span class="cx-ddf">'+(k?'<span role="button" tabindex="0" class="cx-wk" data-ptab="knowledge">Examples are chosen in Knowledge \u203a</span>':"")+'<span role="button" tabindex="0" class="cx-wk" data-ptab="cases">All '+esc(cN(v,1))+" \u203a</span></span></span>":"")+"</span>"}
+      '<span class="cx-ddf">'+(k?'<span role="button" tabindex="0" class="cx-wk" data-ptab="knowledge">Examples are in the Playbook \u203a</span>':"")+'<span role="button" tabindex="0" class="cx-wk" data-ptab="cases">All '+esc(cN(v,1))+" \u203a</span></span></span>":"")+"</span>"}
 /* the version menu in the header (design 3.4): "v5 · 16 Dec ▾" lists the draft and every version, newest first, the live
    one marked; Compare opens Versions at it, Restore copies the line for the chat */
 function cxVerMenu(v){var hs=(v.history||[]).slice().reverse(),cur=curVer(v),n=cmdName(v),N=nounOf(v),open=!!UI.vmenu;if(!hs.length&&!v.edited)return"";
   var d=function(t){return t?new Date(t*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):""},cut=function(t){t=String(t||"");return t.length>78?t.slice(0,76).replace(/\s+\S*$/,"")+"\u2026":t};
-  var lab=cur?esc(cur)+(hs[0]&&hs[0].t?" \u00b7 "+esc(d(hs[0].t)):""):"Not published";
-  var h='<span class="cx-vm"><button class="vlink cx-vb'+(v.edited?" drf":"")+'" type="button" data-vmenu="1" aria-expanded="'+open+'" aria-haspopup="menu" title="Every version of this '+esc(N)+'">'+XI.clock+lab+(v.edited?' <span class="cx-dr">+ draft</span>':"")+" "+(open?"\u25b4":"\u25be")+"</button>";
+  var lab=cur?esc(cur)+(hs[0]&&hs[0].t?" \u00b7 "+esc(d(hs[0].t)):""):"Draft"; /* never published: the eyebrow already says Unpublished */
+  var h='<span class="cx-vm"><button class="vlink cx-vb'+(v.edited?" drf":"")+'" type="button" data-vmenu="1" aria-expanded="'+open+'" aria-haspopup="menu" title="Every version of this '+esc(N)+'">'+XI.clock+lab+(v.edited&&cur?' <span class="cx-dr">+ draft</span>':"")+" "+(open?"\u25b4":"\u25be")+"</button>";
   if(!open)return h+"</span>";
   var dch=v.draft_changes||[];
   h+='<span class="cx-vmm" role="menu">'+(v.edited?'<span class="cx-vr dr"><b>'+esc(nextVer(v))+"</b><span>"+esc(cut(dch[0]||v.iter_note||"Edits not published yet"))+"<em>not published"+(dch.length>1?" \u00b7 "+dch.length+" changes":"")+'</em></span><i class="cx-vt dr">DRAFT</i><span class="cx-va"><span role="button" tabindex="0" data-hist="1">Review \u203a</span></span></span>':"")+
@@ -3025,10 +3274,16 @@ function cxPathCase(v,c,k,line,cp,H,you,when){
   var mode=function(st){var m=(c.modes||{})[st.key];if(m==="own")return"handle";if(m==="ask"||m==="mine")return"ask";
     var sg=(calls[st.key]||[]).filter(function(x){return x.what==="ask"})[0];if(sg&&sg.now)return/ask/i.test(sg.now)?"ask":"handle";
     return st.ask==="ask"||st.if_new&&c.new_to_me===true?"ask":"handle"};
-  var swl=function(st,to){return'at "'+st.key+'": '+(to==="handle"?"handle it":"ask me first")};
-  var sw=function(st){if(closed||String(st.n).indexOf("+")===0)return"";var m=mode(st),mine=(c.modes||{})[st.key],ck="pasw:"+c.key+":"+st.n;
-    return(mine?'<span class="cx-mine" title="Your choice for this '+esc(noun)+' only">yours</span>':"")+'<span class="pa-sw" role="group" aria-label="'+esc(st.title)+': how it goes">'+
-      cp("✦ Handle it",swl(st,"handle"),ck+":h",m==="handle"?"on h":"")+cp("Ask me first",swl(st,"ask"),ck+":a",m==="ask"?"on a":"")+"</span>"};
+  /* who does each step still to come (Proposal C): ✦ Claude | You. While it waits for you a flip stays on the page and
+     the hand-over row copies it with everything else; otherwise a flip copies its line at once */
+  var swl=function(st,to){return'at "'+st.key+'": '+(to==="you"?"I’ll do it":"handle it")};
+  var PEND=you&&!closed?((UI.cxSw||(UI.cxSw={}))[c.key]||(UI.cxSw[c.key]={})):{};
+  /* the step waiting on you starts on ✦ Claude: approving it is Claude doing it; You there means you'll do it yourself */
+  var whoSet=function(st){if(you&&!closed&&String(st.n)===at)return"claude";var m=(c.modes||{})[st.key];if(m)return m==="mine"||m==="off"?"you":"claude";return st.face&&st.face.k==="you"?"you":"claude"};
+  var who=function(st){return PEND[st.key]||whoSet(st)};
+  var sw=function(st){if(closed||String(st.n).indexOf("+")===0)return"";var w=who(st),ck="pasw:"+c.key+":"+st.n;
+    var b=function(l,to,cls){if(you)return'<span role="button" tabindex="0" class="'+cls+'" data-cxsw="'+esc(c.key+"\u0001"+st.key+"\u0001"+to)+'">'+esc(l)+"</span>";return cp(l,swl(st,to),ck+":"+to,cls)};
+    return'<span class="pa-sw" role="group" aria-label="'+esc(st.title)+': who does it">'+b("✦ Claude","claude",w==="claude"?"on h":"")+b("You","you",w==="you"?"on a":"")+"</span>"};
   var mark=function(st){var x=calls[st.key];if(!x)return null;var m={call:x[0].i};
     x.forEach(function(y){if(y.what==="order")m.moved=y.now||"moved";else if(y.what==="skipped")m.skipped=true;else if(y.what==="ask")m.sugg=true;
       else if(y.what==="what"&&y.was&&!st.kids)m.wastitle=y.was;else if(y.was!=null){m.was=y.was;m.now=y.now}});
@@ -3039,7 +3294,7 @@ function cxPathCase(v,c,k,line,cp,H,you,when){
   /* the draft going out, edited in place: your words are marked green and what you approve is what is sent */
   var E=UI.cxEdit||(UI.cxEdit={}),D=[].concat(c.drafts||[]).filter(function(d){return d&&d.text}),edited=[];
   var drafts=D.map(function(d,i){var ek=c.key+":"+i,t=E[ek],has=t!=null&&t!==d.text;if(has)edited.push({d:d,t:t});
-    return'<div class="pa-dr"><div class="pa-drh"><span><b>'+esc(d.to?"To "+d.to:"Draft")+"</b>"+(d.via?" · "+esc(d.via):"")+(has?' · <span class="pa-ed">your edits</span>':"")+'</span><span>Click to edit</span></div>'+
+    return'<div class="pa-dr'+(has?" ed":"")+'"><div class="pa-drh"><span><b>'+esc(d.to?"To "+d.to:"Draft")+"</b>"+(d.via?" · "+esc(d.via):"")+(has?' · <span class="pa-ed">changed by you</span>':"")+"</span>"+(has?'<button type="button" class="lnk" data-cxrevert="'+esc(ek)+'">Revert to Claude’s version</button>':"<span>Click to edit</span>")+"</div>"+
       '<div class="pa-dt" contenteditable="plaintext-only" spellcheck="true" data-cxdraft="'+esc(ek)+'" data-orig="'+esc(d.text)+'">'+(has?cxWordDiff(d.text,t):esc(d.text))+"</div></div>"}).join("");
   var callLine=function(){if(!call)return"";var op=!!UIc[c.key];
     return'<div class="pa-call-l"><div class="pa-call-h"><b>◇ Its call: '+esc(call.title||"off the usual path")+"</b><span>"+esc(call.why||"")+"</span>"+
@@ -3048,30 +3303,71 @@ function cxPathCase(v,c,k,line,cp,H,you,when){
         cp("Undo this call: back to the usual path","undo its call","cxundo:"+c.key,"pa-call-u")+"</div>":"")+"</div>"};
   var last=H[H.length-1]||null;
   var under=function(st){if(closed||String(st.n)!==at)return"";
-    var why=last?'<div class="cx-now"><b>WHY NOW</b><span>'+esc(last.text||last.step||"")+"<em>"+esc(ckDay(last.at))+"</em></span>"+(last.run&&last.run!=="publish"?'<button type="button" class="lnk" data-pickmoment="'+esc(last.run)+'">Open the moment ›</button>':"")+"</div>":"";
+    var why=last?'<div class="cx-now"><b>WHY NOW</b><span>'+esc(String(last.text||last.step||"").replace(/^\d{1,2} [A-Z][a-z]{2}:\s*/,""))+"<em>"+esc(ckDay(last.at))+"</em></span>"+(last.run&&last.run!=="publish"?'<button type="button" class="lnk" data-pickmoment="'+esc(last.run)+'">Open the moment ›</button>':"")+"</div>":"";
     var dd=!D.length&&(c.drafted||[]).length?'<div class="pa-dr"><div class="pa-drh"><span><b>Drafted</b></span></div>'+[].concat(c.drafted).map(function(t){return"<div>"+esc(t)+"</div>"}).join("")+"</div>":"";
-    return why+drafts+dd+callLine()};
-  var right=function(st){var s=String(st.n);if(s===at&&!you&&!closed&&!live)return'<span class="pa-here">now'+(c.waiting_on?" \u00b7 waiting on "+esc(c.waiting_on):"")+(c.due?" \u00b7 due "+esc(ckDay(c.due)):"")+"</span>";
+    return drafts+dd+callLine()};  /* no WHY NOW: the row itself says what to do, What's happened has the history */
+  var right=function(st){var s=String(st.n);if(s===at&&!you&&!closed&&!live)return'<span class="pa-st w">'+(c.waiting_on?"Waiting on "+esc(c.waiting_on):"Now")+(c.due?" \u00b7 due "+esc(ckDay(c.due)):"")+"</span>";
     if(at&&!closed&&Path.before(s,at)&&s.indexOf(".")<0&&at.indexOf(s+".")!==0){var w=when({label:st.key});return w?'<span class="cx-dt">'+esc(w)+"</span>":null}return null};
   var live=!you&&at.indexOf(".")>0&&!closed?at:"";
   /* what happened at each step (Core steps UI 13): the run's trail lines for it, else its history lines there */
   var trail=function(st){return cxTrail(c,st)};
-  var list=Path.list(P,{id:"c:"+c.key,at:at,closed:closed,you:you&&!closed,live:live,sw:sw,ask:mode,mark:markAdd,after:after,under:under,right:right,know:true,trail:trail,before:cxBefore(c),noTrail:cxNoTrail(c)});
-  /* Approve: covers the plan as set, from here to the first step that asks you */
-  var foot="";if(!closed&&you){var flat=[];P.forEach(function(s){flat.push(s)});var i0=-1;flat.forEach(function(s,i){if(String(s.n)===at.split(".")[0])i0=i});
-    var stop=null;for(var j=i0+1;j<flat.length;j++)if(mode(flat[j])==="ask"){stop=flat[j];break}
-    var runs=stop?(stop===flat[i0+1]?"goes on, then checks in with you at "+stop.n+" "+stop.title:"runs "+flat[i0+1].n+"–"+flat[flat.indexOf(stop)-1].n+" on its own, then checks in with you at "+stop.n+" "+stop.title):i0+1<flat.length?"runs "+flat[i0+1].n+"–"+flat[flat.length-1].n+" on its own to the end":"ends here";
-    var ed=edited.map(function(x){return(x.d.to?"the reply to "+x.d.to:"the draft")+" as written: «"+x.t+"»"}).join("; "),
-      ln=ed?"approve with changes: send "+ed:"approve",om=!!(UI.cxAp||{})[c.key];
-    foot='<div class="cx-ap"><span class="cx-ws two"><span class="cx-av cx-ag">✦</span><span class="cx-av cx-you cx-av2">You</span></span><span class="cx-apt"><b>'+(ed?"Approve with your edits":"Approve")+"</b><span>"+esc((call?"its call as shown; ":"")+runs)+'</span></span><span class="cx-apb">'+cp(ed?"Approve and send":"Approve",ln,"cxa:"+c.key,"cx-apg cx-apgo")+'<button type="button" class="cx-apx" data-cxap="'+esc(c.key)+'" aria-expanded="'+om+'" aria-label="More ways to approve">'+(om?"▴":"▾")+"</button></span>"+
-      (om?'<div class="cx-apm">'+[["Approve",cap1(runs),ln],["Approve with changes","Say what to change in your words; it adjusts, then goes","approve with changes: "],["Edit","Say what to change; it’s kept on the "+noun+" and its next run follows it","note: "]].map(function(o,i){return'<span role="button" tabindex="0" class="cx-api" data-copy="'+esc(line(o[2]))+'" data-ck="cxam:'+c.key+i+'"><b>'+esc(UI.copied==="cxam:"+c.key+i?"Copied: paste it in the chat":o[0])+"</b><span>"+esc(o[1])+"</span></span>"}).join("")+
-        ((c.modes&&Object.keys(c.modes).length)?'<span role="button" tabindex="0" class="cx-api" data-copy="'+esc(line("use these switches for new "+cN(v,1)+" of "+k.label))+'" data-ck="cxuse:'+c.key+'"><b>'+esc(UI.copied==="cxuse:"+c.key?"Copied: paste it in the chat":"Use these switches for new "+cN(v,1))+"</b><span>A draft of "+esc(k.label)+" starts each step the way you set it here</span></span>":"")+"</div>":"")+"</div>"}
+  var tag=function(st){return(st._own?'<span class="pa-tag n">+ new</span>':"")+(String(st.n)===at&&edited.length&&!closed?'<span class="pa-tag">Edited</span>':"")};
+  /* the face follows the switch: ✦ Claude on your own step makes it Claude's; You takes Claude's part (the badge) away */
+  var faceSw=function(st){if(closed||!st.face||String(st.n)!==at&&!(at&&Path.before(at,String(st.n))))return null;var w=who(st),f=st.face;
+    if(w==="claude"&&f.k==="you")return{k:"ag",t:"✦",name:"Claude"};
+    if(w==="you"&&f.help){var g=Object.assign({},f);delete g.help;return g}
+    if(w==="claude"&&f.k==="oth"&&!f.help)return Object.assign({},f,{help:"handles your part"});return null};
+  /* what one approve covers (the steps it runs): from the step waiting on you, every step in a row set to ✦ Claude,
+     up to the first one set to You, where it stops and waits for you again */
+  var seq=[],RUN={},stopSt=null;if(you&&!closed&&here){seq.push(here);P.forEach(function(x){[x].concat(x.kids||[]).forEach(function(y){var n=String(y.n);if(n!==at&&Path.before(at,n)&&at.indexOf(n+".")!==0&&!(y.kids||[]).length)seq.push(y)})});
+    for(var si=0;si<seq.length;si++){if(who(seq[si])!=="claude"){stopSt=seq[si];break}RUN[seq[si].n]=1}}
+  var runCls=function(st){return RUN[st.n]?"pa-appr"+(String(st.n)===at?" pa-appr1":""):stopSt&&st===stopSt&&Object.keys(RUN).length?"pa-stop":""};
+  var tagRun=function(st){return tag(st)+(stopSt&&st===stopSt&&Object.keys(RUN).length?'<span class="pa-tag stop">stops here for you</span>':"")};
+  var list=Path.list(P,{id:"c:"+c.key,at:at,closed:closed,you:you&&!closed,cls:runCls,live:live,sw:sw,swNow:you&&!closed,face:faceSw,ask:mode,mark:markAdd,after:after,under:under,right:right,know:true,trail:trail,stepOf:cxStepOf,before:cxBefore(c),noTrail:cxNoTrail(c),tag:tagRun,doneWord:true,
+    nowLine:you&&!closed&&c.owed?c.owed.charAt(0).toUpperCase()+c.owed.slice(1).replace(/\.?$/,"."):""});
+  /* the hand-over row (Proposal C): one button that approves the step waiting on you and hands Claude every step still to
+     come set to ✦ Claude, and one "+ Add a note" for any of them (Claude works out where each part applies). The page
+     saves nothing: the button copies the lines for the chat */
+  var foot="";if(!closed&&you){var later=[];P.forEach(function(x){[x].concat(x.kids||[]).forEach(function(y){var n=String(y.n);if(n!==at&&Path.before(at,n)&&at.indexOf(n+".")!==0&&!(y.kids||[]).length)later.push(y)})});
+    var R=seq.filter(function(y){return RUN[y.n]}),mine=R.length,flips=Object.keys(PEND).filter(function(k2){var y=Path.find(P,k2);return y&&y!==here&&PEND[k2]!==whoSet(y)});
+    var NT=(UI.cxNote||(UI.cxNote={}))[c.key]||{},note=String(NT.text||"").trim();
+    var inc=[edited.length?edited.length+" edit"+(edited.length>1?"s":""):"",flips.length?flips.length+" change"+(flips.length>1?"s":"")+" to who does what":"",note?"your note":""].filter(Boolean);
+    var lab=!mine?"":mine===1?"Approve step "+R[0].n:"Approve steps "+R[0].n+"–"+R[mine-1].n;
+    /* what you approve: the steps it runs, what Claude does at each, and where it stops for you */
+    var what=function(y){var t=y===here&&c.owed?c.owed:y.face&&y.face.help||y.line||"";t=String(t).replace(/\*\*/g,"");return t.charAt(0).toLowerCase()+t.slice(1)};
+    var hl=R.map(function(y){return'<li><span class="cx-hln">'+esc(y.n)+'</span><b>'+esc(y.title)+"</b><span>Claude "+(y===here&&c.owed?"will ":"")+esc(what(y).replace(/^claude\s+/i,""))+"</span></li>"}).join("")+
+      (stopSt&&mine?'<li class="cx-hls"><span class="cx-hln">'+esc(stopSt.n)+'</span><b>'+esc(stopSt.title)+"</b><span>stops here: yours</span></li>":"");
+    var hlist=mine?'<div class="cx-hl"><span class="cx-hlh">Approving runs '+(mine===1?"step "+R[0].n:"steps "+R[0].n+"–"+R[mine-1].n)+'</span><ul>'+hl+"</ul></div>":
+      '<span class="cx-hle">You’ll do step '+esc(at)+' yourself, so nothing runs yet. Set it to ✦ Claude to approve it.</span>';
+    var nb=NT.open?'<div class="cx-hn"><span class="cx-hnh">A note for Claude, for any of these steps. It works out where each part applies.</span><textarea class="cx-hnt" data-cxnotetxt="'+esc(c.key)+'" rows="2" placeholder="e.g. Jo is off on Mondays, so ask Sam if she hasn’t replied by 3pm">'+esc(NT.text||"")+"</textarea></div>":
+      note?'<div class="cx-hy"><span><b>YOUR NOTE</b>'+esc(note)+'</span><button type="button" class="lnk" data-cxnote="'+esc(c.key)+'" data-act="edit">Edit</button><button type="button" class="cx-hx" data-cxnote="'+esc(c.key)+'" data-act="drop" aria-label="Remove the note">✕</button></div>':"";
+    foot='<div class="cx-ho">'+hlist+nb+'<div class="cx-hob">'+(mine||note||flips.length?'<button type="button" class="cx-apg cx-apgo" data-cxhand="'+esc(c.key)+'">'+esc(UI.copied==="cxh:"+c.key?"Copied: paste it in the chat":mine?lab:"Save your changes")+"</button>":"")+
+      (NT.open?'<button type="button" class="lnk cx-hr" data-cxnote="'+esc(c.key)+'" data-act="drop">Remove note</button>':note?"":'<button type="button" class="cx-han" data-cxnote="'+esc(c.key)+'" data-act="open">+ Add a note</button>')+
+      '<span class="cx-hoi">'+esc(inc.length?"Includes "+inc.join(", ").replace(/, ([^,]*)$/," and $1"):"")+"</span></div></div>"}
   return{list:'<div class="is-l pa-case">'+list+"</div>",foot:foot}}
 document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.cxdraft==null)return;var E=UI.cxEdit||(UI.cxEdit={});E[t.dataset.cxdraft]=t.innerText.replace(/\n$/,"");
   var key=t.dataset.cxdraft.split(":")[0],b=document.querySelector('[data-ck="cxa:'+key+'"]');if(!b)return;
   var parts=[].slice.call(document.querySelectorAll('[data-cxdraft^="'+key+':"]')).map(function(d){var e=E[d.dataset.cxdraft];return e!=null&&e!==d.dataset.orig?"the draft as written: «"+e+"»":""}).filter(Boolean);
   var v=W.workflows.filter(function(w){return w.id===UI.view})[0];if(v)b.dataset.copy=cxLine(v,key,parts.length?"approve with changes: send "+parts.join("; "):"approve")},true);
-document.addEventListener("focusout",function(ev){var t=ev.target;if(t.dataset&&t.dataset.cxdraft!=null)render()},true);
+document.addEventListener("focusout",function(ev){var t=ev.target;if(t.dataset&&(t.dataset.cxdraft!=null||t.dataset.cxnotetxt!=null)){if(t.dataset.cxnotetxt!=null){var N=(UI.cxNote||{})[t.dataset.cxnotetxt];if(N&&String(N.text||"").trim())N.open=false}render()}},true);
+document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.cxnotetxt==null)return;var N=UI.cxNote||(UI.cxNote={});(N[t.dataset.cxnotetxt]=N[t.dataset.cxnotetxt]||{}).text=t.value},true);
+/* the case page's hand-over row and switches (Proposal C): held on the page until the button copies them */
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cxsw],[data-cxnote],[data-cxrevert],[data-cxhand]");if(!b)return;ev.preventDefault();ev.stopPropagation();
+  if(b.dataset.cxsw){var q=b.dataset.cxsw.split("\u0001"),S=UI.cxSw||(UI.cxSw={});(S[q[0]]=S[q[0]]||{})[q[1]]=q[2]}
+  else if(b.dataset.cxnote){var N=UI.cxNote||(UI.cxNote={}),x=N[b.dataset.cxnote]=N[b.dataset.cxnote]||{};if(b.dataset.act==="drop"){x.text="";x.open=false}else x.open=true;
+    if(x.open)setTimeout(function(){var t=document.querySelector('[data-cxnotetxt="'+b.dataset.cxnote+'"]');if(t){t.focus();t.selectionStart=t.value.length}},0)}
+  else if(b.dataset.cxrevert){var E=UI.cxEdit||(UI.cxEdit={});delete E[b.dataset.cxrevert]}
+  else{var key=b.dataset.cxhand,v=W.workflows.filter(function(w){return w.id===UI.view})[0];if(!v)return;TopBar.copy(cxHandLines(v,key).join("\n"),b);UI.copied="cxh:"+key}
+  render()},true);
+/* the lines the hand-over row copies: the approve (with any draft as you wrote it), each switch you flipped, your note */
+function cxHandLines(v,key){var c=((casesOf(v)||{}).cases||[]).filter(function(x){return x.key===key})[0];if(!c)return[cxLine(v,key,"approve")];
+  var E=UI.cxEdit||{},D=[].concat(c.drafts||[]).filter(function(d){return d&&d.text}),ed=[];
+  D.forEach(function(d,i){var t=E[key+":"+i];if(t!=null&&t!==d.text)ed.push((d.to?"the reply to "+d.to:"the draft")+" as written: «"+t+"»")});
+  var S=(UI.cxSw||{})[key]||{},atKey=c.sub||c.step,L=S[atKey]!=="you"?[ed.length?"approve with changes: send "+ed.join("; "):"approve"]:[];
+  var k=(v.case_kinds||[]).filter(function(x){return x.label===c.kind})[0]||{};
+  Object.keys(S).forEach(function(st){if(st===atKey)return;var m=(c.modes||{})[st],y=Path.find(k.path||[],st),was=m?(m==="mine"||m==="off"?"you":"claude"):y&&y.face&&y.face.k==="you"?"you":"claude";if(S[st]!==was)L.push('at "'+st+'": '+(S[st]==="you"?"I’ll do it":"handle it"))});
+  var n=String(((UI.cxNote||{})[key]||{}).text||"").trim();if(n)L.push("note: "+n);
+  return L.map(function(t){return cxLine(v,key,t)})}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cxcall]");if(!b)return;ev.preventDefault();ev.stopPropagation();var C=UI.cxCall||(UI.cxCall={});C[b.dataset.cxcall]=!C[b.dataset.cxcall];render()},true);
 function cxCaseSteps(v,c,k,o){o=o||{};var n=shortOf(v),noun=cN(v),names=(k.steps||[]).map(function(x){return x.label}),closed=c.status==="closed",at=closed?names.length:names.indexOf(c.step),own=!closed&&!!c.step&&at<0,ins=-1;
   if(own){var mi=names.indexOf(ckMatch(k,c.step));ins=mi>=0?mi+1:0;at=ins} /* a step of its own sits after the path step it branched from */
@@ -3091,9 +3387,13 @@ function cxCaseSteps(v,c,k,o){o=o||{};var n=shortOf(v),noun=cN(v),names=(k.steps
   var row=function(x,j){var st=closed||j<at?"done":j===at&&!own?"now":"not",tint=st==="now"&&you,key="c:"+c.key+":"+j,wo=(UI.cxWhy||{})[key];
     var sub=st==="done"?esc(cap1(did(x)||"done")):st==="now"?(you?'<span class="cx-nx">next \u00b7 needs your OK</span>':'<span class="cx-nx w">now'+(c.waiting_on?" \u00b7 waiting on "+esc(c.waiting_on):"")+(c.owed?", for "+esc(c.owed):"")+"</span>"):esc(cxSub(x));
     return'<div class="is-g cx-g sx-g'+st+(tint?" cx-y":"")+(st==="now"?" open":"")+'"><div class="is-r cx-r"><span class="is-n cx-num">'+(j+1)+"</span>"+cxWhoH(x,st)+'<span class="is-t"><b>'+esc(x.label)+'</b><span class="is-s">'+sub+" \u00b7 "+cxWhyBtn(key)+'</span></span><span class="is-o">'+(st==="done"?'<span class="cx-dt">'+esc(when(x))+"</span>":modes(x,j)||cxMode(x))+"</span><span></span></div>"+(st==="now"?nowBody(x,j):wo?'<div class="is-b">'+cxWhyH(v,k,x)+"</div>":"")+"</div>"};
-  var PC=k.path&&!own?cxPathCase(v,c,k,line,cp,H,you,when):null;
+  /* a step of its own (off the kind's path) sits on the same Path, after the step it branched from, marked + new */
+  var kp=k;if(own&&k.path){var mi2=names.indexOf(ckMatch(k,c.step)),pp=k.path.slice(),pos=mi2>=0?mi2+1:0;
+    pp.splice(pos,0,{n:pos+".99",shown:"\u21b3",key:c.step,title:c.step,face:{k:"ag",t:"\u2726"},_own:true,
+      line:c.owed&&c.waiting_on?"waits for "+c.waiting_on+" to "+c.owed:"its own step, off the usual path",out:""});kp=Object.assign({},k,{path:pp})}
+  var PC=kp.path?cxPathCase(v,c,kp,line,cp,H,you,when):null;
   var L=PC?[]:names.map(function(nm,j){return row(k.steps[j],j)});
-  if(own){var nw='<div class="is-g cx-g sx-gnow open'+(you?" cx-y":"")+'"><div class="is-r cx-r"><span class="is-n cx-num">\u21b3</span><span class="cx-ws"><span class="cx-av cx-ag">\u2726<i class="cx-rg"></i></span></span><span class="is-t"><b>'+esc(c.step)+' <span class="cx-new">+ new</span></b><span class="is-s">'+(you?'<span class="cx-nx">next \u00b7 needs your OK</span>':'<span class="cx-nx w">now'+(c.waiting_on?" \u00b7 waiting on "+esc(c.waiting_on):"")+"</span>")+'</span></span><span class="is-o"></span><span></span></div>'+nowBody({label:c.step,tracker:c.owed?"waits for "+c.waiting_on+" to "+c.owed:"",where:""},-1)+"</div>";
+  if(own&&!PC){var nw='<div class="is-g cx-g sx-gnow open'+(you?" cx-y":"")+'"><div class="is-r cx-r"><span class="is-n cx-num">\u21b3</span><span class="cx-ws"><span class="cx-av cx-ag">\u2726<i class="cx-rg"></i></span></span><span class="is-t"><b>'+esc(c.step)+' <span class="cx-new">+ new</span></b><span class="is-s">'+(you?'<span class="cx-nx">next \u00b7 needs your OK</span>':'<span class="cx-nx w">now'+(c.waiting_on?" \u00b7 waiting on "+esc(c.waiting_on):"")+"</span>")+'</span></span><span class="is-o"></span><span></span></div>'+nowBody({label:c.step,tracker:c.owed?"waits for "+c.waiting_on+" to "+c.owed:"",where:""},-1)+"</div>";
     L.splice(ins,0,nw)}
   /* Approve: from the step it is on, every step until the next one that stops for you */
   var foot="";if(PC)foot=PC.foot;else if(!closed&&you){var from=own?Math.max(ins-1,0):Math.max(at,0),stop=-1;for(var j=from+1;j<names.length;j++){var x=k.steps[j];if(x.asks==="always"||cxWho(x).k==="you"){stop=j;break}}
@@ -3101,7 +3401,7 @@ function cxCaseSteps(v,c,k,o){o=o||{};var n=shortOf(v),noun=cN(v),names=(k.steps
     var om=!!(UI.cxAp||{})[c.key];
     foot='<div class="cx-ap"><span class="cx-ws two"><span class="cx-av cx-ag">\u2726</span><span class="cx-av cx-you cx-av2">You</span></span><span class="cx-apt"><b>Approve</b><span>'+esc(runs)+'</span></span><span class="cx-apb">'+cp("Approve","approve","cxa:"+c.key,"cx-apg")+'<button type="button" class="cx-apx" data-cxap="'+esc(c.key)+'" aria-expanded="'+om+'">'+(om?"\u25b4":"\u25be")+"</button></span>"+
       (om?'<div class="cx-apm">'+[["Approve","Runs "+runs.replace(/^runs /,""),"approve"],["Approve with changes","Say what to change in your words; it adjusts, then goes","approve with changes: "],["Approve and make it part of "+k.label,"Goes ahead, and a draft of "+k.label+" gets this for every "+noun,"approve and make it part of "+k.label],["Edit first","Say what to change; it\u2019s kept on the "+noun+" and its next run follows it","note: "]].map(function(o,i){return'<span role="button" tabindex="0" class="cx-api" data-copy="'+esc(line(o[2]))+'" data-ck="cxam:'+c.key+i+'"><b>'+esc(UI.copied==="cxam:"+c.key+i?"Copied: paste it in the chat":o[0])+"</b><span>"+esc(o[1])+"</span></span>"}).join("")+"</div>":"")+"</div>"}
-  var first=H[0],gin=first?(first.text||"")+(first.at?" \u00b7 "+ckDay(first.at):""):(c.what||"")+(c.since?" \u00b7 "+ckDay(c.since):"");
+  var first=H[0],gin=c.what||(first?first.text||"":""),gwhen=c.since?ckDay(c.since):first&&first.at?ckDay(first.at)+(/T\d\d:\d\d/.test(first.at)?", "+String(first.at).match(/T(\d\d:\d\d)/)[1]:""):"";
   var CK=v.case_kinds||[],ko=!!(UI.cxKind||{})[c.key];
   var kmenu=ko?'<div class="cx-km" role="menu">'+CK.map(function(o){var me=o.label===k.label;return'<span role="menuitem" tabindex="0" class="cx-kmi'+(me?" on":"")+'"'+(me?"":' data-copy="'+esc(line("kind: "+o.label))+'" data-ck="cxk:'+c.key+o.label+'"')+"><i>"+(me?"\u2713":"")+"</i><b>"+esc(UI.copied==="cxk:"+c.key+o.label?"Copied: paste it in the chat":o.label)+"</b><em>"+(me?"now":ckOpen(v,o).length+" open")+"</em></span>"}).join("")+
     '<p>Changing it starts this '+esc(noun)+' again at that kind\u2019s first step; what\u2019s done stays in its history.</p></div>':"";
@@ -3109,10 +3409,10 @@ function cxCaseSteps(v,c,k,o){o=o||{};var n=shortOf(v),noun=cN(v),names=(k.steps
   if(o.head)return'<section class="agw cx-case cx-inl" aria-label="'+esc(c.key)+'"><div class="agw-h pt-h">'+o.head+"</div>"+
     cxPkBar(v,c,k,kc,last,you,closed)+
     (c.clash?'<p class="kp-ver"><span class="kclash" role="status"><b>Needs you:</b> '+esc(c.clash)+". It stays where it was until you move it.</span></p>":"")+
-    '<div class="sv-io sv-in"><span class="sv-iok">GOES IN</span><b>'+esc(gin)+'</b><span class="sv-iow"></span></div>'+(PC?PC.list:'<div class="is-l">'+L.join("")+"</div>")+
+    '<div class="sv-io sv-in"><span class="sv-iok">GOES IN</span><b>'+esc(gin)+'</b><span class="sv-iow">'+esc(gwhen)+'</span></div>'+(PC?PC.list:'<div class="is-l">'+L.join("")+"</div>")+
     (k.ends?'<div class="sv-io sv-out"><span class="sv-iok">COMES OUT</span><b>'+esc(k.ends)+'</b><span class="sv-iow"></span></div>':"")+foot+"</section>";
   return'<section class="agw cx-case" aria-label="How it goes"><div class="agw-h"><h2>'+(closed?"How it went":"How it goes")+'</h2><span class="cx-kc"><button type="button" class="cx-kb" data-cxkind="'+esc(c.key)+'" aria-expanded="'+ko+'"'+(closed?" disabled":"")+">"+esc(k.label)+(closed?"":" \u25be")+"</button>"+kmenu+'</span><span class="agw-l">'+(closed?"closed "+esc(ckDay(c.closed||c.updated)):c.version?"on "+esc(c.version):"")+'</span></div>'+
-    '<div class="sv-io sv-in"><span class="sv-iok">GOES IN</span><b>'+esc(gin)+'</b><span class="sv-iow"></span></div>'+(PC?PC.list:'<div class="is-l">'+L.join("")+"</div>")+
+    '<div class="sv-io sv-in"><span class="sv-iok">GOES IN</span><b>'+esc(gin)+'</b><span class="sv-iow">'+esc(gwhen)+'</span></div>'+(PC?PC.list:'<div class="is-l">'+L.join("")+"</div>")+
     (k.ends?'<div class="sv-io sv-out"><span class="sv-iok">COMES OUT</span><b>'+esc(k.ends)+'</b><span class="sv-iow"></span></div>':"")+foot+"</section>"}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cxwhy],[data-cxdd],[data-vmenu],[data-cxact],[data-cxap],[data-cxkind],[data-cxkf],[data-knowf],[data-cxclose]");
   if(!b){if((UI.cxDD||UI.vmenu||UI.cxKind||UI.cxKF)&&!(ev.target.closest&&ev.target.closest(".cx-ddm,.cx-vmm,.cx-km,.cx-kfm"))){UI.cxDD=false;UI.vmenu=false;UI.cxKind=null;UI.cxKF=false;render()}return}
@@ -3461,14 +3761,26 @@ function wfBar(kind,ids,i,title,meta,all){var nb=function(id,l,ch){return'<butto
 function cxBefore(c){var H=(c.history||[]).filter(function(e){return e.run!=="publish"&&e.at}).map(function(e){return e.at}).sort();return H.length?"done before "+ckDay(H[0]):"done"}
 /* a case picked: the same pick bar, its kind as a chip in the context line, Talk about it there too */
 function cxPkBar(v,c,k,kc,last,you,closed){var cs=ckCases(v,k),ids=cs.map(function(x){return x.key}),i=ids.indexOf(c.key),a=function(id){return id?'data-casepg="'+esc(id)+'"':""};
-  /* the design's headline says what is owed now; the context line names who it waits on and what you promised */
+  /* the case box (Proposal C): one sentence on what is owed now, a state line (who it waits on, step n of N, due, a
+     small bar of its steps), its kind and Talk about it; what's happened so far sits behind a toggle */
   var cap=function(t){t=String(t||"");return t.charAt(0).toUpperCase()+t.slice(1)+(/[.!?]$/.test(t)?"":".")};
   var hl=esc(c.summary||c.now||(!closed&&c.owed?cap(c.owed):"")||(last&&last.text)||c.what||"");
-  var wo=!closed&&c.waiting_on?'<span class="pk-wo">Waiting on '+esc(c.waiting_on)+(c.due?" \u00b7 due "+esc(ckDay(c.due)):"")+"</span>":"",pr=!closed&&c.you_promised?"You promised: "+esc(c.you_promised):"";
-  return'<div class="cx-pkb">'+pkBar({kind:"Case",nav:[a(ids[i-1]),a(ids[i+1])],title:c.key+(c.what?" · "+c.what:""),pill:wfPill(closed?["none","Closed"]:you?["you","Needs you"]:["done","Open"]),i:i,n:ids.length,
+  var P=k.path||[],here=Path.find(P,c.sub)||Path.find(P,c.step),top=here?parseInt(String(here.n),10):0,N=P.length;
+  var tone=closed?"d":you?"y":"w",word=closed?"Closed":you?"Waiting on you":c.waiting_on?"Waiting on "+esc(c.waiting_on):"Open";
+  var bar=N?'<span class="cx-sb" aria-hidden="true">'+P.map(function(x,j){var n=j+1;return'<i class="'+(closed||top&&n<top?"d":n===top?tone:"")+'"></i>'}).join("")+"</span>":"";
+  var st='<span class="cx-sl"><span class="cx-sd '+tone+'"></span><b class="cx-sw-'+tone+'">'+word+"</b>"+(top&&!closed?'<span class="cx-sm">Step '+top+" of "+N+(c.due?" · due "+esc(ckDay(c.due)):"")+"</span>":closed&&c.closed?'<span class="cx-sm">'+esc(ckDay(c.closed))+"</span>":"")+bar+"</span>";
+  var talk='<button type="button" class="cx-kbt cx-tlk" data-copy="'+esc(cxLine(v,c.key,"ask: "))+'" data-ck="cxtalk:'+esc(c.key)+'" title="Copies a line for the Claude chat">'+(UI.copied==="cxtalk:"+c.key?"Copied":"Talk about it ›")+"</button>";
+  var H=(c.history||[]).filter(function(e){return e.run!=="publish"&&(e.text||e.step)});if(!H.length)H=(c.trail||[]).filter(function(e){return e&&e.text});
+  H=H.slice().sort(function(x,y){return String(x.at||"").localeCompare(String(y.at||""))});
+  var op=!!(UI.cxHap||{})[c.key];
+  var hap='<div class="cx-hp"><button type="button" class="cx-hpb" data-cxhap="'+esc(c.key)+'" aria-expanded="'+op+'">'+(op?"▾":"▸")+" What’s happened <span>· "+H.length+" update"+(H.length===1?"":"s")+(c.since?" since "+esc(ckDay(c.since)):"")+"</span></button>"+
+    (op?'<div class="cx-hpl">'+H.map(function(e){return'<div><span>'+esc(ckDay(e.at))+"</span><span>"+esc(e.text||e.step)+"</span></div>"}).join("")+
+      (!closed&&c.you_promised?'<div class="cx-hpp"><span></span><span>You promised: '+esc(c.you_promised)+"</span></div>":"")+
+      (last&&last.run&&last.run!=="publish"?'<div><span></span><button type="button" class="lnk pk-l" data-showrun="'+esc(last.run)+'">Open its last run ›</button></div>':"")+"</div>":"")+"</div>";
+  return'<div class="cx-pkb">'+pkBar({kind:"Case",nav:[a(ids[i-1]),a(ids[i+1])],title:c.key+(c.what?" · "+c.what:""),pill:"",i:i,n:ids.length,
     back:['data-cxclose="1"',UI.caseFrom==="cases"?"back to Cases":UI.caseFrom==="runs"?"back to Activity":"back to "+k.label],headline:hl,
-    ctx:[kc,wo,pr,c.since?"Opened "+esc(ckDay(c.since)):"",last&&last.run&&last.run!=="publish"?'<button type="button" class="lnk pk-l" data-showrun="'+esc(last.run)+'">Open its last run ›</button>':"",
-      '<button type="button" class="cx-kbt" data-copy="'+esc(cxLine(v,c.key,"ask: "))+'" data-ck="cxtalk:'+esc(c.key)+'" title="Copies a line for the Claude chat">'+(UI.copied==="cxtalk:"+c.key?"Copied":"Talk about it")+"</button>"]})+"</div>"}
+    ctx:[st,'<span class="cx-sp"></span>'+talk]}).replace(/<\/div>$/,hap+"</div>")+"</div>"}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cxhap]");if(!b)return;ev.preventDefault();ev.stopPropagation();var H=UI.cxHap||(UI.cxHap={});H[b.dataset.cxhap]=!H[b.dataset.cxhap];render()},true);
 /* The one pick bar (the canvas "One run view", Proposed): anything picked on How it works (an item, a run, an example,
    a case) gets the same bar: its kind, ‹ ›, its name, its status, n of N and a way back named for where you came from;
    then one headline sentence (what happened to this one) and a context line linking the other side (an item's run, a
@@ -3633,7 +3945,7 @@ function memSugs(v){var S=(B&&B.suggestions)||{},g={},run=[];
   /* one row per warning title: the same warning on several runs is one update, its Dismiss covers every run */
   (S.items||[]).filter(function(s){return s.status==="open"&&s.severity!=="info"&&(s.workflow===v.id||s.workflow_short===v.id)}).forEach(function(s){var k=s.title;if(!g[k]){g[k]={from:"run",s:s,ids:[]};run.push(g[k])}g[k].ids.push(s.id)});
   var mb=memBuilt(v),mine=((mb&&mb.suggestions)||[]).map(function(s){return{from:"work",s:s}});
-  var imp=memImp(v).map(function(a){return{from:"idea",u:a.update,mk:a.make,s:{title:a.summary||a.name,detail:(a.changes||[]).join(" · "),name:a.name}}});
+  var imp=memImp(v).map(function(a){return{from:"idea",u:a.update,mk:a.make,line:a.line,s:{title:a.summary||a.name,detail:(a.changes||[]).join(" · "),name:a.name}}});
   return imp.concat(mine,run)}
 function memHasTab(v){return!!(UI.memOn||v.from_agent)}
 function memDay(t){if(!t)return"";var d=new Date(/T/.test(t)?t:t+"T12:00");return isNaN(d)?"":d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}
@@ -3646,19 +3958,90 @@ function memUpdCard(x){var u=x.u,mk=x.mk||{};if(!u||!(u.changes||[]).length)retu
   return'<section class="upc" aria-label="Suggested update"><div class="upc-h"><b>Suggested update</b><span>from what you did by hand'+(u.span?", "+esc(u.span):"")+'</span></div>'+
     "<h3>"+u.changes.length+" change"+(u.changes.length>1?"s":"")+" to "+esc(u.title)+"</h3><ol>"+u.changes.map(function(r){var a=[st(r),tm((r.seen||[]).length||1)].filter(Boolean).join(" · ");return"<li><span>"+esc(r.what)+"</span><small>"+esc(a)+"</small></li>"}).join("")+"</ol>"+
     '<div class="upc-f"><a href="'+esc(busy||done?memIdeaHref(x.s.name):updHref(x.s.name))+'" target="_top">'+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</a></div></section>"}
-/* the same update on the Overview: the slim bar every suggestion uses there; See the change opens its page */
+/* the same update on the Overview: the slim bar every suggestion uses there. Clicking the bar opens it in place to
+   each change in detail (what it would do, at which step, for which cases, and what you did by hand that it learned
+   from); See the change opens its page */
 function memUpdBar(x){var u=x.u,mk=x.mk||{};if(!u||!(u.changes||[]).length)return"";
-  var busy=mk.status==="running"||mk.status==="starting",done=mk.status==="done"&&!mk.published,n=u.changes.length;
-  return'<div class="mt" style="margin:10px 0 0"><a class="mt-strip" href="'+esc(busy||done?memIdeaHref(x.s.name):updHref(x.s.name))+'" target="_top" style="text-decoration:none"><i aria-hidden="true"></i><span><b>Suggested update</b> <em>· '+u.changes.slice(0,2).map(function(r){return esc(r.what)}).join(" · ")+(n>2?" · …":"")+"</em></span><b>"+(busy?"Being made ›":done?"Ready to publish ›":"See the change ›")+"</b></a></div>"}
+  var busy=mk.status==="running"||mk.status==="starting",done=mk.status==="done";
+  if(busy||done)return"";   /* being drafted, or drafted: the draft's own bar (Draft › Publish) stands in its place */
+  var n=u.changes.length,k=x.s.name,op=!!(UI.updOpen||{})[k],off=(UI.updOff||{})[k]||{},on=u.changes.filter(function(r){return!off[r.i]}).length,note=(UI.updNote||{})[k]||"";
+  var where=function(r){if(r["new"])return"New step"+(r.n?" after "+r.n:"")+(r.step?" · "+r.step.replace(/^new after\s*/i,""):"");if(r.start<0||!r.n)return r.step||"";var g=u.starts[r.start]||{};return(r.start>0&&g.name?g.name+", step ":"Step ")+r.n+(r.step?" · "+r.step:"")};
+  var go=on?'<button class="mt-go" type="button" data-copy="'+esc(x.line||"")+'" data-chat="1" data-ck="upd:'+esc(k)+'" data-updgo="'+esc(k)+'" title="Copies one line for the chat: Claude drafts the ticked changes (about a minute) and reads them against earlier runs. Nothing is published until you say so">'+(UI.copied==="upd:"+k?"✓ Copied: paste it into the chat":op?"Draft "+on+" change"+(on>1?"s":"")+" ›":"Draft the change ›")+"</button>":'<span class="mt-go off">Tick a change to draft it</span>';
+  var body=op?'<div class="mt-det"><ol class="mt-tk">'+u.changes.map(function(r){
+      var S=r.seen||[],last=S[S.length-1],g=u.starts[r.start]||{},kd=String(r["for"]||"").replace(/^all\s+/i,"");
+      return updRow(k,r.i,off[r.i],r.what,[kd?kd.charAt(0).toUpperCase()+kd.slice(1):"",r["new"]?"New step":r.n?"Step "+r.n:""],
+        [["Where",where(r)+(r["for"]?" \u00b7 for "+r["for"]:"")],["Why",last?(last.did?"You "+last.did.charAt(0).toLowerCase()+last.did.slice(1):"")+(last.at?" ("+last.at+")":"")+(S.length>1?", and "+(S.length-1)+" more like it":""):"",last&&last["case"]]],r.read?readLine(r):"")}).join("")+"</ol>"+
+      updFoot(k,go,note,"About the suggested update to "+u.title+": "+u.changes.filter(function(r){return!off[r.i]}).map(function(r){return r.what}).join("; ")+". Help me think it through before anything is drafted: ")+"</div>":"";
+  return'<div class="mt mt-upd'+(op?" open":"")+'" style="margin:10px 0 0"><div class="mt-strip" role="button" tabindex="0" data-updtog="'+esc(k)+'" aria-expanded="'+op+'"><i aria-hidden="true"></i><span><b>Suggested update</b> <em>· '+n+" change"+(n>1?"s":"")+(op?"":": "+u.changes.slice(0,2).map(function(r){return esc(r.what)}).join(" · ")+(n>2?" · …":""))+'</em></span><span class="mt-cv">Details '+(op?"⌃":"⌄")+"</span>"+(op?"":go)+"</div>"+body+"</div>"}
+/* the strip's ticks and note: kept per idea while the page is open; Draft N changes writes them to make.json */
+document.addEventListener("change",function(ev){var t=ev.target;if(!t.dataset||t.dataset.updtick==null)return;var O=UI.updOff||(UI.updOff={}),k=t.dataset.updtick;O[k]=O[k]||{};O[k][t.dataset.i]=!t.checked;render()});
+document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.updnote==null)return;(UI.updNote||(UI.updNote={}))[t.dataset.updnote]=t.value;
+  var w=t.closest(".mt-upd");w&&w.querySelectorAll("[data-copybase]").forEach(function(b){b.setAttribute("data-copy",b.dataset.copybase+(t.value.trim()?". Note: "+t.value.trim():"")+".")})});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-updgo]");if(!b)return;var k=b.dataset.updgo,v=viewDef(UI.view),x=v&&memSugs(v).filter(function(y){return y.s&&y.s.name===k})[0];if(!x||!x.u)return;
+  var off=(UI.updOff||{})[k]||{},picks={};x.u.changes.forEach(function(r){picks[r.i]=off[r.i]?"cross":"tick"});
+  fetch("/memory/make-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:k,picks:picks,note:(UI.updNote||{})[k]||"",src:MSRC})}).catch(function(){})},true);
+document.addEventListener("click",function(ev){var t=ev.target;if(t.closest&&t.closest(".mt-go"))return;var b=t.closest&&t.closest("[data-updtog]");if(!b)return;
+  ev.preventDefault();ev.stopPropagation();UI.updOpen=UI.updOpen||{};var k=b.getAttribute("data-updtog");UI.updOpen[k]=!UI.updOpen[k];render()},true);
+document.addEventListener("keydown",function(ev){if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("[data-updtog]")){ev.preventDefault();ev.target.click()}});
 /* a change to what a tracker reads: the words that would wake it, tested on the emails already seen */
 function readLine(c){var r=c.read_check;if(!c.read||!r)return"";return'<span class="id-read">Would also wake it for '+r["new"]+" of the "+r.seen+" emails seen (sender or subject has <b>"+esc(c.read)+"</b>)"+(r.examples&&r.examples.length?": "+r.examples.map(function(x){return"“"+esc(x)+"”"}).join(", "):"")+"</span>"}
 /* an update's page in the Builder (idea:<slug>, kind change), where the Agents page's card opens it too */
 function updHref(n){return"/workflow-viewer.html?w="+encodeURIComponent("idea:"+ideaSlug(n))}
-function memStrip(v){if(!memHasTab(v))return"";var L=memSugs(v);if(!L.length)return"";
-  var cards=L.filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length});
-  if(cards.length){var rest=L.filter(function(x){return cards.indexOf(x)<0});
-    return cards.map(memUpdBar).join("")+(rest.length?'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+rest.length+" more suggestion"+(rest.length>1?"s":"")+"</b> <em>· "+rest.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>':"")}
-  return'<div class="mt" style="margin:10px 0 0"><button type="button" class="mt-strip" data-ptab="memory"><i aria-hidden="true"></i><span><b>'+L.length+" suggested update"+(L.length>1?"s":"")+"</b> <em>· "+L.slice(0,2).map(function(x){return esc(x.s.title)}).join(" · ")+'</em></span><b>Review ›</b></button></div>'}
+/* every other suggestion (a run reviewer's warning, Memory's suggestion from your work) as the same strip as an
+   idea's update: closed, a line and Draft the change ›; opened in place, a tick for each, a note and Draft N changes,
+   which copies one line asking for them as one draft (core-architect Change mode; a warning is marked fixed once in
+   the draft). The same warning on several runs is one row */
+/* one change in a suggested update: its title and, in grey, where it applies; a click opens What changes and Why
+   (the case it came from tagged). The tick is its own control, apart from opening */
+function updRow(k,i,off,what,meta,lines,extra){var id=k+":"+i,op=!!(UI.updRow||{})[id];meta=meta.filter(Boolean).join(" \u00b7 ");
+  var det=lines.filter(function(l){return l[1]||l[2]}).map(function(l){return"<p><b>"+l[0]+":</b> "+esc(l[1]||"")+(l[2]?' <span class="mt-cs">'+esc(l[2])+"</span>":"")+"</p>"}).join("")+(extra||"");
+  return'<li class="'+(off?"off":"")+(op?" op":"")+'"><div class="mt-rw"><input type="checkbox" aria-label="Include this change" data-updtick="'+esc(k)+'" data-i="'+i+'"'+(off?"":" checked")+'>'+
+    '<button class="mt-rt" type="button" data-updrow="'+esc(id)+'" aria-expanded="'+op+'"><b>'+esc(what)+"</b>"+(meta?'<span class="mt-dm">'+esc(meta)+"</span>":"")+
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(op?"M6 9l6 6 6-6":"M9 6l6 6-6 6")+'"/></svg></button></div>'+
+    (op&&det?'<div class="mt-rd">'+det+"</div>":"")+"</li>"}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-updrow]");if(!b)return;ev.preventDefault();var R=UI.updRow||(UI.updRow={}),id=b.dataset.updrow;R[id]=!R[id];render()});
+/* the foot of an opened update: Chat about this (copies a line to talk it over) on the left; on the right Draft, with
+   a ▾ that opens Draft with a comment (the note goes with it) */
+function updFoot(k,go,note,chat){var cm=!!(UI.updCmt||{})[k],isBtn=go.indexOf("<button")===0;
+  var pop=isBtn&&cm?'<div class="mt-pop"><textarea rows="3" data-updnote="'+esc(k)+'" placeholder="Add a comment for Claude">'+esc(note)+"</textarea>"+go.replace(/>[^<]*<\/button>$/,">Draft with comment \u203a</button>")+"</div>":"";
+  return'<div class="mt-foot"><button class="mt-chat" type="button" data-copy="'+esc(chat)+'" data-chat="1" data-ck="updchat:'+esc(k)+'">'+(UI.copied==="updchat:"+k?"Copied: paste it into the chat":"Chat about this")+"</button>"+
+    '<span class="mt-split'+(isBtn?"":" off")+'">'+go+(isBtn?'<button class="mt-more" type="button" data-updcmt="'+esc(k)+'" aria-expanded="'+cm+'" aria-label="More ways to draft" title="Draft with a comment"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(cm?"M6 15l6-6 6 6":"M6 9l6 6 6-6")+'"/></svg></button>':"")+pop+"</span></div>"}
+/* a click anywhere outside an open comment box closes it (what was typed is kept) */
+/* the Playbook: a line's version chip opens its source card (one at a time; a click elsewhere closes it), the card's
+   Open step goes to that step on the kind's path, opened; a step's "See it in the Playbook" highlights its lines;
+   Download saves the page as Markdown */
+document.addEventListener("click",function(ev){var t=ev.target;if(!t.closest)return;
+  var c=t.closest("[data-pbsrc]");if(c){ev.preventDefault();ev.stopPropagation();var id=c.getAttribute("data-pbsrc");UI.pbOpen=UI.pbOpen===id?null:id;render();
+    var cd=document.querySelector(".pb-card");if(cd){var r=cd.getBoundingClientRect(),m=document.documentElement.clientWidth-16;if(r.right>m)cd.style.left=Math.round(m-r.right)+"px"}return}
+  var st=t.closest("[data-pbstep]");if(st){ev.preventDefault();ev.stopPropagation();var p=st.getAttribute("data-pbstep").split("|"),v=viewDef(UI.view);
+    UI.pbOpen=null;UI.tab="overview";UI.casePg=null;UI.navPush=true;
+    if(p[0]==="w"){var ps=p[1].split(".");if(ps.length>1)Path.state.open["w:"+v.id+"|"+ps[0]]=true;Path.state.open["w:"+v.id+"|"+p[1]]=true}else{UI.kindPg=+p[0];Path.state.open["k:"+v.id+":"+p[0]+"|"+p[1]]=true}render();
+    setTimeout(function(){var g=document.querySelector(".pa-g.open,.pa-dw");if(g)g.scrollIntoView({block:"center"})},60);return}
+  var dl=t.closest("[data-pbdl]");if(dl){var w=viewDef(UI.view),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pbMarkdown(w)],{type:"text/markdown"}));
+    a.download=(w.name||cmdName(w))+" - playbook.md";document.body.appendChild(a);a.click();a.remove();return}
+  if(UI.pbOpen&&!t.closest(".pb-card")){UI.pbOpen=null;render()}},true);
+document.addEventListener("click",function(ev){var k=ev.target.closest&&ev.target.closest("[data-pbkey]");if(!k)return;UI.pbKey=k.getAttribute("data-pbkey");UI.pbOpen=null;
+  setTimeout(function(){var l=document.querySelector(".pb-s li.hl");if(l)l.scrollIntoView({block:"center"})},80)},true);
+document.addEventListener("click",function(ev){var C=UI.updCmt;if(!C||!ev.target.closest||ev.target.closest(".mt-pop,[data-updcmt]"))return;var o=Object.keys(C).filter(function(k){return C[k]});if(!o.length)return;o.forEach(function(k){C[k]=false});
+  document.querySelectorAll(".mt-pop").forEach(function(p){p.remove()});document.querySelectorAll("[data-updcmt]").forEach(function(b){b.setAttribute("aria-expanded","false");var q=b.querySelector("path");q&&q.setAttribute("d","M6 9l6 6 6-6")})});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-updcmt]");if(!b)return;ev.preventDefault();var C=UI.updCmt||(UI.updCmt={}),k=b.dataset.updcmt;C[k]=!C[k];render();
+  if(C[k])setTimeout(function(){var t=document.querySelector('.mt-pop textarea[data-updnote="'+k.replace(/"/g,'\\"')+'"]');t&&t.focus()},0)});
+function sugBar(v,L){var k="sg:"+v.id,n=L.length,op=!!(UI.updOpen||{})[k],off=(UI.updOff||{})[k]||{},note=(UI.updNote||{})[k]||"";
+  var rows=L.map(function(x,i){var t=x.s||{},run=x.from==="run",fix=t.fix&&!/^nothing to change/i.test(t.fix)?t.fix.replace(/\.\s*$/,""):"";
+    return{i:i,what:t.title||"",where:[t.step?"at "+t.step:"",run&&x.ids&&x.ids.length>1?"on "+x.ids.length+" runs":""].filter(Boolean).join(" · "),
+      from:(run?(t.label?t.label+": ":""):"From your work: ")+(t.detail||""),fix:fix,
+      ask:run?"fix warning "+x.ids.join(", ")+" ("+(t.title||"")+(fix?"; suggested: "+fix:"")+")":(t.title||"")+(t.detail?" ("+t.detail+")":"")}});
+  var on=rows.filter(function(r){return!off[r.i]});
+  var base="change workflow "+cmdName(v)+": as one draft, "+on.map(function(r,j){return(on.length>1?(j+1)+") ":"")+r.ask}).join("; ");
+  var line=base+(note.trim()?". Note: "+note.trim():"")+".";
+  var go=on.length?'<button class="mt-go" type="button" data-copy="'+esc(line)+'" data-copybase="'+esc(base)+'" data-chat="1" data-ck="upd:'+esc(k)+'" title="Copies one line for the chat: Claude drafts the ticked changes and reads them against earlier runs. Nothing is published until you say so">'+(UI.copied==="upd:"+k?"\u2713 Copied: paste it into the chat":op?"Draft "+on.length+" change"+(on.length>1?"s":"")+" \u203a":"Draft the change \u203a")+"</button>":'<span class="mt-go off">Tick one to draft it</span>';
+  var body=op?'<div class="mt-det"><ol class="mt-tk">'+rows.map(function(r){var w=r.where.split(" \u00b7 ");
+      return updRow(k,r.i,off[r.i],r.what,[w[0].replace(/^at\s+/,""),w[1]||""],[["What changes",r.fix?r.fix:""],["Why",r.from.replace(/^From your work:\s*/,"")]],"")}).join("")+"</ol>"+
+    updFoot(k,go,note,"About the suggested update to workflow "+cmdName(v)+": "+on.map(function(r){return r.what}).join("; ")+". Help me think it through before anything is drafted: ")+"</div>":"";
+  return'<div class="mt mt-upd'+(op?" open":"")+'" style="margin:10px 0 0"><div class="mt-strip" role="button" tabindex="0" data-updtog="'+esc(k)+'" aria-expanded="'+op+'"><i aria-hidden="true"></i><span><b>Suggested update</b> <em>· '+n+" change"+(n>1?"s":"")+(op?"":": "+rows.slice(0,2).map(function(r){return esc(r.what)}).join(" · ")+(n>2?" · …":""))+'</em></span><span class="mt-cv">Details '+(op?"\u2303":"\u2304")+"</span>"+(op?"":go)+"</div>"+body+"</div>"}
+function memStrip(v){var L=memSugs(v);if(!L.length)return"";
+  var cards=L.filter(function(x){return x.from==="idea"&&x.u&&(x.u.changes||[]).length}),rest=L.filter(function(x){return cards.indexOf(x)<0});
+  return cards.map(memUpdBar).join("")+(rest.length?sugBar(v,rest):"")}
 /* the Cases tab: a workflow built from an agent that keeps a case file (<work>/agent-<id>/cases.json) shows each
    case's state as its runs left it: the step of its kind's route, who it waits on since when, when it's due, what you
    promised. Read live from the board data, which is rebuilt after every run. */
@@ -3822,6 +4205,13 @@ function ideasLoad(force){if(UI.ideasBusy||(!force&&UI.ideas!=null&&Date.now()-I
   .catch(function(){UI.ideasBusy=false;IDEAS_T=Date.now();if(UI.ideas==null)UI.ideas=[]})}
 setInterval(function(){if(document.visibilityState==="visible"&&String(UI.view).indexOf("idea:")===0)ideasLoad()},5000);
 function ideaOf(slug){return(UI.ideas||[]).filter(function(i){return i.slug===slug})[0]||null}
+/* the plan research drafted for an idea (new_workflow.py from-agent --draft-only): the draft-<stem> page, until it is built */
+function ideaDraft(i){if(!i||!W)return null;var f=String(i.folder||"").replace(/\/+$/,"").split("/").pop();
+  return W.workflows.filter(function(w){var a=w.draft&&w.draft.kind==="new"&&w.draft.from_agent;return a&&(a===i.slug||a===f)})[0]||null}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-v4back]");if(!b)return;ev.preventDefault();var sl=b.dataset.v4back;
+  if(UI.ideaAt)delete UI.ideaAt[sl];if(UI.ideaBack)delete UI.ideaBack[sl];var d=b.dataset.v4to||(ideaDraft(ideaOf(sl))||{}).id;if(d){UI.view=d;UI.navPush=true}render();scrollTo(0,0)});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-ideachip]");if(!b)return;var sl=b.dataset.idea,N=UI.ideaNote||(UI.ideaNote={}),i=ideaOf(sl),cur=N[sl]!=null?N[sl]:(i&&i.note)||"";
+  N[sl]=(cur&&!/\n$/.test(cur)?cur+"\n":cur)+b.dataset.ideachip;render();var t=document.querySelector('[data-ideanote="'+sl+'"]');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}});
 function ideaSlug(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"agent"}
 /* an idea's three steps by name: 1 Look into it, 2 Deep dive, 3 Build it; the one you're on filled, the done ones
    ticked, and once the deep dive is done its two pages open from here */
@@ -3848,16 +4238,30 @@ function idDay(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||"");return m?(+m[3])+"
 /* the idea page: the default way every workflow is made or changed, whatever its shape. A case tracker shows its
    kinds and cases, a job its paths and the times it happened, a change what it changes in the workflow it targets.
    Stage 1 is a first guess from memory; stage 2 what the deep dive learned; Build it (or Make the change) drafts it. */
+function wfBackBtn(id){return'<a class="stb pub" href="?w='+encodeURIComponent(id)+'">Back to the workflow \u203a</a>'}
+/* Start again from here, on a built workflow's earlier stage: Seen and Research run the research again (with the goal
+   and note as they are on the page; the last one is kept in earlier/), then redraft the workflow from it; Draft redrafts
+   it from the research it has. Either way it is a draft: the published version keeps running until you publish. */
+function wfRestartBtn(i,at){var w=W.workflows.filter(function(x){return x.id===i._wf})[0];if(!w)return"";var cn=cmdName(w),dl=String(i.lines&&i.lines.deep||""),f=(/folder (\S+)/.exec(dl)||[])[1]||i.folder||"";
+  var keep="; keep its name, trigger and connections. The published version keeps running until I publish.";
+  if(at==="build")return'<button class="stb" type="button" data-copy="'+esc("delegate change workflow "+cn+": start it again from its plan: redraft it from the research in folder "+f+" (deep_dive.json and build.json), as when it was first built"+keep)+'" data-chat="1" title="Copies one line for the chat: the draft is made again from this plan. Nothing changes until you publish">Start again from here</button>';
+  if(!dl)return"";
+  var line=dl.replace(", then draft its plan."," again.").replace("(research, then plan)","(deep dive)")+" Then: delegate change workflow "+cn+": redraft it from that new research in folder "+f+keep;
+  return'<button class="stb" type="button" data-copy="'+esc(line)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(i.slug)+'" title="Copies one line for the chat: research again'+(at==="seen"?" with the goal and note on this page":"")+' (about 20 minutes, reads only), then a new draft of the workflow. The last research is kept">Start again from here</button>'}
 function ideaPage(slug){var i=ideaOf(slug);
+  /* an idea that now suggests a change to its workflow: the workflow's Seen, Research and Draft open the research it
+     was built from (i.orig), not the change */
+  if(i&&i.orig&&/^(seen|research|build)$/.test((UI.ideaAt||{})[slug]||""))i=Object.assign({},i,i.orig,{_wf:(i.target||{}).board_id||""});
   if(UI.ideas==null){ideasLoad();return'<div class="id-pg"><p class="id-sub">Reading your memory…</p></div>'}
   if(!i)return'<div class="id-pg"><h1>Not an idea any more</h1><p class="id-sub">It was built, or it is no longer among your suggested agents. <a href="memory.html">Open the Memory tab</a></p></div>';
   /* back: step 1 (Look into it) looked at again after the deep dive, from the step bar's ‹ */
-  var back=i.stage===2&&!!(UI.ideaBack||{})[slug];
+  var at=(UI.ideaAt||{})[slug]||"",back=i.stage===2&&(!!(UI.ideaBack||{})[slug]||at==="seen"),viewR=i.stage===2&&at==="research",dr=ideaDraft(i);
   var K=i.kind||"job",st=back?["Look into it","1 of 3"]:ideaStage(i),s2=i.stage===2&&!back,run=i.deep&&i.deep!=="done",T=i.target||null,tw=T&&T.kind==="workflow"&&T.board_id&&W.workflows.some(function(w){return w.id===T.board_id})?T.board_id:"";
   var isCh=K==="change"&&T&&T.kind==="workflow",tab=(UI.ideaTab||{})[slug]||"ov";
   var P=i.paths||[],KS=i.kinds||[],useP=K!=="case"&&P.length,items=useP?P:KS,ki=Math.min(items.length-1,Math.max(0,((UI.ideaKind||{})[slug])||0));
   var goal=((UI.ideaGoal||{})[slug]!=null?UI.ideaGoal[slug]:i.goal)||"",note=((UI.ideaNote||{})[slug]!=null?UI.ideaNote[slug]:i.note)||"";
-  var bline=isCh?i.lines.change:i.lines.build,bword=isCh?"Make the change":"Build it";
+  var bline=isCh?i.lines.change:(i.lines.plan||i.lines.build),bword=isCh?"Make the change":i.lines.plan?"Make the plan":"Build it";
+  var startBtn='<button class="stb pub" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: research (about 20 minutes, reads only), then the plan on the board">Start research \u203a</button>';
   var fwd='<button class="id-btn" type="button" data-ideaback="0" data-idea="'+esc(slug)+'">'+(isCh?"What I\u2019d change":"What I\u2019d build")+" \u203a</button>";
   /* on step 1 after a deep dive: run it again, with the goal and note as they are now (the last one is kept in earlier/) */
   var again='<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to run it again with the goal and note above; the last one is kept">Copy the line to run it again</button>';
@@ -3868,8 +4272,17 @@ function ideaPage(slug){var i=ideaOf(slug);
   var tx=back?"What your memory saw first. Change the goal or add a note, then run it again.":s2?"Looked into "+(exN?exN+" "+exW+" from your work":"your work")+". "+(isCh?"Make the change opens a draft of "+(T.title||T.name)+".":"Build it makes this a draft you can try.")
     :run?(i.deep_now||"The chat is reading your memory. This page fills in as it goes.")
     :"A first guess from what your memory saw. The deep dive reads only, then fills in this page.";
-  var h=ideaBar(i,back||!s2?(run?2:1):2,run?"Looking into it\u2026":isCh&&s2?"What I\u2019d change":back?"Look into it":st[0],tx,btn,run);
-  var sv=s2&&i.saves?"Saves <b>"+esc(i.saves)+"</b>":i.seen_days?"Seen on <b>"+i.seen_days+" days</b>":"";
+  var PL0=i.plan||[],pd=PL0.filter(function(p){return p.st==="done"}).length;
+  var toDraft=dr?'<a class="stb" href="?w='+encodeURIComponent(dr.id)+'" data-v4back="'+esc(slug)+'">Back to the draft \u203a</a>':"";
+  var CRL=isCh?[{t:"Idea"},{t:"Draft",go:tw&&(W.workflows.filter(function(w){return w.id===tw})[0]||{}).edited?{"data-v4wf":tw,"data-v4tab":"overview"}:null},{t:"Check"},{t:"Publish",go:tw?{"data-v4wf":tw,"data-v4tab":"versions"}:null}]:[{t:"Idea",go:s2?{"data-v4idea":slug,"data-v4at":"research"}:null},{t:"Draft",go:dr?{"data-v4back":slug,"data-v4to":dr.id}:null},"Connect","Check","Publish"];
+  var hAt=isCh?0:back||viewR||s2&&!run?1:0,hView=isCh?null:back||viewR?0:null;
+  var hTitle=isCh?(s2?"What I\u2019d change":"Suggested update"):back?"What your memory saw":viewR?"Research":run?"Researching \u00b7 about 20 minutes":s2?"What I\u2019d build":esc(i.name);
+  var hMain=back?again.replace("Copy the line to run it again","Research again")+(toDraft||fwd):viewR?again.replace("Copy the line to run it again","Run research again")+(toDraft||fwd):run?btn:s2?(dr?toDraft:btn):startBtn;
+  var hSub=run?(PL0.length?pd+" of "+PL0.length+" done. ":"")+(i.deep_now||"Reading your memory. This page fills in as it goes.")+" Reads only, sends nothing; you can leave this page.":tx;
+  if(i._wf)CRL=[{t:"Idea",go:{"data-v4idea":slug,"data-v4at":"research"}},{t:"Draft",go:{"data-v4idea":slug,"data-v4at":"build"}},{t:"Connect",go:{"data-v4wf":i._wf,"data-v4tab":"connections"}},{t:"Check",go:{"data-v4wf":i._wf,"data-v4tab":"overview"}},"Publish"],hAt=3,hView=at==="build"?1:0;
+  if(i._wf)hMain=wfRestartBtn(i,at||"seen")+wfBackBtn(i._wf); /* the research a built workflow came from: nothing to run again from here */
+  var h=v4head({labels:CRL,at:hAt,viewing:hView,title:{html:hTitle},main:hMain,busy:run,sub:hSub,detKey:"idea:"+slug,cls:"id-bar"});
+  var sv=s2&&i.saves?"Saves <b>"+esc(i.saves)+"</b>":i.seen_days?"Seen on <b>"+i.seen_days+(i.seen_days===1?" day":" days")+"</b>":"";
   var stk=i.stakes&&i.stakes.kind==="money"?"saves money":"";
   var tg={case:"CASE TRACKER",job:"JOB",change:"CHANGE"}[K];
   var tgt=T?'<div class="id-sub">Changes '+(tw?'<a href="#" data-view="'+esc(tw)+'">'+esc(T.title||T.name)+"</a>":"<b>"+esc(T.title||T.name)+"</b>")+(T.kind!=="workflow"?" (not a workflow yet: building it makes one)":"")+"</div>":"";
@@ -3892,29 +4305,37 @@ function ideaPage(slug){var i=ideaOf(slug);
   var FD=i.found||[],PL=i.plan||[],DC=i.decided||[],cw=K==="case"?"case":K==="job"?"time you did it":"change";
   function foundHtml(t){return'<div class="id-card id-seen"><h3>'+t+"<span>"+FD.length+"</span></h3>"+FD.map(function(x){return"<div><p>"+esc(x.text)+"</p>"+(x.source?'<p class="s">'+esc(x.source)+"</p>":"")+"</div>"}).join("")+"</div>"}
   function when(t){var m=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(t||"");if(!m)return"";var td=new Date().toISOString().slice(0,10);return(m[1]===td?"":idDay(m[1])+" ")+m[2]}
+  if(viewR&&tab==="ov"){var dirv=(goal||note)?'<div class="id-card"><h3>Your direction</h3><p>'+esc(goal)+"</p>"+(note?'<p class="id-sub">'+esc(note).replace(/\n/g,"<br>")+"</p>":"")+"</div>":"";
+    var pv=PL.length?'<div class="id-how"><h3 style="margin:0;font-size:15px">What research did</h3><div class="id-st">'+PL.map(function(p,j){return'<div><span class="n">'+(j+1)+'</span><span class="av dd-ok">✓</span><span class="t"><b>'+esc(p.t)+"</b><span>"+esc(p.d||"")+"</span></span></div>"}).join("")+"</div></div>":"";
+    var dv=DC.length?'<div class="id-card id-seen"><h3>What it settled<span>'+DC.length+"</span></h3>"+DC.map(function(d){return"<div><p>"+esc(d.text)+"</p>"+(d.tag||d.step?'<p class="s">'+esc([d.basis==="mine"?"my call":"from your work",d.step?"at "+d.step:""].filter(Boolean).join(" · "))+"</p>":"")+"</div>"}).join("")+"</div>":"";
+    return'<div class="id-pg">'+h+dirv+pv+(FD.length?foundHtml("What research found"):"")+dv+"</div>"}
   if(tab==="found"&&!(s2&&K==="case"))return'<div class="id-pg">'+h+foundHtml("What I found")+"</div>";
   if(run&&tab==="ov"){var nowI=-1;PL.forEach(function(p,j){if(nowI<0&&p.st==="now")nowI=j});
     if(nowI>=0)h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">Step '+(nowI+1)+" of "+PL.length+": "+esc(PL[nowI].t.charAt(0).toLowerCase()+PL[nowI].t.slice(1))+". This page fills in as it goes.</span>");
     var ic=function(st){return st==="done"?'<span class="av dd-ok">✓</span>':st==="now"?'<span class="av dd-now"><i></i></span>':st==="blocked"?'<span class="av dd-bl">!</span>':'<span class="av dd-todo"></span>'};
-    var g='<div class="id-how dd-live"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">The deep dive</h3><span class="id-sub">'+[i.started?"started "+when(i.started):"","reads only, sends nothing","you can leave this page"].filter(Boolean).join(" · ")+"</span></div>"+
+    var dirc=(goal||note)?'<div class="id-card"><h3>Your direction</h3><p>'+esc(goal)+"</p>"+(note?'<p class="id-sub">'+esc(note).replace(/\n/g,"<br>")+"</p>":"")+"</div>":"";
+    var prog=PL.length?'<div class="v4prog" title="'+pd+' of '+PL.length+' done"><i style="width:'+Math.round(100*pd/PL.length)+'%"></i></div>':"";
+    var g=dirc+'<div class="id-how dd-live"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">The deep dive</h3><span class="id-sub">'+[i.started?"started "+when(i.started):"","reads only, sends nothing","you can leave this page"].filter(Boolean).join(" · ")+"</span></div>"+prog+
       (PL.length?'<div class="id-st">'+PL.map(function(p,j){return'<div class="'+(p.st==="todo"||!p.st?"dd-dim":"")+'"><span class="n">'+(j+1)+"</span>"+ic(p.st)+'<span class="t"><b>'+esc(p.t)+(p.st==="now"?'<em class="dd-on">working on this</em>':"")+"</b><span>"+esc(p.d||"")+"</span></span></div>"}).join("")+"</div>":'<p class="id-sub">'+esc(i.deep_now||"Reading your memory…")+"</p>")+
-      '<div class="id-ways">Next: <b>What I\'d build</b>, how it should run and why. Nothing to answer on the way.</div></div>';
-    if(FD.length)g+=foundHtml("Noticed so far");
+      '<div class="id-ways">Next: <b>the plan</b> lands on the board as a draft, for you to change before anything is built. Nothing to answer on the way.</div></div>';
+    if(FD.length)g+=foundHtml("Found so far");
     if(K==="case"&&i.cases.length)g+='<div class="id-card"><h3>'+(K==="case"?"Cases checked":"")+"<span>"+i.cases.length+"</span></h3>"+casesHtml(true)+"</div>";
     return'<div class="id-pg">'+h+g+"</div>"}
-  if(!s2&&!back&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far. Next, a deeper look before anything is built.</span>');
+  if((!s2||back)&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far. Next, a deeper look before anything is built.</span>');
     var f1='<div class="id-card"><h3>What we\'ve found so far<span>a first look, from your memory: not checked yet</span></h3><p>'+esc(i.summary||i.short||"")+"</p>"+
       (i.ideas.length||i.rough_kinds.length?'<div class="cx-nv">'+(i.ideas.length?'<div class="cx-nvr"><span class="cx-nvl">'+(K==="change"?"Could change":"Could take on")+"</span>"+i.ideas.map(function(o){return'<span class="cx-pl d">'+esc(o["do"])+"</span>"}).join("")+"</div>":"")+
         (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd"'+(k.rough?' title="a rough count from your memory: the deep dive counts them">~':'>')+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")+"</div>":"")+"</div>";
     var WO=K==="change"?[["What exactly changes","step by step, what it does now and what it would do"],["Whether it fits your runs","checked against what the workflow has done so far"],["What it may do","where it looks, and what waits for your yes"]]
       :[[K==="case"?"Where each one stands":"How it usually goes",K==="case"?"who owes what, by when, and what you promised":"its paths, from each time you did it"],["When it should run","from how often things change in your work, never a default"],["What it may do","where to look, and what waits for your yes"]];
-    var addOpen=(UI.ideaAdd||{})[slug]||note;
-    var f2='<div class="id-how dd-next"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Next: a deeper look</h3><span class="id-sub">the deep dive · about 20 minutes · reads only, sends nothing</span></div>'+
-      '<p style="margin:0;line-height:1.6">This is only what your memory noticed. Before anything is '+(K==="change"?"changed, the deep dive reads the workflow, its runs and each time you did this by hand":"built, the deep dive reads each "+cw+" where it lives")+", and works out:</p>"+
-      '<div class="id-st">'+WO.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+w[0]+"</b><span>"+w[1]+"</span></span></div>"}).join("")+"</div>"+
-      '<div class="id-ways">Then it goes straight on and '+(K==="change"?"makes the change":"builds it")+" as a draft, with this page showing what and why. Nothing goes live until you say yes to publish, the one question at the end. You can leave this page while it runs.</div>"+
-      '<details class="dd-add"'+(addOpen?" open":"")+' ontoggle="(UI.ideaAdd||(UI.ideaAdd={}))[\''+esc(slug)+'\']=this.open"><summary><button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: the deep dive, then the build, with one yes to publish at the end">Copy the line: look, then build</button><span class="id-sub dd-addl">Add a note for it first ›</span></summary>'+
-      '<h3>The goal<span>change it if it\'s not quite right</span></h3><textarea class="id-ta" rows="2" data-ideagoal="'+esc(slug)+'">'+esc(goal)+'</textarea><h3>Anything to add?<span>optional, read by the deep dive</span></h3><textarea class="id-ta" rows="2" data-ideanote="'+esc(slug)+'" placeholder="Another idea to look into, what to leave out, who it should never contact">'+esc(note)+"</textarea></details></div>";
+    var Q=(i.ideas||[]).slice(0,3).map(function(o){return[o["do"],"how it does that, from "+(exN?"the "+exN+" "+exW:"your work")]});
+    if(K==="change")Q=WO;else Q=[[K==="case"?"Where each case stands":"How it usually goes",K==="case"?"who owes what, by when, and what you promised":"its paths"+(exN?", from the "+exN+" times it happened":i.seen_days>1?", from the "+i.seen_days+" days it was seen":i.seen_days?", from the day it was seen":"")]].concat(Q).concat([["When it should run","from how often this comes up in your work"],["What waits for your yes","anything it would send, save or change"]]);
+    var chips=["Leave out ","Only for ","Ask me before ","Never contact "];
+    var bot=back?again.replace("Copy the line to run it again","Research again").replace('class="id-btn q"','class="stb pub"'):startBtn;
+    var f2='<div class="id-how dd-next"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Research will work out</h3><span class="id-sub">about 20 minutes · reads only, sends nothing · you can leave this page</span></div>'+
+      '<div class="id-st">'+Q.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(w[0])+"</b><span>"+esc(w[1])+"</span></span></div>"}).join("")+"</div>"+
+      '<h3>Your direction<span>optional · research reads it first</span></h3><textarea class="id-ta" rows="2" data-ideagoal="'+esc(slug)+'">'+esc(goal)+'</textarea><textarea class="id-ta" rows="2" data-ideanote="'+esc(slug)+'" placeholder="What to leave out, who it should never contact, what matters most">'+esc(note)+"</textarea>"+
+      '<div class="v4chips">'+chips.map(function(c){return'<button type="button" class="cx-pl d" data-ideachip="'+esc(c)+'" data-idea="'+esc(slug)+'">'+esc(c.trim())+" …</button>"}).join("")+"</div>"+
+      '<div class="dd-cta"><span><b>'+(back?"Research it again?":"Ready?")+'</b> <span class="id-sub">'+(back?"It replaces the plan; changes you asked for are kept as direction.":"Then the plan lands on the board as a draft, for you to change before anything is built.")+"</span></span>"+bot+"</div></div>";
     var f3=K==="case"&&i.cases.length?'<div class="id-card"><h3>Your cases<span>'+i.cases.length+" seen · rough until the deep dive reads them</span></h3>"+casesHtml(false)+"</div>"
       :K==="job"&&(i.seen||[]).length?'<div class="id-card"><h3>Times it happened<span>'+(i.seen||[]).length+' seen · rough until the deep dive reads them</span></h3><div class="id-cs">'+(i.seen||[]).slice(0,4).map(function(x){return'<div style="grid-template-columns:1fr"><div><b>'+esc(x.title)+"</b><span>"+esc(x.stands?"Now: "+x.stands:x.did||"")+"</span></div></div>"}).join("")+"</div></div>"
       :K==="change"&&i.changes.length?'<div class="id-card"><h3>What it would change<span>first guess · the deep dive may keep, change or drop each</span></h3><div class="id-st">'+i.changes.map(function(c,j){var sn=c.seen||[];return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(c.what)+"</b><span>"+[c.step?(/^new /.test(c.step)?c.step:"at "+c.step):"",c["for"]?"for "+c["for"]:"",sn.length?"seen "+sn.length+(sn.length===1?" time":" times"):""].filter(Boolean).map(esc).join(" · ")+"</span>"+readLine(c)+(sn.length?'<span class="id-seen">'+sn.slice(0,3).map(function(x){return"<i>"+esc([x.case,x.did].filter(Boolean).join(": "))+(x.at?" <small>"+esc(x.at)+"</small>":"")+"</i>"}).join("")+"</span>":"")+"</span></div>"}).join("")+"</div></div>":"";
@@ -3955,12 +4376,15 @@ function ideaPage(slug){var i=ideaOf(slug);
    Overview, then How it works with What runs and Kinds), so the idea already looks like what Build it makes. Each run
    says why it runs then; a decision with nothing in the cases to go on says so. Build it leads in the header and
    closes How it works. */
-function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=i.lines.build||"",ki=(UI.ideaKind||{})[slug];ki=ki==null?-1:ki;
-  var bb=function(big){return bl?'<button class="id-btn'+(big?" dd-big":"")+'" type="button" data-copy="'+esc(bl)+'" data-chat="1">Build it</button>':'<span class="id-sub">Say "build it" in the chat.</span>'};
+function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=i.lines.plan||i.lines.build||"",bw=i.lines.plan?"Make the plan":"Build it",ki=(UI.ideaKind||{})[slug];ki=ki==null?-1:ki;
+  var bb=function(big){return bl?'<button class="id-btn'+(big?" dd-big":"")+'" type="button" data-copy="'+esc(bl)+'" data-chat="1">'+bw+'</button>':'<span class="id-sub">Say "make the plan" in the chat.</span>'};
   var cs=i.cases,open=cs.filter(function(c){return c.status!=="closed"});
-  var h=ideaBar(i,2,"What I\u2019d build","The deep dive read "+(cs.length?"your "+cs.length+" cases":"your work")+". Next: Build it.","");
+  var wat=i._wf?(UI.ideaAt||{})[slug]||"":"",wv=wat==="seen"||wat==="research"?0:null; /* opened from a built workflow's track */
+  var h=v4head({labels:[{t:"Idea",go:{"data-v4idea":slug,"data-v4at":"research"}},i._wf?{t:"Draft",go:{"data-v4idea":slug,"data-v4at":"build"}}:"Draft",i._wf?{t:"Connect",go:{"data-v4wf":i._wf,"data-v4tab":"connections"}}:"Connect",i._wf?{t:"Check",go:{"data-v4wf":i._wf,"data-v4tab":"overview"}}:"Check","Publish"],at:i._wf?3:1,viewing:i._wf?(wv==null?1:wv):null,
+    title:wat==="seen"?"What your memory saw":wat==="research"?"Research":"What I\u2019d build",
+    sub:i._wf?"What the research found and planned before this workflow was built.":"Research read "+(cs.length?"your "+cs.length+" cases":"your work")+". Next: the plan, on the board as a draft you can change before anything is built.",main:i._wf?wfRestartBtn(i,wat||"build")+wfBackBtn(i._wf):bb(false),detKey:"idea:"+slug,cls:"id-bar"});
   var sub=[esc(i.business||i.topic||""),"from your memory",i.saves?"saves <b>"+esc(i.saves)+"</b>":""].filter(Boolean).join(" · ");
-  h+='<div class="hd2"><div class="hrow"><div><div class="eyebrow"><span class="cdot cat-amber"></span>Idea<span class="ktag k-workflow">Case tracker</span></div><h2>'+esc(i.name)+'</h2><div class="id-sub">'+sub+'</div></div><div class="hacts" style="align-items:center"><button class="pbtn" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button>'+bb(true)+"</div></div>";
+  h+='<div class="hd2"><div class="hrow"><div><div class="eyebrow"><span class="cdot cat-amber"></span>Idea<span class="ktag k-workflow">Case tracker</span></div><h2>'+esc(i.name)+'</h2><div class="id-sub">'+sub+'</div></div><div class="hacts" style="align-items:center"><button class="pbtn" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button>'+(i._wf?"":bb(true))+"</div></div>";
   var PT=[["ov","Overview",0],["found","What I found",FD.length],["seen","What I saw",(i.seen||[]).length]].filter(function(t){return t[0]==="ov"||t[2]}),pt=tab==="cases"?"ov":tab;
   h+='<div class="ptabs" role="tablist" aria-label="This page">'+PT.map(function(t){return'<button role="tab" type="button" data-ideatab="'+t[0]+'" data-idea="'+esc(slug)+'" aria-selected="'+(pt===t[0])+'">'+t[1]+(t[2]?'<span class="ptn">'+t[2]+"</span>":"")+"</button>"}).join("")+"</div>";
   if(tab==="found"||tab==="seen")return h+"</div>"+(tab==="found"?'<div class="id-card id-seen"><h3>What I found<span>'+FD.length+"</span></h3>"+FD.map(function(x){return"<div><p>"+esc(x.text)+"</p>"+(x.source?'<p class="s">'+esc(x.source)+"</p>":"")+"</div>"}).join("")+"</div>"
@@ -3990,7 +4414,7 @@ function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=
     a+=GO.map(function(k){var xs=G[k],n=xs.filter(function(c){return c.status!=="closed"}).length,wo={};xs.forEach(function(c){if(c.waiting_on&&c.status!=="closed")wo[c.waiting_on]=(wo[c.waiting_on]||0)+1});
       var wl=Object.keys(wo).map(function(w){return"waiting on "+w+(wo[w]>1?" ("+wo[w]+")":"")}).join(", ");
       return'<div class="cx-mr"><span class="cx-mi">✦</span><span class="cx-mt"><b>'+esc(k)+"</b>"+(wl?"<span>"+esc(wl)+"</span>":"")+"<em>"+n+" open"+(xs.length>n?" · "+(xs.length-n)+" closed":"")+'</em></span><span class="cx-mc">'+xs.map(function(c){var soon=c.due&&c.status!=="closed"&&(new Date(c.due)-Date.now())<7*864e5;return'<span class="cx-mch'+(soon?" y":"")+'" title="'+esc(c.what+(c.owed?": "+c.owed:""))+'">'+esc(c.key+(c.due&&c.status!=="closed"?" · by "+idDay(c.due):""))+"</span>"}).join("")+"</span></div>"}).join("")}
-  a+='<div class="dd-cta"><span><b>Looks right? Build it.</b> <span class="id-sub">It makes a draft and tries it on '+(cs.length?"your "+cs.length+" cases":"your work")+". Nothing is sent, and you can change anything after.</span></span>"+bb(true)+"</div></section>";
+  a+='<div class="dd-cta"><span><b>Looks right? '+bw+'.</b> <span class="id-sub">'+(i.lines.plan?"It lays the steps out on the board as a plan, not built yet: change anything, then carry on to build it.":"It makes a draft and tries it on "+(cs.length?"your "+cs.length+" cases":"your work")+". Nothing is sent, and you can change anything after.")+"</span></span>"+bb(true)+"</div></section>";
   return h+a+'<div class="id-foot">Suggested by your memory · <a href="memory.html">Open the Memory tab</a></div>'}
 function render(){wfResolve();renderPage();syncUrl(UI.navPush);UI.navPush=false;followScroll();ktFit(true);cxFold()}
 /* design 3.1h: the Overview of a case workflow is a map. What goes in, the steps every case takes, then every kind
@@ -4173,6 +4597,7 @@ function followTry(){
   if(!going){UI.follow=null}} /* finished: what it ended on stays open, as an ordinary run */
 function renderPage(){UI.openRun="";
   if(!B||!W)return;
+  var fa0=document.activeElement;if(fa0&&fa0.dataset&&(fa0.dataset.v4ask!=null||fa0.dataset.updnote!=null))return; /* typing a request: the page waits */
   (function(){var rid=UI.exRun||UI.wantRun,e=rid?runEntry(rid):"";if(e&&UI.startRun!==rid){UI.start=e;UI.startRun=rid}})(); /* a run opens on its own start's tab */
   var counts={disp:realExamples("disp").length};Object.keys(W.entries||{}).forEach(function(k){counts["disp:"+k]=realExamples("disp:"+k).length});W.workflows.forEach(function(w){counts[w.id]=realExamples(w.id).length});
   /* a new workflow's draft was built into a skill: follow it to the workflow's own (draft) page */
@@ -4192,17 +4617,20 @@ function renderPage(){UI.openRun="";
     if(fw2){UI.view=fw2.id;try{history.replaceState(null,"","?w="+encodeURIComponent(fw2.id)+(rq2?"&run="+encodeURIComponent(rq2):""))}catch(e){}}
     else if(rr2){location.replace("workflows.html?pullin="+encodeURIComponent(rr2.kind==="run"?rr2.group||rr2.id:rr2.id));return}
     else{UI.view="home";UI.wantRun="";UI.exRun=null;try{history.replaceState(null,"","?w=home")}catch(e){}}}
+  if(String(UI.view).indexOf("idea:")===0&&UI.ideas!=null){var iv=ideaOf(UI.view.slice(5)),idr=iv&&!(UI.ideaAt||{})[iv.slug]&&!(UI.ideaBack||{})[iv.slug]&&iv.kind!=="change"&&ideaDraft(iv);if(idr){UI.view=idr.id;try{history.replaceState(null,"","?w="+encodeURIComponent(idr.id))}catch(e){}}}
   if(String(UI.view).indexOf("idea:")===0&&UI.ideas!=null&&!ideaOf(UI.view.slice(5))){var bw=W.workflows.filter(function(w){return w.from_agent===UI.view.slice(5)})[0];if(bw)UI.view=bw.id} /* an idea built since: its workflow */
   if(!isD(UI.view)&&UI.view!=="home"&&UI.view!=="new"&&UI.view!=="connections"&&String(UI.view).indexOf("conn:")!==0&&String(UI.view).indexOf("idea:")!==0&&!viewDef(UI.view))UI.view="home";
   var recent={},now=Date.now()/1000;B.runs.forEach(function(r){if(r.kind==="run"&&now-ts(r.started)<86400){var id=classify(r);if(id)recent[id]=true}});
   var att={},newest={};B.runs.forEach(function(r){var id=r.kind==="run"?classify(r):r.entry?"disp:"+r.entry:null;if(!id)return;if(!newest[id]||ts(r.started)>ts(newest[id].started))newest[id]=r});
   Object.keys(newest).forEach(function(id){var r=newest[id],e=r.end||{};att[id]=e.attention==="review"||e.attention==="action"||(r.steps||[]).some(function(x){return x.status==="failed"})||(!e.end&&(r.steps||[]).some(function(x){return x.status==="needs_user"}))});
   if(UI.ideas==null)ideasLoad();
-  document.getElementById("navlist").innerHTML=navHtml(counts,recent,att);
+  var fdn=navFolded()&&!UI.navPeek;
+  document.getElementById("navlist").innerHTML=navHtml(counts,recent,att)+'<div class="nfoot"><button class="nfold" type="button" data-navfold="'+(fdn?0:1)+'" aria-label="'+(fdn?"Show the sidebar":"Fold the sidebar away")+'" title="'+(fdn?"Show the sidebar":"Fold away")+'  [">'+FOLDICON(fdn)+"</button></div>";navAlign();
+  var nv=document.getElementById("nav");if(nv&&!nv.classList.contains("ready"))setTimeout(function(){nv.classList.add("ready")},300);
   var app=document.getElementById("app");
   if(UI.view==="home"){UI.tabsHtml="";app.className="";app.innerHTML=homeHtml();return}
   if(UI.view==="connections"){UI.tabsHtml="";app.className="";app.innerHTML=connsPage();return}
-  if(String(UI.view).indexOf("idea:")===0){UI.tabsHtml="";app.className="";var fe=document.activeElement,fk=fe&&fe.dataset&&(fe.dataset.ideagoal?"ideagoal":fe.dataset.ideanote?"ideanote":"");if(fk)return;app.innerHTML=ideaPage(UI.view.slice(5));return}
+  if(String(UI.view).indexOf("idea:")===0){UI.tabsHtml="";app.className="isidea";var fe=document.activeElement,fk=fe&&fe.dataset&&(fe.dataset.ideagoal?"ideagoal":fe.dataset.ideanote?"ideanote":"");if(fk)return;app.innerHTML=ideaPage(UI.view.slice(5));return}
   if(String(UI.view).indexOf("conn:")===0){UI.tabsHtml="";app.className="";app.innerHTML=connPage(UI.view.slice(5));return}
   if(UI.view==="new"){UI.tabsHtml="";var fa=document.activeElement,foc=fa&&(fa.id==="nwpath"||fa.id==="nwdesc")&&fa.id;app.className="isdraft";app.innerHTML=newHtml();if(foc){var ni=document.getElementById(foc);ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}return}
   var v=viewDef(UI.view);
@@ -4265,6 +4693,7 @@ function renderPage(){UI.openRun="";
   if(!runMode&&tab==="versions"){h+=histHtml(v);if(UI.verRuns&&(v.history||[]).length)h+=verPanel(v,UI.verRuns);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="connections"){h+=connTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="cases"&&casesOf(v)){h+=casesTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
+  if(!runMode&&tab==="knowledge"&&v.kinds_from!=="skill"&&(v.playbook||[]).length){h+='<div class="cx-know">'+pbHtml(v)+"</div>";app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="knowledge"&&v.kinds_from==="skill"){h+=knowTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="analytics"){h+=analTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(!runMode&&tab==="settings"){h+=settingsTab(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
@@ -4608,8 +5037,26 @@ function railHtml(){var order=catOrder(),rk=function(w){var i=order.indexOf(catK
     ws=W.workflows.filter(function(w){return!w.parent&&(kindOf(w.skill||"")==="workflow"||w.draft||w.category==="new")}).sort(function(a,b){return rk(a)-rk(b)||shortOf(a).localeCompare(shortOf(b))}),here=pageOf(UI.view);
   return'<div class="nrail"><button class="nfold" type="button" data-navfold="0" aria-label="Show the sidebar" title="Show the sidebar  [">'+FOLDICON(true)+"</button>"+
     '<button class="nfold'+(UI.view==="home"?" on":"")+'" type="button" data-view="home" aria-label="Overview" title="Overview">'+OVICON+'</button><span class="sep" aria-hidden="true"></span>'+
-    ws.map(function(w){var n=shortOf(w),p=n.split(/\s+/),ini=((p[0]||"")[0]+((p[1]||"")[0]||"")).toUpperCase();
-      return'<button class="nri'+(here===w.id?" on":"")+'" type="button" data-view="'+esc(w.id)+'" aria-label="'+esc(n)+'" title="'+esc(n)+'"'+(here===w.id?' aria-current="page"':"")+'>'+esc(ini)+'<span class="cdot cat-'+esc(catTone(catKey(w)))+'" aria-hidden="true"></span></button>'}).join("")+"</div>"}
+    ws.map(function(w){var n=shortOf(w),cs=isCaseWf(w);
+      return'<button class="nri'+(here===w.id?" on":"")+'" type="button" data-view="'+esc(w.id)+'" aria-label="'+esc(n+(cs?", a case workflow":""))+'" title="'+esc(n+(cs?" · case workflow":""))+'"'+(here===w.id?' aria-current="page"':"")+'>'+wfChip(w,"nwc")+"</button>"}).join("")+"</div>"}
+/* a workflow's chip, the same in the folded rail and the open sidebar (so folding keeps it where it is): its
+   initials and its area's dot; a case workflow's chip is a little stack of cards (it follows many cases at once) */
+/* each open-sidebar workflow row's chip is placed against the sidebar itself (9px in, as in the 52px rail), however
+   deep its row sits, and the name starts just after it */
+function navAlign(){var nav=document.getElementById("nav");if(!nav)return;
+  var x=function(e){var r=0;for(;e&&e!==nav;e=e.offsetParent)r+=e.offsetLeft;return r}; /* left within the sidebar, transforms aside */
+  [].forEach.call(nav.querySelectorAll(".nb.nwf"),function(b){var d=x(b)-4; /* the row spans from 4px in, chip included (a new row: no margin of its own yet) */
+    b.style.marginLeft=-d+"px";b.style.width="calc(100% + "+d+"px)";b.style.paddingLeft="42px"});
+  [].forEach.call(nav.querySelectorAll(".nk.sx,.ncat.nf"),function(h){h.style.setProperty("--rx",(26-x(h))+"px")});
+}
+function isCaseWf(w){return!!((w.case_kinds||[]).length||w.kinds_from)}
+var TONEV={blue:"--bar-s",teal:"--bar-i",amber:"--bar-n",purple:"--bar-a",green:"--bar-w",rose:"--bar-r"};
+function toneVar(t){return"var("+(TONEV[t]||"--mut")+")"}
+var GLYPH={case:'<rect x="3" y="9" width="13" height="11" rx="2"/><path d="M7 6h11a2 2 0 0 1 2 2v9"/>',run:'<circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 12h8"/>'};
+function wfChip(w,cls){var c=isCaseWf(w);
+  var un=catKey(w)==="new"; /* unpublished: a dashed grey tile, not live yet */
+  return'<span class="'+cls+(c?" case":"")+(un?" unpub":"")+'" style="--tc:'+toneVar(catTone(catKey(w)))+'" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+GLYPH[c?"case":"run"]+"</svg></span>"}
+function openCases(w){var c=casesOf(w);return c?c.cases.filter(function(x){return x.status!=="closed"}).length:0}
 var OVICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>';
 function ico(d,c,w){return'<svg width="'+(w||22)+'" height="'+(w||22)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||"currentColor")+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">'+d+"</svg>"}
 /* the picture at the top of How it works: Run → many triggers → many workflows, with items moving through.
