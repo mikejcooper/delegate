@@ -52,16 +52,47 @@ def stage(name):
         _local.stage = before
 
 
-def record(cost, name=None):
+def record(cost, name=None, call=None, tokens=None):
+    """call: which kind of call it was ("split", "goals": raw_view.CALLS); tokens: (in, out). Both optional."""
     if not cost:
         return
     now = time.time()
     line = {"ts": round(now, 1), "day": dt.date.fromtimestamp(now).isoformat(),
             "stage": name or getattr(_local, "stage", None) or _job(), "cost": round(float(cost), 5)}
+    if call and tokens:
+        line.update(call=call, **{"in": int(tokens[0]), "out": int(tokens[1])})
     with _lock:
         LEDGER.parent.mkdir(parents=True, exist_ok=True)
         with open(LEDGER, "a") as f:
             f.write(json.dumps(line) + "\n")
+
+
+EXAMPLES = DATA_DIR / "call_examples"      # <kind>.json: the last real call of each kind, for the Raw page
+HEAD, TAIL = 40_000, 4_000
+
+
+def _clip(t):
+    return t if len(t) <= HEAD + TAIL else t[:HEAD] + "\n\n[… cut here …]\n\n" + t[-TAIL:]
+
+
+def keep_example(call, model, system, text, reply, tokens, cost):
+    """Keep what this call was sent and what it answered, in place of the last one of its kind. A much smaller call
+    doesn't replace a fuller example from the last week. Tests (the "test" stage) are never kept."""
+    if not call or getattr(_local, "stage", None) == "test":
+        return
+    p = EXAMPLES / f"{call}.json"
+    try:
+        old = json.loads(p.read_text())
+        if len(text) < old["input_chars"] / 2 and time.time() - old["at"] < 7 * 86400:
+            return
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    EXAMPLES.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps({"call": call, "at": time.time(), "model": model, "system": system, "input": _clip(text),
+                               "input_chars": len(text), "reply": _clip(reply), "reply_chars": len(reply),
+                               "in": tokens[0], "out": tokens[1], "cost": cost}, ensure_ascii=False, indent=1))
+    os.replace(tmp, p)
 
 
 def _ledger(day):

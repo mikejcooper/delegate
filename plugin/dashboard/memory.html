@@ -34,7 +34,7 @@ button{font:inherit}
 .ms .pill.new{animation:pillin .8s ease-out}
 .ms .prog{display:inline-flex;align-items:center;gap:8px}
 .ms .bar{width:110px;height:4px;border-radius:2px;background:var(--ms-bd);overflow:hidden}.ms .bar i{display:block;height:100%;background:var(--ms-blue);transition:width 1.5s}
-.ms .end{margin-left:auto;position:relative;flex:none}
+.ms .end{margin-left:auto;position:relative;flex:none;display:flex;align-items:center}
 .ms .pv{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font-size:12.5px;cursor:pointer}
 .ms .pv:hover,.ms .pv[aria-expanded=true]{background:var(--ms-hov)}.ms.pause .pv{border-color:var(--ms-pbd)}.ms.pause .pv:hover,.ms.pause .pv[aria-expanded=true]{background:var(--ms-phov)}
 .ms .sh{text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:30px;margin-right:8px;padding:0 12px;border:0;border-radius:8px;background:#6E4FD6;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -72,7 +72,9 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
 .empty{padding:48px;text-align:center;color:var(--mut)}
 @media (max-width:640px){.ms{padding:6px 12px}.mc{margin:16px 12px;padding:20px}.cols{grid-template-columns:1fr}}
 .ms .pill.warn{background:#fff4d6;color:#5a3d00;border-color:#f0d58a}@media(prefers-color-scheme:dark){.ms .pill.warn{background:#3a2c05;color:#ffe3a1;border-color:#6b5310}}
-.ms .pill.warn .cu{margin-left:6px;border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:1px 7px;font:inherit;cursor:pointer}
+.ms .upd{display:inline-flex;align-items:center;gap:10px;margin-right:8px;color:var(--ms-mut);font-size:12.5px;font-variant-numeric:tabular-nums}.ms .upd.bad{color:var(--ms-amber)}
+.ms .upd .cu{min-height:30px;padding:0 11px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font:inherit;cursor:pointer}.ms .upd .cu:hover:enabled{background:var(--ms-hov)}.ms .upd .cu:disabled{opacity:.55;cursor:default}
+@media (max-width:760px){.ms{flex-wrap:wrap}.ms .end{margin-left:0;flex-wrap:wrap;gap:6px 0}}
 </style>
 </head>
 <body>
@@ -130,9 +132,17 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     }
     return '';
   }
-  var lastApp = '', privOpen = false;
+  var lastApp = '', privOpen = false, askedAt = 0, askedFrom = null;   // Update now: pressed when, and the update shown then
   var PAUSES = [['15 min', 15], ['1 hour', 60], ['4 hours', 240], ['Until I resume', 0]];   // as in the menu-bar app
   function ago(secs) { return secs < 90 ? 'just now' : secs < 3600 ? Math.round(secs / 60) + ' min ago' : 'earlier'; }
+  // when the day was last sorted into blocks and topics, when it next will be, and doing it now
+  function updated(L) {
+    var busy = L.update === 'running' || L.update === 'asked' || (askedAt && L.updated_at === askedFrom && L.update !== 'failed' && Date.now() - askedAt < 90000);
+    if (!busy) askedAt = 0;
+    var next = L.next_at > L.now ? 'next ' + clock(L.next_at) : 'next when there’s something new';
+    var t = busy ? 'Updating, a minute or two…' : L.update === 'failed' ? 'Last update didn’t finish · ' + next.replace('next', 'tries again') : L.updated_at ? 'Updated ' + clock(L.updated_at) + ' · ' + next : 'Not updated yet';
+    return '<span class="upd' + (L.update === 'failed' && !busy ? ' bad' : '') + '" title="Your work is sorted into blocks and topics, and the day summed up, every hour when there’s something new"><span role="status">' + esc(t) + '</span><button type="button" class="cu" data-catchup="1"' + (busy ? ' disabled' : '') + '>Update now</button></span>';
+  }
   function strip(m) {
     var L = m.live || null, h = '', paused = m.view === 'paused';
     if (paused) {
@@ -149,16 +159,16 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
         var left = Math.max(0, L.topics_at - L.now), pct = Math.max(4, Math.min(100, Math.round((1 - left / 1800) * 100)));
         h += '<span class="prog">First topics ~' + esc(clock(L.topics_at)) + '<span class="bar"><i style="width:' + pct + '%"></i></span></span>';
       }
-      // memory behind: steps recorded but not yet reviewed, well past the 15 minutes a batch waits
-      if (L && L.waiting && L.behind_min >= 30) h += '<span class="pill warn" title="Recorded steps are reviewed into memory in batches, about 15 minutes after they happen">Memory is ' + esc(L.behind_min) + ' min behind · ' + esc(L.waiting) + ' step' + (L.waiting === 1 ? '' : 's') + ' not reviewed yet' + (L.tick_quiet_min >= 10 ? ' · Delegate for Mac may need a restart' : '') + ' <button type="button" class="cu" data-catchup="1">Catch up now</button></span>';
+      // memory behind: steps with no notes yet, well past the 15 minutes a batch waits
+      if (L && L.waiting && L.behind_min >= 30) h += '<span class="pill warn" title="What you do is noted in batches, about 15 minutes after it happens">Memory is ' + esc(L.behind_min) + ' min behind' + (L.tick_quiet_min >= 10 ? ' · Delegate for Mac may need a restart' : '') + '</span>';
       if (!L) h += '<span class="mut ver">· Delegate for Mac' + (m.version ? ' ' + esc(m.version) : '') + ' · kept in ' + esc(m.home) + '</span>';
     }
-    var kept = m.home + '/memory', panel = !privOpen ? '' : '<div class="pp" role="dialog" aria-label="Memory">' +
+    var up = paused || !L || !L.moments || L.update === undefined ? '' : updated(L), kept = m.home + '/memory', panel = !privOpen ? '' : '<div class="pp" role="dialog" aria-label="Memory">' +
       (paused ? '<b>' + (m.paused_until ? 'Paused until ' + esc(clock(m.paused_until)) : 'Paused until you resume') + '</b><div><button type="button" data-resume="1">Resume learning</button></div>'
         : '<b>Memory is on</b><div class="mut">Pause learning for</div><div class="chs">' +
           PAUSES.map(function (p) { return '<button type="button" data-pause="' + p[1] + '">' + esc(p[0]) + '</button>'; }).join('') + '</div>') +
       '<div class="mut">Private and local: stored only on this computer.</div><code>' + esc(kept) + '</code></div>';
-    return '<div class="ms' + (paused ? ' pause' : '') + '"><span class="lv" role="status" aria-live="off">' + h + '</span><span class="end">' +
+    return '<div class="ms' + (paused ? ' pause' : '') + '"><span class="lv" role="status" aria-live="off">' + h + '</span><span class="end">' + up +
       (paused ? '' : '<a class="sh" href="share-memory.html" title="Pick what goes in, then make a zip to pass on: your work steps for event mining, without personal areas, anything heard, screenshots or real names"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2M5 5l3-3 3 3"/><path d="M3 9v4h10V9"/></svg>Share with a colleague</a>') +
       '<button type="button" class="pv" data-priv="1" aria-haspopup="dialog" aria-expanded="' + privOpen + '"><i></i>' + (paused ? 'Paused' : 'Private') + ' ▾</button>' + panel + '</span></div>';
   }
@@ -182,10 +192,12 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     }
     document.getElementById('ms').outerHTML = strip(M);
     var s = app.querySelector('.ms'); if (s) s.id = 'ms';
-    // the status line belongs to the Memory overview; a sub page (a topic, a day, an agent idea) goes without it, unless paused
+    // the status line belongs to the Memory overview and today's page (both fill in with each update); any other sub page
+    // (a topic, an earlier day, an agent idea) goes without it, unless paused
     app.classList.toggle('ms-off', M.view !== 'paused' && !onHome());
   }
-  function onHome() { try { return !new URL(at || '/today', 'http://x').searchParams.get('p'); } catch (e) { return true; } }
+  function onHome() { try { var q = new URL(at || '/today', 'http://x').searchParams, d = new Date();
+    return !q.get('p') || q.get('p') === 'day' && (!q.get('day') || q.get('day') === d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); } catch (e) { return true; } }
   // the top bar's button on this tab, while the dashboard is there: Build an agent; Ask your memory and Open in a browser under ▾
   var ASKS = [['ask', 'Ask anything', 'Open Claude in your memory folder', ''], ['week', 'Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
     ['standup', 'Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];
@@ -252,7 +264,7 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     var b = ev.target.closest('[data-copy]'); if (b && window.TopBar) { TopBar.copy(b.getAttribute('data-copy'), b); return; }
     if (ev.target.closest('[data-priv]')) { privOpen = !privOpen; SIG = ''; render(); return; }
     var cu = ev.target.closest('[data-catchup]');
-    if (cu) { tell({catchup: true}); cu.disabled = true; cu.textContent = 'Catching up…'; setTimeout(poll, 70000); return; }
+    if (cu) { tell({catchup: true}); askedAt = Date.now(); askedFrom = M && M.live ? M.live.updated_at : null; SIG = ''; render(); return; }
     var p = ev.target.closest('[data-pause],[data-resume]');
     if (p) { tell(p.dataset.resume ? {resume: true} : {pause: +p.dataset.pause}); privOpen = false; SIG = ''; render(); setTimeout(poll, 700); setTimeout(poll, 2000); }
   });

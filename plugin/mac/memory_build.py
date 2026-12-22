@@ -507,24 +507,24 @@ def _open():
 
 
 def live_tick(log=print):
-    """Called by the recorder about once a minute: today's step notes and memory files, no episodes."""
+    """Called by the recorder about once a minute: today's step notes and memory files. The blocks, topics and summary
+    come every hour (auto.py), or now when asked to catch up (Update now, on the Memory page)."""
+    now_all = False
     if not LOCK.acquire(blocking=False):
         return
     try:
         day = dt.date.today()
         con = _open()
         rows = day_rows(con, day)
-        before = done_to_of(con, rows) if rows else 0
         try:
             import audio_steps
             audio_steps.update(con, day, log)          # topics of what was heard, before blocks read them
         except Exception as e:
             log(f"audio steps failed: {e}")
-        catchup = DATA_DIR / "catchup"   # Catch up now (the Memory tab): send what's waiting, the last small batch too
+        catchup = DATA_DIR / "catchup"   # Update now (the Memory tab): send what's waiting, the last small batch too
         now_all = catchup.exists()
         sent, waiting = flush(con, day, log, final=now_all)
         if now_all:
-            catchup.unlink(missing_ok=True)
             log(f"caught up on request · {sent} batch(es)")
         left = day_rows(con, day)
         left = [r for r in left if r["id"] > done_to_of(con, left)] if left else []
@@ -532,15 +532,36 @@ def live_tick(log=print):
         if sent or not (day_dir(day) / "steps.tsv").exists():
             build(day, MEMORY_DIR, use_llm=False, log=log)      # files only; episodes stay as they were
             log(f"memory updated · {sent} batch(es) · {waiting} captures waiting")
-            if sent:                                             # the review runs on every memory update
-                new_steps = [s for s in canonical_steps(con, [r["id"] for r in rows if r["id"] > before])]
-                import review
-                review.seed_types(log)
-                review.live_review(day, new_steps, log)
-                # the headline is now part of the 30-minute day summary (auto.py), with today's topics
-                write_day_views(day)
     finally:
         LOCK.release()
+        if now_all:
+            _update_now(day, catchup, log)
+
+
+def _update_now(day, asked, log):
+    """The update asked for: the page says Updating until `asked` is gone and the update has ended."""
+    import review
+    import spend
+    try:
+        with spend.stage("day"):
+            review.update_day(day, log)
+    finally:
+        asked.unlink(missing_ok=True)
+
+
+def send_rest(day, log=print):
+    """A finished day's captures that never got their step notes (the Mac was closed before they were due). -> batches sent"""
+    with LOCK:
+        con = _open()
+        d0 = dt.datetime.combine(day, dt.time()).timestamp()
+        last = con.execute("select max(id) from events where kind='capture' and layout is not null and ts>=? and ts<?",
+                           (d0, d0 + 86400)).fetchone()[0]
+        if not last or con.execute("select 1 from steps where last_id>=? and first_id<=? limit 1", (last, last)).fetchone():
+            return 0
+        sent, _ = flush(con, day, log, final=True)
+        if sent:
+            build(day, MEMORY_DIR, use_llm=False, log=log)
+        return sent
 
 
 def refresh(days, log=print):
@@ -554,7 +575,6 @@ def refresh(days, log=print):
             rows = day_rows(con, day)
             if not rows:
                 continue
-            before = done_to_of(con, rows)
             try:
                 import audio_steps
                 audio_steps.update(con, day, log)
@@ -563,9 +583,9 @@ def refresh(days, log=print):
             sent, _ = flush(con, day, log, final=True)
             if sent or not (day_dir(day) / "steps.tsv").exists():
                 build(day, MEMORY_DIR, use_llm=False, log=log)
-            if sent:
-                review.live_review(day, canonical_steps(con, [r["id"] for r in rows if r["id"] > before]), log)
-            review.day_digest(day, log, force=bool(sent))
+            review.make_blocks(day, log)
+            review.tag_day(day, log)
+            review.day_digest(day, log)
             write_day_views(day)
         write_status(0)
 
@@ -695,7 +715,7 @@ def write_week_and_root(out_root):
         (inf / "INDEX.md").write_text(
             "# Inferred · judgements, not facts\nWritten by the discovery agents. Every claim cites blocks, steps or captures; "
             "check it against them before relying on it.\n\n"
-            "threads/<id>.md: one thread of work (a chain of evidence, the reason for each link, status)\n"
+            "threads/<id>.md: one thread of work, up to 22 Dec 2026 (no longer made)\n"
             "ideas.md: agent ideas: kinds of work (thread shapes), their variations, rules and suggestions\n\n"
             "(nothing yet)\n")
 

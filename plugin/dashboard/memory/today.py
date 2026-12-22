@@ -6,6 +6,7 @@ No AI calls here."""
 import datetime as dt
 import json
 import re
+import sqlite3
 from pathlib import Path
 
 import memory_build as M
@@ -284,7 +285,17 @@ def _auto(data_dir, src):
         st = _json(data_dir / "auto_state.json", {})
         return {"spent": spend.today_total(), "by": spend.by_stage(),
                 "notes": {k: (st.get(k) or {}).get("note", "") for k in ("day", "threads", "agents", "maps")},
-                "at": {k: (st.get(k) or {}).get("at", "") for k in ("day", "threads", "agents", "maps")}}
+                "at": {k: (st.get(k) or {}).get("at", "") for k in ("day", "threads", "agents", "maps")},
+                "find": _find_status()}
+    except Exception:
+        return None
+
+
+def _find_status():
+    """The suggested agents' schedule (auto.py), or None with an app from before it had one: no Run now then."""
+    try:
+        import auto
+        return auto.find_status()
     except Exception:
         return None
 
@@ -324,6 +335,26 @@ def _block_extras(data_dir, day):
 def _active_min(s):
     m = re.match(r"(?:(\d+)h)?\s*(?:(\d+)m)?", (s or "").strip())
     return (int(m.group(1) or 0) * 60 + int(m.group(2) or 0)) if m else 0
+
+
+def _not_in_blocks(data_dir, day, blocks, until):
+    """The day's active minutes after its last block: work the hourly update hasn't put in blocks yet. Shown as not
+    sorted yet, not spread over the topics from before it. Only a day that can still have some is looked up. until: when the day's file, and so its active time, was written."""
+    last = max((b["last"] or b["first"] or 0 for b in blocks), default=0)
+    if not last or day < (dt.date.today() - dt.timedelta(days=1)).isoformat():
+        return 0
+    d0 = dt.datetime.combine(dt.date.fromisoformat(day), dt.time()).timestamp()
+    try:
+        con = sqlite3.connect(f"file:{data_dir / 'events.db'}?mode=ro", uri=True, timeout=5)
+        try:       # minutes as in the day's own active time (memory_build.write_day_views), without the last block's
+            mins = lambda op: {m for m, in con.execute(
+                f"select distinct cast(ts/60 as int) from events where ts>=? and ts<? and id{op}? and kind in "
+                "('capture','click','switch','shortcut','copy')", (d0, min(d0 + 86400, until), last))}
+            return len(mins(">") - mins("<="))
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return 0
 
 
 def view(src=""):
@@ -372,7 +403,7 @@ def view(src=""):
         assigned = (tdays.get(day) or {}).get("assigned", {})
         for b in sorted(md["blocks"], key=lambda b: b["start"]):
             pid = thread_of(day, b)
-            tid = assigned.get(str(b["first"]), "") if b["first"] is not None else ""
+            tid = assigned.get(str(b["first"]), "") if b["first"] is not None else "unsorted"   # no capture: can't be sorted
             if pid and tid:
                 ptopic.setdefault(pid, {})[tid] = ptopic.setdefault(pid, {}).get(tid, 0) + 1
             blocks.append([b["start"], b["end"], b["title"], b["what"], pid, tid, ""])
@@ -383,12 +414,13 @@ def view(src=""):
             if CALL_RE.search(where) or "on the call" in audio:
                 calls.append([b["start"], b["end"], b["title"], where.split(" | ")[0]])
         active = _active_min(md["active"]) or len(owner)
-        k = active / max(1, len(owner))
-        per = {}
+        late = min(active, _not_in_blocks(data_dir, day, md["blocks"], f.stat().st_mtime)) if owner else 0
+        k = (active - late) / max(1, len(owner))
+        per = {"": late} if late else {}
         for m, pid in owner.items():
             per[pid] = per.get(pid, 0) + k
         per = {pid: round(v) for pid, v in per.items()}
-        tper = {}
+        tper = {"": late} if late else {}
         for m, tid in towner.items():
             tper[tid] = tper.get(tid, 0) + k
         tper = {tid: round(v) for tid, v in tper.items()}
@@ -865,7 +897,7 @@ def with_deep(ai, mem, weeks=None, data_dir=None):
         if a.get("target"):
             a["target"] = fresh_target(data_dir, a["target"])
         tags = [t for c in a.get("covers") or [] for t in c.get("tags") or []]
-        a["seen"] = [notes[t] for t in dict.fromkeys(tags) if t in notes and (notes[t]["did"] or notes[t]["stands"])]
+        a["seen"] = [notes[t] for t in dict.fromkeys(tags) if t in notes and (notes[t]["did"] or notes[t]["stands"])] or a.get("notes") or []
         d = deep_folder(mem, a.get("name") or "")
         a["folder"], a["lines"] = _tilde(d) + "/", deep_lines(a.get("name") or "", d)
         if data_dir is not None:
@@ -1207,7 +1239,7 @@ def deep_start(src, name, note="", mode="chat", goal="", skip=None, again=False)
     notes = week_notes(_json(data_dir / "agent_ideas_weeks.json", {}))
     tags = [t for c in a.get("covers") or [] for t in c.get("tags") or []]
     agent = {"name": name, "folder": _tilde(d) + "/", "idea": a,
-             "seen": [notes[t] for t in dict.fromkeys(tags) if t in notes],
+             "seen": [notes[t] for t in dict.fromkeys(tags) if t in notes] or a.get("notes") or [],   # notes: from an earlier run, no work since
              "memory_search": run + ' search.py "<words>"   (add --steps, --screen, --app <name>, --days <n>)',
              "examples": run + " idea_examples.py --deep " + _tilde(d)}
     spec = Path(__file__).resolve().parents[1] / "scripts" / "agent_build.py"
@@ -1375,6 +1407,15 @@ def request_catchup():
     """Catch up now, on the Memory tab when memory is behind: the recorder's next memory tick (within a minute, idle
     or not) sends every step waiting, a last small batch included, instead of waiting for it to be 15 minutes old."""
     CATCHUP.write_text(str(int(dt.datetime.now().timestamp())))
+    return {"ok": True}
+
+
+def request_find():
+    """Run now, on Suggested agents: the recorder's next automatic check (within a minute) looks through the last two
+    weeks again (auto.py). Asked twice, it runs once."""
+    import auto
+    if auto.find_status()["state"] not in ("asked", "running"):
+        auto.FIND_NOW.write_text(str(int(dt.datetime.now().timestamp())))
     return {"ok": True}
 
 

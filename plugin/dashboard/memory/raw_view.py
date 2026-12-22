@@ -5,11 +5,19 @@
   /raw/list?day=D      that day's events (captures plus switches, shortcuts, copies, and speech), oldest first
   /raw/capture?id=N    one capture: its record, its screen (screen_items, or the older layout text),
                        and what changed since the previous capture of each window
+  /raw/topics          every topic with its minutes a day · /raw/topic?t=ID  one topic's blocks
+  /raw/summary?day=D   the day summary
+  /raw/goals           Discover's goals and patterns, week by week, with the blocks they point to
+  /raw/calls           what each kind of AI call takes on average: tokens in and out, and its cost
+  /raw/call?kind=K     the last real call of one kind: what it was sent and what it answered
+  /raw/agents          the last Discover run's suggested agents, and what it suggests none for
   /raw/shot/N.jpg      its kept screenshot, if there is one
 """
 import datetime as dt
+import hashlib
 import io
 import json
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -159,25 +167,25 @@ def _with_audio(con, out, t0):
     return merged
 
 
-_JOINS = {}   # (first id, last id, count) -> {capture id: (step head id, step trigger, captures in step)}
 
 
 def _batch_joins(rows):
-    """Which captures this batch joins into one step: read off compress_bundle itself, so it always matches
-    what the model got."""
-    key = (rows[0]["id"], rows[-1]["id"], len(rows))
-    if key not in _JOINS:
-        _, per = compress_bundle(rows)
-        groups = []
-        for r in rows:
-            t = per.get(r["id"], "")
-            if t.startswith("(merged into the step above") and groups:
-                groups[-1]["ids"].append(r["id"])
-                groups[-1]["trigger"] = t[len("(merged into the step above: "):-1]
-            else:
-                groups.append({"ids": [r["id"]], "trigger": r["trigger"] or ""})
-        _JOINS[key] = {i: (g["ids"][0], g["trigger"], len(g["ids"])) for g in groups for i in g["ids"]}
-    return _JOINS[key]
+    """Which captures this batch joins into one step, by the rule that made what the model got (bundle.joined_steps)."""
+    return {i: (g["ids"][0], g["trigger"], len(g["ids"])) for g in bundle.joined_steps(rows) for i in g["ids"]}
+
+
+def _saved_joins():
+    """(file, {"rule", "batches"}): the joins of batches already sent, kept so a day opens at once the next time. A
+    sent batch never changes; when the joining code does, the file is started again."""
+    rule = hashlib.sha1(Path(bundle.__file__).read_bytes()).hexdigest()[:12]
+    f = DB_PATH.parent / "cache" / "joins.json"
+    try:
+        d = json.loads(f.read_text())
+        if d["rule"] == rule and isinstance(d["batches"], dict):
+            return f, d
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return f, {"rule": rule, "batches": {}}
 
 
 def _day_joins(con, rows):
@@ -197,13 +205,28 @@ def _day_joins(con, rows):
     rest = [r for r in rows if r["id"] > end]
     for k in range(0, len(rest), 80):
         batches.append((rest[k]["id"], rest[min(k + 79, len(rest) - 1)]["id"], False))
-    out = {}
+    out, new = {}, False
+    file, saved = _saved_joins()
     for f, l, sent in batches:
         chunk = [r for r in rows if f <= r["id"] <= l]
         if not chunk:
             continue
-        for i, (head, trig, n) in _batch_joins(chunk).items():
+        key = f"{chunk[0]['id']}-{chunk[-1]['id']}-{len(chunk)}"
+        joins = saved["batches"].get(key)
+        if joins is None:
+            joins = [[i, *v] for i, v in _batch_joins(chunk).items()]
+            if sent:
+                saved["batches"][key], new = joins, True
+        for i, head, trig, n in joins:
             out[i] = {"step": head, "step_trigger": trig, "step_n": n, "batch": [f, l], "sent": sent}
+    if new:
+        try:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            tmp = file.with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(saved, ensure_ascii=False, separators=(",", ":")))
+            os.replace(tmp, file)
+        except OSError:
+            pass                                             # not saved: worked out again next time
     return out
 
 
@@ -237,47 +260,222 @@ def threads(day):
     return d
 
 
-def ideas():
-    """The pattern agent's agent ideas (memory_build.load_ideas: data/inferred_ideas.json, or the old
-    inferred_jobs.json), each with its process map if it has one."""
+def _data(name):
+    """A saved result as it is now, {} when there is none (yet)."""
     import memory_build
-    out = memory_build.load_ideas() or {"found": None, "ideas": []}
-    maps = memory_build.load_maps()                                 # process maps (from the older finder, kept as they were), by idea name
-    for j in out.get("ideas", []):
-        if j.get("name") in maps:
-            j["map"] = maps[j["name"]]
+    try:
+        return json.loads((memory_build.DATA_DIR / name).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def topics(src=""):
+    """Every topic (tags.py), newest first, with its minutes a day as the Memory page counts them (today.view)."""
+    import memory_build
+    import today
+    tp = _data("topics.json")
+    per = {day: d["tper"] for day, d in today.view(src)["days"].items()}
+    colours = {t["name"]: t.get("colour") for t in memory_build.load_types()["areas"]}
+    out = []
+    for tid, t in (tp.get("topics") or {}).items():
+        days = {day: p[tid] for day, p in sorted(per.items()) if tid in p}
+        out.append({"id": tid, "name": t.get("name") or tid, "area": t.get("area") or "Unsorted", "about": t.get("about", ""),
+                    "colour": colours.get(t.get("area")) or "#9AA1AD", "first_seen": t.get("first_seen", ""),
+                    "last_seen": t.get("last_seen", ""), "days": days, "minutes": sum(days.values())})
+    out.sort(key=lambda t: (t["last_seen"], t["minutes"]), reverse=True)
+    return {"topics": out, "untagged": {day: p[""] for day, p in sorted(per.items()) if p.get("")}}
+
+
+class _Blocks:
+    """Blocks of any day, read once each: by their first capture, by a capture inside them, or by a time of day."""
+    def __init__(self):
+        self.days = {}
+
+    def of(self, day):
+        import review
+        if day not in self.days:
+            try:
+                self.days[day] = [b for b in review.read_blocks(dt.date.fromisoformat(day)) if b.get("first")]
+            except (OSError, ValueError):
+                self.days[day] = []
+        return self.days[day]
+
+    def row(self, day, b):
+        import review
+        return {"day": day, "first": b["first"], "start": b["start"], "end": b["end"], "title": b["title"] or b["explainer"],
+                "minutes": round(review.block_minutes(b))}
+
+    def holding(self, days, n):
+        """The block with capture n in it (blocks are re-made, so its first capture may have moved)."""
+        hits = [(b["last"] - b["first"], day, b) for day in days for b in self.of(day) if b["last"] and b["first"] <= n <= b["last"]]
+        return self.row(*min(hits, key=lambda h: h[0])[1:]) if hits else None
+
+    def at(self, day, hhmm, about):
+        """The block at a time. Blocks can overlap: then the one sharing most words with what is said of it."""
+        hits = [b for b in self.of(day) if b["start"] <= hhmm <= b["end"]]
+        if not hits:
+            return None
+        said = _words(about)
+        return self.row(day, max(hits, key=lambda b: (len(said & _words(" ".join((b["title"], b["explainer"], b["where"], b["objects"])))),
+                                                      b["start"] == hhmm, b["start"])))
+
+
+def _words(text):
+    return set(re.findall(r"[a-z0-9£$]{4,}", text.lower()))
+
+
+def topic_blocks(tid):
+    """One topic's blocks on every day, oldest first."""
+    B, out = _Blocks(), []
+    for day, d in sorted((_data("topics.json").get("days") or {}).items()):
+        firsts = {k for k, v in (d.get("assigned") or {}).items() if v == tid}
+        if firsts:
+            out += [B.row(day, b) for b in B.of(day) if str(b["first"]) in firsts]
     return out
+
+
+def summary(day):
+    """The day summary (review.day_digest) as saved: headline, a few bullets per part of the day, and when."""
+    import review
+    f = review.digest_path(dt.date.fromisoformat(day))
+    try:
+        d = json.loads(f.read_text())
+    except (OSError, ValueError):
+        return {}
+    at = d.get("updated") or f.stat().st_mtime
+    return dict(d, updated=dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M"))
+
+
+_MON = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
+_WHEN = re.compile(r"\b(\d{1,2}) (" + "|".join(_MON) + r")\b|\b([01]?\d|2[0-3]):([0-5]\d)\b")
+
+
+def _cited(title, text, days, B):
+    """The blocks a goal or pattern points to: by capture ("b105556"), or by a time it gives after a date
+    ("6 Dec 09:14"). -> rows, oldest first"""
+    rows = {}
+    for n in re.findall(r"\bb(\d{3,})\b", text):
+        r = B.holding(days, int(n))
+        if r:
+            rows[(r["day"], r["first"])] = r
+    for line in text.splitlines():
+        day = None
+        for m in _WHEN.finditer(line):
+            if m.group(1):
+                day = next((d for d in days if (int(d[5:7]), int(d[8:])) == (_MON[m.group(2)], int(m.group(1)))), None)
+            elif day:
+                near = line[max(0, m.start() - 160):m.end() + 160]          # what is said around the time
+                r = B.at(day, f"{int(m.group(3)):02d}:{m.group(4)}", title + " " + near)
+                if r:
+                    rows[(r["day"], r["first"])] = r
+    return sorted(rows.values(), key=lambda r: (r["day"], r["start"]))
+
+
+# What each kind of AI call takes on average (tokens in, tokens out, dollars), until enough real ones are in the spend
+# log: worked out on 22 Dec 2026 from the logged costs, the real prompts' sizes and four full Discover test runs.
+CALLS = {"steps": (26000, 6300, 0.0057), "audio": (1300, 1000, 0.0006), "split": (4400, 600, 0.0133),
+         "describe": (7000, 3800, 0.0025), "sort": (33000, 5100, 0.0058),
+         "pick": (366000, 48000, 1.21), "time": (5500, 700, 0.018)}
+CALLS_MIN, CALLS_LAST = 5, 200
+# Calls from before this are left out: until 22 Dec 2026 steps were split every 15 minutes, in smaller, cheaper calls
+CALLS_SINCE = {"split": 1797952439, "describe": 1797952439}
+# How many calls of each kind a week takes, until a whole week of them is in the log: (calls, what they come to in
+# average ones). From 17-21 Dec 2026 (564 steps a day, in hourly
+# updates split 40 steps at a time: about 20 calls a day). Pick: tests of 22 Dec over a week's blocks.
+CALLS_WEEK = {"steps": (250, 250), "audio": (680, 680), "split": (143, 143), "describe": (143, 143), "sort": (84, 84),
+              "pick": (2, 2), "time": (36, 36)}
+
+
+def _last_week(rows, now):
+    """(calls, dollars) of the seven whole days before today, from [(ts, dollars)]; None if they don't go back that far."""
+    end = dt.datetime.combine(now.date(), dt.time())
+    a, z = (end - dt.timedelta(days=7)).timestamp(), end.timestamp()
+    if not rows or min(t for t, _ in rows) > a:
+        return None
+    w = [c for t, c in rows if a <= t < z]
+    return len(w), sum(w)
+
+
+def calls(now=None):
+    """{kind of call: {"in", "out", "cost", "n", "week", "week_calls", "week_real"}}: the average of its last CALLS_LAST
+    calls in the spend log ("n" of them). Fewer than CALLS_MIN: the estimate above, with n 0. Step notes keep their
+    tokens in the steps table too. "week": dollars over the last seven whole days, where every one of them is on record
+    ("week_real"; step notes and audio notes from their own tables); else the usual number of calls times the average."""
+    got, dated = {k: [] for k in CALLS}, {k: [] for k in CALLS}
+    try:
+        for ln in (DATA_DIR / "spend.jsonl").read_text().splitlines():
+            if '"call"' not in ln:
+                continue
+            try:
+                x = json.loads(ln)
+                if x.get("stage") != "test" and x["call"] in got and x["ts"] >= CALLS_SINCE.get(x["call"], 0):
+                    got[x["call"]].append((x["in"], x["out"], x["cost"]))
+                    dated[x["call"]].append((x["ts"], x["cost"]))
+            except (ValueError, KeyError):
+                pass
+    except OSError:
+        pass
+    con = sqlite3.connect(f"file:{DATA_DIR / 'events.db'}?mode=ro", uri=True)
+    try:
+        got["steps"] = con.execute("select input_tokens, output_tokens, cost_usd from steps where cost_usd > 0 "
+                                   "order by id desc limit ?", (CALLS_LAST,)).fetchall()[::-1]
+        dated["steps"] = con.execute("select ts, cost_usd from steps where cost_usd > 0 and ts > 0").fetchall()
+        dated["audio"] = con.execute("select created, cost_usd from audio_steps where cost_usd > 0 and created > 0").fetchall()
+    except sqlite3.Error:
+        pass
+    finally:
+        con.close()
+    out = {}
+    for k, est in CALLS.items():
+        rows = got[k][-CALLS_LAST:]
+        n = len(rows) if len(rows) >= CALLS_MIN else 0
+        a = [sum(r[i] for r in rows) / n for i in range(3)] if n else est
+        out[k] = {"in": round(a[0]), "out": round(a[1]), "cost": round(a[2], 5), "n": n}
+        w = _last_week(dated[k], now or dt.datetime.now())
+        out[k].update(zip(("week_calls", "week", "week_real"),
+                          (w[0], round(w[1], 4), True) if w else (CALLS_WEEK[k][0], round(CALLS_WEEK[k][1] * a[2], 4), False)))
+    return out
+
+
+def call_example(kind):
+    """The last real call of a kind: its instructions, what it was sent and what it answered (spend.keep_example)."""
+    try:
+        return json.loads((DATA_DIR / "call_examples" / f"{kind}.json").read_text()) if kind in CALLS else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def goals():
+    """What Discover read out of the blocks before picking agents (agent_ideas_weeks.json): its goals, its patterns across
+    days and what it left out, each with the blocks it points to. One list since 22 Dec 2026, written in the same call as
+    the agents; before that, one per week."""
+    w, B, weeks = _data("agent_ideas_weeks.json"), _Blocks(), []
+    tag_days = w.get("tag_days") or {}
+    for part in w.get("parts") or []:
+        m = re.search(r"=== WEEK (\d+): (\S+) to (\S+) ===", part)
+        if not m:
+            continue
+        a, z = dt.date.fromisoformat(m.group(2)), dt.date.fromisoformat(m.group(3))
+        days = [str(a + dt.timedelta(days=i)) for i in range((z - a).days + 1)]
+        secs = re.split(r"^# PART \d+\. .*$", part, flags=re.M)[1:] + ["", "", ""]
+        items = []
+        for kind, sec, rx in (("goal", secs[0], r"^## \[(W\d+ #\d+)\] *(.*)$"), ("pattern", secs[1], r"^\[(W\d+ P\d+)\] *(?:\*\*Pattern:\*\*)? *(.*)$")):
+            hits = list(re.finditer(rx, sec, re.M))
+            for i, h in enumerate(hits):
+                text = sec[h.end():hits[i + 1].start() if i + 1 < len(hits) else len(sec)].strip()
+                items.append({"tag": h.group(1), "kind": kind, "title": h.group(2).strip(), "text": text,
+                              "days": tag_days.get(h.group(1)) or [], "blocks": _cited(h.group(2), text, days, B)})
+        weeks.append({"n": int(m.group(1)), "from": m.group(2), "to": m.group(3), "items": items,
+                      "left_out": [x.strip() for x in re.findall(r"^- \*\*Left out:\*\* *(.*)$", secs[2], re.M)]})
+    return {"weeks": weeks, "cost": w.get("cost")}
 
 
 def agents():
-    """The older agent finder's agents (data/inferred_agents.json, kept as it was), each with its evidence blocks as
-    rows the page can list and open: {day, first, start, title, thread, now}, oldest first."""
-    import memory_build
-    import review
-    try:
-        out = json.loads((memory_build.DATA_DIR / "inferred_agents.json").read_text())
-    except (OSError, ValueError):
-        return {"found": None, "agents": []}
-    cache = {}
-
-    def block(day, first):
-        if day not in cache:
-            try:
-                cache[day] = {b["first"]: b for b in review.read_blocks(dt.date.fromisoformat(day)) if b.get("first")}
-            except (OSError, ValueError):
-                cache[day] = {}
-        return cache[day].get(first)
-
-    for a in out.get("agents", []):
-        for key, field in (("evidence_blocks", "rows"), ("partly_blocks", "partly_rows")):
-            rows = []
-            for day, first in a.get(key) or []:
-                b = block(day, first) or {}
-                rows.append({"day": day, "first": first, "start": b.get("start", ""), "end": b.get("end", ""),
-                             "title": b.get("title", "") or "(block no longer there)", "thread": b.get("thread", ""),
-                             "now": b.get("thread_now", ""), "minutes": round(review.block_minutes(b)) if b else 0})
-            a[field] = rows
-    return out
+    """The suggested agents of the last Discover run (agent_ideas.json), as saved, each with the goals and patterns it
+    was picked from ("tags"); and the goals it suggests no agent for, with why."""
+    d = _data("agent_ideas.json")
+    out = [dict(a, tags=list(dict.fromkeys(t for c in a.get("covers") or [] for t in c.get("tags") or []))) for a in d.get("agents") or []]
+    return dict({k: d.get(k) for k in ("found", "model", "days", "n_days", "cost", "no_agent", "other_patterns")}, agents=out)
 
 
 def hsteps(day):

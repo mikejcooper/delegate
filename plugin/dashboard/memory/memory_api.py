@@ -75,8 +75,18 @@ def get(path, query):
                 return _json(raw_view.day_list(q["day"][0]))
             if path == "/raw/agents":
                 return _json(raw_view.agents())
-            if path in ("/raw/ideas", "/raw/jobs"):        # (old name too)
-                return _json(raw_view.ideas())
+            if path == "/raw/calls":
+                return _json(raw_view.calls())
+            if path == "/raw/call" and "kind" in q:
+                return _json(raw_view.call_example(q["kind"][0]))
+            if path == "/raw/goals":
+                return _json(raw_view.goals())
+            if path == "/raw/topics":
+                return _json(raw_view.topics((q.get("src") or [""])[0]))
+            if path == "/raw/topic" and "t" in q:
+                return _json(raw_view.topic_blocks(q["t"][0]))
+            if path == "/raw/summary" and "day" in q:
+                return _json(raw_view.summary(q["day"][0]))
             if path in ("/raw/threads", "/raw/paths") and "day" in q:
                 return _json(raw_view.threads(q["day"][0]))
             if path == "/raw/blocks" and "day" in q:
@@ -138,6 +148,8 @@ def post(path, body):
         return 400, "text/plain", b""
     if path == "/memory/catchup":                       # Catch up now, when memory is behind
         import today
+        if d.get("what") == "agents":                   # Suggested agents' Run now
+            return _json(today.request_find())
         return _json(today.request_catchup())
     if path == "/memory/pause":                         # {"paused": bool, "minutes": n | null (until resumed)}
         import today

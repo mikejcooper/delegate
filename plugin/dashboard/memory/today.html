@@ -15,20 +15,18 @@
     overview        /today?d=D1,D2        headline; day by day (click a bar to focus on a day, shift-click or tick
                                           chips to add days); What was done: one row per bucket with a line on it,
                                           a bucket with half the time or more opens into its biggest parts; small
-                                          cards for Still open, Agents you could build (by kind)
+                                          cards for Agents you could build (by kind)
     What you did    /today?p=did&d=…      day-by-day chart with big areas split into topic shades; every area opened into
                                           all its topics (shade, Mon–Fri day bars, time); same day picking as the overview
-    Still open      /today?p=open         a board with one column per who has it; cards carry day bars · finished as squares
     Agents          /today?p=ideas        every agent: a chart of when they came up (week or month, the picked agent
-                                          highlighted), then a card per kind (workflows, matters, threads), ranked by
+                                          highlighted), then a card per kind, ranked by
                                           the time each takes you
-    A day           /today?p=day&day=D    lanes per thread or agent idea with calls on top, time bars, worked-on chips
-    A topic         /today?p=topic&t=ID   one topic across days: time per day, every stretch about it (newest first),
-                                          its threads and the agent ideas they belong to
+    A day           /today?p=day&day=D    an hour grid: the day summary's bullets by part of the day, and its blocks to scale
+    A topic         /today?p=topic&t=ID   one topic across days: time per day, every stretch about it (newest first)
     An agent        /today?p=idea&idea=ID why card (confidence, case, watching for, steps, what it does, open items, counted facts), its
-                                          threads behind See them, its steps (ID: the agent's id, stable across runs)
+                                          steps (ID: the agent's id, stable across runs)
 
-  Words: a thread (look-back's, once called a "path"), a suggested agent (the agent finder's, mac/agent_ideas.py; the page's code sometimes calls it an "idea"). Blocks and steps are never listed:
+  Words: a suggested agent (the agent finder's, mac/agent_ideas.py; the page's code sometimes calls it an "idea"). Blocks and steps are never listed:
   the day page shows them only as the timeline strip.
 -->
 <style>
@@ -222,7 +220,7 @@ button.wfr:hover{background:var(--selb)}
 .sv-more{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--acc);cursor:pointer}.sv-out .sv-more{color:var(--ok)}
 /* an agent idea, mapped: what it does, How it works with its Detail control, What happens next */
 .crumb2{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--faint);margin:2px 0 4px}.crumb2 button{border:0;background:none;padding:0;font:inherit;color:var(--mute);cursor:pointer}.crumb2 button:hover{color:var(--blue);text-decoration:underline}
-/* Why this agent: one sentence, three numbers, its threads one click away */
+/* Why this agent: one sentence, three numbers, */
 /* the ⓘ tooltip (vendor steps.js) is coloured from --fg/--bg, which only the steps card sets: use the page's own ink */
 .c-tip{background:var(--ink);color:var(--card)}
 /* its steps: a thin rail joins the stage numbers (Summary) or the step numbers (Main points, Everything) */
@@ -589,11 +587,7 @@ button.lr:hover .n{color:var(--blue)}
 .lr .stp4{width:70px;flex:0 0 70px;gap:3px}.lr .stp4 i{height:6px}
 .lr .av{width:20px;height:20px;font-size:10px;flex:0 0 20px}
 .lr b{font-size:13px}
-.lr .sq{max-width:120px;justify-content:flex-end}
-/* iteration 4: status squares, Mon–Fri day bars */
-.sq{display:inline-flex;flex-wrap:wrap;gap:3px;max-width:240px;vertical-align:middle}
-.sq i{display:block;width:10px;height:10px;border-radius:2px}
-.sq.big i{width:13px;height:13px;border-radius:3px}
+/* Mon–Fri day bars */
 .db{display:inline-flex;align-items:flex-end;gap:3px;height:24px}
 .db i{display:block;width:12px;border-radius:2px 2px 1px 1px;background:var(--line2);min-height:3px}
 .dax{display:inline-flex;gap:3px;font-size:9px;color:var(--dim)}.dax span{width:12px;text-align:center}
@@ -613,19 +607,7 @@ button.kr4:hover{background:var(--hover)}
 .stp4{display:flex;gap:4px}.stp4 i{flex:1;height:8px;border-radius:4px;background:var(--line)}
 .stp4 i.on{background:var(--blue)}.stp4 i.nx{background:var(--greenbd)}
 .nxt{font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap}
-.whoboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start}
-.wcol{border-radius:12px;background:var(--card);border:1px solid var(--line);padding:12px}
-.wcol h3{margin:0 0 4px;font-size:13px;display:flex;align-items:center;gap:8px;min-width:0}
-.wcol h3 .nmw{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--bg);flex:0 0 26px}
-.wcol h3 small{margin-left:auto;font-size:20px;font-weight:700;color:var(--ink)}
-.wc{padding:10px 11px;border-radius:9px;background:var(--bg);border:1px solid var(--line2);margin-top:8px;display:block;width:100%;text-align:left}
-.wc b{display:block;font-size:13px;line-height:17px}
-.wc .k{font-size:11.5px;color:var(--mute2);margin-top:4px}
-.wc .bt{display:flex;align-items:flex-end;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--mute2)}
-.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
-.fg{display:flex;align-items:center;gap:12px;font-size:13px;min-width:0}
-.fg b{flex:0 0 190px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk{position:relative;display:inline-flex}
 .today{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--bluebd);background:var(--bluebg);color:var(--bluefg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;animation:tdin .15s ease-out}
 .today:hover{background:var(--todayhover)}@keyframes tdin{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
@@ -752,9 +734,9 @@ button.kr4:hover{background:var(--hover)}
   .low{grid-template-columns:1fr}
   .r8{grid-template-columns:12px minmax(0,1fr) 64px}.r8 .br{grid-column:2 / 4;grid-row:2}.r8 .sm8,.sub8{grid-column:1 / 4}
   .s8{grid-template-columns:minmax(0,1fr) 80px 56px}
-  .kr4{grid-template-columns:minmax(0,1fr) auto 56px}.kr4 .cl{display:none}.kr4 .sq{max-width:96px}.sq.big i{width:10px;height:10px}.kr4>:nth-child(3),.kr4>:nth-child(4){display:none}
+  .kr4{grid-template-columns:minmax(0,1fr) auto 56px}.kr4 .cl{display:none}.kr4>:nth-child(3),.kr4>:nth-child(4){display:none}
   .dr{grid-template-columns:14px minmax(0,1fr) 84px;padding-left:4px}.dr>:nth-child(4),.dr>:nth-child(5){display:none}
-  .gantt{grid-template-columns:110px minmax(0,1fr)}.fgrid{grid-template-columns:1fr}.fg b{flex-basis:130px}
+  .gantt{grid-template-columns:110px minmax(0,1fr)}
   .lanes4{grid-template-columns:minmax(0,1fr) 84px}.lanes4>:nth-child(4n+3),.lanes4>:nth-child(4n){display:none}
   .hbar{grid-template-columns:110px minmax(0,1fr) 56px}
 
@@ -1117,7 +1099,7 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
 .xin .xnr .w i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--line)}
 .xin .xnp{margin:10px 2px 0;font-size:12.5px;color:var(--mute2)}
 .xin .xnr{grid-template-columns:minmax(0,1fr) 110px 100px 104px}.xin .xnr.xpr{grid-template-columns:minmax(0,1fr) 220px 100px 104px}
-.xin .lk{text-align:right}.lk-b{font:inherit;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}.lk-b:hover{border-color:var(--ink2)}
+.xin .lk{text-align:right}.lk-b{font:inherit;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}.lk-b:hover{border-color:var(--ink2)}.lk-b:disabled{opacity:.55;cursor:default;border-color:var(--line)}
 .lk-x{font:inherit;font-size:12px;margin-left:6px;padding:0;border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer}.lk-x:hover{color:var(--ink)}
 .lk-on{font-size:12px;color:var(--mute);display:inline-flex;align-items:center;gap:5px}.lk-on i{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:xddp 1.4s ease-in-out infinite}
 .xin.xlo .xnr{grid-template-columns:minmax(0,1fr) 140px 104px}
@@ -1351,7 +1333,6 @@ const dl = (s) => DN[pd(s).getDay()] + ' ' + pd(s).getDate();
 const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const fm = (m) => { m = Math.round(m || 0); if (m < 1) return '<1m'; const h = Math.floor(m / 60), r = m % 60; return h ? h + 'h ' + String(r).padStart(2, '0') + 'm' : r + 'm'; };
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
-const THREAD = (n) => plural(n, 'thread', 'threads');
 
 // ---------------------------------------------------------------- the week in view
 const MLONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1359,43 +1340,33 @@ const isMonth = () => S.range === 'month';
 const mStart = (s) => s.slice(0, 8) + '01';
 const mShift = (s, n) => { const d = pd(mStart(s)); return iso(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 const mEnd = (s) => add(mShift(s, 1), -1);
-// the period on show: a week (S.w is its Monday) or, with S.range 'month', a calendar month (S.w is its 1st)
+// the period on show, S.w its first day: the last 7 days up to today (S.range '', the default), or with S.range 'week' a
+// calendar week from its Monday, or with 'month' a calendar month. ‹ › step the 7 days back a week at a time
+const isLast7 = () => !S.range;
+const last7 = () => add(D.today, -6);
+function perOf(d) {   // the first day of the period that has this day in it
+  if (isMonth()) return mStart(d);
+  if (!isLast7()) return monday(d);
+  let m = last7(); while (d < m) m = add(m, -7); return m;
+}
 function week() { const n = isMonth() ? pd(mEnd(S.w)).getDate() : 7; return Array.from({length: n}, (_, i) => add(S.w, i)); }
 function inWeek(d) { const W = week(); return d >= W[0] && d <= W[W.length - 1]; }
-const thisPeriod = () => isMonth() ? mStart(D.today) === S.w : monday(D.today) === S.w;
+const thisPeriod = () => perOf(D.today) === S.w;
 const wkSpan = (m) => pd(m).getDate() + (pd(m).getMonth() !== pd(add(m, 6)).getMonth() ? ' ' + MN[pd(m).getMonth()] : '') + ' – ' + pd(add(m, 6)).getDate() + ' ' + MN[pd(add(m, 6)).getMonth()];
 const perName = () => isMonth() ? MLONG[pd(S.w).getMonth()] : wkSpan(S.w);                       // "23 – 29 Nov" / "November"
-const perLow = () => thisPeriod() ? (isMonth() ? 'this month' : 'this week') : isMonth() ? 'in ' + perName() : 'the week of ' + dl(S.w);
-const perCap = () => { const x = perLow(); return x[0].toUpperCase() + x.slice(1); };
-const toRange = (r) => { S.range = r; S.w = r === 'month' ? mStart(S.w) : monday(mEnd(S.w) < D.today ? mEnd(S.w) : D.today); S.sel = []; };
-const byId = () => Object.fromEntries(D.threads.map((p) => [p.id, p]));
-function weekMin(pid) { return week().reduce((t, d) => t + ((D.days[d] && D.days[d].per[pid]) || 0), 0); }
-function groupOf(p) { return p ? (p.bucket || p.kind || 'other') : null; }
+const perLow = () => thisPeriod() ? (isMonth() ? 'this month' : isLast7() ? 'in the last 7 days' : 'this week') : isLast7() ? perName() : isMonth() ? 'in ' + perName() : 'the week of ' + dl(S.w);
+const perCap = () => { const x = perLow().replace(/^in the last/, 'last'); return x[0].toUpperCase() + x.slice(1); };
+const toRange = (r) => {   // 7 days is always the latest; a week or month is the one the period on show is in
+  const W = week(), end = W[W.length - 1] < D.today ? W[W.length - 1] : D.today, from = S.range === 'week' && r === 'month' ? S.w : end;
+  S.range = r; S.w = r ? perOf(from) : last7(); S.sel = []; };
 let COLOURS = {};
 // every area gets its colour from its place in the data's own list of areas, so it's the same on every page; anything
 // not in that list takes the next free colour as it's drawn
 const seedColours = () => { COLOURS = {}; ((D && D.areas) || []).forEach((a) => colourOf(a)); };
 function colourOf(g) { if (g == null) return NONE; if (!(g in COLOURS)) COLOURS[g] = PAL[Object.keys(COLOURS).length % PAL.length]; return COLOURS[g]; }
-function stateChip(p) {
-  if (p.state === 'done') return '<span class="chip done">Done</span>';
-  if (p.state === 'you') return '<span class="chip you">Needs you</span>';
-  return `<span class="chip wait">${esc(p.waiting_on || 'waiting')}</span>`;
-}
 function weekData() {
-  const W = week(), P = byId(), total = W.reduce((t, d) => t + (D.days[d] ? D.days[d].active : 0), 0);
-  const other = W.reduce((t, d) => t + ((D.days[d] && D.days[d].per['']) || 0), 0);
-  const threads = D.threads.filter((p) => p.days.some(inWeek)).map((p) => ({...p, wmin: weekMin(p.id)}));
-  const ideas = [], loose = threads;   // the older agent finder's ideas are gone: every thread is loose
-  const open = threads.filter((p) => p.state !== 'done');
-  const skipped = D.skipped.filter((x) => inWeek(x.date));
-  const days = W.filter((d) => D.days[d]).length;
-  return {W, P, total, other, threads, ideas, loose, open, skipped, days};
-}
-// an agent idea, or a lone thread, as one "thing you did"
-function things(w) {
-  return w.ideas.map((j) => ({kind: 'idea', name: nm(j), key: j.name, label: j.label, group: groupOf(j.ps[0]), ps: j.ps, min: j.wmin, j}))
-    .concat(w.loose.map((p) => ({kind: 'thread', name: p.title, group: groupOf(p), ps: [p], min: p.wmin})))
-    .sort((a, b) => b.min - a.min);
+  const W = week();
+  return {W, days: W.filter((d) => D.days[d]).length, total: W.reduce((t, d) => t + (D.days[d] ? D.days[d].active : 0), 0)};
 }
 // an agent's name for showing (its key, "name", is its id: stable from run to run, used in links and lookups)
 const nm = (j) => j ? (j.title || j.agent_name || j.name) : '';   // the finder's plain title, else its name
@@ -1407,10 +1378,10 @@ function srcPick() {
     (SRC ? `<span class="pill" title="Made-up test data, not your real work">Simulated</span>` : '');
 }   // the picker sits on the right of every page's bar
 // moved off today? another week or month, Month view, days picked on the chart, or another day's page
-const awayFromToday = () => S.p === 'day' ? S.day !== D.today : (isMonth() || !thisPeriod() || (S.sel || []).length > 0);
+const awayFromToday = () => S.p === 'day' ? S.day !== D.today : (!isLast7() || !thisPeriod() || (S.sel || []).length > 0);
 function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on every page's bar; ‹ DAY Tue 24 Nov ▾ › on a day's page
-  const all = Object.keys(D.days).sort(), first = all[0] || D.today, M = isMonth(), DAY = S.p === 'day' && S.day, open = S.open.pick;
-  const seg = `<div class="seg"><button type="button" class="${DAY ? 'on' : ''}" data-range="day">Day</button><button type="button" class="${DAY || M ? '' : 'on'}" data-range="">Week</button><button type="button" class="${M && !DAY ? 'on' : ''}" data-range="month">Month</button></div>`;
+  const all = Object.keys(D.days).sort(), first = all[0] || D.today, M = isMonth(), L7 = isLast7(), DAY = S.p === 'day' && S.day, open = S.open.pick;
+  const seg = `<div class="seg"><button type="button" class="${DAY ? 'on' : ''}" data-range="day">Day</button><button type="button" class="${DAY || !L7 ? '' : 'on'}" data-range="">7 days</button><button type="button" class="${S.range === 'week' && !DAY ? 'on' : ''}" data-range="week">Week</button><button type="button" class="${M && !DAY ? 'on' : ''}" data-range="month">Month</button></div>`;
   const chev = '<svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="' + THEME.chev + '" stroke-width="1.5" stroke-linecap="round"/></svg>';
   if (DAY) {                          // a day: ‹ › step through recorded days; the menu lists the last two weeks of them
     const i = all.indexOf(S.day), name = DN[pd(S.day).getDay()] + ' ' + pd(S.day).getDate() + ' ' + MN[pd(S.day).getMonth()];
@@ -1420,36 +1391,24 @@ function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on every p
   }
   const opts = [];
   if (M) for (let m = mStart(D.today); m >= mStart(first); m = mShift(m, -1)) opts.push([m, MLONG[pd(m).getMonth()] + (pd(m).getFullYear() !== pd(D.today).getFullYear() ? ' ' + pd(m).getFullYear() : ''), m === mStart(D.today) ? 'this month' : '']);
+  else if (L7) for (let m = last7(); add(m, 6) >= first && opts.length < 12; m = add(m, -7)) opts.push([m, wkSpan(m), m === last7() ? 'last 7 days' : '']);
   else for (let m = monday(D.today); m >= monday(first) && opts.length < 12; m = add(m, -7)) opts.push([m, wkSpan(m), m === monday(D.today) ? 'this week' : '']);
-  const atStart = M ? S.w <= mStart(first) : S.w <= monday(first);
+  const atStart = M ? S.w <= mStart(first) : L7 ? S.w <= first : S.w <= monday(first);
   const menu = open ? `<div class="pop" role="dialog" aria-label="Pick a period">${seg}
     ${opts.map(([v, t, n]) => `<button type="button" class="op${v === S.w ? ' on' : ''}" data-per="${v}">${esc(t)}<span>${n}</span></button>`).join('')}</div>` : '';
-  return `${awayFromToday() ? '<button type="button" class="today" data-today="1" title="Back to this week">This week</button>' : ''}<span class="pk"><span class="ctl"><button type="button" class="ar2" data-w="-1" aria-label="Earlier" ${atStart ? 'disabled' : ''}>‹</button><button type="button" class="lb${open ? ' open' : ''}" data-tog="pick" aria-expanded="${!!open}" aria-haspopup="dialog"><small>${M ? 'Month' : 'Week'}</small>${esc(perName())}${chev}</button><button type="button" class="ar2" data-w="1" aria-label="Later" ${thisPeriod() ? 'disabled' : ''}>›</button></span>${menu}</span>`;
+  return `${awayFromToday() ? '<button type="button" class="today" data-today="1" title="Back to the last 7 days">Last 7 days</button>' : ''}<span class="pk"><span class="ctl"><button type="button" class="ar2" data-w="-1" aria-label="Earlier" ${atStart ? 'disabled' : ''}>‹</button><button type="button" class="lb${open ? ' open' : ''}" data-tog="pick" aria-expanded="${!!open}" aria-haspopup="dialog"><small>${M ? 'Month' : L7 ? (thisPeriod() ? 'Last 7 days' : '7 days') : 'Week'}</small>${esc(perName())}${chev}</button><button type="button" class="ar2" data-w="1" aria-label="Later" ${thisPeriod() ? 'disabled' : ''}>›</button></span>${menu}</span>`;
 }
 const backBar = (x) => `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>${esc(x)}</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${weekNav()}</span></div>`;
 const when = (s) => { if (!s) return 'not run yet'; const d = s.slice(0, 10); return (d === D.today ? 'today' : dl(d)) + ' ' + s.slice(11, 16); };
 
 // ---------------------------------------------------------------- pages
-// iteration 4 parts: one square per thread in its status colour, and Mon–Fri day bars (height = time that day)
-const SC = {done: 'var(--green)', wait: 'var(--amber)', you: 'var(--blue)'}, SO = {you: 0, wait: 1, done: 2};
-function squares(ps, big) {
-  return `<span class="sq${big ? ' big' : ''}">` + ps.slice().sort((a, b) => SO[a.state] - SO[b.state]).map((p) => `<i style="background:${SC[p.state]}" title="${esc(p.title)}"></i>`).join('') + '</span>';
-}
-function barDays() { return week().filter((d, i) => i < 5 || D.days[d]); }
-function dayMax() {
-  let m = 1; barDays().forEach((d) => { const x = D.days[d]; if (x) Object.entries(x.per).forEach(([k, v]) => { if (k) m = Math.max(m, v); }); }); return m;
-}
-function dayBars(p, mx) {
-  return '<span class="db">' + barDays().map((d) => { const m = (D.days[d] && D.days[d].per[p.id]) || 0;
-    return `<i title="${esc(dl(d))} · ${m ? fm(m) : 'not worked on'}" style="height:${m ? Math.max(4, Math.round(24 * Math.sqrt(m / mx))) : 3}px;${m ? 'background:' + SC[p.state] : ''}"></i>`; }).join('') + '</span>';
-}
+function barDays() { return week().filter((d) => pd(d).getDay() % 6 || D.days[d]); }
 const dayAxis = () => '<span class="dax">' + barDays().map((d) => `<span>${DN[pd(d).getDay()][0]}</span>`).join('') + '</span>';
-const holder = (p) => p.state === 'you' ? 'You' : p.state === 'done' ? 'Done' : (p.waiting_on || 'someone');
 // Overview: what was done over the days picked (all of the week by default), one row per bucket.
 // A bucket with half or more of the time opens into its biggest parts. Pick days on the chart: click one, shift-click to add.
 function capital(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 function picked(w) { const ds = (S.sel || []).filter((d) => w.W.includes(d) && D.days[d]); return ds.length ? ds : w.W.filter((d) => D.days[d]); }
-// time by area and topic (tags.py gives every block one topic as it is made; blocks without one are "Not sorted yet")
+// time by area and topic (tags.py gives every block one topic, every hour; blocks without one are "Not sorted yet")
 const areaOf = (tid) => tid ? ((D.topics[tid] || {}).area || 'Unsorted') : '';
 function doneIn(days) {
   const g = {}, parts = {}, ts = {}, ls = {}, la = {};
@@ -1469,7 +1428,7 @@ const LSN_TIP = 'Also playing in the background while you did other things: not 
 const HEADPHONES = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>`;
 const lsnTag = (m) => m ? `<span class="lsn" title="${fm(m)} listening. ${LSN_TIP}">${HEADPHONES}+${fm(m)}</span>` : '';
 function bucketLine(k, x) {
-  if (!k) return 'Not sorted yet: each day gets its topics once it has ended.';
+  if (!k) return 'Your latest work. It’s sorted into topics at the next hourly update.';
   const top = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), n = top.length;
   if (!n) return '';
   // work Claude did on the computer (its steps begin "Claude ") is said as Claude's, so it isn't read as yours
@@ -1506,7 +1465,7 @@ const TICK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke
 function pageOverview() {
   const w = weekData();
   if (!w.days) return weekBar() + `<div class="card empty">Nothing recorded ${esc(perLow())}.</div>`;
-  const P = w.P, days = picked(w), all = days.length === w.W.filter((d) => D.days[d]).length && !(S.sel || []).length;
+  const days = picked(w), all = days.length === w.W.filter((d) => D.days[d]).length && !(S.sel || []).length;
   const gm = doneIn(w.W.filter((d) => D.days[d])).g; delete gm[''];
   const top = Object.entries(gm).sort((a, b) => b[1] - a[1])[0];
   const max = Math.max(60, ...w.W.map((d) => D.days[d] ? D.days[d].active : 0)), top3h = Math.ceil(max / 60);
@@ -1720,19 +1679,18 @@ function pageDid() {
   <div class="sh sh2"><h2>Every topic</h2><span class="c">${esc(label)} · ${fm(total)}</span></div>${rows || '<div class="note">Nothing recorded on these days.</div>'}</div>`;
 }
 
-// A topic: everything recorded about one thing, across days. Time per day, every stretch (block) about it, and the
-// threads and agent ideas it shows up in.
+// A topic: everything recorded about one thing, across days. Time per day, and every stretch (block)
+// about it.
 function pageTopic() {
   const tid = S.topic, t = D.topics[tid];
   if (!t) return backBar('Topic') + '<div class="card empty">This topic isn\'t in memory any more.</div>';
-  const P = byId(), col = colourOf(t.area || null);
+  const col = colourOf(t.area || null);
   const own = (d) => (D.days[d].tper || {})[tid] || 0, bg = (d) => (D.days[d].tlisten || {})[tid] || 0;
   const days = Object.keys(D.days).sort().filter((d) => own(d) || bg(d));
   const total = days.reduce((s, d) => s + own(d), 0), heard = days.reduce((s, d) => s + bg(d), 0);
   const mx = Math.max(1, ...days.map((d) => own(d) + bg(d)));
   const stretches = days.slice().reverse().map((d) => ({d, bs: D.days[d].blocks.filter((b) => b[5] === tid),
     hs: (D.days[d].heard || []).filter((h) => h[0] === tid)})).filter((x) => x.bs.length || x.hs.length);
-  const threads = D.threads.filter((p) => p.topic === tid);
   const hatchBg = `repeating-linear-gradient(135deg,${col} 0 3px,transparent 3px 7px)`;
   const bars = days.map((d) => `<button type="button" class="tcol" data-day="${d}" title="${esc(dl(d))} · ${fm(own(d))}${bg(d) ? ' + ' + fm(bg(d)) + ' listening in the background' : ''} · open the day">
       <span class="tb2" style="flex-direction:column;justify-content:flex-end">${bg(d) ? `<i style="height:${Math.max(4, Math.round(100 * bg(d) / mx))}%;background:${hatchBg};border-radius:4px 4px 0 0"></i>` : ''}${own(d) ? `<i style="height:${Math.max(4, Math.round(100 * own(d) / mx))}%;background:${col};border-radius:${bg(d) ? 0 : '4px 4px 0 0'}"></i>` : ''}</span><b>${fm(own(d))}</b>${bg(d) ? `<span class="lsn" style="margin:0">+${fm(bg(d))}</span>` : ''}<small>${esc(dl(d))}</small></button>`).join('');
@@ -1759,77 +1717,7 @@ function pageTopic() {
     ${t.about ? `<div class="note" style="margin-top:6px">${esc(t.about)}</div>` : ''}</div>
   <div class="card"><div class="sh"><h2>Day by day</h2><span class="c">time on this topic${heard ? ' · hatched: playing in the background while you did other things, not counted in your time' : ''} · click a day to open it</span></div><div class="tcols">${bars || '<div class="note">No time recorded.</div>'}</div></div>
   <div class="card"><div class="sh"><h2>Stretches</h2><span class="c">${plural(stretches.reduce((s, x) => s + groups(x.bs).length, 0), 'stretch', 'stretches')} of work${heard ? ', and what played in the background' : ''}, newest first</span></div>
-    ${stretches.map((x) => `<div class="sdh">${esc(DN[pd(x.d).getDay()] + ' ' + pd(x.d).getDate() + ' ' + MN[pd(x.d).getMonth()])}<span>${fm(own(x.d))}${bg(x.d) ? ' + ' + fm(bg(x.d)) + ' listening' : ''}</span></div>` + strs(x)).join('')}</div>
-  ${threads.length ? `<div class="card"><div class="sh"><h2>Threads</h2><span class="c">found by look-back</span></div>
-    ${threads.map((p) => `<button type="button" class="ol olb" data-thread="${esc(p.id)}"><b>${esc(p.title)}</b>${stateChip(p)}<span class="mute" style="margin-left:auto">View →</span></button>`).join('')}</div>` : ''}`;
-}
-
-// A thread: one piece of work from what started it to where it stands. Laid out like a topic: its status and where
-// it stands, time per day, then its links oldest first (a story), each opening to the steps behind it with their
-// screens; at the end the topics and agent idea it belongs to.
-function pageThread() {
-  const p = D.threads.find((x) => x.id === S.thread);
-  if (!p) return backBar('Thread') + '<div class="card empty">This thread isn\'t in memory any more.</div>';
-  const per = (d) => ((D.days[d] || {}).per || {})[p.id] || 0;
-  const days = (p.days || []).filter((d) => D.days[d]), total = days.reduce((s, d) => s + per(d), 0), mx = Math.max(1, ...days.map(per));
-  const tops = Object.entries(p.topics || {}).sort((a, b) => b[1] - a[1]).map((x) => x[0]).filter((t) => D.topics[t]);
-  const col = colourOf(((D.topics[tops[0]] || {}).area) || null);
-  const bars = days.map((d) => `<button type="button" class="tcol" data-day="${d}" title="${esc(dl(d))} · ${fm(per(d))} · open the day">
-      <span class="tb2" style="flex-direction:column;justify-content:flex-end">${per(d) ? `<i style="height:${Math.max(4, Math.round(100 * per(d) / mx))}%;background:${col};border-radius:4px 4px 0 0"></i>` : ''}</span><b>${fm(per(d))}</b><small>${esc(dl(d))}</small></button>`).join('');
-  const byDay = {};
-  (p.links || []).forEach((l, i) => (byDay[l.d] = byDay[l.d] || []).push([l, i]));
-  const row = ([l, i]) => {
-    const k = 'thl:' + p.id + ':' + i, on = !!S.open[k];
-    return `<button type="button" class="str thl${on ? ' on' : ''}" data-tog="${esc(k)}" aria-expanded="${on}"><span class="tm">${esc(l.t)}</span><div><b>${esc(l.what)}</b>${l.where ? `<p>${esc(String(l.where).split(' | ')[0])}</p>` : ''}</div><span class="is-c" aria-hidden="true">›</span></button>${on ? thSteps(l) : ''}`;
-  };
-  const tl = Object.keys(byDay).sort().map((d) => `<div class="sdh">${esc(DN[pd(d).getDay()] + ' ' + pd(d).getDate() + ' ' + MN[pd(d).getMonth()])}<span>${per(d) ? fm(per(d)) : ''}</span></div>` + byDay[d].map(row).join('')).join('');
-  return `${backBar(p.title)}
-  <div><div class="kick">Thread</div><h1>${esc(p.title)}</h1>
-    <div class="cov">${stateChip(p)}${p.bucket ? `<span class="cl" style="background:none;border:1px solid var(--line);color:var(--ink2)">${esc(p.bucket)}</span>` : ''}
-      <span>${fm(total)} over ${plural(days.length, 'day', 'days')}${days.length ? ' · ' + esc(dl(days[0])) + (days.length > 1 ? ' – ' + esc(dl(days[days.length - 1])) : '') : ''}</span></div>
-    ${p.now ? `<div class="note" style="margin-top:6px">${esc(p.now)}</div>` : ''}</div>
-  ${days.length ? `<div class="card"><div class="sh"><h2>Day by day</h2><span class="c">time on this thread · click a day to open it</span></div><div class="tcols">${bars}</div></div>` : ''}
-  <div class="card"><div class="sh"><h2>What happened</h2><span class="c">${plural((p.links || []).length, 'moment', 'moments')}, oldest first · open one to see the steps behind it</span></div>${tl || '<div class="note">No links recorded.</div>'}</div>
-  ${tops.length ? `<div class="card"><div class="sh"><h2>Part of</h2></div><div class="chipw">${tops.map((t) => `<button type="button" class="cp" data-topic="${esc(t)}">Topic · ${esc(D.topics[t].name)} →</button>`).join('')}</div>${p.kind ? `<div class="note" style="margin-top:10px">Kind of work: ${esc(p.kind)}</div>` : ''}</div>` : ''}`;
-}
-// the steps behind one link (its block, or for a "step" link the steps at its time), fetched once per day
-function thSteps(l) {
-  const all = (S.hsteps || {})[l.d];
-  if (!all) { thLoad(l.d); return '<div class="ths note">Loading the steps…</div>'; }
-  let st = all.filter((x) => x.first >= l.lo && x.first <= l.hi);
-  if (l.step) {        // a step link: the step(s) at its time that best match what it says happened
-    const at = st.filter((x) => String(x.time).startsWith(l.t)), ws = new Set(String(l.what).toLowerCase().match(/[a-z]{4,}/g) || []);
-    const sc = (x) => (String(x.action_description + ' ' + x.where).toLowerCase().match(/[a-z]{4,}/g) || []).filter((w) => ws.has(w)).length;
-    const top = Math.max(0, ...at.map(sc));
-    if (at.length) st = top ? at.filter((x) => sc(x) === top) : at;
-  }
-  if (!st.length) return '<div class="ths note">No steps recorded for this moment.</div>';
-  return `<div class="ths">${st.map((x) => `<div class="thst"><span class="tm">${esc(String(x.time).split('–')[0])}</span><div><b>${esc(x.action_description)}</b>${x.content_description ? `<p>${esc(x.content_description)}</p>` : ''}</div><a href="/raw/shot/${x.last}.jpg" target="_blank" rel="noopener" title="Open the screen"><img loading="lazy" src="/raw/shot/${x.last}.jpg?plain=1" alt="" onerror="this.parentNode.remove()"></a></div>`).join('')}</div>`;
-}
-async function thLoad(day) {
-  S.hsteps = S.hsteps || {};
-  if (S.hsteps[day] !== undefined) return;
-  S.hsteps[day] = undefined; (S.thBusy = S.thBusy || {});
-  if (S.thBusy[day]) return; S.thBusy[day] = 1;
-  try { S.hsteps[day] = await (await fetch('/raw/hsteps?day=' + day, {cache: 'no-store'})).json(); } catch (e) { S.hsteps[day] = []; }
-  render();
-}
-
-function pageOpen() {
-  const w = weekData(), mx = dayMax(), cols = {};
-  w.open.forEach((p) => (cols[holder(p)] = cols[holder(p)] || []).push(p));
-  const keys = Object.keys(cols).sort((a, b) => (b === 'You') - (a === 'You') || cols[b].length - cols[a].length);
-  const av = (k) => { if (k === 'You') return ['var(--blue)', 'You']; const m = /\(([^)]+)\)/.exec(k); return ['var(--amber)', ((m ? m[1] : k).trim()[0] || '?').toUpperCase()]; };
-  const done = w.threads.filter((p) => p.state === 'done'), fin = {};
-  done.forEach((p) => { const k = p.title; (fin[k] = fin[k] || []).push(p); });
-  const lastDay = [...w.W].reverse().find((d) => D.days[d]);
-  return `${backBar('Still open')}
-  <div><div class="kick">Still open</div><h1>${w.open.length} open <span>${lastDay ? 'at the end of ' + esc(dl(lastDay)) + ' ' : ''}· by who has it · bars = time each day</span></h1></div>
-  ${w.open.length ? `<div class="whoboard">${keys.map((k) => { const [c, l] = av(k); return `<div class="wcol"><h3><span class="av" style="background:${c}">${esc(l)}</span><span class="nmw" title="${esc(k)}">${esc(k)}</span><small>${cols[k].length}</small></h3>` +
-    cols[k].sort((a, b) => b.wmin - a.wmin).map((p) => `<button type="button" class="wc" data-thread="${esc(p.id)}" title="${esc(p.now || '')}"><b>${esc(p.title)}</b><div class="bt">${dayBars(p, mx)}<span>${fm(p.wmin)}</span></div></button>`).join('') + '</div>'; }).join('')}</div>`
-    : '<div class="card empty">Nothing left open.</div>'}
-  <div class="card"><div class="sh"><h2>Finished this week</h2><span class="c">${THREAD(done.length)}</span></div>
-    ${done.length ? `<div class="fgrid">${Object.entries(fin).sort((a, b) => b[1].length - a[1].length).map(([k, ps]) => `<div class="fg"><b title="${esc(k)}">${esc(k)}</b>${squares(ps, true)}<span class="mute">${ps.length}</span></div>`).join('')}</div>` : '<div class="note">Nothing finished yet.</div>'}</div>`;
+    ${stretches.map((x) => `<div class="sdh">${esc(DN[pd(x.d).getDay()] + ' ' + pd(x.d).getDate() + ' ' + MN[pd(x.d).getMonth()])}<span>${fm(own(x.d))}${bg(x.d) ? ' + ' + fm(bg(x.d)) + ' listening' : ''}</span></div>` + strs(x)).join('')}</div>`;
 }
 
 // the Agents page: every agent grouped by its topic (area), then by size, large first. Size is your own time a week on
@@ -2056,9 +1944,14 @@ function pageAgentIdeas() {
   const quietGoal = new Set(na.filter(quiet).map((r) => r.goal));
   const op = (I.other_patterns || []).filter(onSel).sort((p, q) => (q.days || []).length - (p.days || []).length);
   const dd = (d) => d ? pd(d).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
+  // the finder runs on Mondays and Thursdays (auto.py), or now
+  const F = (D.auto || {}).find, st = F ? S.findAsked && Date.now() - S.findAsked < 90000 && F.state !== 'running' ? 'asked' : F.state : '', busy = st === 'asked' || st === 'running';
+  const next = F ? new Date(F.next * 1000).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+  const runLine = !F ? '' : busy ? ` · ${st === 'running' ? 'looking through your last 7 days, about 15 minutes' : 'starting within a minute'}` : ` · ${st === 'failed' ? 'the last run failed · ' : ''}next run ${next}`;
   return `<div class="bar"><button type="button" class="back" data-go="">← Memory</button><span class="mute">/</span><b>Suggested agents</b><span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">${EMBED ? srcPick() : ''}${weekNav()}</span></div>
   <div class="xih"><div><div class="kick">Memory</div><h1>Suggested agents</h1>
-    <p class="agsub">${sugLine(all)} · from your work ${I.days ? `${dd(I.days[0])} to ${dd(I.days[1])}` : `over ${nd} days`}</p></div>
+    <p class="agsub">${sugLine(all)} · from your work ${I.days ? `${dd(I.days[0])} to ${dd(I.days[1])}` : `over ${nd} days`}${runLine}</p></div>
+    ${F ? `<button type="button" class="lk-b" data-findnow="1"${busy ? ' disabled' : ''} title="Looks through your last 7 days again. It runs on its own on Mondays and Thursdays.">${busy ? (st === 'running' ? 'Running…' : 'Starting…') : 'Run now'}</button>` : ''}
     <div class="xiseg" role="group" aria-label="Filter agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" class="${k === kind ? 'on' : ''}">${l} <span>${n}</span></button>`).join('')}</div></div>
   ${w.days ? ideasChart(w, sel) : ''}
   ${sel.size ? `<p class="agsub">${plural(xs.length, 'agent', 'agents')} on ${esc(whenSel)}, the most time saved first</p>` : ''}
@@ -2513,7 +2406,7 @@ function pageDay() {
   // day's digest; on the right its blocks to scale, coloured by area, hatched when they belong to a routine.
   const d = S.day, x = D.days[d];
   if (!x) return backBar('A day') + '<div class="card empty">Nothing recorded on this day.</div>';
-  const TH = byId(), IDEA = {};
+  const IDEA = {};
   const agentOf = (pid, step) => { const sj = step && IDEA[step]; return sj && sj.label === 'workflow' ? nm(sj) : ''; };   // hatched: a workflow agent's block
   const parts = x.parts || [];
   const sumM = parts.reduce((s, p) => s + p.min, 0), k = sumM > x.active ? x.active / sumM : 1;   // blocks overlap: scale parts to the day's active time
@@ -2776,10 +2669,9 @@ function renderPipe() {
   const tip = (base, k) => esc(base + (A && A.notes[k] ? ' · last check: ' + A.notes[k] : ''));
   const spentTip = A ? Object.entries(A.by || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' $' + v.toFixed(2)).join(' · ') : '';
   document.getElementById('pipe').innerHTML = `<span class="lab">PIPELINE</span>
-    <span class="pp"><i></i>Steps <small>live</small></span><span class="pp"><i></i>Blocks <small>live</small></span>
-    <span class="pp${paused('day')}" title="${tip('Topics and the day\'s headline: every 30 minutes when there is new activity', 'day')}"><i></i>Topics + headline <small>${A ? 'every 30 min' + note('day') : 'evening'}</small></span><span class="sep"></span><span class="lab">AGENTS</span>
-    <span class="pp ${stale(r.lookback)}${paused('threads')}" title="${tip('The look-back agent finds each thread: one case or task, and where it stands', 'threads')}"><i></i>Identify threads <small>${esc(when(r.lookback))}${note('threads')}</small></span>
-    <span class="pp ${stale((D.agent_ideas || {}).found)}" title="The agent finder (agent_ideas.py): the agents it suggests from your weeks"><i></i>Suggest agents <small>${esc(when((D.agent_ideas || {}).found))}</small></span>
+    <span class="pp"><i></i>Steps <small>live</small></span>
+    <span class="pp${paused('day')}" title="${tip('Blocks, topics and the day\'s summary: every hour when there is new activity', 'day')}"><i></i>Blocks, topics + summary <small>${A ? 'every hour' + note('day') : 'evening'}</small></span><span class="sep"></span><span class="lab">AGENTS</span>
+    <span class="pp ${stale((D.agent_ideas || {}).found)}" title="The agent finder (agent_ideas.py): the agents it suggests from your weeks, on Mondays and Thursdays"><i></i>Suggest agents <small>${esc(when((D.agent_ideas || {}).found))}</small></span>
     ${A ? `<span class="pp" title="${esc('AI spend today, by stage: ' + (spentTip || 'nothing yet'))}"><i></i>$${A.spent.toFixed(2)} <small>today</small></span>` : ''}
     <span class="mute" style="margin-left:auto;font-size:12px">${A ? 'runs on its own when there is new activity' : 'amber = run by hand, older than today'}</span>`;
 }
@@ -2788,8 +2680,8 @@ function render() {
   if (!D) return;
   renderTools(); renderPipe();
   const app = document.getElementById('app');
-  app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'open' ? pageOpen() : S.p === 'ideas' ? pageIdeas() : S.p === 'day' && S.day ? pageDay() : S.p === 'agent' && S.ag ? pageAgentIdea() : S.p === 'topic' && S.topic ? pageTopic() : S.p === 'thread' && S.thread ? pageThread() : pageOverview();
-  document.title = 'Delegate · ' + ({did: 'What you did', open: 'Still open', ideas: 'Agents', day: 'A day', agent: S.ag || 'Agent', topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic', thread: ((D.threads.find((x) => x.id === S.thread) || {}).title) || 'Thread'}[S.p] || 'Memory');
+  app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'ideas' ? pageIdeas() : S.p === 'day' && S.day ? pageDay() : S.p === 'agent' && S.ag ? pageAgentIdea() : S.p === 'topic' && S.topic ? pageTopic() : pageOverview();
+  document.title = 'Delegate · ' + ({did: 'What you did', ideas: 'Agents', day: 'A day', agent: S.ag || 'Agent', topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic', thread: ((D.threads.find((x) => x.id === S.thread) || {}).title) || 'Thread'}[S.p] || 'Memory');
   tellParent();
 }
 function urlFor() {
@@ -2799,7 +2691,6 @@ function urlFor() {
   if (S.p === 'day' && S.day) q.set('day', S.day);
   if (S.p === 'agent' && S.ag) q.set('ag', S.ag);
   if (S.p === 'topic' && S.topic) q.set('t', S.topic);
-  if (S.p === 'thread' && S.thread) q.set('th', S.thread);
   if (S.range) q.set('range', S.range);
   if (EMBED) q.set('embed', '1');
   if (S.w && !thisPeriod()) q.set('w', S.w);
@@ -2809,10 +2700,12 @@ function urlFor() {
 }
 function readUrl() {
   const q = new URLSearchParams(location.search);
-  S.p = q.get('p') || ''; S.p = {jobs: 'ideas', job: 'ideas', idea: 'ideas'}[S.p] || S.p;   // old links (?p=jobs, ?p=job, an older idea's ?p=idea): Suggested agents
-  S.sel = (q.get('d') || '').split(',').filter(Boolean); S.day = q.get('day'); S.idea = q.get('idea') || q.get('job'); S.ag = q.get('ag'); S.topic = q.get('t'); S.thread = q.get('th'); S.g = q.get('g') || ''; S.rank = q.get('rank') || ''; S.av = ['classic', 'topic'].includes(q.get('v')) ? q.get('v') : ''; S.range = q.get('range') === 'month' ? 'month' : ''; S.w = q.get('w') || (S.day ? monday(S.day) : monday(D.today)); if (S.range) S.w = mStart(S.w);
+  S.p = q.get('p') || ''; S.p = {jobs: 'ideas', job: 'ideas', idea: 'ideas'}[S.p] || S.p;
+  if (S.p === 'open' || S.p === 'thread') S.p = '';   // pages that went with threads (22 Dec 2026)
+  // old links (?p=jobs, ?p=job, an older idea's ?p=idea): Suggested agents
+  S.sel = (q.get('d') || '').split(',').filter(Boolean); S.day = q.get('day'); S.idea = q.get('idea') || q.get('job'); S.ag = q.get('ag'); S.topic = q.get('t'); S.g = q.get('g') || ''; S.rank = q.get('rank') || ''; S.av = ['classic', 'topic'].includes(q.get('v')) ? q.get('v') : ''; S.range = ['month', 'week'].includes(q.get('range')) ? q.get('range') : ''; S.w = q.get('w') || perOf(S.day || D.today); if (S.range) S.w = perOf(S.w);
 }
-function go(p, extra) { Object.assign(S, {p}, extra || {}); if (S.p === 'day' && S.day) S.w = isMonth() ? mStart(S.day) : monday(S.day); history.pushState(null, '', urlFor()); render(); window.scrollTo(0, 0); }
+function go(p, extra) { Object.assign(S, {p}, extra || {}); if (S.p === 'day' && S.day) S.w = perOf(S.day); history.pushState(null, '', urlFor()); render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', () => { if (D) { readUrl(); render(); } });
 
 // the agent page's "Anything to add?": kept as you type, no redraw (that would lose the cursor)
@@ -2826,7 +2719,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest('[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-thread],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-uimpl],[data-umreset],[data-ustg]');
+  const t = ev.target.closest('[data-findnow],[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-scroll],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-uimpl],[data-umreset],[data-ustg]');
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
   if (t.dataset.ag) {   // every suggested agent, a change to a workflow too, opens in the Builder, one page from Look into it to built
@@ -2907,6 +2800,11 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.lookstop) {         // Stop: the row goes back to Look into it (its folder is cleared)
     await fetch('/memory/look-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: t.dataset.lookstop, text: t.dataset.ltext, stop: true, src: SRC || ''})}).catch(() => {});
     load(); return; }
+  if (t.dataset.findnow) {          // Run now: the finder, within a minute (auto.py)
+    S.findAsked = Date.now(); render();
+    const r = await fetch('/memory/catchup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({what: 'agents'})}).catch(() => null);
+    if (!r || !r.ok) S.findAsked = 0;
+    load(); return; }
   if (t.dataset.real) {             // It's real: the finder counts this work from its next run (agent-ideas/real.json)
     await fetch('/memory/real', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({what: t.dataset.rwhat, when: t.dataset.rwhen, on: t.dataset.real === '1', src: SRC || ''})}).catch(() => {});
     load(); return; }
@@ -2952,8 +2850,8 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.exi != null) { (S.exi = S.exi || {})[S.idea] = +t.dataset.exi; render(); return; }
   if (t.dataset.svlvl) { if (!t.closest('.sv')) { const p = 'ist:' + S.idea + ':'; Object.keys(S.open).forEach((k) => { if (k.startsWith(p) && /:m\d+$/.test(k)) delete S.open[k]; }); svSetLevel(t.dataset.svlvl); render(); } return; }
   if (t.dataset.tog) { S.open[t.dataset.tog] = !S.open[t.dataset.tog]; render(); return; }
-  if (t.dataset.w) { S.sel = []; S.w = isMonth() ? mShift(S.w, +t.dataset.w) : add(S.w, 7 * t.dataset.w); history.pushState(null, '', urlFor()); render(); return; }
-  if (t.dataset.today) { S.range = ''; S.w = monday(D.today); S.sel = []; S.g = ''; S.open.pick = false;   // back to the default: this week, whole week, Activity tab
+  if (t.dataset.w) { S.sel = []; S.w = isMonth() ? mShift(S.w, +t.dataset.w) : add(S.w, 7 * t.dataset.w); if (isLast7() && S.w > last7()) S.w = last7(); history.pushState(null, '', urlFor()); render(); return; }
+  if (t.dataset.today) { S.range = ''; S.w = last7(); S.sel = []; S.g = ''; S.open.pick = false;   // back to the default: the last 7 days, all of them, Activity tab
     if (S.p === 'day') { S.day = D.today; } history.pushState(null, '', urlFor()); render(); return; }
   if (t.dataset.per) { S.sel = []; S.w = t.dataset.per; S.open.pick = false; history.pushState(null, '', urlFor()); render(); return; }
   if (t.dataset.g != null) { S.g = t.dataset.g; history.replaceState(null, '', urlFor()); render(); return; }
@@ -2962,10 +2860,10 @@ document.addEventListener('click', async (ev) => {
     S.open.pick = false;
     if (t.dataset.range === 'day') {              // Day: today if it's in the period shown, else the period's last recorded day
       if (S.p === 'day') { render(); return; }
-      const inP = Object.keys(D.days).sort().filter((d) => isMonth() ? mStart(d) === S.w : monday(d) === S.w);
+      const inP = Object.keys(D.days).sort().filter(inWeek);
       const d = inP.includes(D.today) ? D.today : inP[inP.length - 1] || (D.days[D.today] ? D.today : Object.keys(D.days).sort().pop());
       if (d) go('day', {day: d}); return; }
-    if (S.p === 'day') { const m = t.dataset.range === 'month'; S.sel = []; go('', {range: m ? 'month' : '', w: m ? mStart(S.day) : monday(S.day)}); return; }   // a day → its week or month
+    if (S.p === 'day') { S.range = t.dataset.range; S.sel = []; go('', {w: S.range ? perOf(S.day) : last7()}); return; }   // a day → its week or month, or the last 7 days
     toRange(t.dataset.range); history.replaceState(null, '', urlFor()); render(); return; }
   if (t.dataset.ai) { S.ai = t.dataset.ai; render(); return; }
   if (t.dataset.ar !== undefined && t.classList.contains('aec')) { S.ar = t.dataset.ar; render(); return; }
@@ -2973,7 +2871,6 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.av !== undefined) { S.av = t.dataset.av; history.pushState(null, '', urlFor()); render(); window.scrollTo(0, 0); return; }
   if (t.dataset.af !== undefined && t.closest('.aeseg')) { S.af = t.dataset.af; render(); return; }
   if (t.dataset.topic) { go('topic', {topic: t.dataset.topic}); return; }
-  if (t.dataset.thread) { go('thread', {thread: t.dataset.thread}); return; }
   if (t.dataset.pick != null) {                 // overview: pick days. Click = just that day (again = whole week); shift-click or a chip = add/remove
     const d = t.dataset.pick, more = ev.shiftKey || t.dataset.add;
     if (!d) S.sel = [];

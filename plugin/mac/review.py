@@ -1,8 +1,10 @@
 """Reviews over memory as you work, plus the evening catch-up.
 
-  AS YOU WORK (memory_build.live_tick, every memory update):
-      live_review (Sonnet): time blocks with explainers
-      day_digest (Sonnet, at most hourly): the day's headline
+  EVERY HOUR there is something new (auto.py), or when asked (Update now, on the Memory page): update_day, for today
+  and whatever the last recorded day before it still had waiting:
+      make_blocks (Sonnet, Haiku): the steps since the last block become blocks with explainers
+      tag_day (Haiku): the new blocks' topics and the day's summary, in one call
+      day_digest (Haiku): the summary alone, when only that is out of date
   EVERY EVENING (evening, 19:00):
       memory brought up to date (the usual live update, once more)
 
@@ -12,7 +14,9 @@ longer written. load_items() still reads what is there for the pages that show i
     python review.py            run the evening catch-up now
 """
 
+import contextlib
 import datetime as dt
+import fcntl
 import json
 import re
 import sqlite3
@@ -76,34 +80,31 @@ Reply with ONLY tab-separated lines, one per block, in order, no header:
 from<TAB>to<TAB>title
 Put "+" before the first block's "from" when its steps carry on the LAST BLOCK's purpose."""
 
-# The second turn of block making, in the same conversation (the steps are read again from cache): each block's topic,
-# thread and, when it changes, where the thread stands. Codes keep the answer short (tags.lists gives the lists).
-TAG_PROMPT = """Now tag each block you just made (listed under BLOCKS, numbered) from TOPICS, THREADS and EARLIER \
-TODAY below. Use the steps above as the evidence.
+# The second part, a call of its own (sort_blocks, hourly): each new block's topic and, in the same answer, the day's
+# summary (DIGEST_PROMPT). These instructions and the topics so far (tags.topic_list) are the system prompt.
+TOPIC_PROMPT = """Below are {new} of one person's work, each with its steps (n. [kind] time | where | action_description | \
+content_description | objects). Give each block its topic, from TOPICS below.
+- Judge each block by its own steps: what the pages, files, chats and videos in them are about. The blocks around it \
+are often about something else, and a tag given earlier can be wrong: never give a block a topic because the block before \
+it has it. The topic's name and about must describe this block's own content; when none does, give a new topic.
 - topic: the thing the time was about, kept across days: a customer, a case, a part of a project, a document, a \
 chore, a pastime. A project with many parts (a product, a large matter) is an area, and its topics are its parts: \
-a page, a feature, a pipeline, a launch, the install. Never the whole project as one topic. Its code (T3) when it is \
-the same thing, even days apart. Only if none fits, a new topic: the first \
-time write "T{nt}=<name>=<area>=<about>" (the next free number; an area from AREAS, or a new broad one by what the \
-work serves; about: one line on what it is and any other name it goes by), named so the same thing on another day \
-gets the same topic, and just "T{nt}" for later blocks; the next new one is T{nt1}, and so on. A topic's about says \
-what it covers: the same thing under another name (renamed, a nickname, a part of it) keeps its code. When a known \
+a page, a feature, a pipeline, a launch, the install. Never the whole project as one topic. Its name and then \
+its code, both copied from its line (<name> · T3), when it is the same thing, even days apart. Only if none fits, a new topic: the first \
+time write "T<n>=<name>=<area>=<about>" (<n> is the NEXT FREE CODE; \
+an area from AREAS, or a new broad one by what the work serves; about: one line on what it is and any other name it goes by), named so the same thing on another day \
+gets the same topic, and "<name> · T<n>" for later blocks; the next new one takes the number after it, and so on. \
+A topic's about says what it covers: the same thing under another name (renamed, a nickname, a part of it) keeps its code. When a known \
 topic shows up under a new name, write "T3=<its name>=<its area>=<about with the new name added>" once. Name a \
-topic, an area and a thread from the work's own content (the business, customer, case or document in its own \
+topic and an area from the work's own content (the business, customer, case or document in its own \
 apps), never from a request typed to an AI assistant (Claude, ChatGPT) about it: what someone asks an assistant to \
 do, test or check belongs to that chat's topic, not to the work it mentions.
-- thread: the piece of work the block moves along, from what started it to where it stands: a request answered, an \
-invoice paid, a person contacted, a feature built. Its code (H5) when it carries that work on: a reply can come days \
-later, and work done lately can be taken up again. A new thread: the first time "H{nh}=<title>=<kind: what started \
-it → what was done, in general words, no names>", then just "H{nh}"; the next new one is H{nh1}. "-" for browsing, \
-news and anything that isn't a piece of work.
-- now: only when the block changes where its thread stands: "done: ", "waiting on <who>: " (the last thing they did \
-was ask someone or hand it over, and no answer is in the record yet) or "open: " (the next move is theirs), then \
-where it stands with the exact values. Otherwise leave it empty.
-Reply with ONLY tab-separated lines, one per block, in order, no header:
-n<TAB>topic<TAB>thread<TAB>now
-
-"""
+{reply} tab-separated lines, one per block, in the blocks' order: block number<TAB>the block's #id, as given after its \
+number<TAB>topic name · T3
+Always write the topic's name in front of its code, never a code alone. A topic that is not in TOPICS must be written \
+out in full the first time (T<n>=<name>=<area>=<about>). Make a new topic only for something likely to come up again on \
+other days or that took real time; a single video, search, post or glance goes under the standing topic for that kind \
+of thing."""
 
 # The third part: what each block did and showed, written from its steps once the blocks are decided (Haiku).
 DESCRIBE_PROMPT = """Below are blocks of one person's work, each with its steps (n. [kind] time | where | \
@@ -128,7 +129,7 @@ Reply with ONLY: {"areas": [{"name": "…", "description": "one line"}], "activi
 
 BLOCK_COLS = "start ⇥ end ⇥ area ⇥ activity ⇥ action_description ⇥ captures ⇥ thread ⇥ title ⇥ content_description ⇥ where ⇥ objects ⇥ audio ⇥ topic ⇥ thread_now"
 
-REQUIRED = ("LIVE_PROMPT", "TAG_PROMPT", "DESCRIBE_PROMPT", "SEED_PROMPT", "BLOCK_COLS", "DIGEST_PROMPT")
+REQUIRED = ("LIVE_PROMPT", "TOPIC_PROMPT", "DESCRIBE_PROMPT", "SEED_PROMPT", "BLOCK_COLS", "DIGEST_PROMPT")
 
 
 def blocks_path(day):
@@ -273,21 +274,27 @@ def _fill(b):
     return b
 
 
-def _session():
-    import uuid
-    return str(uuid.uuid4())
+SPLIT_MODEL, SPLIT_EFFORT = "sonnet", "low"
 
 
-def _drop_session(sid):
-    """The conversation a block-making call kept for its second turn: not needed once that turn is done."""
-    for f in (Path.home() / ".claude" / "projects").glob(f"*/{sid}.jsonl"):
-        try:
-            f.unlink()
-        except OSError:
-            pass
+def _split_lines(text, n):
+    """The split's reply -> (its blocks as from, to, title and carries on; whether every line could be read and they
+    run from step 1 to step n). The "+" sometimes comes in a column of its own."""
+    raw, whole = [], True
+    for ln in text.splitlines():
+        if not ln.strip() or ln.startswith("```"):
+            continue
+        c = [x.strip() for x in re.sub(r"^\s*\+\s*", "+", ln).split("\t")]
+        if len(c) >= 2 and re.match(r"\+?\d+$", c[0]) and c[1].isdigit():
+            raw.append({"from": int(c[0].lstrip("+")), "to": int(c[1]), "title": c[2] if len(c) > 2 else "",
+                        "cont": c[0].startswith("+")})
+        else:
+            whole = False
+    raw.sort(key=lambda b: b["from"])
+    return raw, bool(whole and raw and raw[0]["from"] == 1 and raw[-1]["to"] == n and all(b["title"] for b in raw))
 
 
-def split_blocks(steps, last_block=None, before=None, session=None):
+def split_blocks(steps, last_block=None, before=None):
     """Part 1 of block making: steps (time, where, what, on screen, objects, captures) -> blocks, one Sonnet call that
     gives only each block's step range and title (the rest is filled in later). `before`: the steps just before these,
     for context only, when the block they belong to isn't written yet (a rebuild's chunks run side by side).
@@ -303,14 +310,13 @@ def split_blocks(steps, last_block=None, before=None, session=None):
         head = "LAST BLOCK:\n" + (f"{last_block['start']}–{last_block['end']} | {last_block.get('title', '')} | "
                                   f"{last_block['explainer']}" if last_block else "(none)")
     body = head + "\n\nNEW STEPS:\n" + "\n".join(_step_line(n, s) for n, s in enumerate(steps, 1))
-    text, _, _, cost = claude("sonnet", LIVE_PROMPT, body, session=session, effort="low")
-    raw = []
-    for ln in text.splitlines():
-        c = [x.strip() for x in ln.split("\t")]
-        if len(c) >= 2 and re.match(r"\+?\d+$", c[0]) and c[1].isdigit():
-            raw.append({"from": int(c[0].lstrip("+")), "to": int(c[1]), "title": c[2] if len(c) > 2 else "",
-                        "cont": c[0].startswith("+")})
-    raw.sort(key=lambda b: b["from"])
+    cost = 0.0
+    for _ in range(2):                             # a reply that can't be read, or stops short, is asked for once more
+        text, _, _, c = claude(SPLIT_MODEL, LIVE_PROMPT, body, effort=SPLIT_EFFORT, call="split")
+        cost += c
+        raw, whole = _split_lines(text, len(steps))
+        if whole:
+            break
     n, out, nxt = len(steps), [], 1                # every step in exactly one block: gaps go to the block before
     for k, b in enumerate(raw):
         lo = nxt
@@ -325,19 +331,48 @@ def split_blocks(steps, last_block=None, before=None, session=None):
     return blocks, bool(blocks and blocks[0]["continues"] and (last_block or before)), cost
 
 
-def tag_blocks(day, blocks, session, earlier=()):
-    """Part 2: the second turn of the split's conversation tags each block (topic, thread, status line), from the
-    topics and threads so far (tags.lists). -> cost"""
+SORT_MODEL, SORT_EFFORT = "haiku", "medium"
+# at the very end: after the long list of topics, half the answers stopped at the topic lines without it (22 Dec 2026)
+BOTH_END = "\n\nAnswer both parts: the {n} topic line(s), then a line with only SUMMARY, then the day's summary as the JSON object."
+
+
+def _day_lines(blocks, areas):
+    """THE DAY SO FAR, for the summary: a line per block. areas: {topic id: area}; a block not sorted yet says so."""
+    return "\n".join(f"{part_of(_hm_min(b['start']))} | {b['start']} | {b['end']} | "
+                     f"{areas.get(b['topic'], '') if b.get('topic') else '(new block: the area of the topic you give it)'} | "
+                     f"{b['explainer']} | {block_minutes(b):.0f}" for b in blocks)
+
+
+def sort_blocks(day, blocks, so_far=None):
+    """Part 2: one Haiku call gives each block its topic, from its steps and the topics so far (tags.topic_list), and,
+    with so_far (all the day's blocks, these included), sums up the day in the same answer. A block whose line is
+    missing, names another block or gives a new topic without writing it out is asked again (its topic only).
+    -> (cost, the summary, or None when there is none or it can't be read)"""
     import tags
-    if not blocks:
-        return 0.0
-    text, T, H, nt, nh = tags.lists(day, earlier)
-    listed = "\n".join(f"{n} · {b.get('start', '')} · {b.get('title', '')}" for n, b in enumerate(blocks, 1))
-    ask = (TAG_PROMPT.format(nt=nt, nt1=nt + 1, nh=nh, nh1=nh + 1) + text
-           + f"\n\nBLOCKS (n · time · title; one line each in your reply, by this n):\n{listed}")
-    reply, _, _, cost = claude("sonnet", LIVE_PROMPT, ask, session=session, resume=True, effort="low")
-    tags.apply(reply, blocks, day, T, H)
-    return cost
+    cost, digest, left = 0.0, None, list(blocks)
+    for go in range(3):
+        if not left:
+            break
+        listed, codes, names = tags.topic_list(day)
+        body = "\n\n".join(f"BLOCK {n} · #{b['first']} · {b.get('title', '')}\n"
+                            + "\n".join(_step_line(k, x) for k, x in enumerate(b["steps"], 1)) for n, b in enumerate(left, 1))
+        both = go == 0 and so_far
+        if both:
+            system = ("Two jobs. FIRST: " + TOPIC_PROMPT.format(new="NEW BLOCKS", reply="First, the topics:").replace("Below", "below", 1)
+                      + "\n\nSECOND, after a line with only SUMMARY: " + DIGEST_PROMPT)
+            body = "NEW BLOCKS:\n\n" + body + "\n\n" + DAY_HEAD + _day_lines(so_far, tags.areas()) + BOTH_END.format(n=len(left))
+        else:
+            system = TOPIC_PROMPT.format(new="blocks", reply="Reply with ONLY")
+        reply, _, _, c = claude(SORT_MODEL, system + "\n\n" + listed, body, effort=SORT_EFFORT, call="sort" if both else None)
+        cost += c
+        if both:
+            digest = _read_digest(reply)
+        got = tags.read_lines(reply, left, codes, names, strict=go < 2)
+        tags.apply(got, day, codes)
+        left = [b for b in left if b["first"] not in {x["first"] for x, _ in got}]
+    for b in left:
+        b["topic"] = "unsorted"
+    return cost, digest
 
 
 def read_block(a, steps=True):
@@ -373,7 +408,7 @@ def describe_blocks(blocks, workers=8):
         body = "\n\n".join(f"BLOCK {n} · #{b.get('first')} · {b.get('title', '')}\n"
                             + "\n".join(_step_line(k, s) for k, s in enumerate(b["steps"], 1))
                             for n, b in enumerate(batch, 1))
-        text, _, _, cost = claude("haiku", DESCRIBE_PROMPT, body)
+        text, _, _, cost = claude("haiku", DESCRIBE_PROMPT, body, call="describe")
         for ln in text.splitlines():
             c = ln.split("\t")
             m = re.match(r"\s*(?:BLOCK\s*)?(\d+)\s*$", c[0]) if c else None
@@ -466,37 +501,159 @@ def _doing(caps):
     return False
 
 
+@contextlib.contextmanager
+def _writing():
+    """One writer of blocks at a time, across threads and processes (the live update, the tagging, a run by hand)."""
+    with open(M.DATA_DIR / "blocks.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
 def live_review(day, new_steps, log=print):
-    """After each memory update: extend the day's blocks with the new steps, in three parts: split (Sonnet: step
-    ranges and titles), tag (a second turn of that conversation: topic, thread, status), describe (Haiku). Then the
-    topics and threads are rebuilt from the tags (tags.build)."""
-    import tags
+    """Extend the day's blocks with the new steps, in two parts: split (Sonnet: step
+    ranges and titles) and describe (Haiku). Their topics come next (tag_day): until then a block's topic is empty and the pages say "Not sorted yet"."""
+    with _writing():
+        return _live_review(day, new_steps, log)
+
+
+def _live_review(day, new_steps, log):
     if not new_steps:
         return 0.0
     if (M.DATA_DIR / "rebuilding").exists():      # a rebuild is running: it picks these steps up when it ends
         log("live review held: blocks are being rebuilt")
         return 0.0
     blocks = read_blocks(day)
-    sid = _session()
-    try:
-        made, cont, c1 = split_blocks(new_steps, blocks[-1] if blocks else None, session=sid)
-        c2 = tag_blocks(day, made, sid, earlier=blocks)
-    finally:
-        _drop_session(sid)
+    made, cont, c1 = split_blocks(new_steps, blocks[-1] if blocks else None)
     redo = []
     if cont and blocks and made:                   # the first new block carries on the last one: one block, described again
         b, last = made.pop(0), blocks[-1]
         merged = _fill({"title": last.get("title") or b["title"], "steps": _steps_of(day, last["first"], last["last"]) + b["steps"]})
-        merged.update(topic=last.get("topic") or b.get("topic", ""), thread=last.get("thread") or b.get("thread", ""),
-                      thread_now=b.get("thread_now") or last.get("thread_now", ""))
+        merged.update(topic=last.get("topic", ""), thread=last.get("thread", ""), thread_now=last.get("thread_now", ""))
         blocks[-1] = merged
         redo = [merged]
     c3 = describe_blocks(redo + made)
     write_blocks(day, blocks + made)
-    tags.build()
-    log(f"live review · {len(made) + cont} block(s) for {len(new_steps)} steps · split ${c1:.3f} · tag ${c2:.3f} · "
-        f"describe ${c3:.3f}")
-    return c1 + c2 + c3
+    log(f"live review · {len(made) + cont} block(s) for {len(new_steps)} steps · split ${c1:.3f} · describe ${c3:.3f}")
+    return c1 + c3
+
+
+# steps in one split at most. Given a busy hour whole (66 to 123 steps), Sonnet sometimes put an hour and a half of
+# different work in one block; in groups of 40 it made the same blocks as every 15 minutes did (19 Dec's day, 22 Dec 2026)
+SPLIT_STEPS = 40
+
+
+def pending_steps(day, blocks=None):
+    """The day's steps that are in no block yet: the ones after its last block."""
+    done = max((b["last"] or 0 for b in (read_blocks(day) if blocks is None else blocks)), default=0)
+    return _steps_of(day, done + 1, float("inf"))
+
+
+def make_blocks(day, log=print):
+    """Put the day's steps so far into blocks, picking up where the last block ends, whatever wrote it. Saved a group
+    at a time, so a call that fails loses nothing: the rest are done next time. -> cost"""
+    cost = 0.0
+    with _writing():
+        if (M.DATA_DIR / "rebuilding").exists():
+            return 0.0
+        todo = pending_steps(day)
+        n = -(-len(todo) // SPLIT_STEPS)                   # even groups: never a last one of a step or two
+        for k in range(n):
+            cost += _live_review(day, todo[k * len(todo) // n:(k + 1) * len(todo) // n], log)
+    return cost
+
+
+UPDATE = M.DATA_DIR / "day_update.json"    # {"last": the last update that finished, "running": since when, "failed": when}
+
+
+def _update_state(**k):
+    try:
+        st = json.loads(UPDATE.read_text())
+    except (OSError, ValueError):
+        st = {}
+    st = {x: v for x, v in {**st, **k}.items() if v}
+    tmp = UPDATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st))
+    tmp.replace(UPDATE)
+
+
+def update_day(day, log=print):
+    """The hourly update: blocks, then their topics and the day's summary, for the day before's leftovers and the day.
+    The Memory page shows when it last finished (live_status.py)."""
+    now = time.time()
+    _update_state(running=now)
+    try:
+        seed_types(log)
+        finish_days(log)
+        cost = make_blocks(day, log) + tag_day(day, log) + day_digest(day, log)
+        M.write_day_views(day)
+    except BaseException:
+        _update_state(running=None, failed=time.time())
+        raise
+    _update_state(running=None, failed=None, last=time.time())
+    return cost
+
+
+def waiting(day):
+    """Whether an update would have something to do: steps in no block, or blocks with no topic, on the day or the last
+    recorded one before it."""
+    for d in _day_before(day) + [day]:
+        blocks = read_blocks(d)
+        if any(b.get("first") and not b.get("topic") for b in blocks) or pending_steps(d, blocks):
+            return True
+    return False
+
+
+def _day_before(day):
+    return [d for d in M.all_days() if d < day][-1:]
+
+
+SORT_MAX, SORT_STEPS = 60, 300     # blocks and steps in one call at most: an hour is about 10 blocks, a catch-up can be a day
+
+
+def tag_day(day, log=print):
+    """Sort the day's blocks that have no topic yet, in order, a group at a time (each needs the topics the one before
+    made), and sum the day up with the last group. Each group is saved as it is done, so a call that fails loses
+    nothing: the rest are sorted next time. -> cost"""
+    import tags
+    with _writing():
+        if (M.DATA_DIR / "rebuilding").exists():
+            return 0.0
+        blocks = read_blocks(day)
+        todo = [i for i, b in enumerate(blocks) if b.get("first") and not b.get("topic")]
+        if not todo:
+            return 0.0
+        cost, k, calls, digest = 0.0, 0, 0, None
+        try:
+            while k < len(todo):
+                group, n = [], 0
+                while k < len(todo) and (not group or (n < SORT_STEPS and len(group) < SORT_MAX)):
+                    b = blocks[todo[k]]
+                    b["steps"] = _steps_of(day, b["first"], b["last"])
+                    group.append(b)
+                    n += len(b["steps"])
+                    k += 1
+                c, digest = sort_blocks(day, group, blocks if k == len(todo) else None)
+                cost += c
+                calls += 1
+                write_blocks(day, blocks)
+        finally:
+            if calls:
+                tags.build()
+        if digest:
+            _save_digest(day, digest, blocks)
+    log(f"sorted · {day} · {len(todo)} block(s) in {calls} call(s) · {'summary too' if digest else 'no summary'} · ${cost:.3f}")
+    return cost
+
+
+def finish_days(log=print):
+    """The last recorded day before today: what was recorded after its last update (the Mac was closed, or the day
+    ended before the hour did) gets its step notes, blocks, topics and summary."""
+    for d in _day_before(dt.date.today()):
+        if M.send_rest(d, log) + make_blocks(d, log) + tag_day(d, log) + day_digest(d, log):
+            M.write_day_views(d)
 
 
 REBUILD_WORKERS = 6      # chunks split side by side in a rebuild
@@ -505,7 +662,7 @@ CONTEXT_STEPS = 20       # steps before a chunk shown to it for context only
 
 def rebuild_blocks(day, log=print, chunk=150):
     """Re-make a whole day's blocks from its steps: the chunks are split side by side (each shown the steps just
-    before it), then tagged in order (each needs the topics and threads the one before made), then the blocks that
+    before it), then sorted in order (each needs the topics the one before made), then the blocks that
     carry on across a chunk edge are joined, and all are described side by side."""
     import tags
     from concurrent.futures import ThreadPoolExecutor
@@ -514,24 +671,17 @@ def rebuild_blocks(day, log=print, chunk=150):
     steps = [s for s in steps if _step_ids(s[5])]          # a step with no captures can't be placed
     steps.sort(key=lambda s: _step_ids(s[5])[0])
     starts = list(range(0, len(steps), chunk))
-    sids = [_session() for _ in starts]
-    try:
-        with ThreadPoolExecutor(max_workers=REBUILD_WORKERS) as ex:
-            res = list(ex.map(lambda ks: split_blocks(steps[ks[0]:ks[0] + chunk], before=steps[max(0, ks[0] - CONTEXT_STEPS):ks[0]] or None,
-                                                       session=ks[1]), zip(starts, sids)))
-        t1 = time.time()
-        blocks, cost = [], {"split": sum(r[2] for r in res), "tag": 0.0, "describe": 0.0}
-        for (made, cont, _), sid in zip(res, sids):
-            cost["tag"] += tag_blocks(day, made, sid, earlier=blocks)
-            if cont and blocks and made:
-                b, a = made.pop(0), blocks[-1]
-                a["steps"] += b["steps"]
-                _fill(a)
-                a["thread_now"] = b.get("thread_now") or a.get("thread_now", "")
-            blocks += made
-    finally:
-        for sid in sids:
-            _drop_session(sid)
+    with ThreadPoolExecutor(max_workers=REBUILD_WORKERS) as ex:
+        res = list(ex.map(lambda k: split_blocks(steps[k:k + chunk], before=steps[max(0, k - CONTEXT_STEPS):k] or None), starts))
+    t1 = time.time()
+    blocks, cost = [], {"split": sum(r[2] for r in res), "tag": 0.0, "describe": 0.0}
+    for made, cont, _ in res:
+        cost["tag"] += sort_blocks(day, made)[0]
+        if cont and blocks and made:
+            b, a = made.pop(0), blocks[-1]
+            a["steps"] += b["steps"]
+            _fill(a)
+        blocks += made
     t2 = time.time()
     cost["describe"] = describe_blocks(blocks)
     p = blocks_path(day)
@@ -542,7 +692,6 @@ def rebuild_blocks(day, log=print, chunk=150):
     M.write_day_views(day)                         # the pages read memory/days/<date>.md
     total = sum(cost.values())
     log(f"{day}: {len(steps)} steps → {len(blocks)} blocks · {len({b.get('topic') for b in blocks})} topics · "
-        f"{len({b.get('thread') for b in blocks if b.get('thread')})} threads · "
         + " · ".join(f"{k} ${v:.3f}" for k, v in cost.items()) + f" = ${total:.3f} · split {t1 - t0:.0f}s, tag {t2 - t1:.0f}s, "
         f"describe {time.time() - t2:.0f}s")
     return blocks, total
@@ -570,27 +719,17 @@ def _hm_min(s):
         return 0
 
 
-DIGEST_PROMPT = """Below are one person's time blocks for one day, grouped into parts of the day (part | start | end | \
-area of work | activity | what was done | minutes). Summarise the day very lightly, for them to glance at later \
-("on Monday I did…").
-
-Reply with ONLY a JSON object:
+DAY_HEAD = "THE DAY SO FAR (part | start | end | area | what was done | minutes):\n"
+DIGEST_PROMPT = """a very light summary of the whole day so far (THE DAY SO FAR, with any new blocks), for them to glance \
+at later ("on Monday I did…"). ONLY a JSON object:
 {"headline": "max 10 words: the 1-2 things the day was mostly about",
  "parts": {"<part name exactly as given>": ["bullet", "…"]},
- "areas": [{"area": "exact area name as given", "summary": "max 12 words: the main thing done, as a short phrase, no full stop",
-            "delegable": 0-100, "delegable_why": "max 10 words"}]}
+ "areas": [{"area": "exact area name as given", "summary": "max 12 words: the main thing done, as a short phrase, no full stop"}]}
 "parts": every part below, each 1-4 bullets of what they did in it, the biggest first. A bullet is max 8 words, \
 starts with a past-tense verb or the thing worked on ("Fixed the Aldermoor import", "Corvane: call and fixes"), \
 no full stop. Merge blocks about the same thing into one bullet; leave out tiny ones when a part is busy; a short \
 part gets one bullet.
-Include every area below. Write like a quick diary note: "Replied to the supplier about the delayed order", not a report.
-"delegable" is how much of that area's work on this day an AI agent with access to their apps could have done for \
-them, judged from what was actually done: looking things up, re-reading to get back up to speed, drafting from \
-notes, sorting and checking score high; design and product decisions, positions, conversations and personal \
-browsing score low. "delegable_why" names what it could or couldn't take, e.g. "Research yes; the positioning \
-is yours"."""
-
-DIGEST_EVERY_S = 3600          # today's digest is refreshed at most hourly
+Include every area in THE DAY SO FAR and no other. Write like a quick diary note: "Replied to the supplier about the delayed order", not a report."""
 
 
 def digest_path(day):
@@ -606,36 +745,49 @@ def block_minutes(b):
         return 1.0
 
 
-def day_digest(day, log=print, force=False):
-    """A light summary of the day from its time blocks: a headline, a few bullets per part of the day (the day
-    page's calendar) and a phrase per area. Sonnet.
+def _read_digest(reply):
+    """The summary in a reply -> {"headline", "parts", "areas"}, or None when it can't be read."""
+    try:
+        d = reply_json(reply)
+    except ValueError:
+        return None
+    if not (isinstance(d.get("headline"), str) and d["headline"].strip() and isinstance(d.get("parts"), dict) and d["parts"]):
+        return None
+    d["parts"] = {str(k): v for k, v in d["parts"].items() if isinstance(v, list)}
+    d["areas"] = [a for a in d.get("areas") or [] if isinstance(a, dict)] if isinstance(d.get("areas"), list) else []
+    return d
 
-    TODO (cost, 2 Dec 2026): auto.py's day stage calls this every 30 min with force=True, and each call resends the
-    whole day, so it grows to ~$0.03 a run by the afternoon (~$0.40-0.60 a day). Cheaper later: keep the bullets of
-    parts that have ended and only re-summarise the current part (and the headline), or refresh hourly."""
+
+def _save_digest(day, d, blocks):
+    """Write the summary, keeping only the areas the day's blocks are in (the model sometimes lists every area)."""
+    import tags
+    areas = tags.areas()
+    used = {areas.get(b.get("topic")) for b in blocks}
+    d = {"headline": d["headline"], "parts": d["parts"], "areas": [a for a in d["areas"] if a.get("area") in used], "updated": time.time()}
+    digest_path(day).write_text(json.dumps(d, indent=1, ensure_ascii=False))
+
+
+def day_digest(day, log=print, force=False):
+    """The day's summary alone: a headline, a few bullets per part of the day (the day page's calendar) and a phrase
+    per area. It normally comes with the topics (tag_day); this call is for when it is older than the day's blocks: no
+    block was new, or that answer couldn't be read (asked twice; then the summary there was stays). -> cost"""
+    import tags
     bp, dp = blocks_path(day), digest_path(day)
-    if not bp.exists():
+    if not bp.exists() or (dp.exists() and not force and dp.stat().st_mtime >= bp.stat().st_mtime):
         return 0.0
-    if dp.exists() and not force:
-        fresh = dp.stat().st_mtime >= bp.stat().st_mtime
-        recent = day == dt.date.today() and time.time() - dp.stat().st_mtime < DIGEST_EVERY_S
-        if fresh or recent:
-            return 0.0
     blocks = read_blocks(day)
     if not blocks:
         return 0.0
-    lines = "\n".join(f"{part_of(_hm_min(b['start']))} | {b['start']} | {b['end']} | {b['area']} | {b['activity']} | {b['explainer']} | {block_minutes(b):.0f}" for b in blocks)
-    text, _, _, cost = claude("sonnet", DIGEST_PROMPT, lines)
-    d = reply_json(text)
-    d["updated"] = time.time()
-    dp.write_text(json.dumps(d, indent=1, ensure_ascii=False))
-    log(f"day digest · {day} · ${cost:.3f}")
+    cost, d = 0.0, None
+    for _ in range(2):
+        text, _, _, c = claude(SORT_MODEL, "Write " + DIGEST_PROMPT, DAY_HEAD + _day_lines(blocks, tags.areas()), effort=SORT_EFFORT)
+        cost += c
+        d = _read_digest(text)
+        if d:
+            _save_digest(day, d, blocks)
+            break
+    log(f"day digest · {day} · {'written' if d else 'unreadable, kept the last one'} · ${cost:.3f}")
     return cost
-
-
-
-
-
 
 
 # DEPRECATED (2026-11-30): the evening review (find_items / evening: workflows, habits, tasks, agents in one Opus call
@@ -663,8 +815,7 @@ def remove_item(iid):
 def evening(log=print):
     """19:00: bring memory up to date for every day since the last evening run (the usual live update, once more).
     Finding workflows, habits, tasks and agent cards (find_items / go_deeper, Opus) was removed on 2026-12-01:
-    threads, agent ideas and maps replaced them. Topics and threads now come from each block's tags, given as the
-    blocks are made (tags.py), so there is no topics pass here any more."""
+    threads, agent ideas and maps replaced them. Topics come from each block's tag (tag_day)."""
     state = load_state()
     today = dt.date.today()
     since = dt.date.fromisoformat(state["last_review"]) if state.get("last_review") else today - dt.timedelta(days=FIRST_LOOKBACK_DAYS - 1)

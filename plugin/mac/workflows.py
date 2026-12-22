@@ -75,21 +75,20 @@ def reply_json(text):
     return max(objs, key=lambda o: len(json.dumps(o)))
 
 
-_SESSION_COST = {}          # a resumed call reports its whole conversation's cost: what each session cost so far
-
-
-def claude(model, system, text, session=None, resume=False, effort=None):
+def claude(model, system, text, effort=None, cache_system=False, call=None):
     """One model call through the claude CLI. -> (reply, input tokens, output tokens, cost of this call).
-    session: a conversation id (a uuid) to start, or with resume=True to continue, so a second turn reads the first
-    turn's input from cache. A one-off call caches nothing (the CLI otherwise writes a 1-hour cache at twice the
-    input price that a one-off call never reads); a conversation keeps a 5-minute cache for its next turn.
-    effort: "low" etc., how much the model thinks (thinking is billed as output)."""
+    A call caches nothing by default (the CLI otherwise writes a 1-hour cache at twice the input price that a one-off
+    call never reads). cache_system: keep the system prompt cached for five minutes, for calls made one after another
+    with the same long one (tagging's topic list): it must be the same to the letter to be read from cache.
+    effort: "low" etc., how much the model thinks (thinking is billed as output).
+    call: the kind of call, kept with its tokens in the spend log (the Raw page's averages)."""
     args = [CLAUDE_BIN, "-p", "--model", model, "--output-format", "json", "--tools", "", "--strict-mcp-config",
-            "--system-prompt", system]
-    args += (["--resume", session] if resume else ["--session-id", session]) if session else ["--no-session-persistence"]
+            "--system-prompt", system, "--no-session-persistence"]
     if effort:
         args += ["--effort", effort]
-    env = dict(os.environ, **({"FORCE_PROMPT_CACHING_5M": "1"} if session else {"DISABLE_PROMPT_CACHING": "1"}))
+    env = {k: v for k, v in os.environ.items() if "PROMPT_CACH" not in k}
+    env.update({"FORCE_PROMPT_CACHING_5M": "1"} if cache_system
+               else {"DISABLE_PROMPT_CACHING": "1"})
     res = subprocess.run(args, input=text, capture_output=True, text=True, timeout=900, cwd=DATA_DIR, env=env)
     if res.returncode != 0:
         raise RuntimeError((res.stderr or res.stdout).strip()[-400:])
@@ -97,11 +96,10 @@ def claude(model, system, text, session=None, resume=False, effort=None):
     u = out.get("usage") or {}
     tokens_in = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
     cost = out.get("total_cost_usd", 0) or 0
-    if session:                                   # the conversation's total so far: count only this turn
-        cost, _SESSION_COST[session] = max(0.0, cost - _SESSION_COST.get(session, 0.0)), cost
     try:
         import spend                              # every call's cost goes in the day's spend log (for the daily cap)
-        spend.record(cost)
+        spend.record(cost, call=call, tokens=(tokens_in, u.get("output_tokens", 0)))
+        spend.keep_example(call, model, system, text, out.get("result", ""), (tokens_in, u.get("output_tokens", 0)), cost)
     except Exception:
         pass
     return out.get("result", ""), tokens_in, u.get("output_tokens", 0), cost
@@ -124,7 +122,7 @@ def step_log(con, chunk, log):
     if row:
         return row[0], 0.0, True
     bundle, _ = compress_bundle(chunk, batch_speech(con, chunk))
-    text, a, b, c = claude(STEP_MODEL, STEP_PROMPT, bundle)
+    text, a, b, c = claude(STEP_MODEL, STEP_PROMPT, bundle, call="steps")
     text = STEP_FORMAT + "\n" + text
     con.execute("insert into steps (ts, first_id, last_id, bundle, log, input_tokens, output_tokens, cost_usd)"
                 " values (?,?,?,?,?,?,?,?)", (time.time(), chunk[0]["id"], chunk[-1]["id"], bundle, text, a, b, c))

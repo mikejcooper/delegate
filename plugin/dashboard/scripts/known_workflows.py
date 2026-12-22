@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
@@ -246,6 +247,10 @@ def export(defs=None):
                     "was": sorted(was.get(n) or []),
                     "version": vers.get(n, ""), "starts": starts.get(n) or [],
                     **(built.get(n) or {})})
+    # a test's folder in the temporary files is never one of the person's: nothing goes in their real list for it
+    temp = tuple(os.path.realpath(p) + os.sep for p in ("/tmp", "/var/folders", tempfile.gettempdir()))
+    if not os.environ.get("DELEGATE_HOME") and os.path.realpath(paths.PROJECT).startswith(temp):
+        return "", 0
     home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
     out = os.path.join(home, "data", "known_workflows")
     os.makedirs(out, exist_ok=True)
@@ -261,4 +266,4 @@ def export(defs=None):
 
 if __name__ == "__main__":
     p, n = export()
-    print(f"Wrote {p} ({n} workflows)")
+    print(f"Wrote {p} ({n} workflows)" if p else "A temporary folder: nothing written")

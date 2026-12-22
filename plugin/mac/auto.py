@@ -2,10 +2,16 @@
 happened since it last ran. There is no spend cap: what each stage costs is still counted (spend.py) and shown on the
 page, but nothing is held back for it.
 
-  day summary   the day's headline (review.day_digest)                    every 30 min, if there are new blocks
+  day           the new steps' blocks (review.make_blocks), then their topics and the day's summary in one Haiku call
+                (review.tag_day), and what the day before still had waiting: review.update_day
+                                                                      every hour, if there is something new; Update now
+                                                                      (the Memory page) does the same at once
 
-Runs started by hand (the scripts themselves) count towards the day's total too. The suggested agents
-(agent_ideas.py) are found by hand (python agent_ideas.py), not here.
+  suggested agents   agent_ideas.py over the last seven recorded days and what earlier runs found: Mondays and Thursdays from 08:00, the first time you
+                are at the Mac after that, or when asked (Run now on Suggested agents: data/find_agents). A full run is
+                about $2 (finished weeks are read once), so a failed one is tried once more an hour later, then left until the next day it is due.
+
+Runs started by hand (the scripts themselves) count towards the day's total too.
 
 State: data/auto_state.json ({stage: {"last", "seen", "note"}}, plus the last spend check), read by the page's strip.
 
@@ -14,15 +20,22 @@ State: data/auto_state.json ({stage: {"last", "seen", "note"}}, plus the last sp
 """
 import datetime as dt
 import json
+import subprocess
 import sys
 import time
+from pathlib import Path
 
 import memory_build as M
 import review
 import spend
 
 STATE = M.DATA_DIR / "auto_state.json"
-EVERY = {"day": 30 * 60}
+EVERY = {"day": 3600}
+FIND_NOW = M.DATA_DIR / "find_agents"      # Run now, on the Suggested agents page (dashboard/memory/today.py)
+FIND_DAYS, FIND_HOUR = (0, 3), 8           # Monday and Thursday, from 08:00
+FIND_TRIES, FIND_RETRY_S = 2, 3600
+FIND_MIN_DAYS = 3                          # recorded days before the first automatic run: too little to go on until then
+FIND_TIMEOUT_S = 3600
 
 
 def _load():
@@ -36,46 +49,117 @@ def _save(st):
     STATE.write_text(json.dumps(st, indent=1))
 
 
-def activity(day):
-    """A fingerprint of the day's blocks: changes whenever a block is added or grows."""
-    bs = review.read_blocks(day)
-    return f"{len(bs)}:{bs[-1].get('last') if bs else 0}"
+def _updated():
+    """When the day was last brought up to date, by the hour or by Update now."""
+    try:
+        return json.loads(review.UPDATE.read_text()).get("last") or 0
+    except (OSError, ValueError):
+        return 0
+
+
+def _slots(now):
+    """(the last time the agents were due, the next time), as epoch seconds."""
+    d0 = dt.datetime.fromtimestamp(now).replace(hour=FIND_HOUR, minute=0, second=0, microsecond=0)
+    ts = [(d0 + dt.timedelta(days=i)) for i in range(-7, 8)]
+    ts = [t.timestamp() for t in ts if t.weekday() in FIND_DAYS]
+    return max(t for t in ts if t <= now), min(t for t in ts if t > now)
+
+
+def _found():
+    """When the suggested agents were last found, by any run (a full run by hand counts), as epoch seconds."""
+    try:
+        return dt.datetime.strptime(json.loads((M.DATA_DIR / "agent_ideas.json").read_text())["found"], "%Y-%m-%d %H:%M").timestamp()
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
+
+
+def plan_find(x, now):
+    """(due, why) for the suggested agents. x: its state."""
+    if FIND_NOW.exists():
+        return True, "asked for"
+    slot, _ = _slots(now)
+    if x.get("since", now) >= slot:                        # switched on since: wait for the next day it is due
+        return False, "waits for its next day"
+    if _found() >= slot - 24 * 3600:                       # a run in the day before counts as this one
+        return False, "found recently"
+    if x.get("slot") == slot and x.get("tries", 0) >= FIND_TRIES:
+        return False, x.get("note") or "failed"
+    if x.get("slot") == slot and now - x.get("last", 0) < FIND_RETRY_S:
+        return False, x.get("note") or "tries again in an hour"
+    if len(M.all_days()) < FIND_MIN_DAYS:
+        return False, "too few recorded days"
+    return True, "due"
+
+
+def find_status(now=None):
+    """For the Suggested agents page: {"state": "asked"|"running"|"failed"|"", "next": epoch seconds}."""
+    now = now or time.time()
+    x = _load().get("find") or {}
+    note = x.get("note") or ""
+    state = ("running" if note == "running" and now - x.get("last", 0) < FIND_TIMEOUT_S + 600 else
+             "asked" if FIND_NOW.exists() else "failed" if note.startswith("failed") else "")
+    return {"state": state, "next": _slots(now)[1]}
+
+
+def find_agents(log):
+    """The agent finder in a process of its own, so its calls are counted as its own and it runs the current code."""
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name("agent_ideas.py"))], capture_output=True, text=True,
+                       timeout=FIND_TIMEOUT_S)
+    for ln in r.stdout.strip().splitlines()[-12:]:
+        log(f"agents: {ln.strip()}")
+    if r.returncode:
+        raise RuntimeError((r.stderr.strip().splitlines() or ["the finder stopped"])[-1])
 
 
 def plan(now=None):
     """What each stage would do now: [(stage, due, why)]; due=True means it would run (cap permitting)."""
     now = now or time.time()
     st, day = _load(), dt.date.today()
-    act = activity(day)
     out = []
-    for s in ("day",):                                # topics and threads come with the blocks (their tags)
+    for s in ("day",):
         x = st.get(s, {})
-        if x.get("seen") == act:
+        last = max(x.get("last", 0), _updated())
+        if now - last < EVERY[s]:
+            out.append((s, False, f"ran {int((now - last) / 60)} min ago"))
+        elif not review.waiting(day):
             out.append((s, False, "no new activity"))
-        elif now - x.get("last", 0) < EVERY[s]:
-            out.append((s, False, f"ran {int((now - x['last']) / 60)} min ago"))
         else:
             out.append((s, True, "new activity"))
+    due, why = plan_find(st.get("find", {}), now)
+    out.insert(0 if why == "asked for" else len(out), ("find", due, why))
     return out
 
 
 def run_stage(s, why, log):
     day = dt.date.today()
+    if s == "find":
+        find_agents(log)
+        return
     with spend.stage(s):
         if s == "day":
-            review.day_digest(day, log, force=True)        # the headline (topics and threads come with the blocks' tags)
+            review.update_day(day, log)
 
 
 def tick(log=print):
     now, st = time.time(), _load()
     spent = spend.today_total()
     st["check"] = {"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "spent": spent}
+    f = st.setdefault("find", {})
+    f.setdefault("since", now)
+    if f.get("note") == "running":                         # one tick at a time: that run was cut off (a restart)
+        f["note"] = "failed: stopped before it finished"
+    _save(st)
     for s, due, why in plan(now):
         x = st.setdefault(s, {})
         if not due:
-            x["note"] = why
+            if s != "find":                                # its note stays how the last run went
+                x["note"] = why
             continue
-        seen = activity(dt.date.today()) if s == "day" else None
+        if s == "find":
+            slot = _slots(now)[0]
+            if why == "asked for":
+                FIND_NOW.unlink(missing_ok=True)
+            x.update(tries=(x.get("tries", 0) if x.get("slot") == slot else 0) + 1, slot=slot)
         x.update(last=now, note="running")
         _save(st)
         try:
@@ -86,8 +170,6 @@ def tick(log=print):
         except Exception as e:
             x["note"] = f"failed: {e}"[:160]
             log(f"auto {s} failed: {e}")
-        if seen is not None:
-            x["seen"] = seen
         x["at"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
         st["check"]["spent"] = spend.today_total()
         _save(st)

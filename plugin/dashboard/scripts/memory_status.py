@@ -16,7 +16,7 @@ and returns, for memory.html:
     {"view": "unsupported" | "not installed" | "not running" | "setting up" | "paused" | "recording",
      "version", "setup_done", "audio", "paused_until", "permissions": [{key, label, need, state}],
      "dashboard": "/today?embed=1" (the board makes it its own full address) or null, "home": "~/.delegate",
-     "live": {moments, apps, last_app, last_at, topics_ready, topics_at, now} or null}
+     "live": {moments, apps, last_app, last_at, topics_ready, topics_at, updated_at, next_at, update, now} or null}
 
 "live" is what the strip at the top of the Memory tab shows while it learns (dashboard/memory/live_status.py,
 read here from the app's data): counts and app names only.
@@ -109,7 +109,8 @@ def status():
 
 
 LIVE_KEYS = {"moments": int, "apps": int, "last_app": str, "last_at": float, "topics_ready": bool, "topics_at": float,
-             "now": float, "waiting": int, "behind_min": int, "tick_quiet_min": int}
+             "now": float, "waiting": int, "behind_min": int, "tick_quiet_min": int, "updated_at": float, "next_at": float,
+             "update": str}
 
 
 def _live(data_dir):
@@ -131,6 +132,7 @@ def _live(data_dir):
             v = float(v)
         out[k] = v if isinstance(v, typ) and not (typ is int and isinstance(v, bool)) else None
     out["last_app"] = (out["last_app"] or "")[:60]
+    out["update"] = out["update"] if out["update"] in ("asked", "running", "failed") else ""
     return out
 
 

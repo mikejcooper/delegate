@@ -320,6 +320,64 @@ def speech_lines(speech, last_src=None):
     return out, last_src
 
 
+def same_step(prev, step):
+    """Whether a capture carries on the step before it: scrolls in a row, or typing then more typing / Enter."""
+    return prev["window"] == step["window"] and prev["claude"] == step["claude"] and (
+        (prev["kind"] == "scroll" and step["kind"] == "scroll")
+        or (prev["kind"] == "typing" and step["kind"] in ("typing", "other") and not step["target"]))
+
+
+def join_trigger(prev, step):
+    """The step's trigger once this capture is part of it."""
+    if prev["kind"] == "scroll":
+        prev["scrolls"] += 1
+        prev["trigger"] = f"scroll ×{prev['scrolls']}"
+    else:
+        keys = sum(int(n) for n in re.findall(r"typed (\d+) keys", prev["trigger"] + " " + step["trigger"]))
+        tail = "; enter" if "enter" in step["trigger"] else ""
+        prev["trigger"] = f"typed {keys} keys{tail}"
+        prev["kind"] = "typing" if not tail else "other"
+
+
+def _window_and_driver(row):
+    """(the window acted in, whether Claude was driving) without building the windows' text, the slow part. Only a
+    screen with every word of Claude's banner in one window needs its text: the words are never split between pieces."""
+    try:
+        blob = row["screen_items"] if USE_SCREEN_ITEMS else None
+    except (IndexError, KeyError):
+        blob = None
+    if blob is None:
+        windows = row_windows(row)
+        return acted_window(row, windows), claude_driving(row, windows)
+    import screen_read
+    sc = screen_read.unpack(blob)
+    words = {}
+    for it in sc["items"]:
+        t = it[6].lower()
+        for w in ("claude", "using", "your", "computer"):
+            if w in t:
+                words.setdefault(it[1], set()).add(w)
+    return acted_window(row, sc["windows"]), any(len(v) == 4 for v in words.values()) and claude_driving(row)
+
+
+def joined_steps(rows):
+    """Which captures compress_bundle joins into one step, by the same rule, without the text:
+    [{"ids", "trigger"}] in order."""
+    steps = []
+    for row in rows:
+        win, claude = _window_and_driver(row)
+        kind = trigger_kind(row["trigger"])
+        step = dict(ids=[row["id"]], trigger=row["trigger"] or row["kind"], target=row["target"] or "", kind=kind,
+                    window=window_key(win) if win else row["app"], scrolls=1 if kind == "scroll" else 0, claude=claude,
+                    own=row["trigger"] or "")
+        if steps and same_step(steps[-1], step):
+            steps[-1]["ids"].append(row["id"])
+            join_trigger(steps[-1], step)
+        else:
+            steps.append(step)
+    return [{"ids": s["ids"], "trigger": s["trigger"] if len(s["ids"]) > 1 else s["own"]} for s in steps]
+
+
 def compress_bundle(rows, speech=None):
     """-> (bundle text, {capture id: its step text or "merged into the step above"}).
     speech: spoken lines during these captures, [{"ts", "who", "app", "title", "text"}] (audio.py's
@@ -352,9 +410,7 @@ def compress_bundle(rows, speech=None):
                     kind=trigger_kind(row["trigger"]), scrolls=1 if is_scroll else 0, claude=claude_driving(row, windows))
 
         prev = steps[-1] if steps else None
-        if prev and prev["window"] == step["window"] and prev["claude"] == step["claude"] and (
-                (prev["kind"] == "scroll" and step["kind"] == "scroll")
-                or (prev["kind"] == "typing" and step["kind"] in ("typing", "other") and not step["target"])):
+        if prev and same_step(prev, step):
             # merge: scrolls in a row, or typing followed by more typing / Enter
             prev["ids"] += step["ids"]
             prev["end"] = step["ts"]
@@ -364,14 +420,7 @@ def compress_bundle(rows, speech=None):
                 prev["new"] = prev["new"][:cap] + [f"… +{len(prev['new']) - cap} more lines"]
             prev["removed"] += step["removed"]
             prev["also"] += step["also"]
-            if prev["kind"] == "scroll":
-                prev["scrolls"] += 1
-                prev["trigger"] = f"scroll ×{prev['scrolls']}"
-            else:
-                keys = sum(int(n) for n in re.findall(r"typed (\d+) keys", prev["trigger"] + " " + step["trigger"]))
-                tail = "; enter" if "enter" in step["trigger"] else ""
-                prev["trigger"] = f"typed {keys} keys{tail}"
-                prev["kind"] = "typing" if not tail else "other"
+            join_trigger(prev, step)
             continue
         steps.append(step)
 

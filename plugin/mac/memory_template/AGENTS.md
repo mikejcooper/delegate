@@ -22,9 +22,10 @@ A record of one person's computer use: what they did, what was on screen, what t
 | `INDEX.md` | a week → `weeks/<YYYY-Www>.md` |
 | `weeks/<YYYY-Www>.md` | a day: active time, headline → `days/<date>.md` |
 | `days/<date>.md` | header and headline; **Blocks at a glance** (one line per block: time, title, what was done, captures); then each block in full: action_description (what was done), content_description (what was on screen), where, objects, audio, and its steps (time · where · what [captures]) |
-| `inferred/` | judgements made later (threads of work in `threads/<id>.md`, agent ideas in `ideas.md`): not facts |
+| `inferred/` | judgements made later (older threads of work in `threads/<id>.md`, no longer made; agent ideas in `ideas.md`): not facts |
 
-A block is a stretch of work with one purpose; its steps are what happened, seen or heard. What was
+A block is a stretch of work with one purpose; its steps are what happened, seen or heard. Blocks are made
+every hour: the newest steps, not in one yet, are at the end of today's file under **Steps outside any block**. What was
 heard is in the same steps, one per topic of a call or video, marked 🎙:
 - `🎙 on the call: …`, `🎙 watched: …`, `🎙 listened to: …`: part of the work (a call about the doc
   being edited, debugging while talking it through, watching a video); the block describes both. A

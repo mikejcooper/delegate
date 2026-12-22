@@ -1,17 +1,15 @@
-"""Topics and threads from block tags.
+"""Topics from block tags.
 
-Each block is tagged as it is made (review.py, the second turn of block making): its topic, its thread (a piece of
-work, which can run over days) and, when the block changes where that thread stands, a status line ("thread_now").
-This module gives that turn its lists, reads its answer, and builds topics and threads from the tags by code alone:
+Each block is sorted within about an hour of being made (review.tag_day): it gets its topic, in the call that also
+sums up the day. This module gives that call its list, reads its lines, and builds the topics by code alone:
 
-  lists(day, earlier)   TOPICS (T1…), THREADS (H1…) and EARLIER TODAY for the tagging turn, with the codes' meaning
-  apply(reply, ...)     the tagging turn's lines → each block's topic id, thread id and status line; new topics and
-                        threads are registered (topics.json, inferred_threads.json)
-  build()               every day's tagged blocks → topics.json "days" (each block's topic) and the threads' links,
-                        days, status and "now" (inferred_threads.json), in the formats the pages and agents read
+  topic_list(day)       AREAS and TOPICS (T1…), with the next free code, and the codes' meaning
+  read_lines(reply, …)  the call's lines that can be trusted, as (block, topic answer)
+  apply(got, ...)       those answers → each block's topic id; new topics are registered (topics.json)
+  build()               every day's sorted blocks → topics.json "days" (each block's topic)
 
-Topics live in topics.json ({"areas", "topics": {id: {name, area, about, first_seen, last_seen}}, "days"}); threads in
-inferred_threads.json ({"threads": [{id, title, kind, bucket, status, now, waiting_on, links, days, found}]}).
+Topics live in topics.json ({"areas", "topics": {id: {name, area, about, first_seen, last_seen}}, "days"}). Threads (a
+piece of work followed over days) stopped being made on 22 Dec 2026; the old ones stay in inferred_threads.json.
 """
 import contextlib
 import datetime as dt
@@ -22,9 +20,7 @@ import re
 import memory_build as M
 
 TOPICS_JSON = M.DATA_DIR / "topics.json"
-TOPIC_DAYS = 14          # topics seen in the last two weeks are listed for tagging
-DONE_DAYS = 7            # threads done in the last week are listed too (work can be taken up again)
-EARLIER = 40             # the day's earlier blocks shown with their tags
+TOPIC_DAYS = 14          # topics seen in the last two weeks are listed for sorting
 
 
 @contextlib.contextmanager
@@ -48,10 +44,6 @@ def _load_topics():
     return d
 
 
-def _load_threads():
-    return M.load_threads() or {"threads": [], "runs": [], "skipped": []}
-
-
 def _slug(name, taken):
     base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:50] or "x"
     s, n = base, 2
@@ -60,134 +52,107 @@ def _slug(name, taken):
     return s
 
 
-def lists(day, earlier=()):
-    """-> (text for the tagging turn, {code: topic id}, {code: thread id}, next free T number, next free H number).
-    earlier: the day's blocks already tagged, oldest first."""
-    tp, th = _load_topics(), _load_threads()
-    since = str(day - dt.timedelta(days=TOPIC_DAYS))
+def _topic_line(t):
+    return f"{t['name']} · {t.get('area', '')}" + (f" · {t['about']}" if t.get("about") else "")
+
+
+def topic_list(day):
+    """-> (AREAS, TOPICS and the next free code, as text; {code: topic id}; {topic id: name}), most recent first."""
+    tp, since = _load_topics(), str(day - dt.timedelta(days=TOPIC_DAYS))
     ts = sorted(((k, t) for k, t in tp["topics"].items() if k != "unsorted" and (t.get("last_seen") or "") >= since),
                 key=lambda kv: kv[1].get("last_seen", ""), reverse=True)
-    done_since = str(day - dt.timedelta(days=DONE_DAYS))
-    hs = [p for p in th["threads"] if p.get("id") and (not str(p.get("status", "")).startswith("done")
-                                                        or ((p.get("days") or [""])[-1] >= done_since))]
-    hs.sort(key=lambda p: (p.get("days") or [""])[-1], reverse=True)
-    T = {f"T{i}": k for i, (k, _) in enumerate(ts, 1)}
-    H = {f"H{i}": p["id"] for i, p in enumerate(hs, 1)}
-    tcode = {v: k for k, v in T.items()}
-    hcode = {v: k for k, v in H.items()}
-    areas = ", ".join(a["name"] for a in tp["areas"] if a.get("name") != "Unsorted") or "(none yet)"
-    text = (f"AREAS: {areas}\n\nTOPICS (code · name · area · about):\n"
-            + ("\n".join(f"{c} · {tp['topics'][k]['name']} · {tp['topics'][k].get('area', '')}"
-                         + (f" · {tp['topics'][k]['about']}" if tp['topics'][k].get('about') else "") for c, k in T.items())
-               or "(none yet)")
-            + "\n\nTHREADS (code · title · where it stands · last seen):\n"
-            + ("\n".join(f"{hcode[p['id']]} · {p.get('title', '')} · {p.get('status', '')}"
-                         + (f": {str(p.get('now', ''))[:120]}" if p.get("now") else "") + f" · {(p.get('days') or [''])[-1]}"
-                         for p in hs) or "(none yet)")
-            + "\n\nEARLIER TODAY (time · title → topic · thread):\n"
-            + ("\n".join(f"{b.get('start', '')} · {b.get('title', '')} → {tcode.get(b.get('topic'), b.get('topic') or '-')} · "
-                         f"{hcode.get(b.get('thread'), b.get('thread') or '-')}" for b in list(earlier)[-EARLIER:]) or "(none)"))
-    return text, T, H, len(T) + 1, len(H) + 1
+    names = [a["name"] for a in tp["areas"] if a.get("name") != "Unsorted"]
+    text = (f"AREAS: {', '.join(names) or '(none yet)'}\n\nTOPICS (code · name · area · about):\n"
+            + ("\n".join(f"T{i} · {_topic_line(t)}" for i, (_, t) in enumerate(ts, 1)) or "(none yet)")
+            + f"\n\nNEXT FREE CODE: T{len(ts) + 1}")
+    return text, {f"T{i}": k for i, (k, _) in enumerate(ts, 1)}, {k: t.get("name", "") for k, t in ts}
 
 
-def apply(reply, blocks, day, T, H):
-    """Read the tagging turn's lines (n · topic · thread · now) onto blocks (in the order they were given): sets each
-    block's "topic", "thread" (ids) and "thread_now", and registers new topics and threads. -> how many were new."""
-    with _locked():
-        return _apply(reply, blocks, day, T, H)
+def areas():
+    """{topic id: its area}"""
+    return {k: t.get("area", "") for k, t in _load_topics()["topics"].items()}
 
 
-def _apply(reply, blocks, day, T, H):
-    tp, th = _load_topics(), _load_threads()
-    byid = {p["id"]: p for p in th["threads"] if p.get("id")}
-    rows = {}
+def read_lines(reply, blocks, codes, names, strict=True):
+    """The sorting call's lines (n · #id · topic) -> [(block, topic answer)]. A line counts only when its number and
+    #id name the same block. strict: nor when it gives a new topic the reply never writes out ("T61=<name>=…")."""
+    out, seen, written = [], set(), set(re.findall(r"(T\d+)\s*=\s*[^=\t\n]+=", reply))
     for ln in reply.splitlines():
         c = [x.strip() for x in ln.split("\t")]
-        if c and c[0].isdigit():
-            rows[int(c[0])] = (c + ["", "", ""])[1:4]
-    new_t, new_h = 0, 0
-    for i, b in enumerate(blocks, 1):
-        topic, thread, now = rows.get(i, ("", "", ""))
-        m = re.match(r"(T\d+)\s*=\s*([^=]+?)\s*(?:=\s*([^=]+?))?\s*(?:=\s*(.+))?$", topic)
-        about = (m.group(4) or "").strip() if m else ""
-        if m and m.group(1) not in T:                              # a new topic: T61=<name>=<area>=<about>
-            name, area = m.group(2).strip(), (m.group(3) or "").strip() or "Unsorted"
-            tid = _slug(name, set(tp["topics"]))
-            if area not in {a["name"] for a in tp["areas"]}:
-                tp["areas"].append({"name": area, "about": ""})
-            tp["topics"][tid] = {"name": name, "area": area, "about": about, "first_seen": str(day)}
-            T[m.group(1)] = tid
-            new_t += 1
-        elif m and about and T[m.group(1)] in tp["topics"]:       # a known topic under a new name: its about grows
-            tp["topics"][T[m.group(1)]]["about"] = about
-        code = m.group(1) if m else topic.split("=")[0].strip()
-        b["topic"] = T.get(code, "unsorted")
-        m = re.match(r"(H\d+)\s*=\s*([^=]+?)\s*(?:=\s*(.+))?$", thread)
-        if m and m.group(1) not in H:                              # a new thread: H31=<title>=<kind>
-            hid = _slug(m.group(2), set(byid))
-            byid[hid] = {"id": hid, "title": m.group(2).strip(), "kind": (m.group(3) or "").strip(), "bucket": "",
-                         "status": "open", "now": "", "waiting_on": "", "links": [], "days": [str(day)],
-                         "found": dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
-            th["threads"].append(byid[hid])
-            H[m.group(1)] = hid
-            new_h += 1
-        code = m.group(1) if m else thread.split("=")[0].strip()
-        b["thread"] = H.get(code, "")
-        b["thread_now"] = now if b["thread"] and re.match(r"(done|waiting on [^:]+|open)\s*:", now, re.I) else ""
-        if b["topic"] in tp["topics"]:
-            tp["topics"][b["topic"]]["last_seen"] = max(tp["topics"][b["topic"]].get("last_seen", ""), str(day))
-    if "unsorted" in {b["topic"] for b in blocks} and "unsorted" not in tp["topics"]:
-        tp["topics"]["unsorted"] = {"name": "Unsorted", "area": "Unsorted", "about": "Not decided yet", "first_seen": str(day)}
-    TOPICS_JSON.write_text(json.dumps(tp, indent=1, ensure_ascii=False))
-    M.THREADS_JSON.write_text(json.dumps(th, indent=1, ensure_ascii=False))
-    return new_t, new_h
+        m = re.match(r"(?:BLOCK\s*)?(\d+)$", c[0])
+        if not m or len(c) < 3 or not c[2] or not 1 <= int(m.group(1)) <= len(blocks):
+            continue
+        b = blocks[int(m.group(1)) - 1]
+        if re.sub(r"\D", "", c[1]) != str(b["first"]) or b["first"] in seen:
+            continue
+        code = re.search(r"T\d+$", c[2])
+        if strict and "=" not in c[2] and _by_name(c[2], codes, names) not in codes and not (code and code.group() in written):
+            continue
+        seen.add(b["first"])
+        out.append((b, c[2]))
+    return out
+
+
+def _plain(name):
+    return " ".join(re.findall(r"\w+", (name or "").lower()))
+
+
+def _by_name(tag, codes, names):
+    """A known topic is answered as "<name> · T3": asked for the code alone, the model often gave another line's.
+    -> the name's code, when the name is a known one; else the code given. A new one is returned as "T61=…", anything
+    else as it is."""
+    new = re.match(r"(?:[^=]*·\s*)?(T\d+\s*=.*?)(?:\s*·\s*T\d+)?$", tag)
+    if new:                                        # a new one ("T61=<name>=…"), sometimes with its name or code repeated
+        return new.group(1)
+    m = re.match(r"(.+?)\s*·\s*(T\d+)$", tag)
+    if not m:
+        return tag
+    name, code = _plain(m.group(1)), m.group(2)
+    if _plain(names.get(codes.get(code))) == name:
+        return code
+    return next((c for c, k in codes.items() if _plain(names.get(k)) == name), code)
+
+
+def apply(got, day, codes):
+    """Put each answer (read_lines) on its block as its "topic" id, and register the new topics. codes: {code: topic
+    id}, which the new ones join."""
+    with _locked():
+        tp = _load_topics()
+        topics = tp["topics"]
+        for b, topic in got:
+            names = {k: t.get("name", "") for k, t in topics.items()}
+            topic = _by_name(topic, codes, names)
+            m = re.match(r"(T\d+)\s*=\s*([^=]+?)\s*(?:=\s*([^=]+?))?\s*(?:=\s*(.+))?$", topic)
+            about = (m.group(4) or "").strip() if m else ""
+            if m and m.group(1) not in codes:                          # a new topic: T61=<name>=<area>=<about>
+                name, area = m.group(2).strip(), (m.group(3) or "").strip() or "Unsorted"
+                tid = next((k for k, x in names.items() if _plain(x) == _plain(name)), None)   # not new after all
+                if tid is None:
+                    tid = _slug(name, set(topics))
+                    if area not in {a["name"] for a in tp["areas"]}:
+                        tp["areas"].append({"name": area, "about": ""})
+                    topics[tid] = {"name": name, "area": area, "about": about, "first_seen": str(day)}
+                codes[m.group(1)] = tid
+            elif m and about and codes[m.group(1)] in topics and _plain(names[codes[m.group(1)]]) == _plain(m.group(2)):
+                topics[codes[m.group(1)]]["about"] = about             # a known topic under a new name: its about grows
+            b["topic"] = codes.get(m.group(1) if m else topic.split("=")[0].strip(), "unsorted")
+            if b["topic"] in topics:
+                topics[b["topic"]]["last_seen"] = max(topics[b["topic"]].get("last_seen", ""), str(day))
+        TOPICS_JSON.write_text(json.dumps(tp, indent=1, ensure_ascii=False))
 
 
 def build(log=None):
-    """Every day's tagged blocks → topics.json "days" and the threads' links, days, status and now."""
-    with _locked():
-        return _build(log)
-
-
-def _build(log=None):
+    """Every day's sorted blocks → topics.json "days"."""
     import review
-    tp, th = _load_topics(), _load_threads()
-    days = {d: [b for b in review.read_blocks(d) if b.get("first")] for d in M.all_days()}
-    tagged = {str(d) for d, bl in days.items() if any(b.get("topic") for b in bl)}
-    # a day made before tagging keeps the links it had (from the old look-back agent)
-    byid = {p["id"]: dict(p, links=[l for l in p.get("links", []) if l.get("date") not in tagged], days=[])
-            for p in th["threads"] if p.get("id")}
-    last_now = {}
-    for day, bl in days.items():
-        if str(day) not in tagged:
-            continue
-        old = tp["days"].get(str(day)) or {}
-        tp["days"][str(day)] = {**old, "assigned": {str(b["first"]): b.get("topic") or "unsorted" for b in bl},
-                                "model": "tagged", "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
-        for b in bl:
-            p = byid.get(b.get("thread"))
-            if not p:
-                continue
-            p["links"].append({"evidence": f"block #{b['first']}", "what": (b.get("explainer") or "")[:220],
-                               "reason": b.get("thread_now") or "", "date": str(day), "time": b.get("start", ""),
-                               "where": (b.get("where") or "")[:60], "ids": [b["first"]]})
-            if b.get("thread_now"):
-                last_now[p["id"]] = b["thread_now"]
-    out = []
-    for p in byid.values():
-        if not p["links"]:
-            continue
-        p["days"] = sorted({l["date"] for l in p["links"]})
-        st, _, now = last_now.get(p["id"], p.get("status", "open") + ": " + (p.get("now") or "")).partition(":")
-        st = re.sub(r"^(done|waiting on|open)", lambda m: m.group(1).lower(), st.strip(), flags=re.I)
-        p["status"], p["now"] = st or "open", now.strip()
-        p["waiting_on"] = st[len("waiting on "):].strip() if st.startswith("waiting on") else ""
-        out.append(p)
-    out.sort(key=lambda p: p["days"][0])
-    TOPICS_JSON.write_text(json.dumps(tp, indent=1, ensure_ascii=False))
-    M.THREADS_JSON.write_text(json.dumps({**th, "threads": out, "found": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                          "window": [out[0]["days"][0], max(p["days"][-1] for p in out)] if out else []},
-                                         indent=1, ensure_ascii=False))
+    with _locked():
+        tp = _load_topics()
+        at = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+        for d in M.all_days():
+            got = {str(b["first"]): b["topic"] for b in review.read_blocks(d) if b.get("first") and b.get("topic")}
+            if got:
+                tp["days"][str(d)] = {**(tp["days"].get(str(d)) or {}), "assigned": got, "model": "tagged", "at": at}
+        if any("unsorted" in x.get("assigned", {}).values() for x in tp["days"].values()):
+            tp["topics"].setdefault("unsorted", {"name": "Unsorted", "area": "Unsorted", "about": "Not decided yet", "first_seen": at[:10]})
+        TOPICS_JSON.write_text(json.dumps(tp, indent=1, ensure_ascii=False))
     if log:
-        log(f"topics and threads from tags · {len(out)} thread(s)")
-    return out
+        log(f"topics from tags · {len(tp['topics'])} topic(s)")

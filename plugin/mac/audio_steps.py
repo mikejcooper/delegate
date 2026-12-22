@@ -103,7 +103,7 @@ def _screen_lines(con, a, b):
 
 def _ask(text):
     from workflows import claude
-    return claude(MODEL, PROMPT, text)
+    return claude(MODEL, PROMPT, text, call="audio")
 
 
 def _parse(text, ids):

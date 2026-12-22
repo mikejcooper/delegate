@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 STEPS = {                                  # in pipeline order; the footer numbers them
     "steps":   {"label": "Steps",          "cost": "real: Haiku on unsent captures · simulated: ~$0.15/day"},
     "threads": {"label": "Threads",        "cost": "key match + Haiku every 15 min of steps · ~$0.10–0.20/day · rewrites the day's blocks"},
-    "digest":  {"label": "Digest",         "cost": "Sonnet · ~$0.02/day"},
+    "digest":  {"label": "Digest",         "cost": "Haiku · under $0.01/day"},
     "views":   {"label": "Day views",      "cost": "free"},
 }
 JOB = {"running": False, "step": None, "days": [], "log": [], "cost": 0.0, "started": None, "finished": None, "error": None}
@@ -129,7 +129,7 @@ def run_blocks(day):
     cost = 0.0
     for chunk in _hourly(steps):
         cost += review.live_review(day, chunk, lambda m: _log(f"{day} · {m}"))
-    return cost
+    return cost + review.tag_day(day, _log)
 
 
 def run_threads(day):
