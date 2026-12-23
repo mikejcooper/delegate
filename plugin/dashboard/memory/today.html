@@ -18,7 +18,9 @@
     What you did    /today?p=did&d=…      day-by-day chart with big areas split into topic shades; every area opened into
                                           all its topics (shade, Mon–Fri day bars, time); same day picking as the overview
     Suggested       /today?p=ideas        every agent the finder suggested, a card each, the most time saved first; new ones or
-    agents                                improvements only; when it last looked, and Look again now. No dates: it isn't per week
+    agents                                improvements only; when it last looked, and Look again now. On top, the overview's
+                                          chart with the time the agents would have saved, a block each (agentDays): same period,
+                                          same day picking (cards narrow to the agents seen); the cards don't follow the period
     A day           /today?p=day&day=D    an hour grid: the day summary's bullets by part of the day, and its blocks to scale
     A topic         /today?p=topic&t=ID   one topic across days: time per day, every stretch about it (newest first)
     An agent        /today?p=idea&idea=ID why card (confidence, case, watching for, steps, what it does, open items, counted facts), its
@@ -622,6 +624,11 @@ button.kr4:hover{background:var(--hover)}
 .a9 .t9{text-align:right;font-size:15px;font-weight:700}.a9 .pm{color:var(--mute2);font-size:16px;line-height:1;text-align:center}
 .a9 .in9{padding:0 28px 14px 26px}.a9 .in9 .ln9{font-size:13.5px;line-height:20px;color:var(--mute)}.a9 .in9 .sub8{margin-left:0;padding-left:0;border-left:0}
 @media (max-width:760px){.a9 .hd9{grid-template-columns:12px minmax(96px,150px) minmax(0,1fr) 64px 14px;gap:6px 10px}.a9 .in9{padding-right:0}}
+/* suggested agents by day: the overview's chart, a block per agent (hover names them) */
+.agd .colw{min-height:5px}.agd .colb i{box-sizing:border-box;border-top:1px solid var(--card)}.agd .colb i:last-child{border-top:0}
+.chart.agd>.colw .hc{width:310px;left:0;right:auto;transform:none}.chart.agd>.colw.rt .hc{left:auto;right:0}
+.hc .hg{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:8px;align-items:center}.hc .hg i{width:8px;height:8px;border-radius:2px}
+.hc .hg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc .hg small{font-size:inherit;color:var(--mute2)}
 /* suggested agents: which ones, and when the finder last looked */
 .agf{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.agf .fb{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;font-weight:600;color:var(--ink2)}.agf .fb small{font-size:inherit;font-weight:400;opacity:.75;margin-left:2px}.agf .fb.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .agf .lk9{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute)}
@@ -1379,7 +1386,7 @@ function weekData() {
 }
 // an agent's name for showing (its key, "name", is its id: stable from run to run, used in links and lookups)
 const nm = (j) => j ? (j.title || j.agent_name || j.name) : '';   // the finder's plain title, else its name
-// the tab's two views, the same switch at the top of both; the dates belong to your activity only
+// the tab's two views, the same switch and dates at the top of both
 function viewBar(right) {
   const ideas = S.p === 'ideas', n = ideaCards('').top.length;
   return `<div class="vb"><span class="vsw" role="group" aria-label="Memory"><button type="button" class="${ideas ? '' : 'on'}" aria-pressed="${!ideas}" data-go="">Your activity</button><button type="button" class="${ideas ? 'on' : ''}" aria-pressed="${ideas}" data-go="ideas">Suggested agents${n ? `<small>${n}</small>` : ''}</button></span>
@@ -1403,7 +1410,7 @@ function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on every p
   const menu = open ? `<div class="pop" role="dialog" aria-label="Pick a period">${seg}
     ${opts.map(([v, t, n]) => `<button type="button" class="op${v === S.w ? ' on' : ''}" data-per="${v}">${esc(t)}<span>${n}</span></button>`).join('')}</div>` : '';
   // days picked on a graph: the control names them, with × to go back to the whole period
-  const pick = S.p && S.p !== 'did' ? [] : (S.sel || []).filter((d) => inWeek(d) && D.days[d]);
+  const pick = S.p && !['did', 'ideas'].includes(S.p) ? [] : (S.sel || []).filter((d) => inWeek(d) && D.days[d]);
   const name = !pick.length ? `<small>${M ? 'Month' : L7 ? (thisPeriod() ? 'Last 7 days' : '7 days') : 'Week'}</small>${esc(perName())}` : pick.length === 1 ? esc(dl(pick[0]) + ' ' + MN[pd(pick[0]).getMonth()]) : pick.length + ' days picked';
   return `<span class="pk"><span class="ctl"><button type="button" class="ar2" data-w="-1" aria-label="Earlier" ${atStart ? 'disabled' : ''}>‹</button><button type="button" class="lb${open ? ' open' : ''}" data-tog="pick" aria-expanded="${!!open}" aria-haspopup="dialog">${name}${chev}</button>${pick.length ? '<button type="button" class="ar2" data-pick="" aria-label="Clear the picked days" title="Show the whole period">×</button>' : ''}<button type="button" class="ar2" data-w="1" aria-label="Later" ${thisPeriod() ? 'disabled' : ''}>›</button></span>${menu}</span>`;
 }
@@ -1855,10 +1862,40 @@ function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
   };
   return {I, all, nd, top, nImp: top.filter(isImp).length, saves: Math.round(all.reduce((t, a) => t + weekSave(a), 0)), xs, card, seen};
 }
+// the overview's chart for the suggested agents, over the same period and picked days (weekNav, S.sel): how long they would
+// have saved each day, a block per agent in its area's colour. Hovering names every agent seen that day (saved or not);
+// clicking picks the day, and the cards below narrow to its agents. Days the finder hasn't looked at are striped.
+const agSaved = (a, d) => (a.saved || {})[d] || 0;
+const agSeenOn = (a, d) => agSaved(a, d) > 0 || (a.days || []).includes(d);
+function agentDays() {
+  const I = D.agent_ideas || {}, all = I.agents || [], W = weekData().W;
+  if (!I.days || !all.some((a) => Object.values(a.saved || {}).some(Boolean))) return {sel: [], html: ''};
+  const sel = (S.sel || []).filter((d) => W.includes(d) && D.days[d]), looked = (d) => D.days[d] && d >= I.days[0] && d <= I.days[1];
+  const tot = (d) => looked(d) ? all.reduce((t, a) => t + agSaved(a, d), 0) : 0, max = Math.max(5, ...W.map(tot));
+  const step = max <= 20 ? 5 : max <= 40 ? 10 : max <= 60 ? 15 : 60 * Math.ceil(max / 300), n = Math.ceil(max / step), top = n * step;
+  const cols = W.map((d, i) => {
+    if (!looked(d)) return `<span class="colb no"${D.days[d] ? ' title="Not looked at for agents"' : ''}></span>`;
+    const on = all.filter((a) => agSeenOn(a, d)).sort((p, q) => agSaved(q, d) - agSaved(p, d)), t = tot(d);
+    if (!on.length) return '<span></span>';
+    const col = (a) => { const g = agArea(a); return g ? colourOf(g) : NONE; };
+    const segs = t ? on.filter((a) => agSaved(a, d)).map((a) => `<i style="height:${100 * agSaved(a, d) / t}%;background:${col(a)}"></i>`).join('') : `<i style="height:100%;background:${NONE}"></i>`;
+    const card = `<span class="hc"><span class="h1"><b>${esc(dl(d))}</b><span>${plural(on.length, 'agent', 'agents')}</span></span>${on.slice(0, 5).map((a) =>
+      `<span class="hg"><i style="background:${col(a)}"></i><span>${esc(impTitle(a))}</span><small>${agSaved(a, d) ? '~' + fm(agSaved(a, d)) : ''}</small></span>`).join('')}${on.length > 5 ? `<span class="hk">+ ${on.length - 5} more</span>` : ''}</span>`;
+    return `<span class="colw${i >= W.length / 2 ? ' rt' : ''}" style="height:${100 * t / top}%"><button type="button" class="colb${sel.length ? (sel.includes(d) ? ' sel' : ' dim') : ''}" data-pick="${d}" data-add="1" aria-pressed="${sel.includes(d)}" aria-label="${esc(dl(d))} · ${plural(on.length, 'agent', 'agents')}${t ? ' · ~' + fm(t) + ' saved' : ''} · click to pick">${segs}</button>${card}</span>`;
+  }).join('');
+  const xl = W.map((d) => { const c = sel.includes(d) ? 'sel' : '', t = tot(d), lab = W.length > 7 ? pd(d).getDate() : `${esc(dl(d))}<b>${t ? fm(t) : '—'}</b>`;
+    return D.days[d] ? `<button type="button" class="xd ${W.length > 7 ? '' : 'xp '}${c}" data-day="${d}" title="Open ${esc(dl(d))}">${lab}</button>` : `<span class="${c}">${lab}</span>`; }).join('');
+  const g = `style="grid-template-columns:34px repeat(${W.length},minmax(0,1fr));gap:${W.length > 7 ? 3 : 10}px"`;
+  return {sel, html: `<div class="card"><div class="chart agd" ${g}><div class="yax">${Array.from({length: n + 1}, (_, i) => `<span>${n - i ? fm((n - i) * step).replace(' 00m', '') : '0'}</span>`).join('')}</div>${cols}</div>
+    <div class="xl" ${g}><span></span>${xl}</div></div>`};
+}
 function pageAgentIdeas() {
   const kind = ['new', 'improves'].includes(S.akind) ? S.akind : '';
-  const {I, all, nd, top, nImp, saves, xs, card, seen} = ideaCards(kind);
-  const tabs = [['', 'All', top.length], ['new', 'New', top.length - nImp], ['improves', 'Improves what you have', nImp]];
+  const {I, all, nd, top, saves, xs: xs0, card, seen} = ideaCards(kind);
+  // days picked on the chart: only the cards of agents seen on them (a case tracker's card also stands for its kinds' agents)
+  const DY = agentDays(), onPick = (a) => !DY.sel.length || [a, ...(caseOf(a) ? all.filter((x) => !caseOf(x) && x.case_type === a.case.type) : [])].some((x) => DY.sel.some((d) => agSeenOn(x, d)));
+  const xs = xs0.filter(onPick), topOn = top.filter(onPick), nImp = topOn.filter((a) => a.status === 'improves').length;
+  const tabs = [['', 'All', topOn.length], ['new', 'New', topOn.length - nImp], ['improves', 'Improves what you have', nImp]];
   // goals with no agent: one list, each with its reason; personal ones only counted
   const na = (I.no_agent || []), why = (r) => AI_WHY.find(([k]) => String(r.why || '').toLowerCase().includes(k));
   const shown = na.filter((r) => !/personal/i.test(r.why || '')).sort((p, q) => AI_WHY.indexOf(why(p)) - AI_WHY.indexOf(why(q)) || (q.days || []).length - (p.days || []).length);
@@ -1883,11 +1920,12 @@ function pageAgentIdeas() {
   const next = F ? new Date(F.next * 1000).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : '';
   const looked = I.found ? 'Last looked ' + dd(I.found.slice(0, 10)) : '';
   const runLine = [busy ? '' : looked, !F ? '' : busy ? (st === 'running' ? 'Looking through your last 7 days, about 15 minutes' : 'Starting within a minute') : `${st === 'failed' ? 'the last look failed, next ' : 'next look '}${next}`].filter(Boolean).join(', ');
-  return `${viewBar()}
+  return `${viewBar(DY.html ? weekNav() : '')}
   <h1>${saves >= 1 ? `${fm(saves)} <span>a week you could hand over</span>` : 'Suggested agents'}</h1>
+  ${DY.html}
   <div class="agf" role="group" aria-label="Which agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" aria-pressed="${k === kind}" class="fb${k === kind ? ' on' : ''}">${l} <small>${n}</small></button>`).join('')}
     <span class="lk9"><span title="${I.days ? `Found in your work from ${dd(I.days[0])} to ${dd(I.days[1])}` : ''}">${esc(runLine)}</span>${F ? `<button type="button" class="lk-b" data-findnow="1"${busy ? ' disabled' : ''} title="Looks through your last 7 days again. It runs on its own on Mondays and Thursdays.">${busy ? (st === 'running' ? 'Looking…' : 'Starting…') : 'Look again now'}</button>` : ''}</span></div>
-  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${all.length ? 'None of these.' : 'None yet: they appear once Memory has a few days of your work.'}</div>`}</div>
+  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'None yet: they appear once Memory has a few days of your work.'}</div>`}</div>
   ${(I.left_out || []).length ? `<section class="xin xlo"><h2>Left out as tests</h2><p class="agsub">Work the finder took for test or sample data and didn't look at for agents. Real work? Mark it, and the next run counts it.</p>
     <div class="xnl">${I.left_out.map((x) => `<div class="xnr"><span>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}${x.real ? '<small class="lk-r ag">Marked real: counted from the next run</small>' : ''}</span><span class="d">${esc(x.when || '')}</span><span class="lk"><button type="button" class="lk-b" data-real="${x.real ? '0' : '1'}" data-rwhat="${esc(x.what)}" data-rwhen="${esc(x.when || '')}">${x.real ? 'Undo' : 'It\'s real'}</button></span></div>`).join('')}</div></section>` : ''}
   ${na.length || op.length ? `<button type="button" class="xfold${S.nofold ? ' on' : ''}" data-nofold="1" aria-expanded="${!!S.nofold}"><span>${S.nofold ? '▾' : '▸'}</span><b>${plural(shown.length, 'other goal', 'other goals')} and ${plural(op.length, 'pattern', 'patterns')} with no agent</b><em>Look into any you think should be one</em></button>` : ''}
@@ -2626,7 +2664,7 @@ function urlFor() {
   if (S.range) q.set('range', S.range);
   if (EMBED) q.set('embed', '1');
   if (S.w && !thisPeriod()) q.set('w', S.w);
-  if ((!S.p || S.p === 'did') && S.sel.length) q.set('d', S.sel.join(','));
+  if ((!S.p || S.p === 'did' || S.p === 'ideas') && S.sel.length) q.set('d', S.sel.join(','));
   if (!S.p && S.g) q.set('g', S.g);
   return '/today' + (q.toString() ? '?' + q : '');
 }
