@@ -56,6 +56,7 @@ PORT = paths.PORT
 JUMP = {}
 JUMP_CHAT = re.compile(r"local_[A-Za-z0-9-]{1,64}")
 JUMP_TO = re.compile(r"/(workflow-viewer|workflows)\.html\?[A-Za-z0-9_=&%.:~-]{1,300}")
+OPEN_TO = re.compile(r"/[a-z-]+\.html(\?[\w%&=.,:/+~-]*)?")   # a page /open may open
 
 
 MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memory_api.py
@@ -306,7 +307,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        """Read-only: changes are chat commands, never made through the server. Three exceptions. /jump: a click
+        """Read-only: changes are chat commands, never made through the server. Four exceptions. /open: a page of the
+        board, opened in the Mac's own browser. /jump: a click
         on the Mac app's pop-up, passed on to the board page open beside that run's chat. /model keeps which
         model runs a workflow (models.py). /launch: a copy
         button notes which page the line was copied on (Builder, Inbox, the welcome), so the run it starts opens
@@ -340,6 +342,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.reply(200, {"ok": True, "chosen": m["key"], "effort": m["effort"]})
             except (ValueError, AttributeError, OSError) as err:
                 return self.reply(400, {"ok": False, "error": str(err)})
+        if self.path.split("?", 1)[0] == "/open":       # Open in a browser: this board's own page, never another address
+            host = self.headers.get("Host") or ""
+            if host not in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") \
+                    or self.headers.get("Origin") != "http://" + host \
+                    or not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self.reply(403, {"ok": False, "error": "only the board's own page can do this"})
+            try:
+                to = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}").get("to")
+            except (ValueError, AttributeError):
+                to = None
+            if not OPEN_TO.fullmatch(str(to)):
+                return self.reply(400, {"ok": False, "error": "not a page of the board"})
+            try:
+                r = subprocess.run(["open", "http://" + host + to], capture_output=True, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                return self.reply(500, {"ok": False, "error": "couldn't open the browser"})
+            return self.reply(200 if r.returncode == 0 else 500, {"ok": r.returncode == 0})
         if self.path.split("?", 1)[0] == "/jump":       # a pop-up was clicked: the board beside its chat goes to its page
             host = self.headers.get("Host") or ""
             if host not in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") \

@@ -936,7 +936,7 @@ button.kp-r{width:100%;font:inherit;font-size:13.5px;text-align:left;border:0;bo
 .hbw{margin-left:10px;font-size:12.5px;font-weight:400;color:var(--mut)}.hsub{margin:-4px 0 0;color:var(--mut)}.hgrp h3{margin:6px 0 8px;font-size:13.5px;font-weight:600;color:var(--mut)}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .hcard{display:flex;flex-direction:column;gap:8px;padding:13px 15px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
-.hcard .ht{font-weight:600}.hcard .ht.dng{color:#a8231b}.hcard p{margin:0;flex:1;color:var(--mut);font-size:13px}
+.hcard .ht{font-weight:600}.hcard .ht.dng{color:#a8231b}.hcard p{margin:0;flex:1;color:var(--mut);font-size:13px}.hcard .hline{margin-top:auto}
 .hbdg{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--selb);color:var(--acc)}
 .hline{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--bd)}
 .hline code{flex:1;min-width:0;font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -949,6 +949,8 @@ button.kp-r{width:100%;font:inherit;font-size:13.5px;text-align:left;border:0;bo
 :root[data-theme=dark]{--side:#21211f;--pill:#33332f}
 .wrap{max-width:none;margin:0;padding:0;gap:0;flex-wrap:nowrap;align-items:stretch}
 main#app{padding:24px 28px 40px;max-width:1240px}
+main#app:is(.isdraft,.isrun,.isview){max-width:none} /* its background reaches the window's edge; what's on it keeps the page's width */
+main#app:is(.isdraft,.isrun,.isview)>*{width:100%;max-width:1196px}
 nav#nav{flex:0 0 244px;max-width:none;position:sticky;top:56px;align-self:flex-start;height:calc(100vh - 56px);overflow-y:auto;background:var(--side);border-right:1px solid var(--bd);padding:14px 10px 24px}
 /* folded is the same sidebar, only narrower: nothing is redrawn or moved. The list keeps its full width underneath and
    is clipped; the names fade out and the chips, the fold button and the headers' marks stay exactly where they were
@@ -976,7 +978,7 @@ nav#nav .nk.sx,nav#nav .ncat.nf{position:relative}
 .nsearch input,.nsearch .ndchip{transition:opacity .16s ease}
 .ncat.nf>.cdot{position:absolute;left:calc(var(--rx,16px) - 8px);top:50%;margin-top:-1.5px;width:16px;height:3px;border-radius:2px;box-shadow:none}
 .ncat.nf{padding-left:calc(var(--rx,16px) + 16px)!important}.ncat.nf>.chv{order:3;margin-left:2px}.ncat.nf>.gc{order:2;margin-left:auto}
-:is(nav#nav.fold,nav#nav.closing) .ncat>.cdot{opacity:1}
+:is(nav#nav.fold,nav#nav.closing) .ncat>.cdot{opacity:0}
 :is(nav#nav.fold,nav#nav.closing) .nk.sx:not(.nidea){opacity:0}
 .nfoot{position:sticky;bottom:-24px;margin:10px -10px -24px;padding:8px 10px 12px;background:var(--side)}
 .nfoot .nfold{display:inline-flex}
@@ -1002,6 +1004,8 @@ nav#nav.peek>*{min-width:224px;animation:navin .25s ease}
 .nri{background:transparent;width:34px;height:28px;padding:0}.nri:hover,.nri.on{background:transparent;box-shadow:none}
 /* the chip: one look in the rail and the open sidebar */
 .nwc{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--tc) 14%,transparent);color:var(--tc)}
+.nwc b{display:none;font:700 10px/1 Inter,system-ui,sans-serif}
+:is(nav#nav.fold,nav#nav.closing) .nwc svg{display:none}:is(nav#nav.fold,nav#nav.closing) .nwc b{display:block}
 .nwc.unpub{background:transparent;border:1.5px dashed color-mix(in srgb,var(--tc) 70%,transparent);box-sizing:border-box}
 :is(nav#nav.fold,nav#nav.closing) .nb.nwf.sel .nwc{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--tc)}
 /* the open sidebar's workflow rows: the chip sits in the rail's column, against the sidebar (navAlign pads the name) */
@@ -2073,7 +2077,7 @@ function outcomeHtml(v,ex,items){var K=kindWord(v),all=!!ex.all,k=all?"info":(ex
   if(rs.some(function(r){return r.k==="mail"})&&!G.you.length)G.you.push({k:"ask",t:"Read the drafts and send them, if they look right"});
   var grp=function(lab,cls,list){return list.length?'<span class="og-k '+cls+'">'+lab+'</span><div class="og-v">'+list.map(function(r){return'<span><i aria-hidden="true">'+(RI[r.k]||"·")+"</i>"+(r.label&&r.k!=="untouched"?"<b>"+esc(r.label)+"</b> ":"")+esc(r.t)+"</span>"}).join("")+"</div>":""};
   var open=!!UI.outMore,has=rs.length>0;
-  return'<section class="pb outb plano" aria-label="'+K+' outcome"><div class="pbh">'+Steps.SECI.out+"<b>"+K+" outcome</b><span>"+(all?"every route":"for the answers above")+'</span></div><div class="ocard2"><p class="osum2">'+esc(all?"Depends on the route: try an example in the steps above to see what one route makes, does and leaves for you.":sum)+"</p>"+
+  return'<section class="pb outb plano" aria-label="'+K+' outcome"><div class="pbh">'+Steps.SECI.out+"<b>"+K+" outcome</b><span>"+(all?"every route":"for the answers above")+'</span></div><div class="ocard2"><p class="osum2">'+esc(all?"Depends on the route: pick an example above.":sum)+"</p>"+
     (has&&!all?'<button type="button" class="lnk ogt" data-outmore="1" aria-expanded="'+open+'">'+(open?"Hide what it makes, does and leaves for you ▴":"What it makes, does and leaves for you ▾")+"</button>":"")+
     (open&&has&&!all?'<div class="ogrid">'+grp("Makes","",G.makes)+grp("Does","",G.does)+grp("Then you","you",G.you)+"</div>":"")+"</div></section>";
   return Steps.flowBox({summary:esc(sum),facts:facts,nodes:ns,st:st,stl:all?"Depends on the answers":OSTAT[k]||"Result",plan:true,pill:'<span class="opill '+esc(k)+'">'+esc(all?"Depends":OSTAT[k]||"Result")+"</span>"},
@@ -2087,40 +2091,40 @@ function runOutcomeHtml(v,ex,r,pk){ /* pk: picked on How it works, where the ste
 function helperActions(v){var n=cmdName(v),e0=(v.entries||[]).filter(function(k){return(W.entries||{})[k]})[0],sc=schedOf(v),
     hs=v.history||[],isNew=v.category==="new",A=function(id,t,d,line,x){return Object.assign({id:id,t:t,d:d,line:line},x||{})},D="delegate ";
   var conns=usesOf(v).filter(function(x){return!x.builtin}).map(function(x){return x.name});
-  var g=[{name:"Run it",items:[A("run","Run it now",e0?"Its trigger reads what’s new and runs each item.":"Runs it once.",D+"run "+n),
-      A("runt","Try it as a test","Reads your real data; saves and sends nothing, and shows what it would do.",D+"run "+n+": as a test"),
-      A("one","Run it on one item","Put the item after the colon: an ID from the Inbox, or describe it.",D+"run workflow "+n+": "),
-      A("again","Run an item again","Runs one earlier item again. Put its ID (wf-…) in.",D+"rerun wf-…")]}];
-  if(e0&&!isNew)g.push({name:"Schedule",items:sc?[A("schc","Change the schedule","Now "+RunPath.schedText(sc)+". Edit the line before you send it.",D+"schedule workflow "+n+": "+sc.text),
-      A("schp",sc.paused?"Resume the schedule":"Pause the schedule",sc.paused?"Runs it on its own again.":"Stops it running on its own until you resume it.",D+(sc.paused?"resume":"pause")+" workflow "+n),
-      A("schr","Remove the schedule","Takes the schedule off. It runs only when you ask.",D+"unschedule workflow "+n)]:
-     [A("sch","Add a schedule","Runs it on its own while the Claude app is open. Change the days or time as you like. Anything that needs your yes waits on the Inbox.",D+"schedule workflow "+n+": weekdays 08:00")]});
-  if(e0&&!isNew)g[g.length-1].items.push(A("soon","Run it when something new arrives","A watcher looks for new items and starts it. Or end the line with: once a day 08:30, once a week mon 08:30, or at set times.",D+"how soon workflow "+n+": as soon as it arrives"));
-  var ch=[A("edit","Edit the workflow","Say what should change after the colon. It becomes a draft you can try before anything is live.",D+"change workflow "+n+": ")];
-  if((v.iteration||0)>1)ch.push(A("undo","Undo the last change","Puts the draft back as it was before your last change.",D+"undo workflow "+n));
-  if(v.edited&&!isNew){ch.push(A("val","Validate the draft","Checks it against earlier runs and shows what may change, then publishes on your yes.",D+"validate workflow "+n,{badge:"Draft waiting"}));
-    ch.push(A("pubnow","Publish without validating","Saves "+nextVer(v)+" straight away, marked as not validated.",D+"publish workflow "+n+": without validating"));
-    ch.push(A("disc","Discard the draft","Throws the draft away. The live version stays as it is.",D+"discard workflow "+n))}
-  if(isNew)ch.push(A("pub","Publish it","Names it and saves v1.",D+"publish workflow "+n));
-  if(hs.length>1)ch.push(A("rest","Restore an earlier version","Puts back an earlier version, saved as a new one so it can be undone.",D+"restore workflow "+n+": "+(hs[0].v||"v1")));
+  var g=[{name:"Run it",items:[A("run","Run it now","",D+"run "+n),
+      A("runt","Try it as a test","Saves and sends nothing.",D+"run "+n+": as a test"),
+      A("one","Run it on one item","Add an ID from the Inbox, or describe the item.",D+"run workflow "+n+": "),
+      A("again","Run an item again","Add its ID (wf-…).",D+"rerun wf-…")]}];
+  if(e0&&!isNew)g.push({name:"Schedule",items:sc?[A("schc","Change the schedule","Now "+RunPath.schedText(sc)+".",D+"schedule workflow "+n+": "+sc.text),
+      A("schp",sc.paused?"Resume the schedule":"Pause the schedule","",D+(sc.paused?"resume":"pause")+" workflow "+n),
+      A("schr","Remove the schedule","",D+"unschedule workflow "+n)]:
+     [A("sch","Add a schedule","Runs while the Claude app is open.",D+"schedule workflow "+n+": weekdays 08:00")]});
+  if(e0&&!isNew)g[g.length-1].items.push(A("soon","Run it when something new arrives","Or end the line with: once a day 08:30, once a week mon 08:30, or at set times.",D+"how soon workflow "+n+": as soon as it arrives"));
+  var ch=[A("edit","Edit the workflow","Say what to change after the colon.",D+"change workflow "+n+": ")];
+  if((v.iteration||0)>1)ch.push(A("undo","Undo the last change","",D+"undo workflow "+n));
+  if(v.edited&&!isNew){ch.push(A("val","Validate the draft","Checks it against earlier runs, then publishes on your yes.",D+"validate workflow "+n,{badge:"Draft waiting"}));
+    ch.push(A("pubnow","Publish without validating","",D+"publish workflow "+n+": without validating"));
+    ch.push(A("disc","Discard the draft","The live version stays as it is.",D+"discard workflow "+n))}
+  if(isNew)ch.push(A("pub","Publish it","",D+"publish workflow "+n));
+  if(hs.length>1)ch.push(A("rest","Restore an earlier version","",D+"restore workflow "+n+": "+(hs[0].v||"v1")));
   g.push({name:"Change it",items:ch});
-  g.push({name:"Tests and examples",items:[A("test","Test it","Replays real recorded runs. Nothing outside is read or sent.",D+"test workflow "+n),
-    A("addt","Add tests","Writes one test per path from the runs recorded so far.",D+"add tests workflow "+n),
-    A("keep","Keep a run as a test","Saves what a real run read as the test of the path it took. Put its ID in.",D+"keep wf-…: test"),
-    A("ex","Write examples","Writes the usual journeys and what each path ends with, from its steps.",D+"add examples workflow "+n)]});
-  if(!isNew)g.push({name:"Share it",items:[A("sh","Share it","A zip in your Downloads, for someone new to import.",D+"share workflow "+n),
-    A("shu","Share the update","A zip in your Downloads, for people who already have it. They keep their own changes.",D+"share workflow "+n+": update"),
-    A("shi","Share an issue","A zip in your Downloads with the runs that went wrong and what they read, so someone can debug them. Put their IDs in.",D+"share workflow "+n+": issue wf-…")]});
-  if(conns.length)g.push({name:"Connections",items:conns.map(function(c){var cn=connOf(c)||{};return A("cn:"+c,"Check "+(cn.system||c),"Reads one harmless thing to see it still works. Changes nothing.",D+"check connection "+c)}).concat([
-    A("cnfix","Fix a connection","Walks you through setting it up again. Change the name if it’s another one.",D+"fix connection "+conns[0])])});
-  g.push({name:"Manage",items:[A("ren","Rename it","Changes its name everywhere, keeping its runs and versions. Type the new name after the colon.",D+"rename workflow "+n+": "),
-    A("mv","Move to another category","Type the category after the colon; a new one is added if needed.",D+"move workflow "+n+": "),
-    A("del","Delete it","Removes the workflow. Claude lists what uses it and asks before anything goes.",D+"delete workflow "+n,{danger:true})]});
+  g.push({name:"Tests and examples",items:[A("test","Test it","Replays recorded runs. Nothing is sent.",D+"test workflow "+n),
+    A("addt","Add tests","One per path, from recorded runs.",D+"add tests workflow "+n),
+    A("keep","Keep a run as a test","Add its ID (wf-…).",D+"keep wf-…: test"),
+    A("ex","Write examples","",D+"add examples workflow "+n)]});
+  if(!isNew)g.push({name:"Share it",items:[A("sh","Share it","For someone new.",D+"share workflow "+n),
+    A("shu","Share the update","For people who already have it.",D+"share workflow "+n+": update"),
+    A("shi","Share an issue","Add the IDs of the runs that went wrong.",D+"share workflow "+n+": issue wf-…")]});
+  if(conns.length)g.push({name:"Connections",items:conns.map(function(c){var cn=connOf(c)||{};return A("cn:"+c,"Check "+(cn.system||c),"",D+"check connection "+c)}).concat([
+    A("cnfix","Fix a connection","Change the name if it’s another one.",D+"fix connection "+conns[0])])});
+  g.push({name:"Manage",items:[A("ren","Rename it","Type the new name after the colon.",D+"rename workflow "+n+": "),
+    A("mv","Move to another category","Type the category after the colon.",D+"move workflow "+n+": "),
+    A("del","Delete it","Asks before anything goes.",D+"delete workflow "+n,{danger:true})]});
   return g}
 function helperHtml(v){var g=helperActions(v); /* Helper: the actions only (its Examples tab was removed; the examples live on the Overview) */
-  return'<div class="hlp">'+'<p class="hsub">Everything you can do to this workflow. Each one copies a line to paste into the chat with Claude. Every command starts with <code>delegate</code>; <code>delegate help</code> lists them all.</p>'+g.map(function(x){
+  return'<div class="hlp">'+g.map(function(x){
     return'<section class="hgrp" aria-label="'+esc(x.name)+'"><h3>'+esc(x.name)+'</h3><div class="hgrid">'+x.items.map(function(a){var ck="act:"+a.id,done=UI.copied===ck;
-      return'<article class="hcard"><div class="ht'+(a.danger?" dng":"")+'">'+esc(a.t)+(a.badge?' <span class="hbdg">'+esc(a.badge)+"</span>":"")+'</div><p>'+esc(a.d)+'</p><div class="hline"><code title="'+esc(a.line)+'">'+esc(a.line)+'</code><button type="button" class="hcp" data-copy="'+esc(a.line)+'" data-ck="'+ck+'" aria-label="Copy: '+esc(a.t)+'">'+(done?"Copied":"Copy")+"</button></div></article>"}).join("")+"</div></section>"}).join("")+"</div>"}
+      return'<article class="hcard"><div class="ht'+(a.danger?" dng":"")+'">'+esc(a.t)+(a.badge?' <span class="hbdg">'+esc(a.badge)+"</span>":"")+'</div>'+(a.d?'<p>'+esc(a.d)+'</p>':'')+'<div class="hline"><code title="'+esc(a.line)+'">'+esc(a.line)+'</code><button type="button" class="hcp" data-copy="'+esc(a.line)+'" data-ck="'+ck+'" aria-label="Copy: '+esc(a.t)+'">'+(done?"Copied":"Copy")+"</button></div></article>"}).join("")+"</div></section>"}).join("")+"</div>"}
 function runStatus(ex){return Steps.runStatus(B.runs.filter(function(z){return z.id===ex.run})[0])}
 function curVer(v){var hs=v.history||[];return hs.length?hs[hs.length-1].v:""}
 function nextVer(v){var c=curVer(v);return c?"v"+(+c.slice(1)+1):"v1"}
@@ -2187,7 +2191,7 @@ function runMenuTrig(ek){var e=entryOf(ek),ph=(e.starts_on||[])[0]||"run trigger
 /* Change it ▾: describe a change (it becomes a draft), or go back to an earlier version */
 function chgMenu(noun,n,hasHist){var k="chg",h=xopt({t:"Describe a change",s:"tell Claude what should be different; it makes a draft for you to try first",cmd:"change "+noun+" "+n+": ",ck:k+":desc"});
   if(hasHist)h+=xopt({t:"Go back to an earlier version",s:"pick one in History",act:'data-hist="1"'});
-  return xmenu(k,"Change it",XI.pen,false,h,"The published version keeps running until you publish the draft.")}
+  return xmenu(k,"Change it",XI.pen,false,h)}
 /* the version button: the version in use; it opens History */
 function verBtn(v){var cur=curVer(v),hs=v.history||[];if(!hs.length&&!v.edited)return"";
   return'<button class="pbtn" type="button" data-hist="1" aria-expanded="'+!!UI.hist+'" title="'+(cur?"Published version "+esc(cur.slice(1))+". ":"")+(UI.hist?"Hide its history":"Open its history")+'"><span class="xi">'+XI.clock+esc(cur||"History")+"</span></button>"}
@@ -2322,7 +2326,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 /* Ask for a change: under a plan or a draft. Typing shows Copy prompt, which copies the request for the chat */
 function askBox(key,prefix,ph,hint){var t=(UI.ask||{})[key]||"";
   return'<div class="v4ask"><b>Ask for a change</b><textarea rows="2" data-v4ask="'+esc(key)+'" data-pre="'+esc(prefix)+'" placeholder="'+esc(ph||"e.g. leave out anything under £20, or ask me before cancelling")+'">'+esc(t)+'</textarea>'+
-    '<div class="v4aw"><button class="stb pub" type="button" data-copy="'+esc(prefix+t)+'" data-ck="ask:'+esc(key)+'" data-chat="1"'+(t.trim()?"":" hidden")+'>⧉ Copy prompt</button><span>'+(UI.copied==="ask:"+key?"✓ Copied. Paste it into the chat with Claude.":(hint||"Changes to the plan take seconds; nothing is built until you carry on."))+"</span></div></div>"}
+    '<div class="v4aw"><button class="stb pub" type="button" data-copy="'+esc(prefix+t)+'" data-ck="ask:'+esc(key)+'" data-chat="1"'+(t.trim()?"":" hidden")+'>⧉ Copy prompt</button><span>'+(UI.copied==="ask:"+key?"✓ Copied. Paste it into the chat with Claude.":(hint||""))+"</span></div></div>"}
 document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.v4ask==null)return;(UI.ask||(UI.ask={}))[t.dataset.v4ask]=t.value;
   var b=t.parentNode.querySelector("[data-ck]");if(b){b.hidden=!t.value.trim();b.setAttribute("data-copy",t.dataset.pre+t.value.trim())}});
 /* the connection the bar's button is for: one being set up first, then the first that isn't connected */
@@ -2340,18 +2344,18 @@ function willBe(v){var n=v.naming;return n?"Will be "+(n.category_name||n.catego
 function newBar(v){var d=v.draft||{},open=(v.steps||[]).filter(function(s){return s.mark==="ask"}).length,busy=d.status==="drafting",nm=v.short||String(v.id).replace(/^draft-/,"");
   var CR=crLabels(v),o=CR.off,i=CR.idea,carry=i&&i.lines&&i.lines.build?i.lines.build:"create the new workflow "+nm;
   if(d.building&&d.building.length){var now=d.building.filter(function(x){return x.s==="now"})[0];
-    return nbar(o+1,"Building it",now?now.t+"…":"About 1 to 2 minutes: it writes every step once, then connects.",'',null,true,'<div class="cnp bld">'+d.building.map(function(x){return'<div class="cnr"><span class="bk '+esc(x.s)+'">'+(x.s==="done"?"✓":x.s==="now"?"●":"○")+'</span><span class="cns">'+esc(x.t)+"</span></div>"}).join("")+"</div>",CR.L,{open:true})}
+    return nbar(o+1,"Building it",now?now.t+"…":"About 1 to 2 minutes.",'',null,true,'<div class="cnp bld">'+d.building.map(function(x){return'<div class="cnr"><span class="bk '+esc(x.s)+'">'+(x.s==="done"?"✓":x.s==="now"?"●":"○")+'</span><span class="cns">'+esc(x.t)+"</span></div>"}).join("")+"</div>",CR.L,{open:true})}
   var more=[{t:"Discard",s:"Remove this draft",cmd:"discard the draft "+nm,ck:"nbmore:disc"}];
   var n=(v.steps||[]).filter(function(s){return!s.on&&s.type!=="dec"}).length,chg=(v.steps||[]).filter(function(s){return s.mark==="chg"}).length;
-  var line=(i?"Research is done. ":"")+"This is the plan, not built yet: change anything below and it updates in seconds. Carry on builds it once (about 1 to 2 minutes), then connects."+(chg?" "+chg+" step"+(chg>1?"s":"")+" updated since the last plan.":"");
-  var bar=busy?nbar(o,"Claude is drafting it","From your message in the chat. The steps appear here as Claude writes them.","",null,true,"",CR.L):
+  var line=(i?"Research is done. ":"")+"Change anything below. Carry on builds it, in 1 to 2 minutes."+(chg?" "+chg+" step"+(chg>1?"s":"")+" updated since the last plan.":"");
+  var bar=busy?nbar(o,"Claude is drafting it","The steps appear here as it writes them.","",null,true,"",CR.L):
     open?nbar(o,"Draft · "+open+" open question"+(open>1?"s":""),"In orange below: answer in the chat.",'<span class="stb off">Carry on: connect</span>',more,false,"",CR.L):
     nbar(o,{html:esc(v.short||nm)+' <span class="dver">· the plan</span>'},line,stCopy("Carry on: connect ›",carry,"newcreate",true),more,false,connLine(v),CR.L,{open:!!i,detKey:"plan:"+v.id});
   return bar+(busy?"":askBox("plan:"+v.id,(i?"change the plan of the agent idea \""+i.name.replace(/"/g,"'")+"\" (folder "+i.folder+"): ":"change the new workflow draft "+nm+": ")))}
 /* a draft of a published workflow (or one never published): Claude updating it, or what its last change did, with
    Undo (the iteration before), Run again (the item it was last tried on), Discard and Publish */
 function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf(v);
-  if(v.updating)return stBar('<span class="pdot"></span>',"Claude is updating it",(v.updating.what||"")+(v.updating.what?". ":"")+"The page shows the change when it is done.","");
+  if(v.updating)return stBar('<span class="pdot"></span>',"Claude is updating it",v.updating.what||"","");
   var rv=pr&&pr.current!==false?[pr.will?pr.will+" past run"+(pr.will>1?"s":"")+" will change":"",pr.might?pr.might+" might change":""].filter(Boolean).join(" · "):"";
   var jm=v.just_marks||{},cnt={"new":0,chg:0},rm=(v.just_removed||[]).length;Object.keys(jm).forEach(function(k){cnt[jm[k]]=(cnt[jm[k]]||0)+1});
   var did=[cnt["new"]?cnt["new"]+" step"+(cnt["new"]>1?"s":"")+" added":"",cnt.chg?cnt.chg+" changed":"",rm?rm+" removed":""].filter(Boolean).join(", ");
@@ -2373,7 +2377,7 @@ function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf
         (rest.length?"Start with "+fc.system+", then "+rest.join(", ")+".":okn.length?fc.system+" is the last one.":"Then it can try one real run."),crBtn(fst,fc),more,false,"",CR.L)}
     var us=usesOf(v),sysn=us.filter(function(x){return!x.builtin&&!/send|post|draft|write|create|update|\badd|make|save|build|put|change|remove|delete|label|move/i.test(x.what||"")}).map(function(x){return(connOf(x.name)||{}).system||x.name}).join(" and "); /* only what it reads: a send or a write is held back */
     if(!sysn&&us.some(function(x){return x.builtin||/^web$/i.test(x.name)}))sysn="web pages"; /* a workflow that only reads the web: "Reads your real Notion" named the place it writes to */
-    if(ns===2){var lt=lastTryReq(v);return nbar(o+2,"Check it on your real data",lt?"Last try "+ago(ts(lt.started))+": "+((lt.end||{}).verdict||"nothing came in")+" Try it again when there is something to read.":"Try it for real: it runs once on your real "+(sysn||"data")+", every step included, so you see exactly what it does. Not ready for that? Try as a test sends and saves nothing.",stCopy("Publish now","publish workflow "+n+" without a try","nskip").replace('title="Copies','title="Publish it without trying it first: no tests until a real run takes a path. Copies')+stCopy(lt?"Test again":"Try as a test",tryCmd+": as a test","ntry").replace('title="Copies','title="Reads your real data; saves, writes and sends nothing, and shows what it would do. Copies')+stCopy(lt?"Try again for real":"Try for real",tryCmd+": for real","ntryreal",true).replace('title="Copies','title="Every step runs: saves, writes, creates and sends included. Copies'),more,false,"",CR.L)}
+    if(ns===2){var lt=lastTryReq(v);return nbar(o+2,"Check it on your real data",lt?"Last try "+ago(ts(lt.started))+": "+((lt.end||{}).verdict||"nothing came in")+" Try it again when there is something to read.":"Try for real runs every step once on your real "+(sysn||"data")+". Try as a test sends and saves nothing.",stCopy("Publish now","publish workflow "+n+" without a try","nskip").replace('title="Copies','title="Publish it without trying it first: no tests until a real run takes a path. Copies')+stCopy(lt?"Test again":"Try as a test",tryCmd+": as a test","ntry").replace('title="Copies','title="Reads your real data; saves, writes and sends nothing, and shows what it would do. Copies')+stCopy(lt?"Try again for real":"Try for real",tryCmd+": for real","ntryreal",true).replace('title="Copies','title="Every step runs: saves, writes, creates and sends included. Copies'),more,false,"",CR.L)}
     return nbar(o+3,{html:"Publish <span class=\"dver\">v1</span>"},triedLine(recTests(v))+(gaps?", "+gaps+" with no real example yet":"")+". "+willBe(v)+" You confirm the names when you publish.",(tryRun(v)?'<button class="stb" type="button" data-showrun="'+esc(tryRun(v))+'" title="Open the try on the flow: what it read, what it worked out, and what it would have sent">View the try'+tryCount(v)+'</button>':"")+stCopy("Publish v1","publish workflow "+n,"draft",true),more,false,"",CR.L)}
   /* a published workflow's draft: three steps, Draft → Validate → Publish. Draft: the title, Claude's one line on
      how it differs from the published version, and Details at its end (the reasons, or the plain list of edits);
@@ -2403,7 +2407,7 @@ function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf
     var need='<div class="dtl"><b>What it needs</b>'+nc.map(function(x){var c=connOf(x),st=connSt(c);return"<div>"+esc(cLab(c)||x)+' <span class="cnc '+st[1]+'">'+st[0]+"</span>"+(c.used_by_step?" · "+esc(c.used_by_step):"")+"</div>"}).join("")+"</div>";
     return nbar(1,ncTodo.length>1?"Connect "+ncTodo.length+" new accounts":"Connect "+cLab(fc),"This change adds "+nc.map(sy).join(" and ")+". "+(ncTodo.length>1?"Start with "+fc.system+", then "+ncTodo.filter(function(x){return x!==fn}).map(sy).join(", ")+". ":"")+"Then publish. Real runs still use "+(cur||"the published version")+".",crBtn(fn,fc),more,false,need+detl,ds)+ask}
   if(apr){var ag=pr.against||0; /* checked: something would stop happening or end differently; one button approves and publishes */
-    return nbar(ds.length-2,{html:'Approve to publish <span class="dver">'+esc(nextVer(v))+"</span>"},(ag?"Checked against "+ag+" earlier run"+(ag>1?"s":"")+". ":"")+"Look over what changes. Publishing approves it.",
+    return nbar(ds.length-2,{html:'Approve to publish <span class="dver">'+esc(nextVer(v))+"</span>"},(ag?"Checked against "+ag+" earlier run"+(ag>1?"s":"")+". ":"")+"Publishing approves the changes below.",
       stCopy("Approve and publish","publish "+N+" "+n+": approved","apub",true).replace('title="Copies','title="Approves the changes and saves the draft as '+esc(nextVer(v))+'. Copies'),more,false,approveBody(v,pr),ds,{open:true,detKey:"apr:"+v.id})}
   return nbar(sh?2:0,{html:(sh?"Connected · ":"")+'Draft <span class="dver">'+esc(nextVer(v))+"</span>"},sub,
     stCopy("Publish "+nextVer(v),"publish "+N+" "+n,"draft",true).replace('title="Copies','title="Checks the draft against earlier runs, then saves it as '+esc(nextVer(v))+'. It asks for your approval only if something would stop happening. Copies'),more,false,detl,ds)+ask}
@@ -2583,9 +2587,9 @@ function shareHtml(v){var S=v.share||{},n=cmdName(v),ver=S.version||"",last=S.la
   UI.shareSel=UI.shareSel||{};var sel=UI.shareSel[v.id];
   if(!sel){sel=UI.shareSel[v.id]={};runs.slice(0,8).forEach(function(r){if(r.status==="failed"||(r.attention&&r.attention!=="none"))sel[r.run]=true})} /* the runs that look wrong start ticked */
   var picked=runs.filter(function(r){return sel[r.run]}).map(function(r){return r.run}),newer=!!S.is_new,since=S.update_since||"";
-  var t1='<div class="shtile'+(last||newer?"":" hot")+'">'+shPic(["me","You"],["box","Workflow"],["newp","Someone new"])+'<div class="hd"><h4>Share it</h4><p>The whole workflow, for someone new.</p></div>'+shCopy("Share it","share workflow "+n,"sh:full",!last&&!newer)+
+  var t1='<div class="shtile'+(last||newer?"":" hot")+'">'+shPic(["me","You"],["box","Workflow"],["newp","Someone new"])+'<div class="hd"><h4>Share it</h4></div>'+shCopy("Share it","share workflow "+n,"sh:full",!last&&!newer)+
     '<span class="st">'+(last?"Last shared "+esc(last.version||"")+" on "+esc(shDate(last.t)):ver?"Shares "+esc(ver)+", the published version":"Not published yet: shares the draft")+"</span></div>";
-  var t2='<div class="shtile'+(newer?" hot":"")+'">'+shPic(["boxup","Your changes"],["merge","Merged"],["theirs","Their changes"],"rl")+'<div class="hd"><h4>Share your changes</h4><p>For people who have it. They keep their own changes.</p></div>'+
+  var t2='<div class="shtile'+(newer?" hot":"")+'">'+shPic(["boxup","Your changes"],["merge","Merged"],["theirs","Their changes"],"rl")+'<div class="hd"><h4>Share your changes</h4></div>'+
     shCopy("Share Changes"+(ver?" ("+ver+")":""),"share the update of workflow "+n,"sh:update",newer)+
     '<span class="st">'+(newer?'<span class="shnew">'+esc(ver)+" is new</span> ":"")+(since?(ch.length?ch.length+" step"+(ch.length===1?"":"s")+" changed":"No step changes since "+esc(since)):"Nothing to compare with yet")+
     (ch.length?' · <button class="lnk" type="button" data-shimp="'+esc(v.id)+'">how it affects them</button>':"")+"</span></div>";
@@ -2593,10 +2597,10 @@ function shareHtml(v){var S=v.share||{},n=cmdName(v),ver=S.version||"",last=S.la
   var pop=open?'<div class="shpop" role="dialog" aria-label="Pick the runs to send"><b class="ph">Which runs went wrong?</b>'+
       (runs.length?"<ul>"+runs.map(function(r){return'<li><label><input type="checkbox" data-sharerun="'+esc(r.run)+'"'+(sel[r.run]?" checked":"")+'><span class="rn">'+esc(r.label)+(r.summary?'<small title="'+esc(r.summary)+'">'+esc(String(r.summary).replace(/\*\*/g,""))+"</small>":"")+'</span><span class="rw">'+esc(shWhen(r.started))+"</span></label></li>"}).join("")+"</ul>":'<p style="margin:0;color:var(--mut);font-size:13px">No runs yet: run it once first.</p>')+
       '<div class="row"><span style="color:var(--mut);font-size:12px">'+picked.length+" of "+runs.length+" ticked</span>"+(picked.length?shCopy("Share "+picked.length+" run"+(picked.length>1?"s":""),"share an issue with workflow "+n+": "+picked.join(" "),"sh:issue",true):"")+"</div></div>":"";
-  var t3='<div class="shtile">'+shPic(["youx","You"],["runs","Runs"],["creator","Creator"],"rb")+'<div class="hd"><h4>Share an issue</h4><p>Send runs to its creator for a fix.</p></div>'+
+  var t3='<div class="shtile">'+shPic(["youx","You"],["runs","Runs"],["creator","Creator"],"rb")+'<div class="hd"><h4>Share an issue</h4></div>'+
     (runs.length?'<span class="xm shpopw"><button class="pbtn" type="button" data-menu="sharepop" aria-expanded="'+open+'" aria-haspopup="dialog">Share an issue ▾</button>'+pop+"</span>":'<button class="pbtn" type="button" disabled>No runs to send yet</button>')+
-    '<span class="st">'+(runs.length?"Claude ticks the runs that look wrong":"")+"</span></div>";
-  return'<section class="hist shsec" aria-label="Share"><h3>Share</h3><p class="shhow">Each button copies a command. Paste it in the chat and Claude saves a <b>.zip</b> to your Downloads folder, for you to send on yourself.</p><div class="shtiles">'+t1+t2+t3+"</div>"+
+    '<span class="st"></span></div>';
+  return'<section class="hist shsec" aria-label="Share"><h3>Share</h3><div class="shtiles">'+t1+t2+t3+"</div>"+
     '<div class="shgot">'+SHI.dl+'<span><b>Got a zip?</b> Upload it into your chat with Claude.</span><span class="s">Never includes your sign-ins or keys</span></div></section>'}
 /* "How will this affect people who have it?": the update's steps, for someone who never changed their copy and for
    someone who did (the Share tab's own page) */
@@ -2641,8 +2645,8 @@ function headBox(o){ /* o: {cat, tone, kind, title, badge, badgeCls, hist, ver, 
 /* the version in use, as a label next to the kind: "v4 · published 13 Nov · History" */
 function verLabel(v){var hs=v.history||[],cur=curVer(v);if(!hs.length&&!v.edited)return"";
   var last=hs[hs.length-1],d=last&&last.t?new Date(last.t*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"";
-  /* short: the version and, while editing, "draft"; the date and the rest are in its tooltip, and a click opens Versions */
-  var txt=cur?esc(cur)+(v.edited?" draft":"")+(d?" · "+esc(d):""):"Draft",tip=(cur?cur+(d?", last published "+d:""):"Not published yet")+(v.edited&&cur?" · editing a draft":"")+" · open its versions";
+  /* short: the version, or while editing the draft's number (the bar's own) and the published one; the date and the rest are in its tooltip, and a click opens Versions */
+  var txt=cur?(v.edited?esc(nextVer(v))+" draft · "+esc(cur)+" published":esc(cur))+(d?(v.edited?" ":" · ")+esc(d):""):"Draft",tip=(cur?cur+(d?", last published "+d:""):"Not published yet")+(v.edited&&cur?" · editing a draft":"")+" · open its versions";
   return'<button class="vlink'+(v.edited?" drf":"")+'" type="button" data-hist="1" title="'+esc(tip)+'">'+XI.clock+txt+" · <u>Versions</u></button>"}
 /* Change: one button that copies the request for the chat (going back to an earlier version lives in History) */
 function chgBtn(noun,n){var ck="chg",done=UI.copied===ck;
@@ -2715,11 +2719,11 @@ function tabsHtml(v,runs){var t=UI.tab||"overview",ex=examplesOf(v),b=function(i
 function knowTab(v){if(v.kinds_from==="skill")return cxKnowTab(v);var K=v.knowledge||[],N=v.knowledge_new||[],CK=v.case_kinds||[],F=v.skill_files||[],n=cmdName(v),D="delegate ",
     cp=function(l,cmd,ck,pub){return'<button class="stb'+(pub?" pub":"")+'" type="button" data-copy="'+esc(cmd)+'" data-ck="'+esc(ck)+'" title="Copies “'+esc(cmd)+'”">'+(UI.copied===ck?"✓ Copied: paste it in the chat":esc(l))+"</button>"},
     where=function(a){return(a||[]).map(function(x){return'<span class="kchip">'+esc(x.kind)+(x.step?" · "+esc(x.step):"")+"</span>"}).join("")};
-  var h='<div class="know"><p class="hsub">What this workflow has learned from its cases. It is part of the skill (<code>knowledge.md</code> and a file per kind): every run reads it and none changes it. What a run suggests waits here until you add it to the draft.</p>';
+  var h='<div class="know"><p class="hsub">What a run suggests waits here until you add it to the draft.</p>';
   if(N.length)h+='<section class="kgrp" aria-label="New from runs"><h3>New from runs · '+N.length+'</h3><div class="hgrid">'+N.map(function(x){var cs=(x.evidence||[]).map(function(e){return e.case}).filter(Boolean);
     return'<article class="hcard knewc"><div class="ht">'+esc(x.text)+'</div><div>'+where([{kind:x.kind,step:x.step}])+'</div><p class="kev">From '+(cs.length?esc(cs.join(", ")):"a run")+(x.evidence&&x.evidence[0]&&x.evidence[0].version?" · on "+esc(x.evidence[0].version):"")+'</p><div class="kbtn">'+cp("Add to draft",D+"add knowledge "+x.id+" to workflow "+n,"kadd:"+x.id,1)+cp("Dismiss",D+"dismiss knowledge "+x.id+" of workflow "+n,"kdis:"+x.id)+"</div></article>"}).join("")+"</div></section>";
   h+='<section class="kgrp" aria-label="In use"><h3>In use · '+K.length+'</h3>'+(K.length?'<div class="hgrid">'+K.map(function(x){
-    return'<article class="hcard"><div class="ht">'+esc(x.title)+(x.since?' <span class="hbdg">since '+esc(x.since)+"</span>":"")+'</div><div>'+where(x.applies)+"</div><p>"+esc(x.text)+'</p>'+((x.evidence||[]).length?'<p class="kev">Evidence: '+esc(x.evidence.join("; "))+"</p>":"")+"</article>"}).join("")+"</div>":'<p class="hsub">Nothing learned yet: each case it can’t place asks you, and your answer becomes a suggestion here.</p>')+"</section>";
+    return'<article class="hcard"><div class="ht">'+esc(x.title)+(x.since?' <span class="hbdg">since '+esc(x.since)+"</span>":"")+'</div><div>'+where(x.applies)+"</div><p>"+esc(x.text)+'</p>'+((x.evidence||[]).length?'<p class="kev">Evidence: '+esc(x.evidence.join("; "))+"</p>":"")+"</article>"}).join("")+"</div>":'<p class="hsub">Nothing learned yet.</p>')+"</section>";
   if(CK.length)h+='<section class="kgrp" aria-label="Kinds"><h3>Kinds · '+CK.length+'</h3><div class="hgrid">'+CK.map(function(k,i){var al=(k.steps||[]).filter(function(st){return st.asks==="always"}).map(function(st){return st.label}),kn=K.filter(function(x){return(x.applies||[]).some(function(a){return a.kind===k.label})}).length;
     return'<article class="hcard"><div class="ht">'+esc(k.label)+' <span class="hbdg">'+(k.from_cases||[]).length+" case"+((k.from_cases||[]).length===1?"":"s")+'</span></div><p>'+(k.steps||[]).map(function(st){return esc(st.label)+(st.asks==="always"?' <b class="kalw" title="Always asks you">●</b>':"")}).join(" → ")+"</p>"+(al.length?'<p class="kev"><b class="kalw">●</b> always asks you: '+esc(al.join(", "))+"</p>":"")+'<p class="kev">'+(k.file?"<code>"+esc(k.file)+"</code>":"")+(kn?" · "+kn+" knowledge entr"+(kn===1?"y":"ies"):"")+'</p><div class="kbtn">'+cp("Rebuild this path",D+"rebuild the "+k.label+" path of workflow "+n,"kreb:"+i)+"</div></article>"}).join("")+"</div></section>";
   if(F.length){var tot=F.reduce(function(a,x){return a+x.tokens},0);h+='<section class="kgrp" aria-label="What a run reads"><h3>What a run reads · about '+Math.round(tot/100)/10+'k tokens</h3><div class="lst">'+F.map(function(x){return'<div class="hvr"><span><code>'+esc(x.file)+"</code></span><span>about "+x.tokens+" tokens</span></div>"}).join("")+"</div></section>"}
@@ -2843,7 +2847,7 @@ function wsOf(tid){var w=UI.ws,o={srcs:[],sub:null,why_not:""};if(!w||!tid)retur
 /* a built start: null when it runs at set times only (a clock, no tag) */
 function wtBuilt(tid,E){wsInit();if(!UI.ws)return{st:"",tag:"",srcs:[],soon:false,line:""};var q=wsOf(String(tid||""));
   if(q&&q.srcs.length){var s0=q.srcs.slice().sort(function(a,b){return String(b.last_try||"").localeCompare(String(a.last_try||""))})[0];
-    return{st:"on",tag:wtCap(q.sub.how_soon),srcs:q.srcs.map(function(s){return s.label}),soon:wtSoon(q.sub.how_soon),
+    return{st:q.sub.failed?"soon":"on",tag:q.sub.failed?"Not working":wtCap(q.sub.how_soon),srcs:q.srcs.map(function(s){return s.label}),soon:wtSoon(q.sub.how_soon),
       err:(q.srcs.filter(function(x){return x.error&&x.fails}).map(function(x){return"Couldn\u2019t reach "+x.label})[0]||""),line:"Last check "+wsAgo(s0.last_try)+(wsLast(s0)?": "+wsLast(s0):"")}}
   if(q){var pub=/publish/i.test(q.why_not),con=/connect/i.test(q.why_not);
     return{st:pub||con?"soon":"off",tag:pub?"Watched once published":con?"Watched once connected":"Not watched",srcs:[],soon:wtSoon(q.sub.how_soon),line:q.why_not?q.why_not.charAt(0).toUpperCase()+q.why_not.slice(1)+".":""}}
@@ -2895,6 +2899,7 @@ function ioStart(v,ek,E){wsInit();var C=(v.cards||{})[ek||"-"]||{},T=C.title||E.
     var last=(w.log||[]).filter(function(e){return e.source===s.key})[0],m=last&&last.ok?((last.matches||{})[ek]||[]).length:0;
     if(bad){o.tag="Not working";o.tone="soon";o.bad=bad;o.fix=bad.connection||""}
     o.rows.push(["Last check",esc(wsAgo((bad||s).last_try))+(bad?", couldn’t reach "+esc(bad.label):s.fails?", couldn’t reach "+esc(s.label)+" that time":!last?"":m?", "+m+" for this workflow":last.new?", nothing for this workflow":", nothing new")]);
+    if(b.failed&&!bad){o.tag="Not working";o.tone="soon";o.failed=b.failed}
     if(bad)o.rows.push(["Last worked",bad.last_ok?esc(wsDay(bad.last_ok)):"Not yet"]);
     o.rows.push(["Last started",b.last_woken?esc(wtCap(wsDay(b.last_woken.started))):"Not yet"]);
     if(p&&!p.sweep)o.rows.push(["Waiting",p.n+" new"+(p.waits&&w.runs==="headless"?", "+esc(p.waits):", on your Inbox")]);
@@ -2907,6 +2912,7 @@ function ioStart(v,ek,E){wsInit();var C=(v.cards||{})[ek||"-"]||{},T=C.title||E.
 function ioHead(key,open,left,right){return'<button type="button" class="io-h io-t" data-agrow="'+esc(key)+'" aria-expanded="'+open+'">'+left+'<span class="io-hr">'+right+'<span class="is-c" aria-hidden="true">›</span></span></button>'}
 function ioIn(v,ek,E,key,open){var o=ioStart(v,ek,E),h='<section class="sv-io sv-in io-c"><span class="sv-iok">GOES IN</span><div class="io-b">'+ioHead(key,open,"<b>"+esc(o.title)+"</b>",wtTag(o.tone,o.tag))+(open&&o.say?'<p class="io-s">'+o.say+"</p>":"");
   if(o.bad||o.fix)h+='<div class="io-w"><span><b>'+esc((o.bad&&o.bad.label||wtCap(o.fix))+" isn’t connected properly")+"</b>New items aren’t being noticed.</span>"+(o.fix?stCopy("Fix it","fix connection "+o.fix,"iofix:"+o.fix,true):"")+"</div>";
+  else if(o.failed){var ff=o.failed;h+='<div class="io-w"><span><b>'+(ff.n>1?ff.n+" automatic runs":"An automatic run")+" didn\u2019t happen: "+esc(ff.why)+"</b>Not checked since "+esc(wsDay(ff.since))+".</span>"+stCopy("Run it now","delegate run triggers "+ek+": Context: read everything since "+ff.since,"iofail:"+ek,true)+"</div>"}
   if(open&&o.offer)h+=UI.copied==="iosoon:"+v.id?stCopy("","delegate how soon workflow "+cmdName(v)+": as soon as it arrives","iosoon:"+v.id):'<button type="button" class="io-l" data-copy="delegate how soon workflow '+esc(cmdName(v))+': as soon as it arrives" data-ck="iosoon:'+esc(v.id)+'">Start by itself instead</button>';
   if(open&&o.rows.length)h+='<dl class="io-d">'+o.rows.map(function(r){return"<div><dt>"+r[0]+"</dt><dd>"+r[1]+"</dd></div>"}).join("")+"</dl>";
   return h+"</div></section>"}
@@ -2958,7 +2964,7 @@ function connPage(k){var c=(W.connections||{})[k];
     if(su)h+=crSetup(su);
     h+='<div class="crkv">'+(c.method?"<span>Way in</span><span>"+esc(c.via||MLAB[c.method]||c.method)+"</span>":(c.methods&&Object.keys(c.methods).length?"<span>Ways in</span><span>"+Object.keys(c.methods).map(function(m){return esc(MLAB[m]||m)}).join(" · ")+"</span>":""))+
       "<span>Can read</span><span>"+(rd||'<span class="m">nothing</span>')+"</span><span>Can write</span><span>"+(wr||'<span class="m">nothing</span>')+"</span>"+
-      (c.check?"<span>The check</span><span>"+esc(c.check)+'. <span class="m">Changes nothing.</span></span>':"")+"</div>";
+      (c.check?"<span>The check</span><span>"+esc(c.check)+'.</span>':"")+"</div>";
     wsInit();h+=wsBlock(k);
     h+='<div class="crh2">Used by '+ub.length+'</div><div class="crub flat">'+(ub.length?ub.map(function(b){return'<button class="crchip" type="button" data-view="'+esc(b.view)+'">'+esc(b.label)+"</button>"}).join(""):'<span class="m">nothing yet</span>')+"</div>";
     if(use.length)h+='<div class="crh2">Recent runs</div><div class="crd">'+use.slice(0,5).map(crRunRow).join("")+(use.length>5?'<button class="crchip more crmore" type="button" data-ctab="'+esc(k)+':runs">All '+use.length+" runs →</button>":"")+"</div>"}
@@ -2978,15 +2984,15 @@ function connCard(n,c,o){o=o||{};c=c||{system:n,status:"unknown"};var su=c.setup
       (c.method?"<span>Way in</span><span>"+esc(c.via||MLAB[c.method]||c.method)+"</span>":(c.methods&&Object.keys(c.methods).length?"<span>Ways in</span><span>"+Object.keys(c.methods).map(function(k){return esc(MLAB[k]||k)}).join(" · ")+' <span class="m">· Set up suggests the best one</span></span>':""))+
       "<span>Can read</span><span>"+(rd||'<span class="m">nothing</span>')+"</span>"+
       "<span>Can write</span><span>"+(wr||'<span class="m">nothing</span>')+"</span>"+
-      (c.check?"<span>The check</span><span>"+esc(c.check)+'. <span class="m">Changes nothing.</span></span>':"")+
+      (c.check?"<span>The check</span><span>"+esc(c.check)+'.</span>':"")+
       (who.length?"<span>"+(o.self?"Also used by":"Used by")+"</span><span>"+who.map(function(b){return hlink(b.view,b.label)}).join(", ")+"</span>":"")+"</div>"+
       crVersions(n,c)+((c.log||[]).length?'<div class="crh2">Checks</div>'+c.log.map(function(l){var s=(CRS[l.status]||CRS.unknown);return'<div class="crlog"><span class="crs '+s[1]+'"><i></i></span><span class="m">'+esc(clock(ts(l.t)))+"</span><span>"+esc(s[0])+(l.why?' <span class="m">· '+esc(l.why)+"</span>":"")+"</span></div>"}).join(""):"")+"</div>"}
   return h+"</div>"}
 function connTab(v){var u=usesOf(v),ext=u.filter(function(x){return!x.builtin}),bi=u.filter(function(x){return x.builtin});
   var ok=ext.filter(function(x){var c=connOf(x.name);return c&&c.status==="ok"&&!c.setup_now}).length,bar=newStep(v)===1?barConn(v):"";
-  var h='<section class="cnt"><div class="crhd"><h2>'+(ok===ext.length?"All "+ext.length+" connected":ok+" of "+ext.length+" connected")+"</h2><span>Checks only read, and change nothing.</span></div>";
+  var h='<section class="cnt"><div class="crhd"><h2>'+(ok===ext.length?"All "+ext.length+" connected":ok+" of "+ext.length+" connected")+"</h2></div>";
   h+='<div class="crlist">'+ext.map(function(x){return connCard(x.name,connOf(x.name),{self:v.id,what:x.what,via_trigger:x.via_trigger,noAct:x.name===bar})}).join("")+"</div>";
-  if(bi.length)h+='<p class="cnbi m">'+XI.globe+"Also uses "+bi.map(function(x){return esc(x.what)}).join("; ")+". Built in, nothing to set up.</p>";
+  if(bi.length)h+='<p class="cnbi m">'+XI.globe+"Also uses "+bi.map(function(x){return esc(x.what)}).join("; ")+".</p>";
   return h+"</section>"}
 /* the Connections overview (?w=connections): the ones that need you first, as rows; the connected ones as tiles */
 function connsPage(){var all=W.connections||{},ks=Object.keys(all).sort(),need=ks.filter(function(k){return all[k].status!=="ok"||all[k].setup_now}),okk=ks.filter(function(k){return need.indexOf(k)<0});
@@ -3001,8 +3007,8 @@ function connsPage(){var all=W.connections||{},ks=Object.keys(all).sort(),need=k
       '<div class="cra">'+crBtn(k,c)+connMore(k,c)+"</div></div>"+
       '<div class="crft"><span>'+esc(meta)+"</span><span>"+(ub.length?"used by "+ub.length:"not used yet")+"</span></div>"+wsLine(k)+"</div>"}).join("")+"</div>";
   var web=((UI.ws||{}).sources||[]).filter(function(x){return x.kind==="web"});
-  if(web.length)h+='<h3 class="crsec">Public pages</h3><p class="m" style="margin:-4px 0 12px">No sign-in, nothing to set up: read by plain code, free.</p><div class="crgrid">'+web.map(function(x){return'<div class="crtile"><div class="crt"><div class="crn"><b>'+esc(x.label)+"</b></div></div>"+wsLine(x.key)+"</div>"}).join("")+"</div>";
-  return h+'<p class="cnbi m">'+XI.globe+"The public web is built in. Nothing to set up.</p></section>"}
+  if(web.length)h+='<h3 class="crsec">Public pages</h3><div class="crgrid">'+web.map(function(x){return'<div class="crtile"><div class="crt"><div class="crn"><b>'+esc(x.label)+"</b></div></div>"+wsLine(x.key)+"</div>"}).join("")+"</div>";
+  return h+"</section>"}
 function trigHead(ek){var e=entryOf(ek),c=catOfSkill(e.skill),id="disp:"+ek,tv=viewDef(id)||{};
   var phrases=(e.starts_on||[]).map(function(x){return"“"+esc(x)+"”"});
   var fields=Object.keys(e.gives||{}).map(esc);
@@ -3298,7 +3304,7 @@ function cxRunsTab(v,runs){var C=casesOf(v),cs=C?C.cases:[],by={},G=[];
     var nm={};try{nm=RunPath.runNameOf(g.top)||{}}catch(e){}
     var sum=String(nm.name||g.top.label||(g.top.end&&g.top.end.summary)||g.id).replace(/\*\*/g,""),test=(nm.tags||[]).some(function(t){return/test/i.test(String(t))});
     return'<div class="cx-rr"><span class="cx-rt">'+WF_CLK+esc(day(g.top.started))+'</span><div><b>'+wfWhyB(wfWhy(g.top))+" "+esc(sum)+(test?' <i class="cx-tt">test</i>':"")+"</b>"+(touched.length?'<span class="cx-rc">'+touched.map(function(x){var y=caseState(x.c)==="you";return'<span role="button" tabindex="0" class="cx-chip'+(y?" y":"")+'" data-casepg="'+esc(x.c.key)+'">'+esc(x.c.key)+" · "+esc(String(x.e.text||"").toLowerCase().slice(0,40))+"</span>"}).join("")+"</span>":"")+'</div><button type="button" class="lnk" data-pickmoment="'+esc(g.id)+'">Open ›</button></div>'};
-  return'<section class="cx-ct"><h2>Activity</h2><p>When it ran, and why · '+G.length+" · newest first</p>"+(G.map(rowH).join("")||'<div class="cs-e">No runs yet.</div>')+"</section>"}
+  return'<section class="cx-ct"><h2>Activity</h2>'+(G.map(rowH).join("")||'<div class="cs-e">No runs yet.</div>')+"</section>"}
 /* Knowledge (design K2): what runs suggest on top; below, what it knows, by where it applies, each kind's examples */
 function cxKnowTab(v){var K=v.knowledge||[],N=v.knowledge_new||[],CK=v.case_kinds||[],n=cmdName(v),D="delegate ",kf=UI.knowF||"all";
   var cp=function(l,cmd,ck,cls){return'<button class="'+(cls||"cx-kbt")+'" type="button" data-copy="'+esc(cmd)+'" data-ck="'+esc(ck)+'" title="Copies a line for the chat with Claude">'+(UI.copied===ck?"Copied":esc(l))+"</button>"};
@@ -3337,7 +3343,7 @@ function pbWays(W){return(W||[]).length?'<ul class="pb-ways">'+W.map(function(a)
 /* where the data comes from: a line per account, what it reads there, and whether it's connected */
 function pbSources(v){return usesOf(v).map(function(u){var c=connOf(u.name),st=u.builtin?["Public",""]:connSt(c);
   return{name:u.builtin?(u.name==="web"?"The public web":"Public pages"):(c&&c.system)||cap1(u.name),what:cap1(u.what||""),st:st[0],ok:u.builtin||st[1]==="ok"}})}
-function pbHtml(v){var R=pbRows(v),CK=v.case_kinds||[],K=v.knowledge||[],S=pbSources(v),isK=v.kinds_from==="skill";if(!R.length&&!K.length)return'<section class="pb-c" aria-label="Playbook">'+pbLead(v)+'<p class="mut">Nothing more yet. Once its steps are built, the rules it follows are listed here.</p></section>';
+function pbHtml(v){var R=pbRows(v),CK=v.case_kinds||[],K=v.knowledge||[],S=pbSources(v),isK=v.kinds_from==="skill";if(!R.length&&!K.length)return'<section class="pb-c" aria-label="Playbook">'+pbLead(v)+'<p class="mut">No rules yet.</p></section>';
   var chip=function(x){var le=x.le,s=le.src||{label:"Not recorded",kind:"none"},on=UI.pbOpen===x.id,vr=pbVer(le);
     return' <button type="button" class="pb-v'+(le.guess?" g":s.kind==="none"?" n":"")+(on?" on":"")+'" data-pbsrc="'+esc(x.id)+'" aria-expanded="'+on+'" title="Where it came from, and the version that added it">'+esc(s.label)+(vr?" <i>\u00b7 "+esc(vr)+"</i>":"")+"</button>"+(on?pbCard(v,x):"")};
   var rowH=function(r){return'<div class="pb-r'+(UI.pbKey&&UI.pbKey===r.st.key?" hl":"")+'"><span class="pb-st">'+esc(r.st.title)+'</span><div class="pb-rs">'+r.les.map(function(x){return"<div>"+esc(x.le.t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")+chip(x)+"</div>"}).join("")+pbWays(r.ways)+"</div></div>"};
@@ -3799,7 +3805,7 @@ function ptSugs(v,SS){var E=(W.entries||{})[v.start]||{},nm=String(E.name||"").t
   return out.length?'<div class="mt pt-sug">'+out.join("")+"</div>":""}
 /* a kind's claims: the open ones, where each is on its route, then the closed ones (kindPage's Cases tab) */
 function ptCases(v,k){var cs=ckCases(v,k),op=cs.filter(function(c){return c.status!=="closed"}),cl=cs.filter(function(c){return c.status==="closed"});
-  return'<div class="kp" style="gap:14px"><section class="kp-c"><h2>Open '+esc(cN(v,1))+'<span>where each one is on its route</span></h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now.</div>')+"</section>"+
+  return'<div class="kp" style="gap:14px"><section class="kp-c"><h2>Open '+esc(cN(v,1))+'</h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now.</div>')+"</section>"+
     (cl.length?'<section class="kp-c"><h2>Closed<span>'+cl.length+"</span></h2>"+cl.map(function(c){return kpCaseRow(v,c)}).join("")+"</section>":"")+"</div>"}
 /* a part's decisions, folded: closed, the answers the route shows; open, decHtml's own lines (pick an answer there) */
 /* Try an example (the steps card): one picker above GOES IN. Picking an example opens a panel beside the steps that
@@ -3853,7 +3859,7 @@ function wfThingList(v,ek){var T=wfThingsOf(v,ek);if(!T.length)return'<div class
     return'<button type="button" class="wf-th '+st[0]+'" data-pickthing="'+esc(t.wf)+'"><span class="wf-tt"><b>'+esc(wfLab(r))+"</b><small>"+esc(wfSum(r))+"</small></span>"+wfPill(st)+"<em>"+esc(cxAgo(ts(r.started)))+(t.runs.length>1?" · "+t.runs.length+" moments":"")+"</em><i>›</i></button>"}).join("")+
     (T.length>12&&!UI.wfAll?'<button type="button" class="wf-more" data-wfall="1">Show all '+T.length+"</button>":"")+"</div>"}
 function wfMomentList(v,ek){var M=wfMomentsOf(v,ek);if(!M.length)return'<div class="cs-e">No activity yet.</div>';
-  return'<p class="wf-lh">When it ran, and why · newest first</p><div class="wf-list">'+M.slice(0,UI.wfAll?300:12).map(function(m){var th=wfMomThings(m).filter(function(r){return classify(r)===v.id});
+  return'<div class="wf-list">'+M.slice(0,UI.wfAll?300:12).map(function(m){var th=wfMomThings(m).filter(function(r){return classify(r)===v.id});
     return'<div class="wf-mo"><button type="button" class="wf-mob" data-pickmoment="'+esc(m.id)+'"><em>'+WF_CLK+esc(cxAgo(ts(m.started)))+"</em>"+wfWhyB(wfWhy(m))+"<span>"+esc(wfSum(m)||wfCl(m.label))+"</span><i>›</i></button>"+
       (th.length?'<div class="wf-chips">'+th.map(wfThingChip).join("")+"</div>":"")+"</div>"}).join("")+
     (M.length>12&&!UI.wfAll?'<button type="button" class="wf-more" data-wfall="1">Show all '+M.length+"</button>":"")+"</div>"}
@@ -4284,10 +4290,10 @@ function kindPage(v,i){var k=v.case_kinds[i],t=UI.kTab||"ov",cs=ckCases(v,k),op=
     (k.what?"<p>"+esc(k.what)+"</p>":"")+"<p>Placed here by <b>"+esc(((W.entries||{})[(v.allStarts||[])[0]]||{}).name||"its trigger")+"</b> · <b>"+op.length+" open</b> · usually "+esc(k.takes||"—")+" each · learned from "+cNs(v,fc)+"</p></div></div>";
   h+='<div class="kp-tabs" role="tablist" aria-label="This kind">'+[["ov","Overview"],["cases",cN(v,1,1)+" "+op.length],["runs","Past runs"],["dec","Decisions "+dec]].map(function(x){return'<button type="button" role="tab" data-ktab="'+x[0]+'" aria-selected="'+(t===x[0])+'" class="'+(t===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
   if(t==="ov")h+=agentSteps(v,i);
-  else if(t==="cases"){h+='<section class="kp-c"><h2>Open '+esc(cN(v,1))+'<span>where each one is on its route</span></h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now. A new one shows here when '+esc(((W.entries||{})[(v.allStarts||[])[0]]||{}).name||"its trigger")+" spots one.</div>")+"</section>";
+  else if(t==="cases"){h+='<section class="kp-c"><h2>Open '+esc(cN(v,1))+'</h2>'+(op.length?op.map(function(c){return kpCaseRow(v,c)}).join(""):'<div class="kp-e">None open now. A new one shows here when '+esc(((W.entries||{})[(v.allStarts||[])[0]]||{}).name||"its trigger")+" spots one.</div>")+"</section>";
     var cl=cs.filter(function(c){return c.status==="closed"});if(cl.length)h+='<section class="kp-c"><h2>Closed<span>'+cl.length+"</span></h2>"+cl.map(function(c){return kpCaseRow(v,c)}).join("")+"</section>"}
   else if(t==="runs"){var ids=[];cs.forEach(function(c){if(c.last_run&&ids.indexOf(c.last_run)<0)ids.push(c.last_run)});
-    h+='<section class="kp-c"><h2>Past runs<span>the runs that last moved one of these '+esc(cN(v,1))+'</span></h2>'+(ids.length?ids.map(function(r){var cc=cs.filter(function(c){return c.last_run===r});return'<button type="button" class="kp-r" data-showrun="'+esc(r)+'"><span><b>'+esc(r)+"</b><em>"+esc(cc.map(function(c){return c.key}).join(" · "))+"</em></span><span><i>Moved to</i>"+esc(cc.map(function(c){return c.step}).join(", "))+"</span><span></span><span></span></button>"}).join(""):'<div class="kp-e"><b>Not run yet</b>Once it runs, each run that moved one of these '+esc(cN(v,1))+' is listed here.</div>')+"</section>";
+    h+='<section class="kp-c"><h2>Past runs</h2>'+(ids.length?ids.map(function(r){var cc=cs.filter(function(c){return c.last_run===r});return'<button type="button" class="kp-r" data-showrun="'+esc(r)+'"><span><b>'+esc(r)+"</b><em>"+esc(cc.map(function(c){return c.key}).join(" · "))+"</em></span><span><i>Moved to</i>"+esc(cc.map(function(c){return c.step}).join(", "))+"</span><span></span><span></span></button>"}).join(""):'<div class="kp-e">Not run yet</div>')+"</section>";
     var hs=cs.filter(function(c){return c.source});if(hs.length)h+='<section class="kp-c"><h2>Before the tracker<span>how these '+esc(cN(v,1))+' moved in your own week, from memory</span></h2>'+hs.map(function(c){return'<button type="button" class="kp-r" data-casepg="'+esc(c.key)+'"><span><b>'+esc(c.key)+"</b><em>open since "+esc(c.since||"—")+"</em></span><span><i>Seen in</i>"+esc(c.source)+"</span><span><i>Now at</i>"+esc(c.step||"—")+"</span><span></span></button>"}).join("")+"</section>"}
   else{h+='<section class="kp-c"><h2>Decisions it makes<span>check the guesses; it asks you when unsure</span></h2>'+((k.assumed||[]).map(function(a){var mine=a.basis==="mine";return'<div class="kp-r"><span><i>'+esc(a.tag||"")+"</i></span><span style=\"grid-column:span 2\">"+esc(a.text)+(a.from?"<em>"+esc(a.from)+"</em>":"")+'</span><span><span class="kp-tag'+(mine?" g":" ok")+'" style="margin:0;align-self:flex-start">'+(mine?"my guess, to check":"from your "+cN(v,1))+"</span></span></div>"}).join("")||'<div class="kp-e">None yet.</div>')+"</section>";
     if((k.decisions||[]).length)h+='<section class="kp-c"><h2>What it asks itself<span>at its steps</span></h2>'+k.decisions.map(function(d){return'<div class="kp-r"><span><i>At</i>'+esc(d.at||"")+'</span><span style="grid-column:span 3">'+esc(d.question||d.text||"")+"</span></div>"}).join("")+"</section>";
@@ -4448,16 +4454,16 @@ function ideaPage(slug){var i=ideaOf(slug);
     :run?'<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" title="The line again, if the chat lost it">Copy the line again</button>'
     :'<button class="id-btn" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: the deep dive, then the build, with one yes to publish at the end">Copy the line: look, then build</button>';
   var exN=K==="case"?i.cases.length:K==="job"?(i.seen||[]).length:(i.changes.length||i.deep_changes.length),exW=K==="case"?"cases":K==="job"?"times it happened":"changes";
-  var tx=back?"What your memory saw first. Change the goal or add a note, then run it again.":s2?"Looked into "+(exN?exN+" "+exW+" from your work":"your work")+". "+(isCh?"Make the change opens a draft of "+(T.title||T.name)+".":"Build it makes this a draft you can try.")
-    :run?(i.deep_now||"The chat is reading your memory. This page fills in as it goes.")
-    :"A first guess from what your memory saw. The deep dive reads only, then fills in this page.";
+  var tx=back?"What your memory saw first.":s2?"Looked into "+(exN?exN+" "+exW+" from your work":"your work")+"."
+    :run?(i.deep_now||"Reading your memory.")
+    :"A first guess from what your memory saw.";
   var PL0=i.plan||[],pd=PL0.filter(function(p){return p.st==="done"}).length;
   var toDraft=dr?'<a class="stb" href="?w='+encodeURIComponent(dr.id)+'" data-v4back="'+esc(slug)+'">Back to the draft \u203a</a>':"";
   var CRL=isCh?[{t:"Idea"},{t:"Draft",go:tw&&(W.workflows.filter(function(w){return w.id===tw})[0]||{}).edited?{"data-v4wf":tw,"data-v4tab":"overview"}:null},{t:"Check"},{t:"Publish",go:tw?{"data-v4wf":tw,"data-v4tab":"versions"}:null}]:[{t:"Idea",go:s2?{"data-v4idea":slug,"data-v4at":"research"}:null},{t:"Draft",go:dr?{"data-v4back":slug,"data-v4to":dr.id}:null},"Connect","Check","Publish"];
   var hAt=isCh?0:back||viewR||s2&&!run?1:0,hView=isCh?null:back||viewR?0:null;
   var hTitle=isCh?(s2?"What I\u2019d change":"Suggested update"):back?"What your memory saw":viewR?"Research":run?"Researching \u00b7 about 20 minutes":s2?"What I\u2019d build":esc(i.name);
   var hMain=back?again.replace("Copy the line to run it again","Research again")+(toDraft||fwd):viewR?again.replace("Copy the line to run it again","Run research again")+(toDraft||fwd):run?btn:s2?(dr?toDraft:btn):startBtn;
-  var hSub=run?(PL0.length?pd+" of "+PL0.length+" done. ":"")+(i.deep_now||"Reading your memory. This page fills in as it goes.")+" Reads only, sends nothing; you can leave this page.":tx;
+  var hSub=run?(PL0.length?pd+" of "+PL0.length+" done. ":"")+(i.deep_now||"Reading your memory.")+" You can leave this page.":tx;
   if(i._wf)CRL=[{t:"Idea",go:{"data-v4idea":slug,"data-v4at":"research"}},{t:"Draft",go:{"data-v4idea":slug,"data-v4at":"build"}},{t:"Connect",go:{"data-v4wf":i._wf,"data-v4tab":"connections"}},{t:"Check",go:{"data-v4wf":i._wf,"data-v4tab":"overview"}},"Publish"],hAt=3,hView=at==="build"?1:0;
   if(i._wf)hMain=wfRestartBtn(i,at||"seen")+wfBackBtn(i._wf); /* the research a built workflow came from: nothing to run again from here */
   var h=v4head({labels:CRL,at:hAt,viewing:hView,title:{html:hTitle},main:hMain,busy:run,sub:hSub,detKey:"idea:"+slug,cls:"id-bar"});
@@ -4473,7 +4479,7 @@ function ideaPage(slug){var i=ideaOf(slug);
     :[["ov","Overview",""],["seen","What I saw",(i.seen||[]).length]];
   if(s2&&(i.found||[]).length)TABS.splice(1,0,["found","What I found",i.found.length]);
   h+='<div class="id-tabs" role="tablist">'+TABS.filter(function(t){return t[0]==="ov"||t[2]}).map(function(t){return'<button type="button" role="tab" aria-selected="'+(tab===t[0])+'" class="'+(tab===t[0]?"on":"")+'" data-ideatab="'+t[0]+'" data-idea="'+esc(slug)+'">'+t[1]+(t[2]?"<small>"+t[2]+"</small>":"")+"</button>"}).join("")+"</div>";
-  function seenHtml(){return'<div class="id-card id-seen">'+(K==="job"?'<p class="id-sub">Each time you did this by hand. The job learns its paths from these.</p>':"")+(i.seen||[]).map(function(x){return"<div><b>"+esc(x.title)+"</b>"+(x.did?"<p>"+esc(x.did)+"</p>":"")+(x.stands?'<p class="s">Now: '+esc(x.stands)+"</p>":"")+"</div>"}).join("")+"</div>"}
+  function seenHtml(){return'<div class="id-card id-seen">'+(i.seen||[]).map(function(x){return"<div><b>"+esc(x.title)+"</b>"+(x.did?"<p>"+esc(x.did)+"</p>":"")+(x.stands?'<p class="s">Now: '+esc(x.stands)+"</p>":"")+"</div>"}).join("")+"</div>"}
   if(tab==="seen")return'<div class="id-pg">'+h+seenHtml()+"</div>";
   function casesHtml(all){var xs=all?i.cases:openC.length?openC:i.cases.slice(0,4),left=i.cases.length-xs.length;
     return'<div class="id-cs">'+xs.map(function(c){return"<div><div><b>"+esc(c.key)+"</b><span>"+esc(c.what)+"</span></div><div>"+(c.waiting_on&&c.status!=="closed"?'<span class="w">waiting on '+esc(c.waiting_on)+"</span><span>"+esc(c.owed||"")+"</span>":"<span>"+esc(c.status||"")+(c.kind?" · "+esc(c.kind):"")+"</span>")+'</div><div class="r">'+esc(c.kind&&c.status!=="closed"?c.kind:"")+"</div></div>"}).join("")+(left>0?'<span class="more">'+left+(openC.length&&!all?" closed":" more")+" not shown</span>":"")+"</div>"}
@@ -4500,21 +4506,21 @@ function ideaPage(slug){var i=ideaOf(slug);
     if(FD.length)g+=foundHtml("Found so far");
     if(K==="case"&&i.cases.length)g+='<div class="id-card"><h3>'+(K==="case"?"Cases checked":"")+"<span>"+i.cases.length+"</span></h3>"+casesHtml(true)+"</div>";
     return'<div class="id-pg">'+h+g+"</div>"}
-  if((!s2||back)&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far. Next, a deeper look before anything is built.</span>');
+  if((!s2||back)&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far.</span>');
     var f1='<div class="id-card"><h3>What we\'ve found so far<span>a first look, from your memory: not checked yet</span></h3><p>'+esc(i.summary||i.short||"")+"</p>"+
       (i.ideas.length||i.rough_kinds.length?'<div class="cx-nv">'+(i.ideas.length?'<div class="cx-nvr"><span class="cx-nvl">'+(K==="change"?"Could change":"Could take on")+"</span>"+i.ideas.map(function(o){return'<span class="cx-pl d">'+esc(o["do"])+"</span>"}).join("")+"</div>":"")+
         (i.rough_kinds.length?'<div class="cx-nvr"><span class="cx-nvl">Kinds</span>'+i.rough_kinds.map(function(k){return'<span class="cx-pl k d"><i>✦</i>'+esc(k.label)+(k.n?' <small class="cx-bd"'+(k.rough?' title="a rough count from your memory: the deep dive counts them">~':'>')+esc(k.n)+"</small>":"")+"</span>"}).join("")+'<span class="id-sub">more may turn up</span></div>':"")+"</div>":"")+"</div>";
     var WO=K==="change"?[["What exactly changes","step by step, what it does now and what it would do"],["Whether it fits your runs","checked against what the workflow has done so far"],["What it may do","where it looks, and what waits for your yes"]]
       :[[K==="case"?"Where each one stands":"How it usually goes",K==="case"?"who owes what, by when, and what you promised":"its paths, from each time you did it"],["When it should run","from how often things change in your work, never a default"],["What it may do","where to look, and what waits for your yes"]];
-    var Q=(i.ideas||[]).slice(0,3).map(function(o){return[o["do"],"how it does that, from "+(exN?"the "+exN+" "+exW:"your work")]});
+    var Q=(i.ideas||[]).slice(0,3).map(function(o){return[o["do"],""]});
     if(K==="change")Q=WO;else Q=[[K==="case"?"Where each case stands":"How it usually goes",K==="case"?"who owes what, by when, and what you promised":"its paths"+(exN?", from the "+exN+" times it happened":i.seen_days>1?", from the "+i.seen_days+" days it was seen":i.seen_days?", from the day it was seen":"")]].concat(Q).concat([["When it should run","from how often this comes up in your work"],["What waits for your yes","anything it would send, save or change"]]);
     var chips=["Leave out ","Only for ","Ask me before ","Never contact "];
     var bot=back?again.replace("Copy the line to run it again","Research again").replace('class="id-btn q"','class="stb pub"'):startBtn;
     var f2='<div class="id-how dd-next"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Research will work out</h3><span class="id-sub">about 20 minutes · reads only, sends nothing · you can leave this page</span></div>'+
-      '<div class="id-st">'+Q.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(w[0])+"</b><span>"+esc(w[1])+"</span></span></div>"}).join("")+"</div>"+
+      '<div class="id-st">'+Q.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(w[0])+"</b>"+(w[1]?"<span>"+esc(w[1])+"</span>":"")+"</span></div>"}).join("")+"</div>"+
       '<h3>Your direction<span>optional · research reads it first</span></h3><textarea class="id-ta" rows="2" data-ideagoal="'+esc(slug)+'">'+esc(goal)+'</textarea><textarea class="id-ta" rows="2" data-ideanote="'+esc(slug)+'" placeholder="What to leave out, who it should never contact, what matters most">'+esc(note)+"</textarea>"+
       '<div class="v4chips">'+chips.map(function(c){return'<button type="button" class="cx-pl d" data-ideachip="'+esc(c)+'" data-idea="'+esc(slug)+'">'+esc(c.trim())+" …</button>"}).join("")+"</div>"+
-      '<div class="dd-cta"><span><b>'+(back?"Research it again?":"Ready?")+'</b> <span class="id-sub">'+(back?"It replaces the plan; changes you asked for are kept as direction.":"Then the plan lands on the board as a draft, for you to change before anything is built.")+"</span></span>"+bot+"</div></div>";
+      '<div class="dd-cta"><span><b>'+(back?"Research it again?":"Ready?")+'</b> <span class="id-sub">'+(back?"It replaces the plan; changes you asked for are kept as direction.":"You get a draft plan first.")+"</span></span>"+bot+"</div></div>";
     var f3=K==="case"&&i.cases.length?'<div class="id-card"><h3>Your cases<span>'+i.cases.length+" seen · rough until the deep dive reads them</span></h3>"+casesHtml(false)+"</div>"
       :K==="job"&&(i.seen||[]).length?'<div class="id-card"><h3>Times it happened<span>'+(i.seen||[]).length+' seen · rough until the deep dive reads them</span></h3><div class="id-cs">'+(i.seen||[]).slice(0,4).map(function(x){return'<div style="grid-template-columns:1fr"><div><b>'+esc(x.title)+"</b><span>"+esc(x.stands?"Now: "+x.stands:x.did||"")+"</span></div></div>"}).join("")+"</div></div>"
       :K==="change"&&i.changes.length?'<div class="id-card"><h3>What it would change<span>first guess · the deep dive may keep, change or drop each</span></h3><div class="id-st">'+i.changes.map(function(c,j){var sn=c.seen||[];return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(c.what)+"</b><span>"+[c.step?(/^new /.test(c.step)?c.step:"at "+c.step):"",c["for"]?"for "+c["for"]:"",sn.length?"seen "+sn.length+(sn.length===1?" time":" times"):""].filter(Boolean).map(esc).join(" · ")+"</span>"+readLine(c)+(sn.length?'<span class="id-seen">'+sn.slice(0,3).map(function(x){return"<i>"+esc([x.case,x.did].filter(Boolean).join(": "))+(x.at?" <small>"+esc(x.at)+"</small>":"")+"</i>"}).join("")+"</span>":"")+"</span></div>"}).join("")+"</div></div>":"";
@@ -4561,7 +4567,7 @@ function ideaCasePage(i,tab){var slug=i.slug,FD=i.found||[],DC=i.decided||[],bl=
   var wat=i._wf?(UI.ideaAt||{})[slug]||"":"",wv=wat==="seen"||wat==="research"?0:null; /* opened from a built workflow's track */
   var h=v4head({labels:[{t:"Idea",go:{"data-v4idea":slug,"data-v4at":"research"}},i._wf?{t:"Draft",go:{"data-v4idea":slug,"data-v4at":"build"}}:"Draft",i._wf?{t:"Connect",go:{"data-v4wf":i._wf,"data-v4tab":"connections"}}:"Connect",i._wf?{t:"Check",go:{"data-v4wf":i._wf,"data-v4tab":"overview"}}:"Check","Publish"],at:i._wf?3:1,viewing:i._wf?(wv==null?1:wv):null,
     title:wat==="seen"?"What your memory saw":wat==="research"?"Research":"What I\u2019d build",
-    sub:i._wf?"What the research found and planned before this workflow was built.":"Research read "+(cs.length?"your "+cs.length+" cases":"your work")+". Next: the plan, on the board as a draft you can change before anything is built.",main:i._wf?wfRestartBtn(i,wat||"build")+wfBackBtn(i._wf):bb(false),detKey:"idea:"+slug,cls:"id-bar"});
+    sub:i._wf?"What the research found and planned before this workflow was built.":"Research read "+(cs.length?"your "+cs.length+" cases":"your work")+".",main:i._wf?wfRestartBtn(i,wat||"build")+wfBackBtn(i._wf):bb(false),detKey:"idea:"+slug,cls:"id-bar"});
   var sub=[esc(i.business||i.topic||""),"from your memory",i.saves?"saves <b>"+esc(i.saves)+"</b>":""].filter(Boolean).join(" · ");
   h+='<div class="hd2"><div class="hrow"><div><div class="eyebrow"><span class="cdot cat-amber"></span>Idea<span class="ktag k-workflow">Case tracker</span></div><h2>'+esc(i.name)+'</h2><div class="id-sub">'+sub+'</div></div><div class="hacts" style="align-items:center"><button class="pbtn" type="button" data-copy="'+esc(i.lines.chat)+'" data-chat="1" data-ideastart="chat" data-idea="'+esc(slug)+'">Chat about it</button>'+(i._wf?"":bb(true))+"</div></div>";
   var PT=[["ov","Overview",0],["found","What I found",FD.length],["seen","What I saw",(i.seen||[]).length]].filter(function(t){return t[0]==="ov"||t[2]}),pt=tab==="cases"?"ov":tab;
@@ -4658,10 +4664,10 @@ function analTab(v){
     secs=real.map(function(r){return r.secs}).filter(function(x){return x!=null}).sort(function(a,b){return a-b}),nu=real.filter(function(r){return r.ended==="needs_you"}).length;
   var kpi=function(k,val,sub,c,cls){return'<div class="an-k'+(cls?" "+cls:"")+'"><span>'+(c?'<i style="background:'+c+'"></i>':"")+k+'</span><b>'+val+"</b><small>"+sub+"</small></div>"},
     tot=runUsd+edUsd,pc=function(x){return tot?" \u00b7 "+Math.round(x/tot*100)+"%":""};
-  var h='<div class="an"><p class="hsub">What this workflow cost and how its runs went. Chat work is priced at API list prices; tries and tests are kept apart. <a href="analytics.html">All workflows \u2197</a></p>'+
+  var h='<div class="an"><p class="hsub">At API list prices, tests left out · <a href="analytics.html">All workflows \u2197</a></p>'+
     /* what it cost, split: running it, and building and editing it */
     '<div class="an-ks">'+kpi("Spent",$(tot),"all time","","tot")+
-    kpi("Running it"+pc(runUsd),$(runUsd),real.length+" run"+(real.length===1?"":"s")+(priced.length?" \u00b7 "+$(runUsd/priced.length)+" a run":"")+(function(){var u=0,n=0;priced.forEach(function(r){if((r.items||[]).length){u+=r.usd;n+=r.items.length}});return n?" \u00b7 "+$(u/n)+" an item":""})(),"var(--an1)")+
+    kpi("Running it"+pc(runUsd),$(runUsd),real.length+" run"+(real.length===1?"":"s")+(priced.length?" \u00b7 "+$(runUsd/priced.length)+" a run"+(priced.length<real.length?", "+priced.length+" of "+real.length+" priced":""):"")+(function(){var u=0,n=0;priced.forEach(function(r){if((r.items||[]).length){u+=r.usd;n+=r.items.length}});return n?" \u00b7 "+$(u/n)+" an item":""})(),"var(--an1)")+
     kpi("Building & editing"+pc(edUsd),$(edUsd),ed.length?ed.length+" request"+(ed.length===1?"":"s")+" to make or change it":"none costed yet","var(--an2)")+"</div>"+
     /* how its runs go */
     '<div class="an-ks">'+kpi("Runs",real.length,all.length>real.length?(all.length-real.length)+" tries and tests besides":"real runs")+
@@ -4680,7 +4686,7 @@ function analTab(v){
     '<svg class="an-ch" viewBox="0 0 '+W+" "+(H+16)+'" preserveAspectRatio="none" role="img" aria-label="Spend by day, last 30 days">'+'<line x1="0" x2="'+W+'" y1="'+H+'" y2="'+H+'" stroke="var(--bd)"/>'+bars+"</svg>"+
     '<div class="an-ax"><span>'+ds(D[0].k)+"</span><span>"+ds(D[29].k)+"</span></div></section>";
   var EN={done:"Done",needs_you:"Needed you",failed:"Failed",running:"Running"};
-  h+='<section class="kgrp"><h3><i class="an-d" style="background:var(--an2)"></i>Building & editing<span class="an-n">'+$(edUsd)+"</span></h3>"+'<p class="hsub">Each request to make or change this workflow, and what it cost.</p>'+(ed.length?'<div class="an-tw"><table class="an-t"><tr><th>Day</th><th>What was asked</th><th class="n">Cost</th></tr>'+
+  h+='<section class="kgrp"><h3><i class="an-d" style="background:var(--an2)"></i>Building & editing<span class="an-n">'+$(edUsd)+"</span></h3>"+(ed.length?'<div class="an-tw"><table class="an-t"><tr><th>Day</th><th>What was asked</th><th class="n">Cost</th></tr>'+
     ed.slice().reverse().map(function(e,j){return"<tr><td>"+esc(ds(e.day))+"</td><td>"+esc(e.what||"\u2013")+'</td><td class="n">'+$(e.usd)+"</td></tr>"}).join("")+"</table></div>"
     :'<p class="hsub">No changes to it have been costed yet.</p>')+"</section>";
   h+='<section class="kgrp"><h3><i class="an-d" style="background:var(--an1)"></i>Runs<span class="an-n">'+all.length+"</span></h3>"+(all.length?'<div class="an-tw"><table class="an-t"><tr><th>When</th><th>Run</th><th>Ended</th><th class="n">Took</th><th class="n">Cost</th><th></th></tr>'+
@@ -4870,7 +4876,7 @@ function renderPage(){UI.openRun="";
   if(picked)UI.runInfo="";
   if(v.debug&&!runMode)h=debugBar(v)+h;
   if(pkMo){var mo=B.runs.filter(function(z){return z.id===UI.pick})[0];if(mo){if(wfCx(v))UI.ptRuns=runs;UI.wfCard=true;try{h=headHtml(v)+wfMomentCard(v,mo,UI.start)}finally{UI.wfCard=false}app.className="";app.innerHTML=h;return}}
-  if(!runMode&&v.draft)h=(v.draft.kind==="new"?newBar(v):stBar(XI.pen14,"Draft · importing "+shortOf(v),"Not imported yet. Check the steps below, then answer Claude in the chat.",stCopy("Import it","import it","imp",true)+stCopy("Change something","change the import: ","impchg"))+impSteps(2))+h;
+  if(!runMode&&v.draft)h=(v.draft.kind==="new"?newBar(v):stBar(XI.pen14,"Draft · importing "+shortOf(v),"Check the steps below, then answer in the chat.",stCopy("Import it","import it","imp",true)+stCopy("Change something","change the import: ","impchg"))+impSteps(2))+h;
   if(!runMode&&tab==="runs"){h+=v.kinds_from==="skill"&&(v.case_kinds||[]).length?cxRunsTab(v,runs):runsHtml(runs,paths,null,true);var p0=pending(UI.view);if(p0)h+='<span class="note">'+p0+" more Delegate run"+(p0===1?"":"s")+" didn't finish and "+(p0===1?"isn't":"aren't")+" shown.</span>";app.className=isEd(v)?"isdraft":"";app.innerHTML=h;return}
   if(UI.updGone&&(tab!=="overview"||UI.goneFor!==UI.view))goneClear();
   if(!runMode&&tab==="versions"){h+=histHtml(v)+(tabbed?pastHtml(v):"");if(UI.verRuns&&(v.history||[]).length)h+=verPanel(v,UI.verRuns);h+=builtHtml(v);app.className=isEd(v)?"isdraft":"";app.innerHTML=h;if(UI.pastSee){var pe=document.getElementById("past");if(pe){pe.scrollIntoView({block:"start"});if(UI.memi&&UI.memi[memSkill(v)]!=="…")UI.pastSee=false}}return}
@@ -5047,11 +5053,11 @@ function histHtml(v){
   /* the draft: edits since the last version; Publish runs the checks and the impact review, which shows here
      before anything is saved, so the user can open each run that may change on the flow first */
   var pr=v.pending_review,dch=v.draft_changes||[],pub="publish "+N+" "+short,stale=pr&&pr.current===false;
-  var draft=v.edited?'<div class="hv vdraft"><div class="vh"><span class="vn">Draft</span><span>'+(hs.length?"Edits since "+esc(cur)+", not published yet. Runs on it are marked "+esc(cur)+" + draft.":"Not published yet: no version has been saved. Runs on it are marked v0 + draft.")+"</span>"+(pr&&!stale?'<span class="vwait">'+(pr.confirmed?"you confirmed":(pr.might||pr.will?"waiting for you":"ready to publish"))+"</span>":"")+"</div>"+
+  var draft=v.edited?'<div class="hv vdraft"><div class="vh"><span class="vn">Draft</span><span>'+(hs.length?"Edits since "+esc(cur)+", not published yet.":"Not published yet.")+"</span>"+(pr&&!stale?'<span class="vwait">'+(pr.confirmed?"you confirmed":(pr.might||pr.will?"waiting for you":"ready to publish"))+"</span>":"")+"</div>"+
     (dch.length?"<ul>"+dch.map(function(l){return"<li>"+esc(l)+"</li>"}).join("")+"</ul>":"")+
     (pr?(stale?'<div class="vrev"><div class="rvh"><b>Impact review</b><span>Out of date: the draft was edited after it. Publish again to check it.</span></div></div>':revHtml({v:"draft",review:pr},true)):"")+
     '<div class="vf">'+(UI.copied==="draft"?(UI.copyOk?'<span class="vcopy">Copied. Paste it in the chat with Claude: the architect checks the draft, shows you here what may change, then saves it as a version</span>':'<span>Paste this in the chat with Claude: <code class="vcode">'+esc(UI.copyTxt)+"</code></span>"):'<button class="lnk" data-restore="'+esc(pub)+'" data-rv="draft" title="Copies the command: the architect runs the checks and the impact review, shows it here, asks you if anything may change, then saves it as a version">'+(pr&&!stale&&(pr.might||pr.will)&&!pr.confirmed?"Publish (after you have looked)":"Publish")+"</button>")+"</div></div>":"";
-  return'<section class="hist" aria-label="Versions"><h3>Versions'+(v.built_with?'<small class="hbw">Built with Delegate '+esc(v.built_with)+"</small>":"")+"</h3>"+(hs.length||draft?"":'<p class="shhow">No versions yet. Each time you publish it, that version is listed here.</p>')+draft+hs.map(function(x){var n=runsOn(v,x.v),lines=(x.changes||[]).concat((x.files||[]).length?[(x.files.length===1?x.files[0]:x.files.length+" files")+" changed"]:[]);
+  return'<section class="hist" aria-label="Versions"><h3>Versions'+(v.built_with?'<small class="hbw">Built with Delegate '+esc(v.built_with)+"</small>":"")+"</h3>"+(hs.length||draft?"":'<p class="shhow">No versions yet.</p>')+draft+hs.map(function(x){var n=runsOn(v,x.v),lines=(x.changes||[]).concat((x.files||[]).length?[(x.files.length===1?x.files[0]:x.files.length+" files")+" changed"]:[]);
     return'<div class="hv'+(UI.histAt===x.v?" at":"")+'"><div class="vh"><span class="vn">'+esc(x.v)+"</span><span>"+esc(clock(x.t))+" · "+esc(x.via_text||x.via)+(x.delegate?" · Delegate "+esc(x.delegate):"")+"</span>"+(x.v===cur?'<span class="vcur">current</span>':"")+'</div><div class="vt">'+esc(x.text)+"</div>"+(lines.length?"<ul>"+lines.map(function(l){return"<li>"+esc(l)+"</li>"}).join("")+"</ul>":"")
       +revHtml(x)+'<div class="vf">'+(n.real||n.test?'<button class="lnk vrbtn" type="button" data-verruns="'+esc(x.v)+'" title="See the runs of this version in a side panel">Runs on '+esc(x.v)+" · "+n.real+(n.test?" + "+n.test+" test"+(n.test>1?"s":""):"")+" →</button>":"<span>No runs on this version</span>")+(function(){var ps=(v.simulated||[]).filter(function(p){return(v.tests||[]).some(function(c){return c.path===p.label})});if(!ps.length)return"";var rs=ps.map(function(p){return pathTest(v,p.label,x.v)}).filter(Boolean);return"<span>"+(rs.length?"Tests: "+rs.filter(function(t){return t.ok}).length+" of "+ps.length+" paths passed":"Not tested")+"</span>"})()+(x.v!==cur?(UI.copied===x.v?(UI.copyOk?'<span class="vcopy">Copied. Paste it in the chat with Claude to restore '+esc(x.v)+"</span>":'<span>Paste this in the chat with Claude: <code class="vcode">'+esc(UI.copyTxt)+"</code></span>"):'<button class="lnk" data-restore="restore '+N+" "+esc(short)+" to "+esc(x.v)+'" data-rv="'+esc(x.v)+'">Restore '+esc(x.v)+"</button>"):"")+"</div></div>"}).join("")+"</section>"}
 /* a version's impact review: the change checked against earlier runs before it was saved (skill_history.py) */
@@ -5085,7 +5091,7 @@ function runsHtml(runs,paths,ex,all){
   var dp=isD(UI.view),noun=dp?"Requests":all?"Past runs":"Real runs";
   var h='<section class="runs" aria-label="'+noun+'"><h3>'+noun+' <span class="n">'+(runs.length?runs.length+" so far, newest first":"none yet")+"</span>"+
     (!dp&&runs.nTests?'<span class="rf" role="group" aria-label="Show">'+[["all","All"],["real","Real "+runs.nReal],["tests","Tests "+runs.nTests]].map(function(o){return'<button type="button" data-runf="'+o[0]+'" class="'+((UI.runF||"all")===o[0]?"on":"")+'">'+o[1]+"</button>"}).join("")+"</span>":"")+"</h3>";
-  if(!runs.length)return h+'<span class="note">'+(dp?"Each time Delegate runs shows here.":"When this workflow runs, each run shows here.")+"</span></section>";
+  if(!runs.length)return h+'<span class="note">'+("No runs yet.")+"</span></section>";
   var list=UI.allRuns||all?runs:runs.slice(0,10),hs=(viewDef(UI.view)||{}).history||[],cur=hs.length?hs[hs.length-1].v:null;
   if(!dp){ /* a workflow's runs (RUN-TRACE.md, Run names): the run's name and what came of it, its status, how long ago.
        Its kind (test, sample, answered, a draft) is a small tag; when every run here has the same name, the outcome leads */
@@ -5176,10 +5182,10 @@ var NWEX={simple:[["Salesforce","a deal over £50k moves to Negotiation","Slack"
   ["Zendesk","a ticket asks for a refund",["look up the order in Shopify","check it against the refund policy","if it’s within policy, draft the refund for approval; if not, draft a reply explaining why"]],
   ["Workday","a new starter is approved",["raise their laptop and account requests in Jira","build their onboarding checklist in Asana","if they start within a week, send their manager a welcome email draft today"]],
   ["Jira","a Sev-1 incident is opened",["gather the last hour of alerts and recent deploys","post a status update in #incidents every 30 minutes","if it’s still open after 2 hours, draft a customer notice for approval"]]],
- import:[["~/Downloads/invoice-reminder","Skill folder","A folder with a SKILL.md and its scripts, from Claude or a teammate."],
-  ["~/Documents/sales-call-playbook.md","Markdown file","A written process, like a playbook or SOP. Claude turns it into steps."],
-  ["~/code/zendesk-triage","Code project","A script or repo that already does the job. Claude wraps it as a workflow."],
-  ["~/work/other-project/.claude/skills/weekly-pipeline-report","Skill from another project","Reuse a skill you already built somewhere else."]]};
+ import:[["~/Downloads/invoice-reminder","Skill folder","A folder with a SKILL.md."],
+  ["~/Documents/sales-call-playbook.md","Markdown file","A written process, like a playbook or SOP."],
+  ["~/code/zendesk-triage","Code project","A script or repo that does the job."],
+  ["~/work/other-project/.claude/skills/weekly-pipeline-report","Skill from another project",""]]};
 function nwSentence(e){return"When "+e[1]+" in "+e[0]+", then "+e[3]+" in "+e[2]+"."}
 function nwSteps(e){var st=e[2];return"When "+e[1]+" in "+e[0]+", first "+st[0]+", then "+st[1]+", and "+st[2]+"."}
 function nwExRow(tab,e){var body,cmd;
@@ -5197,7 +5203,7 @@ function nwMem(){if(UI.ideas==null)ideasLoad();var I=(UI.ideas||[]).slice();if(!
   var ready=I.filter(function(i){return i.stage===2}).length,open=!!UI.nwMemOpen&&I.length>0,all="/memory.html?at="+encodeURIComponent("/today?p=ideas&embed=1"+msq()),shown=I.slice(0,8);
   var link='<a class="nwmem-a" href="'+all+'">See the agents Memory suggests ›</a>';
   return'<div class="nwmem">'+(I.length?'<button type="button" class="nwmem-h" data-nwmem="1" aria-expanded="'+open+'"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>'+I.length+" idea"+(I.length>1?"s":"")+" from how you work"+(ready?", "+ready+" ready to build":"")+".</span></span><span class=\"nwmem-c\">"+ico(open?NWI.up:NWI.down,null,14)+"</span></button>"
-      :'<div class="nwmem-h"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>No ideas yet. Memory suggests agents from how you work.</span></span>'+link+"</div>")+
+      :'<div class="nwmem-h"><span aria-hidden="true" class="nwmem-i">◷</span><span class="nwmem-t"><b>From your memory</b><span>No ideas yet.</span></span>'+link+"</div>")+
     (open?shown.map(function(i){var st=i.stage===2?"Ready":i.deep&&i.deep!=="done"?"Looking…":"Look into it";return'<div class="nwmem-r"><span><b>'+esc(i.name)+"</b><span>"+esc(i.summary||"")+'</span></span><span class="ndr ndr-idea" style="flex:none">'+esc({case:"Case tracker",job:"Job",change:"Change"}[i.kind]||"")+'</span><button type="button" class="pbtn" data-view="idea:'+esc(i.slug)+'">'+st+" ›</button></div>"}).join("")+(I.length>shown.length?'<div class="nwmem-r"><span><span>'+(I.length-shown.length)+" more</span></span></div>":""):"")+(I.length?'<div class="nwmem-f">'+link+"</div>":"")+"</div>"}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-nwmem]");if(!b)return;UI.nwMemOpen=!UI.nwMemOpen;render()});
 function newHtml(){var tab=UI.nwTab||"simple",open=!!UI.nwOpen,cur=NWMODES.filter(function(m){return m[0]===tab})[0]||NWMODES[0];
@@ -5207,7 +5213,7 @@ function newHtml(){var tab=UI.nwTab||"simple",open=!!UI.nwOpen,cur=NWMODES.filte
       return'<button type="button" role="radio" class="nwtile'+(on?" on":"")+'" data-nwtab="'+m[0]+'" aria-checked="'+on+'">'+ico(NWI[m[0]],null,20)+"<b>"+m[1]+"</b><span>"+m[2]+"</span></button>"}).join("")+"</div>"+nwMem()+
     '<div class="nwcomp"><div class="nwcl"><code>'+esc(cur[3].trim())+"</code> <span>"+esc(cur[4])+"</span></div>"+
       '<button class="nwbig" type="button" data-copy="'+esc(cur[3])+'" data-ck="nw" title="Copies “'+esc(cur[3].trim())+'”">'+ico(NWI.copy,null,15)+"Copy template</button></div>"+
-    '<div class="nwfoot"><span>Paste it in the chat and finish it. Nothing runs until you publish.</span>'+
+    '<div class="nwfoot"><span></span>'+
       '<button type="button" class="pbtn nwshow" data-nwopen="1" aria-expanded="'+open+'" aria-controls="nwexl">'+(open?"Hide examples":"Show "+cur[1].split(" ")[0].toLowerCase()+" examples")+ico(open?NWI.up:NWI.down,null,13)+"</button></div></section>";
   if(open)h+='<section class="nwexl" id="nwexl" aria-label="'+esc(cur[1])+' examples">'+NWEX[cur[0]].map(function(e){return nwExRow(cur[0],e)}).join("")+"</section>";
   return h}
@@ -5236,7 +5242,9 @@ function toneVar(t){return"var("+(TONEV[t]||"--mut")+")"}
 var GLYPH={case:'<rect x="3" y="9" width="13" height="11" rx="2"/><path d="M7 6h11a2 2 0 0 1 2 2v9"/>',run:'<circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 12h8"/>'};
 function wfChip(w,cls){var c=isCaseWf(w);
   var un=catKey(w)==="new"; /* unpublished: a dashed grey tile, not live yet */
-  return'<span class="'+cls+(c?" case":"")+(un?" unpub":"")+'" style="--tc:'+toneVar(catTone(catKey(w)))+'" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+GLYPH[c?"case":"run"]+"</svg></span>"}
+  return'<span class="'+cls+(c?" case":"")+(un?" unpub":"")+'" style="--tc:'+toneVar(catTone(catKey(w)))+'" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+GLYPH[c?"case":"run"]+"</svg><b>"+esc(wfInit(w))+"</b></span>"}
+/* two letters for a workflow, shown on its chip while the sidebar is folded: "Bills due" BD, "Candidates" Ca */
+function wfInit(w){var p=shortOf(w).split(/[\s-]+/).filter(Boolean);return p.length>1?(p[0][0]+p[1][0]).toUpperCase():(p[0]||"?").slice(0,2)}
 function openCases(w){var c=casesOf(w);return c?c.cases.filter(function(x){return x.status!=="closed"}).length:0}
 var OVICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>';
 function ico(d,c,w){return'<svg width="'+(w||22)+'" height="'+(w||22)+'" viewBox="0 0 24 24" fill="none" stroke="'+(c||"currentColor")+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">'+d+"</svg>"}
@@ -5259,7 +5267,7 @@ function homeHtml(){
   var con=function(t,dash){return'<div class="ovc" aria-hidden="true"><i'+(dash?' class="dash"':"")+"></i>"+t+"</div>"};
   var sec=function(n,title,p,vis,cls,extra){return'<section class="ovs'+(cls?" "+cls:"")+'" aria-label="Step '+n+": "+esc(title)+'"><div class="ovt"><span class="ovn">'+n+"</span><h3>"+title+"</h3><p>"+p+"</p>"+(extra||"")+"</div>"+vis+"</section>"};
   var st=function(n,t,sk,c){return'<div class="ovst"><span class="no">'+n+"</span><b>"+t+'</b><span class="sk '+c+'">'+sk+"</span></div>"};
-  var h='<div class="ovw"><div class="hd"><div class="eyebrow">Overview</div><h2>How it works</h2><p>Something comes in, the agent decides what to do, you watch it happen, and your feedback makes it better next time.</p></div>';
+  var h='<div class="ovw"><div class="hd"><div class="eyebrow">Overview</div><h2>How it works</h2></div>';
   h+=flowSvg();
   h+=sec(1,"Something comes in","New emails, something you ask for, or any other source you connect.",
     '<div class="ovv"><div class="ovsrc"><div>'+ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')+"<b>Inbox</b><span>new emails</span></div><div>"+ico('<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/>')+'<b>A request</b><span>something you ask for</span></div><div class="more">'+ico('<path d="M12 5v14M5 12h14"/>')+"<b>More to come</b><span>any other source</span></div></div></div>");
@@ -5271,7 +5279,7 @@ function homeHtml(){
     '<div class="ovv list"><div class="ovr"><span class="ldot"></span><b>Inbox check</b><span class="nm" style="color:var(--mut)">· 3 items</span><span style="font-size:12px;color:var(--mut)">just now</span></div><div class="ovr"><span class="nm">Item A</span><span class="ovp ok">All clear</span></div><div class="ovr"><span class="nm">Item B</span><span class="ovp need">Needs you</span></div><div class="ovr"><span class="nm">Item C</span><span class="ovp now">Now: step 2 of 3</span></div></div>',"",'<a href="workflows.html">Open Inbox</a>');
   h+=con("you look it over");
   h+=sec(4,"Keep what works, fix what doesn't","See what went right. When something goes wrong, say so, and the skill is fixed so it does better next time.",
-    '<div class="ovv"><div class="ovfb">'+ico('<path d="M5 12l5 5 9-10"/>',"var(--ok)",16)+'<span class="nm">Item A was handled right</span><span style="font-size:12px;font-weight:600;color:var(--ok)">Kept as is</span></div><div class="ovbad"><div class="ovfb">'+ico('<path d="M18 6L6 18M6 6l12 12"/>',"var(--need)",16)+'<span class="nm">Item B went wrong</span></div><div class="ovq">“This should have been skipped, it’s just a newsletter.”</div><div class="ovfb" style="flex-wrap:wrap;font-size:12px"><span class="ovp acc">Skill updated</span>'+ico('<path d="M5 12h14M13 6l6 6-6 6"/>',"var(--mut)",14)+'<span style="color:var(--mut)">used from the next run</span></div></div><div class="ovloop">'+ico('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',"currentColor",14)+"Back to step 2, a little smarter each time</div></div>","fb2");
+    '<div class="ovv"><div class="ovfb">'+ico('<path d="M5 12l5 5 9-10"/>',"var(--ok)",16)+'<span class="nm">Item A was handled right</span><span style="font-size:12px;font-weight:600;color:var(--ok)">Kept as is</span></div><div class="ovbad"><div class="ovfb">'+ico('<path d="M18 6L6 18M6 6l12 12"/>',"var(--need)",16)+'<span class="nm">Item B went wrong</span></div><div class="ovq">“This should have been skipped, it’s just a newsletter.”</div><div class="ovfb" style="flex-wrap:wrap;font-size:12px"><span class="ovp acc">Skill updated</span>'+ico('<path d="M5 12h14M13 6l6 6-6 6"/>',"var(--mut)",14)+'<span style="color:var(--mut)">used from the next run</span></div></div><div class="ovloop">'+ico('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',"currentColor",14)+"Back to step 2</div></div>","fb2");
   return h+"</div>";
 }
 function go(id){if(id!==UI.view)UI.start=null; /* the start picked belongs to the workflow left */if(id==="new")UI.newAt=Date.now()/1000;UI.view=id;UI.cxFlow=false;UI.kindPg=null;UI.casePg=null;UI.kTab="ov";UI.menu=null;UI.ex=null;UI.exRun=null;UI.verRuns=null;UI.allRuns=false;UI.hist=false;UI.histAt=null;UI.copied=null;UI.why={};UI.open={};UI.itab={};UI.qmore=false;UI.showNotRun=false;UI.tab="overview";UI.details=false;UI.navPush=true;render();window.scrollTo(0,0)}
@@ -5395,7 +5403,7 @@ document.addEventListener("click",function(ev){
 
 /* ---------- live data: traces every second, workflow definitions every 15s ---------- */
 function load(src,done){var s=document.createElement("script");s.src=src+"?ts="+Date.now();s.onload=function(){s.remove();done(true)};s.onerror=function(){s.remove();done(false)};document.head.appendChild(s)}
-function poll(){load("board-data.js",function(ok){B=window.BOARD||B;
+function poll(){load("board-data.js",function(ok){B=window.BOARD||B;if(B&&B.runs)Steps.heed(B.runs);
   var sig=B?JSON.stringify(B.runs.map(function(r){return[r.id,r.state,(r.steps||[]).length]})):""+"|"+Math.floor(Date.now()/60000); /* minute tick keeps "ago" times fresh */
   if(sig!==SIG){SIG=sig;render()}
   setTimeout(poll,ok?1000:2000)})}

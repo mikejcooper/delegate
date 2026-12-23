@@ -224,6 +224,17 @@ def _runs_between(t0, t1):
     return out
 
 
+def _ran(turn, said, nxt_ts):
+    """Whether this turn started a run itself: a run that began while it went on, whose id is in its own commands
+    (a run another chat started at the same time isn't)."""
+    said = " ".join(said)
+    if not re.search(r"\b(wf|run|batch)-\w", said):
+        return False
+    t0 = _ts(turn["first"].get("timestamp")) or 0
+    last = max((_ts(x.get("timestamp")) or t0 for x in turn["lines"]), default=t0)
+    return any(r["run"] and r["run"] in said for r in _runs_between(t0, min(nxt_ts or time.time(), last + 1)))
+
+
 def meter_turn(session, turn, nxt_ts, subs, P):
     """The cost line for one turn, or None when no Delegate skill ran in it (or it was work on the plugin itself)."""
     skills, what, edited, said = [], "", [], []
@@ -253,6 +264,8 @@ def meter_turn(session, turn, nxt_ts, subs, P):
             seen.add(u[0])
             _add(tok, u[1], u[2])
     kind = next((k for s in skills for k, names in KINDS if s in names), None)
+    if not kind and _ran(turn, said, nxt_ts):
+        kind = "run"   # the dispatcher was loaded earlier in this chat, so no Skill call names it again
     if not kind:
         return None
     if any(_engine(p) for p in edited if p):

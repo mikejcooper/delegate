@@ -37,6 +37,8 @@ An audio step's `where` is the app · call / video title, what was said ends in 
 
 ## Search commands
 
+Run `search.py` as `DAY_RECORDER_DATA=~/.delegate/data ~/.delegate/.venv/bin/python ~/.delegate/app/search.py`, from any folder.
+
     search.py "words"                    everything; every word must appear (last one can be a prefix)
     search.py "words" --days 7 --app Excel --limit 40
     search.py "words" --screen | --steps | --audio    one kind only

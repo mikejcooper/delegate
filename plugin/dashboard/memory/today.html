@@ -107,6 +107,7 @@ h1 span{color:var(--mute);font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .chart{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:10px;align-items:end;height:170px}
 .yax{display:flex;flex-direction:column;justify-content:space-between;height:100%;font-size:11px;color:var(--mute2);text-align:right}
+.yax span{height:0;line-height:0} /* no height of its own: each label's middle sits on its hour */
 .colb{display:flex;flex-direction:column-reverse;justify-content:flex-start;height:100%;border-radius:6px;overflow:hidden;border:0;padding:0;background:none}
 .colb i{display:block;width:100%}
 .colb.no{background:repeating-linear-gradient(135deg,var(--stripeA) 0 3px,var(--hover) 3px 6px);cursor:default}
@@ -1765,7 +1766,7 @@ const impCompare = (a, d) => {
   const now = (dn && w0 && w0.now) || a.already || t.what || impName(t);
   const change = (dn && (d.suggest || {}).does) || a.summary || a.missing || '';
   return `<div class="xcmp${gone || t.stopped ? ' warn' : ''}"><div class="xcmp-c"><b>${gone ? 'Before' : 'Now'}</b><p>${esc(now)}</p>${runs || stop ? `<small${stop && t.published !== false ? ' class="bad"' : ''}>${esc(stop || runs)}</small>` : ''}${impGo(t, 'xcmp-go')}</div>
-    <span class="xcmp-ar" aria-hidden="true">→</span><div class="xcmp-c chg"><b>${a.made ? 'Made · ' + esc(madeDay(a.made)) : gone ? 'Bring it back' : 'The change'}</b><p>${esc(a.made && a.made.summary || change)}</p>${a.made ? `<small>It's in the workflow now. The next look at your work suggests only what's still missing.</small>` : dn ? impTouches(a, d) : impChanges(a)}</div></div>`;
+    <span class="xcmp-ar" aria-hidden="true">→</span><div class="xcmp-c chg"><b>${a.made ? 'Made · ' + esc(madeDay(a.made)) : gone ? 'Bring it back' : 'The change'}</b><p>${esc(a.made && a.made.summary || change)}</p>${a.made ? `` : dn ? impTouches(a, d) : impChanges(a)}</div></div>`;
 };
 // the area a card belongs to on the Your time chart (where most of its matched topics sit), so its colour matches
 const agArea = (a) => { const n = {}; (a.topics || []).forEach((t) => { const g = areaOf(t); if (g) n[g] = (n[g] || 0) + 1; });
@@ -1925,13 +1926,13 @@ function pageAgentIdeas() {
   ${DY.html}
   <div class="agf" role="group" aria-label="Which agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" aria-pressed="${k === kind}" class="fb${k === kind ? ' on' : ''}">${l} <small>${n}</small></button>`).join('')}
     <span class="lk9"><span title="${I.days ? `Found in your work from ${dd(I.days[0])} to ${dd(I.days[1])}` : ''}">${esc(runLine)}</span>${F ? `<button type="button" class="lk-b" data-findnow="1"${busy ? ' disabled' : ''} title="Looks through your last 7 days again. It runs on its own on Mondays and Thursdays.">${busy ? (st === 'running' ? 'Looking…' : 'Starting…') : 'Look again now'}</button>` : ''}</span></div>
-  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'None yet: they appear once Memory has a few days of your work.'}</div>`}</div>
-  ${(I.left_out || []).length ? `<section class="xin xlo"><h2>Left out as tests</h2><p class="agsub">Work the finder took for test or sample data and didn't look at for agents. Real work? Mark it, and the next run counts it.</p>
+  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'None yet: Memory needs a few days of your work.'}</div>`}</div>
+  ${(I.left_out || []).length ? `<section class="xin xlo"><h2>Left out as tests</h2><p class="agsub">Real work? Mark it, and the next run counts it.</p>
     <div class="xnl">${I.left_out.map((x) => `<div class="xnr"><span>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}${x.real ? '<small class="lk-r ag">Marked real: counted from the next run</small>' : ''}</span><span class="d">${esc(x.when || '')}</span><span class="lk"><button type="button" class="lk-b" data-real="${x.real ? '0' : '1'}" data-rwhat="${esc(x.what)}" data-rwhen="${esc(x.when || '')}">${x.real ? 'Undo' : 'It\'s real'}</button></span></div>`).join('')}</div></section>` : ''}
-  ${na.length || op.length ? `<button type="button" class="xfold${S.nofold ? ' on' : ''}" data-nofold="1" aria-expanded="${!!S.nofold}"><span>${S.nofold ? '▾' : '▸'}</span><b>${plural(shown.length, 'other goal', 'other goals')} and ${plural(op.length, 'pattern', 'patterns')} with no agent</b><em>Look into any you think should be one</em></button>` : ''}
-  ${S.nofold && na.length ? `<section class="xin"><h2>Goals with no agent</h2><p class="agsub">Everything else seen in those ${nd} days, and why it isn't one</p>
+  ${na.length || op.length ? `<button type="button" class="xfold${S.nofold ? ' on' : ''}" data-nofold="1" aria-expanded="${!!S.nofold}"><span>${S.nofold ? '▾' : '▸'}</span><b>${plural(shown.length, 'other goal', 'other goals')} and ${plural(op.length, 'pattern', 'patterns')} with no agent</b></button>` : ''}
+  ${S.nofold && na.length ? `<section class="xin"><h2>Goals with no agent</h2><p class="agsub">The last ${nd} days</p>
     ${shown.length ? `<div class="xnl">${shown.map(row).join('')}</div>` : ''}${nPers ? `<p class="xnp">Plus ${plural(nPers, 'personal goal', 'personal goals')}, left out on purpose.</p>` : ''}</section>` : ''}
-  ${S.nofold && op.length ? `<section class="xin"><h2>Patterns with no agent</h2><p class="agsub">Habits seen across days that no agent uses, and the goal each goes with</p>
+  ${S.nofold && op.length ? `<section class="xin"><h2>Patterns with no agent</h2>
     <div class="xnl">${op.map((x) => `<div class="xnr xpr"><span>${esc(x.pattern)}${x.doing ? `<small>${esc(x.doing)}</small>` : ''}${lookOut(x.look)}</span><span class="g">${esc(x.goal || '')}</span><span class="d">${seen((x.days || []).length || 1)}</span>${lookBtn('pattern', x.pattern, x.look)}</div>`).join('')}</div></section>` : ''}`;
 }
 // One agent idea from the finder, on its own page, in three stages: Observe (why, and what it could help with: shown
@@ -2080,9 +2081,9 @@ function pageUpdate(a) {
       ${plan.map((p) => `<div class="xdp-p ${p.st || ''}">${mark(p)}<span><b>${esc(p.t || '')}</b>${p.d ? ` · ${esc(p.d)}` : ''}</span></div>`).join('')}
       ${ms === 'stopped' ? `<div class="xdp-st">Stopped: ${esc(m.why || 'see the chat')}</div>` : `<div class="xdp-st"><span class="spin"></span>${esc(m.now || 'Working…')}</div>`}</section>` : '';
     const go = `<button type="button" class="jbtn" data-umake="1" data-copy="${esc(L.make || '')}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b> to start the deep dive; this page follows along.">Start the deep dive</button>`;
-    const foot = !ms ? `<div class="xdp-next"><span>Next: I look into each one: read the times you did it, find the step it belongs in, write it into a draft of ${esc(u.title)} and try it on its case. Nothing is sent.</span>${go}</div>`
-      : ms === 'starting' ? `<div class="xdp-next"><span>Paste the copied line into the Claude chat to start. This page follows along.</span>${go.replace('>Start the deep dive<', '>Copy it again<')}</div>`
-      : ms === 'done' ? `<div class="xdp-next"><span>Next: its steps, with each change in place and what its try did.</span><button type="button" class="jbtn" data-ustg="1">See what I'd change</button></div>` : '';
+    const foot = !ms ? `<div class="xdp-next"><span>Writes a draft of ${esc(u.title)} and tries it. Nothing is sent.</span>${go}</div>`
+      : ms === 'starting' ? `<div class="xdp-next"><span>Paste the copied line into the Claude chat to start.</span>${go.replace('>Start the deep dive<', '>Copy it again<')}</div>`
+      : ms === 'done' ? `<div class="xdp-next"><span></span><button type="button" class="jbtn" data-ustg="1">See what I'd change</button></div>` : '';
     return `<div class="up">${head}<div class="xdp-goal xdp-gb"><span class="xdp-gi">${AG_TARGET}</span><div><b class="xag-k">The goal</b><p>${esc(u.title)}: do the ${plural(u.changes.length, 'thing', 'things')} I still do by hand after it runs.</p></div></div>
       <section class="card xag"><div class="xag-h"><h2>What you did by hand</h2><span>${u.span ? esc(u.span) + ' · ' : ''}${plural(u.times || 0, 'time', 'times')}, after ${esc(u.title)} had run</span></div>${did}</section>
       ${prog}${foot}</div>`;
@@ -2122,7 +2123,7 @@ function pageUpdate(a) {
       ${plan.map((p) => `<div class="xdp-p ${live ? 'done' : p.st || ''}">${mark(p)}<span><b>${esc(p.t || '')}</b>${p.d ? ` · ${esc(p.d)}` : ''}</span></div>`).join('')}
       ${is === 'stopped' ? `<div class="xdp-st">Stopped: ${esc(im.why || 'see the chat')}</div>` : is === 'running' ? `<div class="xdp-st"><span class="spin"></span>${esc(im.now || 'Working…')}</div>` : ''}</section>`;
     const foot = live ? `<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div>`
-      : is === 'starting' ? `<div class="xdp-next"><span>Paste the copied line into the Claude chat to implement it. This page follows along.</span><button type="button" class="jbtn" data-copy="${esc(L.implement || '')}" data-chat="1">Copy it again</button></div>` : '';
+      : is === 'starting' ? `<div class="xdp-next"><span>Paste the copied line into the Claude chat to implement it.</span><button type="button" class="jbtn" data-copy="${esc(L.implement || '')}" data-chat="1">Copy it again</button></div>` : '';
     return `<div class="up">${head}${prog}<section class="card xag"><div class="xag-h"><h2>The changes</h2><span>${plural(rows.length - out.size, 'change', 'changes')} ${live ? 'in' : 'going into'} ${esc(ver)}</span></div>${list}</section>${foot}</div>`;
   }
   if (live) return `<div class="up">${head}${tabs}${part}<div class="xdp-next"><span>${esc(m.published)} is live from its next run; ${esc(m.base || 'the last version')} can be put back from Versions.</span><a class="jbtn" href="/workflow-viewer.html?w=${encodeURIComponent(u.board_id)}" target="_top">Open ${esc(u.title)}</a></div></div>`;
@@ -2193,8 +2194,8 @@ function pageAgentIdea() {
       ${plan.map((p) => `<div class="xdp-p ${p.st || ''}">${mark(p)}<span><b>${esc(p.t || '')}</b>${p.d ? ` · ${esc(p.d)}` : ''}</span></div>`).join('')}
       ${d.status === 'asking' ? '<div class="xdp-st"><span class="spin"></span>Before it starts: answer in the chat.</div>' : d.status === 'running' ? `<div class="xdp-st"><span class="spin"></span>${esc(d.now || 'Working…')}</div>` : ''}</section>` : '';
     const foot = !d.status || d.status === 'starting'
-      ? `<div class="xdp-next"><span>${impOf(a) && impOf(a).kind === 'workflow' ? `Reads only. I look at ${esc(impTitle(a))} as it runs now and what you still do by hand around it, work out what to change, then show you.` : "Reads only. I look at the matter as it is now, work out what's worth building, then show you."}</span>${copyTo(L.deep, 'Start the deep dive', 'jbtn', 'deep', 'Copied. <b>Paste it into the Claude chat</b> to start the deep dive; this page follows along.')}</div>`
-      : d.status === 'done' && reach[1] ? `<div class="xdp-next"><span>Next: the agent I'd build, the decisions I made, and its steps.</span><button type="button" class="jbtn" data-stg="1">See what I'd build</button></div>` : '';
+      ? `<div class="xdp-next"><span>${impOf(a) && impOf(a).kind === 'workflow' ? `Reads only.` : "Reads only."}</span>${copyTo(L.deep, 'Start the deep dive', 'jbtn', 'deep', 'Copied. <b>Paste it into the Claude chat</b> to start the deep dive; this page follows along.')}</div>`
+      : d.status === 'done' && reach[1] ? `<div class="xdp-next"><span></span><button type="button" class="jbtn" data-stg="1">See what I'd build</button></div>` : '';
     body = `<div class="xdp-goal xdp-gb"><span class="xdp-gi">${AG_TARGET}</span><div><b class="xag-k">${lock ? 'The goal' : 'The goal: change it if it\'s not quite right'}</b>${lock ? `<p>${esc(goal)}</p>` : `<textarea class="xag-n" data-dgoal rows="2">${esc(goal)}</textarea>`}</div></div>
       ${caseList(a)}${agSaw(a)}
       ${ideasAll ? `<section class="card xag"><div class="xag-h"><h2>${impOf(a) ? 'Changes so far' : 'Ideas so far'}</h2><span>from what I saw; the deep dive may keep, change or drop them</span></div><div class="xio xio-p">${ideasAll}</div></section>` : ''}
@@ -2322,7 +2323,7 @@ function pageAgentIdea() {
       // one quiet line under a kind's steps; building is for the whole agent, so its hint sits on the Overview
       const foot = `<div class="xdp-ft xkf"><span>Change a step, or ask why it goes this way</span>${copyTo(L.chat, CHAT + 'Change in the chat', 'jbtn xbtn2', 'chat')}</div>`;
       const cs = d.case || {}, mx = Math.max(1, km.across || 0, ...K.map((k) => k.m));
-      const nextB = build ? `<div class="xdp-next xkf-nx"><span>${a.built ? 'Ready: the Builder makes the agent, its runs and its tests.' : 'Next: Build it writes the build plan and the list of open cases, then makes the agent in the Builder.'}</span>${build}</div>` : '';
+      const nextB = build ? `<div class="xdp-next xkf-nx"><span>${a.built ? '' : ''}</span>${build}</div>` : '';
       if (ov) {
         const short = `<section class="card xag xwf-b"><div class="xdc-ask xgl">${AG_TARGET}<div><span><b>Goal.</b> ${esc(agGoal(a))}</span>${goalWas}</div></div><div class="xag-h"><h2>In short</h2></div>
           ${sg.explainer ? `<div class="xmd">${mdLite(sg.explainer)}</div>` : `<p>${esc(sg.does || '')}</p>`}${need ? `<dl class="xkv"><dt>Uses</dt><dd><span class="xwf-n">${need}</span></dd></dl>` : ''}</section>`;
@@ -2362,7 +2363,7 @@ function pageAgentIdea() {
       ${ch.length ? `<div class="xdp-cnt"><span class="c">${plural(ch.length, 'change', 'changes')}</span></div>` : ''}
       <section class="card agt" aria-label="The agent"><div class="agt-h"><div class="agt-r"><h2>The agent</h2><span class="agt-l">${cc && things.length > 1 ? plural(things.length, 'kind of case', 'kinds of case') : things.length > 1 ? plural(things.length, 'thing it does', 'things it does') + (nsh ? ' · ' + plural(nsh, 'shared step', 'shared steps') : '') : plural(((d.map.routes || [])[0] || {}).steps?.length || 0, 'step', 'steps')}</span>${nf ? `<span class="xdp-fd" title="What the deep dive found sits on the steps it shaped">from the deep dive: ${nf} found</span>` : ''}
         <span class="agt-c">${ti ? '' : exSwitch(j)}</span></div></div>${runs}${tabs}${kline}${spot}${learned}${ti ? '' : exBar(j)}${ideaSteps(j, th.map, n, 'full')}
-        <div class="xdp-ft"><div><b>Want to change something?</b><span>Tell me in the chat: add, remove or change a step, or ask why it works this way.</span></div>${copyTo(L.chat, CHAT + 'Make changes in the chat', 'jbtn xbtn2', 'chat')}${build}</div></section>`;
+        <div class="xdp-ft"><div><b>Want to change something?</b></div>${copyTo(L.chat, CHAT + 'Make changes in the chat', 'jbtn xbtn2', 'chat')}${build}</div></section>`;
     }
   }
   return head + body;
@@ -2867,7 +2868,12 @@ document.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key
 window.addEventListener('message', async (ev) => {
   if (!EMBED || ev.source !== window.parent || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(ev.origin)) return;
   const d = ev.data && ev.data.delegate; if (!d || typeof d !== 'object') return;
-  if (d.go === 'ideas' && D) { go('ideas'); return; }
+  if (d.go === 'ideas' && D) {   // to the agents themselves, so the button does something on that page too
+    if (S.p !== 'ideas') go('ideas');
+    requestAnimationFrame(() => { const l = document.querySelector('.agf'), c = document.querySelector('.xig button, .xig a, .xig [tabindex]');
+      if (l) l.scrollIntoView({block: 'start'}); if (c) c.focus({preventScroll: true, focusVisible: true}); });
+    return;
+  }
   if (d.catchup === true) { try { await fetch('/memory/catchup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}); } catch (e) {} return; }
   if ('pause' in d || d.resume === true) {
     const pause = !d.resume, m = pause ? Math.max(0, Math.min(24 * 60, Math.round(+d.pause || 0))) : 0;

@@ -354,7 +354,13 @@ its runs (the `<wf>-a<n>` traces), the times a trigger found it again (`link_wf`
 
 - **Statuses:** Not run (done-list status `pulled`: pulled in, nothing run yet), Running, Needs you (end
   `attention: action`, or a step waiting on the user), Check this (`review`), Stopped (stalled), Done, Skipped
-  (done-list status `skipped`).
+  (done-list status `skipped`). A workflow's newest real run whose headline says it needs you ("5 bills need you")
+  counts as Needs you even when its end line didn't ask for it (`Steps.heed`). A request that stopped before its first
+  step is Stopped once its trigger has run since.
+- **Failed automatic runs.** A woken run that left no trace is a Failed row, one per workflow ("2 automatic runs didn’t
+  happen: …"), read from `watch-status.json` (`failed`, worked out by `watch.py`), until that trigger next runs. It says
+  since when nothing was checked and what was missed; **Run it now** copies the line that reads everything since. The
+  workflow's own page shows the same under GOES IN, tagged Not working. The next sweep reads from the last one that ran.
 - **Run time.** A finished run shows how long it took next to its outcome ("Took 43s"), and how much of that it
   spent waiting on you (from a `needs_user` step to the line after it). It is the run's end line minus its start,
   both stamped by the clock. A run whose start and end were written in the same second was logged after the fact
@@ -413,7 +419,8 @@ of it; click it to take one out), suggestions show as you type (Enter adds, ↑�
 Backspace removes the last tag). Above the box, a three-way switch: **Last time** (what you ran last, kept per browser;
 its tooltip says when and what), **Everything** (all workflows) and **Choose** (pick your own). Under the box, every
 category: click one to add or remove all of it, or open it to pick single workflows. It opens with what you ran last
-time. **+ Add context for this run** opens the Context box, sent with the run line. The two standing switches,
+time, or with nothing picked. Categories carry the Builder's names and colours, and workflows not published yet are left
+out. **+ Add context for this run** opens the Context box, sent with the run line. The two standing switches,
 **Approve automatically** and **Run each item once**, sit behind the gear in the panel's header ("Every run"); each
 copies its "turn … on|off" line for the chat. **Past runs** lists runs newest first under day headings, one short line each (workflow, what it found, status, when), with
 a filter box; a run of several opens to each workflow's result; hover a run for **Run again** (back into New run) and
@@ -421,7 +428,7 @@ a filter box; a run of several opens to each workflow's result; hover a run for 
 
 ### Views (`views.json`)
 
-Two views are built in: **Recent** (every run, tests included, grouped by pull-in, newest first) and **Scheduled**. Every view uses the same simple list (custom views
+Three views are built in: **Recent** (every run, tests included, grouped by pull-in, newest first), **Needs you** (Needs you, Failed and Check this; tick rows and **Mark done** clears them) and **Scheduled**. A view's number is the rows it shows. Every view uses the same simple list (custom views
 are listed under **Custom views**; grouped any other way, each group is a heading and each item its own row; A test (a try included: a test on real data) shows in Recent tagged **Test** (hover it for where its data came from), with
 Passed / Failed when it has an expected path; Scheduled starts with **Coming up**, one row per schedule). Grouped by pull-in, it sits under
 Today / Yesterday / Earlier: one row per run, with **Category · Workflow**, a grey line of

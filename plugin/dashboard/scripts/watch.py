@@ -859,7 +859,8 @@ def plan_sweeps(srcs, st, now):
             last = parse(sw.get("last"))
             if not at or (last and last >= at) or sw.get("queued") == iso(at):
                 continue
-            since = (last - MARGIN) if last else now - dt.timedelta(hours=24)
+            good = parse(sw.get("good")) or last      # back to the last sweep that ran, past any that failed
+            since = (good - MARGIN) if good else now - dt.timedelta(hours=24)
             p = st["pending"].get(tid) or {"n": 0, "first": "", "source": s["label"]}
             p.update({"since": iso(min(since, parse(p["since"])) if p.get("since") else since), "sweep": True})
             st["pending"][tid] = p
@@ -893,10 +894,101 @@ def suggest(info):
     return None
 
 
+# ---------------------------------------------------------------- did a woken run happen? (its trace says so)
+def traces_of(tid, since):
+    """When the dispatcher ran this trigger, from its request traces: [(started, was it woken)], since a time."""
+    out = []
+    try:
+        names = os.listdir(paths.REQUESTS)
+    except OSError:
+        return out
+    floor = parse(since).timestamp() - 5
+    for n in names:
+        p = os.path.join(paths.REQUESTS, n)
+        try:
+            if not n.endswith(".jsonl") or os.path.getmtime(p) < floor:
+                continue
+            with open(p, encoding="utf-8") as fh:
+                rows = [json.loads(l) for l in fh if l.strip()]
+        except (OSError, ValueError):
+            continue
+        rows = [x for x in rows if isinstance(x, dict)]
+        t = next((x.get("started") for x in rows if x.get("header")), None)
+        if t and parse(t).timestamp() >= floor and any(x.get("entry_match") == tid for x in rows):
+            out.append((t, any(x.get("type") == "Woken" for x in rows)))
+    return sorted(out)
+
+
+def why_failed(name):
+    """Why a run that left no trace didn't happen, in a few words, from its log."""
+    try:
+        with open(os.path.join(RUNS, name or ""), encoding="utf-8", errors="replace") as fh:
+            text = fh.read(20000).split("\n\n", 1)[-1].lower()
+    except OSError:
+        text = ""
+    if re.search(r"unknown skill|core-dispatcher.{0,60}(isn.t|not) (available|loaded|found)|delegate.{0,40}(isn.t|not|wasn.t) "
+                 r"(loaded|installed|available|enabled)|delegate (is|was) (switched off|turned off|unlinked|disabled)", text):
+        return "Delegate wasn\u2019t loaded in this folder"
+    if re.search(r"not logged in|please run /login|invalid api key|authentication_error", text):
+        return "Claude was signed out"
+    if re.search(r"usage limit|rate limit|limit reached|credit balance", text):
+        return "the usage limit was reached"
+    return "it stopped before it started the workflow"
+
+
+def judge(st, now):
+    """Mark each woken run that has ended as run (ok) or failed: a run that happened leaves a request trace with a
+    Woken line, one that didn't leaves none. Runs from before this was kept are judged the same way, once."""
+    woken, going = st.get("woken", []), (st.get("running") or {}).get("started")
+    for i, w in enumerate(woken):
+        if "ok" in w or w.get("started") == going or not w.get("started"):
+            continue
+        later = [x["started"] for x in woken[:i] if x.get("trigger") == w["trigger"] and x.get("started")]
+        until = min(later) if later else iso(now)
+        w["ok"] = any(k and t < until for t, k in traces_of(w["trigger"], w["started"]))
+        if not w["ok"]:
+            w["why"] = why_failed(w.get("log"))
+    for tid, sw in st.get("sweeps", {}).items():
+        if "good" in sw:
+            continue
+        mine = [w for w in woken if w.get("trigger") == tid and w.get("sweep") and "ok" in w]
+        good = next((w["started"] for w in mine if w["ok"]), None)
+        if mine and not mine[0]["ok"] and good:
+            sw["good"] = good      # the last full check that happened: the next one goes back to it
+            sw["result"] = "failed"
+
+
+def failures(st, tid):
+    """This workflow's automatic runs that failed since it last ran (woken, or by hand): None when there are none."""
+    bad = []
+    for w in st.get("woken", []):
+        if w.get("trigger") != tid or "ok" not in w:
+            continue
+        if w["ok"]:
+            break
+        bad.append(w)
+    if not bad:
+        return None
+    ran = traces_of(tid, bad[-1]["started"])
+    if ran:
+        bad = [w for w in bad if w["started"] > ran[-1][0]]
+    if not bad:
+        return None
+    since = [m.group(1) for m in (re.search(r"since (\S+?),", w.get("line", "")) for w in bad) if m]
+    return {"n": len(bad), "last": bad[0]["started"], "first": bad[-1]["started"], "why": why_failed(bad[0].get("log")),
+            "since": min(since) if since else bad[-1]["started"],
+            "items": uniq([w["first"] for w in bad if w.get("first")])[:3]}
+
+
 def finish_sweep(st, r, now):
     """A sweep run has ended: what it ran that the watcher never matched is a miss."""
     tid = r["trigger"]
     sw = sweep_of(st, tid, now)
+    if r.get("ok") is False:     # it never ran: nothing was checked, so its window stays open for the next one
+        sw.pop("queued", None)
+        sw["result"] = "failed"
+        return []
+    sw["good"] = r["started"]
     ran = done_since(tid, r["started"], iso(now))
     matched = set(st.get("matched", {}).get(tid, []))
     cache = {k: v for src in st.get("sources", {}).values() for k, v in src.get("items", {}).items()}
@@ -1033,7 +1125,7 @@ def status(srcs=None, skipped=None):
                      "error": ss.get("error"), "last": ss.get("last"), "due": due(s, st if st.get("sources") else
                                                                                     {"sources": {}}, now, c["budget"]),
                      "subs": [{k2: v for k2, v in sub.items() if k2 != "soon"} | {"pending": st.get("pending", {}).get(sub["trigger"]),
-                               "sweep": sweep_view(st, sub["trigger"], now),
+                               "sweep": sweep_view(st, sub["trigger"], now), "failed": failures(st, sub["trigger"]),
                                "last_woken": next((w for w in st.get("woken", []) if w.get("trigger") == sub["trigger"]), None)}
                               for sub in s["subs"]]})
     mk = month_key(now)
@@ -1061,8 +1153,11 @@ def tick(force=False, only=None):
         st.setdefault("pending", {})
         was = st.get("running")
         now = utcnow()
-        if was and not running(st) and was.get("sweep"):
-            finish_sweep(st, was, now)
+        ended = bool(was) and not running(st)
+        judge(st, now)
+        if ended and was.get("sweep"):
+            w = next((x for x in st.get("woken", []) if x.get("started") == was.get("started")), {})
+            finish_sweep(st, dict(was, ok=w.get("ok")), now)
         log = check(srcs, st, now, only=only, force=force)
         plan_sweeps(srcs, st, now)
         started = deliver(srcs, st, now)

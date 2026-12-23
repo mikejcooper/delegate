@@ -72,8 +72,10 @@ var CSS=
 '@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tb-rl{background:#3a2f14;color:#f5d98e;border-bottom-color:#6b5420}:root:not([data-theme=light]) .tb-rl button{background:#262624;color:#f5d98e;border-color:#8a6d2a}:root:not([data-theme=light]) .tb-rl code{background:rgba(245,217,142,.12)}}'+
 ':root[data-theme=dark] .tb-rl{background:#3a2f14;color:#f5d98e;border-bottom-color:#6b5420}:root[data-theme=dark] .tb-rl button{background:#262624;color:#f5d98e;border-color:#8a6d2a}:root[data-theme=dark] .tb-rl code{background:rgba(245,217,142,.12)}'+
 '@media (max-width:640px){.tb-rl{padding:8px 12px}}'+
+'@media (max-width:860px){.tb-ver,.tb-div{display:none}}'+
 '@media (max-width:640px){.tb{padding:0 12px;gap:10px}.tb-name,.tb-ver,.tb-div{display:none}.tb-seg a{padding:0 10px}}'+
-'@media (max-width:480px){.tb-lbl{display:none}.tb-main{padding:0 10px}.tb-seg a{padding:0 8px;gap:4px}}';
+'@media (max-width:480px){.tb-lbl{display:none}.tb-main{padding:0 10px}.tb-seg a{padding:0 8px}.tb-seg svg{display:none}}'+
+'@media (max-width:430px){.tb{padding:0 8px;gap:6px}.tb-brand{display:none}.tb-r{gap:8px}}';
 
 function svg(p,s){return'<svg width="'+(s||14)+'" height="'+(s||14)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+"</svg>"}
 var IC={

@@ -21,6 +21,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import entries  # noqa: E402
 import paths  # noqa: E402
 
 HIST = paths.HISTORY or os.path.join(paths.CODE, "dispatcher-data")
@@ -76,6 +77,10 @@ def _pretty(skill, names):
     return " ".join(words) or "Unknown"
 
 
+SAYS_YOU = re.compile(r"\bneeds? you\b(?! to know)", re.I)          # "5 bills need you", even with no attention set
+SAYS_NOT = re.compile(r"\b(no|none|nothing|0)\b[^.;:]*\bneeds? you\b", re.I)
+
+
 def _ended(end, hdr_ts, now):
     if end:
         st, att = end.get("status"), end.get("attention")
@@ -83,8 +88,37 @@ def _ended(end, hdr_ts, now):
             return "needs_you"
         if st == "failed":
             return "failed"
-        return "done"
+        said = str(end.get("verdict") or "").replace("**", "")
+        return "needs_you" if SAYS_YOU.search(said) and not SAYS_NOT.search(said) else "done"
     return "running" if now - (hdr_ts or 0) < 3600 else "failed"   # no end line after an hour: it stopped
+
+
+def _stopped(names, now):
+    """Requests that stopped before their first step because they needed the user (an account to sign in to): they
+    leave a request trace and no run, and still count as a run that needed you."""
+    try:
+        skill = {e["id"]: e["skill"] for e in entries.load()}
+    except Exception:
+        skill = {}
+    ran = set()
+    for f in glob.glob(os.path.join(paths.RUNS, "*.jsonl")):
+        ran.add((_lines(f) or [{}])[0].get("group"))
+    out = []
+    for f in glob.glob(os.path.join(paths.REQUESTS, "*.jsonl")):
+        L = _lines(f)
+        h = next((x for x in L if x.get("header")), None)
+        end = next((x for x in L if x.get("end")), None)
+        t0 = _ts(h.get("started")) if h else None
+        if not (h and end and t0) or h.get("wf") or h.get("kind") == "batch" or h.get("run") in ran or _ended(end, t0, now) != "needs_you":
+            continue
+        t1 = _ts(end.get("t"))
+        for tid in dict.fromkeys(x["entry_match"] for x in L if x.get("entry_match") in skill):
+            out.append({"day": dt.date.fromtimestamp(t0).isoformat(), "at": dt.datetime.fromtimestamp(t0).strftime("%H:%M"),
+                        "run": h.get("run"), "wf": None, "skill": skill[tid], "label": str(end.get("verdict") or "")[:120],
+                        "workflow": _pretty(skill[tid], names), "ended": "needs_you",
+                        "mode": "test" if h.get("test") else "try" if h.get("try") else "real",
+                        "secs": round(t1 - t0) if t1 and t1 >= t0 else None, "usd": None, "stopped": True})
+    return out
 
 
 def data():
@@ -161,6 +195,7 @@ def data():
         if r["ended"] == "done" and any(x["ended"] == "needs_you" for x in r["items"]):
             r["ended"] = "needs_you"   # an item in it waits on the user
     runs = [r for r in runs if r.get("items") != [] or r["usd"] is not None]   # a loop that never got an item or a cost: nothing to show
+    runs += _stopped(names, now)
     first = min([d for d in days] + [r["day"] for r in runs if r["day"]], default=None)
     return {"built": round(now), "first_day": first, "today": dt.date.today().isoformat(),
             "days": [dict(day=k, **{p: round(v, 4) for p, v in d.items()}) for k, d in sorted(days.items())],

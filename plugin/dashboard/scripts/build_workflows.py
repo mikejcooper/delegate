@@ -1333,6 +1333,11 @@ def names(defs):
         sl = entries.skill_label(sk or "")
         if sl:
             w["skill"], w["skill_label"] = entries.renames().get(sk, sk), sl["label"]
+        slug = w.get("short") or ""
+        if re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)+", slug):   # a file name was kept as its name: said in words instead
+            w["short"] = slug.replace("-", " ").capitalize()
+            if str(w.get("name") or "").startswith(slug):
+                w["name"] = w["short"] + w["name"][len(slug):]
 
 
 def merge_code(defs):

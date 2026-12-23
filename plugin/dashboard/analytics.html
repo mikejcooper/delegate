@@ -80,7 +80,7 @@ td .wf{color:var(--ink);font-weight:600}
 <script src="topbar.js"></script>
 <main class="pg">
   <div class="hd">
-    <div><h1>Analytics</h1><p id="sub">What Delegate cost and what it ran</p></div>
+    <div><h1>Analytics</h1></div>
     <div class="ctl">
       <div class="seg" role="group" aria-label="What to count" id="scope">
         <button type="button" data-s="real" aria-pressed="true">Real use</button><button type="button" data-s="all" aria-pressed="false">With testing</button>
@@ -92,7 +92,7 @@ td .wf{color:var(--ink);font-weight:600}
   </div>
   <section class="kpis" id="kpis"></section>
   <section class="card">
-    <div class="ch"><h2>Spend by day</h2><span class="pickhint" id="pickhint">Click days to pick them, or drag across several</span><div class="end" style="margin-left:12px"><button class="lnk" type="button" id="tblbtn">Table</button></div></div>
+    <div class="ch"><h2>Spend by day</h2><span class="pickhint" id="pickhint">Click a day to see its runs</span><div class="end" style="margin-left:12px"><button class="lnk" type="button" id="tblbtn">Table</button></div></div>
     <div class="lg" id="legend"></div>
     <div id="chart"></div>
     <div class="scroll" id="table" hidden></div>
@@ -142,11 +142,10 @@ function draw(){
   const tot={};ALL.forEach(s=>tot[s.k]=sum(ds,d=>d[s.k]));
   const all=sum(SER,c=>tot[c.k]),ever=sum(D.days,d=>d.run+d.edit+d.manage+d.memory+(scope==="real"?0:d.testing||0));
   const nu=runs.filter(r=>r.ended==="needs_you").length;
-  $("sub").textContent="What Delegate cost and what it ran · "+(period?"last "+period+" days":"since "+(D.first_day?nice(D.first_day):"the start"));
   /* the spend split by what it was for: running workflows, building and editing them, the Memory app (and testing, when shown) */
   const pc=k=>all?" · "+Math.round(tot[k]/all*100)+"%":"",WHY={
     run:runs.length+" run"+(runs.length===1?"":"s")+(runs.length?" · "+Math.round(nu/runs.length*100)+"% needed you":""),
-    edit:"making and changing workflows and connections",memory:"the Mac recorder's jobs",testing:"tries, test runs and test requests"};
+    edit:"",memory:"",testing:""};
   $("kpis").innerHTML='<div class="kpi tot"><div class="k">Spent</div><div class="v num">'+usd(all)+'</div><div class="s">'+esc(period?usd(ever)+" in all":"since "+(D.first_day?nice(D.first_day):"the start"))+"</div></div>"+
     SER.map(c=>'<div class="kpi"><div class="k"><i style="background:'+c.c+'"></i>'+c.t+esc(pc(c.k))+'</div><div class="v num">'+usd(tot[c.k])+'</div><div class="s">'+esc(WHY[c.k])+"</div></div>").join("");
   $("legend").innerHTML=SER.map(s=>'<span><i style="background:'+s.c+'"></i>'+s.t+' <b class="num">'+usd(tot[s.k])+"</b></span>").join("")+
@@ -156,15 +155,14 @@ function draw(){
     ds.slice().reverse().map(d=>"<tr><td>"+nice(d.k)+"</td>"+SER.map(s=>'<td class="n">'+usd(d[s.k])+"</td>").join("")+'<td class="n">'+usd(total(d))+"</td></tr>").join("")+"</table>";
   else chart(ds);
   dayPanel(ds);
-  $("note").textContent=(scope==="real"?"Real use leaves out tries, tests and test requests, so the figures read as a user's would. ":"Testing is tries, test runs and test requests. ")+"Chat work is priced at API list prices for the tokens it used: on a subscription that is what it would have cost, not what you paid. "+
-    (D.metered?"Only turns where a Delegate skill ran count, never work on Delegate itself.":"Chat costs start counting from your next Delegate turn.");
+  $("note").textContent="API list prices, not what a subscription costs you."+(D.metered?"":" Chat costs start counting from your next Delegate turn.");
   table(runs)}
 
 function step(v){const p=Math.pow(10,Math.floor(Math.log10(v||1))),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
 function chart(ds){
   const el=$("chart"),W=el.clientWidth||640,H=236,L=44,B=38,T=8,n=ds.length,bw=(W-L)/Math.max(n,1);
   let max=0;ds.forEach(d=>max=Math.max(max,total(d)));
-  const st=step(max/4),top=Math.ceil(max/st)*st||1,y=v=>H-B-(v/top)*(H-B-T),every=Math.max(1,Math.ceil(18/bw)),wk=bw>=34; /* a label under every day while each has 18px; weekday names when there is room */
+  const st=step(max/4),top=Math.ceil(max/st)*st||1,y=v=>H-B-(v/top)*(H-B-T),every=Math.max(1,Math.ceil(18/bw)),wk=bw>=46; /* a label under every day while each has 18px; weekday names when there is room */
   let s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="Spend by day. Click a day or drag across several to see what ran">'+
     ds.map((d,i)=>'<g class="pb" opacity="0"><rect x="'+(L+i*bw+2)+'" y="0" width="'+(bw-4)+'" height="'+(H-B+20)+'" rx="8" fill="var(--selbg)"/><rect x="'+(L+i*bw+bw*.18)+'" y="'+(H-B+1)+'" width="'+(bw*.64)+'" height="2" rx="1" fill="var(--sel)"/></g>').join("");
   for(let g=0;g<=top+1e-9;g+=st)s+='<line x1="'+L+'" x2="'+W+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--grid)"/><text x="'+(L-6)+'" y="'+(y(g)+4)+'" text-anchor="end">$'+(+g.toFixed(2))+"</text>";
@@ -239,7 +237,7 @@ function table(runs){
   const med=a=>{if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
   const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
   $("runs").innerHTML=rows.length?'<table><tr><th>Workflow</th><th class="n">Runs</th><th class="n">Needed you</th><th class="n">Usual time</th><th class="n">Cost per run</th><th class="n">Cost per item</th></tr>'+
-    rows.map(([k,w])=>'<tr><td><span class="wf">'+esc(k)+'</span></td><td class="n">'+w.n+'</td><td class="n">'+(w.nu||"–")+'</td><td class="n">'+dur(med(w.secs))+'</td><td class="n">'+(w.usd.length?usd(sum(w.usd,x=>x)/w.usd.length):"–")+'</td><td class="n">'+(w.ic?usd(w.iu/w.ic):"–")+"</td></tr>").join("")+"</table>"
+    rows.map(([k,w])=>'<tr><td><span class="wf">'+esc(k)+'</span></td><td class="n">'+w.n+'</td><td class="n">'+(w.nu||"–")+'</td><td class="n">'+dur(med(w.secs))+'</td><td class="n">'+(w.usd.length?usd(sum(w.usd,x=>x)/w.usd.length)+(w.usd.length<w.n?'<div class="it">'+w.usd.length+" of "+w.n+" priced</div>":""):"–")+'</td><td class="n">'+(w.ic?usd(w.iu/w.ic):"–")+"</td></tr>").join("")+"</table>"
     :'<div class="empty">No runs in this period.</div>'}
 
 function load(){fetch("analytics.json?ts="+Date.now()).then(r=>r.json()).then(d=>{D=d;draw()}).catch(()=>{

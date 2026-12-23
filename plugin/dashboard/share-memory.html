@@ -296,7 +296,7 @@ body.tb-has-act .go{bottom:48px} /* above the live bar at the bottom (topbar.js)
           '<span class="ns">' + num(a.events) + ' step' + (a.events === 1 ? '' : 's') + '</span></div>';
       }).join('') + '</div>' +
       (A.length > 5 ? '<button type="button" class="lnk more" data-allagents>' + (allAgents ? 'Show fewer' : 'Show all ' + A.length) + '</button>' : '') +
-      '<p class="why">' + (withAgents ? 'Each goes in with what it would do, linked to the steps it would take on. Names are made up, as in the steps.' : 'Left out: the zip holds only the steps.') + '</p></section>';
+      '<p class="why">' + (withAgents ? 'Names are made up.' : '') + '</p></section>';
   }
   function status() {
     if (ST && ST.phase === 'naming') return '<div class="note naming"><span>Making the zip: naming each step in plain words, ' + num(ST.done) + ' of ' + num(ST.total) + '</span><span class="pb"><i style="width:' + (ST.total ? ST.done / ST.total * 100 : 0).toFixed(1) + '%"></i></span></div>';

@@ -52,6 +52,16 @@ j = call("GET", "/jump.json")[1]
 ok(j and j["chat"] == "local_a" and j["to"] == TO, "7 and passed on")
 serve_board.JUMP["t"] -= 61
 ok(call("GET", "/jump.json") == (200, None), "8 for a minute only")
+
+opened, real = [], subprocess.run
+serve_board.subprocess.run = lambda a, **k: opened.append(a) or subprocess.CompletedProcess(a, 0)   # no browser opens in a test
+ok(call("POST", "/open", {"to": "/memory.html?at=%2Ftoday"}, **{**GOOD, "Origin": "http://evil.test"})[0] == 403, "8a another site can't open a browser")
+for bad in ("http://evil.test/", "//evil.test/a.html", "/../a.html", "/memory.html?x=<b>", "/memory.html\n", None):
+    ok(call("POST", "/open", {"to": bad}, **GOOD)[0] == 400, f"8b not a page of the board: {bad!r}")
+ok(not opened, "8c and nothing opened")
+ok(call("POST", "/open", {"to": "/memory.html?at=%2Ftoday%3Fp%3Dideas"}, **GOOD)[0] == 200
+   and opened == [["open", f"http://{HOST}/memory.html?at=%2Ftoday%3Fp%3Dideas"]], "8d the board's own page opens")
+serve_board.subprocess.run = real
 srv.shutdown()
 
 os.environ["CLAUDE_CODE_HOST_SESSION_ID"] = "local_a"

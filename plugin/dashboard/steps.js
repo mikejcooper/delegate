@@ -367,6 +367,11 @@ var Steps=(function(){
   function dur(sec){sec=Math.max(0,Math.round(sec||0));if(sec<60)return sec+"s";var m=Math.floor(sec/60),h=Math.floor(m/60);
     return h?h+"h "+(m%60)+"m":m+"m"+(sec%60?" "+(sec%60)+"s":"")}
   function took(r){if(!r||r.took==null)return"";return"Took "+dur(r.took)+(r.waited?" · "+dur(r.waited)+" waiting on you":"")}
+  /* a run whose headline says it needs you ("5 bills need you") but whose end line didn't ask for it (attention none):
+     it counts as Needs you while it is that workflow's newest real run; a later one takes its place */
+  function heed(runs){var top={};(runs||[]).forEach(function(r){if(!r.skill||r.test||r.try||!r.end||(r.kind!=="run"&&r.kind!=="batch"))return;var t=top[r.skill];if(!t||(r.started||0)>(t.started||0))top[r.skill]=r});
+    Object.keys(top).forEach(function(k){var e=top[k].end,v=String(e.verdict||"").replace(/\*\*/g,"");
+      if((!e.attention||e.attention==="none")&&/\bneeds? you\b(?! to know)/i.test(v)&&!/\b(no|none|nothing|0)\b[^.;:]*\bneeds? you\b/i.test(v)){e.attention="action";e.said=true}});return runs}
   /* a run's status, in the Inbox's words, so both pages say the same thing: [word, class, kind] */
   function runStatus(r){r=r||{};var e=r.end||{};
     if(r.state==="running"||r.state==="scanning")return["Running","e-run","run"];
@@ -476,7 +481,7 @@ var Steps=(function(){
     h.turn=w?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+'</span><b>'+esc(w.q)+'</b><div class="pk-tb">'+
       '<button class="ocb pri" type="button" data-occopy="'+esc(w.lines[0][0])+'" title="'+esc(w.lines[0][0])+'">'+esc(w.yes?"Yes: "+w.yes:"Yes")+"</button>"+
       '<button class="ocb" type="button" data-occopy="'+esc(w.lines[1][0])+'" title="'+esc(w.lines[1][0])+'">'+esc(w.no?"No: "+w.no:"No")+"</button></div>"+
-      '<span class="pk-th">Copies the answer for the Claude chat: the run carries on from this step.</span></div>'
+      "</div>"
       /* a try or a test that stopped for you: nothing to answer, so the question and a way to talk it over */
       :b.ask&&b.st[2]==="ask"?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+"</span><b>"+esc(String(b.ask).replace(/^you:\s*/i,"").replace(/^./,function(c){return c.toUpperCase()}))+'</b><div class="pk-tb"><button class="ocb" type="button" data-occopy="'+esc("Let’s talk about "+b.who+": ")+'">Talk about it</button></div></div>':"";
     var M=b.made;
@@ -512,7 +517,7 @@ var Steps=(function(){
     var who=(r.label?r.label+", ":"")+"run "+r.id;
     if(n&&n.kind==="ask"){var sk=Object.keys(n.show||{}).slice(0,5);
       if(sk.length)h='<div class="oask">'+sk.map(function(k){return'<span class="oask-r"><span class="oask-k">'+esc(k)+"</span> "+esc(String(n.show[k]).slice(0,160))+"</span>"}).join("")+"</div>";
-      h+=b(n.yes?"Copy “yes”: "+n.yes:"Copy “yes”",n.lines[0][0],1)+b(n.no?"Copy “no”: "+n.no:"Copy “no”",n.lines[1][0]);hint="Paste it into the Claude chat and send it: the run carries on from the step that waits."}
+      h+=b(n.yes?"Copy “yes”: "+n.yes:"Copy “yes”",n.lines[0][0],1)+b(n.no?"Copy “no”: "+n.no:"Copy “no”",n.lines[1][0]);hint=""}
     else if(n&&n.kind==="stop"){h=b("Copy rerun",n.lines[0][0],1)+b("Copy for Claude",n.lines[1][0]);hint="If a rerun fails too, paste the second one."}
     else if(!running){h=b("Ask Claude","Let’s talk about "+who+": ");if(r.wf&&!o.test&&!r.try)h+=b("Run again","rerun workflow "+r.wf)}
     /* o.details is drawn by flowBox as its own footer row, the same under every outcome */
@@ -625,7 +630,7 @@ var Steps=(function(){
   /* the outcome's buttons alone (Copy yes / no, Copy rerun, Run again, Ask Claude), for a run drawn on the How it works card */
   function acts(r,o){o=o||{};if(!r)return"";var st=runStatus(r),e=r.end||{},steps=r.steps||[],waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"}),
     probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x}),nx=o.test||r.try?null:nextOf(r,waits,fails,probs);return actsHtml(r,o,o.kind||"Workflow",st[2]==="run",nx)}
-  return{brief:brief,parts:parts,madeOf:madeOf,madeHtml:madeHtml,madeBtn:madeBtn,acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
+  return{heed:heed,brief:brief,parts:parts,madeOf:madeOf,madeHtml:madeHtml,madeBtn:madeBtn,acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
 })();
 /* "Copy path" on something a run made on this computer (RUN-TRACE "made" with a file path) */
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-copy-path]");if(!b)return;ev.preventDefault();ev.stopPropagation();

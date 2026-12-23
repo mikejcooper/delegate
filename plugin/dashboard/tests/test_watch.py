@@ -18,6 +18,8 @@ Checks:
   9  the suggested rule: the sender's domain, never a free mail domain
  11  add watch rule: a backtest over the emails seen; --check changes nothing; added, it is learned (in watch.json)
      and wakes the workflow; the miss it catches is marked; a workflow with no filter needs none
+ 13  a woken run that left no request trace failed: it is said, with why, until the workflow next runs; a failed sweep
+     isn't "nothing new", and the next one goes back to the last that ran
  10  a background check waits for claude.ai's connectors (MCP_CONNECTION_NONBLOCKING=false), reads no settings,
      and keeps out every server it doesn't read
 
@@ -247,6 +249,43 @@ def main():
         ok("error" in watch.add_rule("broker", "a, b") and "error" in watch.add_rule("nope", "x"), "11 one rule, one workflow")
         watch.sources = lambda: ({"outlook": source(sub("property-broker", []))}, [])
         ok("anything new" in watch.add_rule("broker", "x").get("note", ""), "11 no filter: it already wakes for anything")
+
+        # 13 a woken run that never happened: it left no trace, so it failed, whatever its process said
+        paths.REQUESTS = os.path.join(tmp, "requests")
+        os.makedirs(paths.REQUESTS)
+        os.makedirs(watch.RUNS, exist_ok=True)
+        T = lambda h: watch.iso(now - dt.timedelta(hours=h))
+
+        def trace(name, at, woken=True, tid="property-broker"):
+            rows = [{"header": True, "run": name, "started": at}, {"entry_match": tid}] + ([{"type": "Woken"}] if woken else [])
+            with open(os.path.join(paths.REQUESTS, name + ".jsonl"), "w") as fh:
+                fh.write("\n".join(json.dumps(x) for x in rows))
+
+        def woke(h, **kw):
+            return dict({"trigger": "property-broker", "started": T(h), "log": "x.log",
+                         "line": "delegate run triggers property-broker: (woken: since %s, by Outlook's watcher, 1 new)" % T(h + 1)}, **kw)
+        with open(os.path.join(watch.RUNS, "x.log"), "w") as fh:
+            fh.write("delegate run\n\n`core-dispatcher` came back as `Unknown skill`.")
+        trace("dispatch-1", T(50))
+        st = {"woken": [woke(2, first="Bid Deadline: 1 Example Street"), woke(26, sweep=True), woke(50, sweep=True)], "matched": {},
+              "sweeps": {"property-broker": {"phase": "learning", "began": "2026-12-01", "until": "2099-01-01", "last": T(26),
+                                             "sweeps": 3, "misses": 0, "found": [], "result": "nothing new"}}}
+        watch.judge(st, now)
+        ok([w["ok"] for w in st["woken"]] == [False, False, True], "13 no trace: failed; a trace with its Woken line: ran")
+        ok(st["woken"][0]["why"].startswith("Delegate wasn"), "13 why, from its log")
+        sw = st["sweeps"]["property-broker"]
+        ok(sw["good"] == T(50) and sw["result"] == "failed", "13 a failed sweep isn't 'nothing new'")
+        f = watch.failures(st, "property-broker")
+        ok(f["n"] == 2 and f["since"] == T(27) and f["items"] == ["Bid Deadline: 1 Example Street"],
+           "13 both failures are kept, with what they were for and how far back")
+        watch.finish_sweep(st, dict(st["woken"][1], ok=False), now)
+        ok(sw["sweeps"] == 3 and sw["good"] == T(50), "13 a failed sweep doesn't count as one")
+        st["pending"] = {}
+        sw["last"] = T(26)
+        watch.plan_sweeps({"outlook": source(broker)}, st, now)
+        ok(watch.parse(st["pending"]["property-broker"]["since"]) < now - dt.timedelta(hours=50), "13 the next sweep goes back to the last one that ran")
+        trace("dispatch-2", T(1), woken=False)
+        ok(watch.failures(st, "property-broker") is None, "13 run by hand since: nothing left to show")
 
         # 12 a workflow that reads several systems: watched on each, woken once by whichever finds something first
         ok(watch.systems_of("Outlook · new emails in the support inbox; Kestrel Slack · new posts in #warehouse")

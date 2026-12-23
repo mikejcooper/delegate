@@ -95,7 +95,7 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
    page keeps that in its address (?at=), so refresh and back stay put. Inside the board the dashboard hides its own
    header: Private ▾ in the strip pauses it ({delegate: {pause: minutes}} / {delegate: {resume: true}}, sent to the
    frame, which writes the app's pause file), and the top bar's button is "Build an agent" (the agent ideas, {delegate: {go:
-   'ideas'}}), with Ask your memory (copies a line for the terminal) and Open in a browser under ▾. */
+   'ideas'}}), with Ask your memory (copies a line for the Claude chat) and Open in a browser (the server's /open) under ▾. */
 (function () {
   var app = document.getElementById('app'), M = null, SIG = '', frame = null, frameBase = '';
   var at = new URLSearchParams(location.search).get('at') || '';
@@ -199,7 +199,7 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
   function onHome() { try { var q = new URL(at || '/today', 'http://x').searchParams, d = new Date();
     return !q.get('p') || q.get('p') === 'ideas' || q.get('p') === 'day' && (!q.get('day') || q.get('day') === d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); } catch (e) { return true; } }
   // the top bar's button on this tab, while the dashboard is there: Build an agent; Ask your memory and Open in a browser under ▾
-  var ASKS = [['ask', 'Ask anything', 'Open Claude in your memory folder', ''], ['week', 'Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
+  var ASKS = [['ask', 'Ask anything', 'Copies a line: add your question', 'From my memory'], ['week', 'Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
     ['standup', 'Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];
   function setActs(live) {
     if (!window.TopBar) return;
@@ -208,12 +208,16 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     TopBar.page = !want ? null : {sig: want, main: {k: 'agent', t: 'Build an agent'},
       items: [{k: 'agent', t: 'Build an agent', d: 'From the routines it has spotted', i: 'add'}, {head: 'Ask your memory', rule: true}]
         .concat(ASKS.map(function (a) { return {k: 'ask:' + a[0], t: a[1], d: a[2], i: 'ask'}; }))
-        .concat([{rule: true}, {k: 'open', t: 'Open in a browser', d: 'This page, in a tab of its own', i: 'ext'}]),
+        .concat([{rule: true}, {k: 'open', t: 'Open in a browser', i: 'ext'}]),
       on: function (k) {
         if (k === 'agent') { tell({go: 'ideas'}); return; }
-        if (k === 'open') { window.open(location.href, '_blank', 'noopener'); return; }   // this tab, at this page, in a tab of its own
+        if (k === 'open') {   // this page, in the Mac's own browser: Claude's browser pane opens no window for a page
+          fetch('/open', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({to: location.pathname + location.search})})
+            .then(function (r) { if (!r.ok) throw 0; }).catch(function () { TopBar.copy(location.href, null, 'Couldn’t open it: link copied'); });
+          return;
+        }
         var a = ASKS.filter(function (x) { return 'ask:' + x[0] === k; })[0]; if (!a) return;
-        TopBar.copy('cd ' + M.home + '/memory && claude' + (a[3] ? ' "' + a[3] + '"' : ''), null, 'Copied: paste it into your terminal, and Claude reads your memory there');
+        TopBar.copy(a[3] + (k === 'ask:ask' ? ' (follow ' + M.home + '/memory/AGENTS.md): ' : '. Follow ' + M.home + '/memory/AGENTS.md.'));
       }};
     TopBar.render();
   }
