@@ -198,6 +198,9 @@ def append(run, obj, rebuild=True):
         warn = stamp(run, obj)
         if warn:
             obj_warn[run] = warn
+    chat = os.environ.get("CLAUDE_CODE_HOST_SESSION_ID", "")   # the Claude app conversation this is running in
+    if chat.startswith("local_") and (obj.get("header") or obj.get("end")):
+        obj = {**obj, "chat": chat}   # the end line's wins: a waiting run can be picked up in another one
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(obj, ensure_ascii=False) + "\n")

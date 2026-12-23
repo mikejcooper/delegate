@@ -260,6 +260,15 @@ def workflow_of_trigger(e):
     return ws[0] if len(ws) == 1 else None
 
 
+def with_chat(url):
+    """The address with the Claude app conversation it's opened from, which its tab remembers (topbar.js): a click on
+    a run's pop-up then switches the board beside that chat to it (serve_board.py, /jump)."""
+    chat = os.environ.get("CLAUDE_CODE_HOST_SESSION_ID", "")
+    if not re.fullmatch(r"local_[A-Za-z0-9-]{1,64}", chat):
+        return url
+    return url + ("&" if "?" in url else "?") + "chat=" + chat
+
+
 def builder_url(run, e=None, wf=None):
     """Where a try or a run of one workflow is watched: the Builder on the workflow's own page, which shows its
     trigger's steps as they are logged and follows each item as it runs. There is no trigger page: a trigger is the
@@ -268,8 +277,8 @@ def builder_url(run, e=None, wf=None):
     if e and not wf:
         wf = next((w.get("id") for w in board_workflows() if e["id"] in (w.get("entries") or [])), None)
         if not wf:   # a trigger that feeds no workflow on the board: its request on the Inbox (no dispatcher page)
-            return f"{base}/workflows.html?pullin={run}"
-    return f"{base}/workflow-viewer.html?w={wf}&run={run}"
+            return with_chat(f"{base}/workflows.html?pullin={run}")
+    return with_chat(f"{base}/workflow-viewer.html?w={wf}&run={run}")
 
 
 def header_request(run):
@@ -426,7 +435,7 @@ def context(run, created, request=""):
                 with open(bf, "w", encoding="utf-8") as fh:
                     fh.write(b + "\n")
         except OSError:
-            return head + f"Show the board first (RUN-TRACE.md, Start: board {paths.URL}), then:\n" + b
+            return head + f"Show the board first (RUN-TRACE.md, Start: board {with_chat(paths.URL)}), then:\n" + b
         m = re.match(r"Plain run of the workflow (.+?) \(trigger", b or "")
         name = m.group(1) if m else "Your workflow"
         if not m and os.path.exists(bf):
@@ -446,7 +455,7 @@ def context(run, created, request=""):
                     tm = re.search(r"\(trigger `([^`]+)`", fh.read())
             except OSError:
                 tm = None
-        url = builder_url(run, e={"id": tm.group(1)}) if tm else paths.URL
+        url = builder_url(run, e={"id": tm.group(1)}) if tm else with_chat(paths.URL)
         import models
         mo = models.chosen(tm.group(1) if tm else "")   # the model picked for this workflow on the Builder
         if created:
@@ -490,7 +499,7 @@ def try_note(run, request):
         hdr = {}
     if hdr.get("first"):
         return ("This is the user's first run, started from the welcome: show the board tab at the Inbox "
-                f"({paths.URL}) and keep it there; its row opens by itself and offers to watch it in the Builder. ")
+                f"({with_chat(paths.URL)}) and keep it there; its row opens by itself and offers to watch it in the Builder. ")
     if not hdr.get("watch"):
         return ""
     named = (hdr.get("workflow"),) if hdr.get("workflow") else workflow_of(request)

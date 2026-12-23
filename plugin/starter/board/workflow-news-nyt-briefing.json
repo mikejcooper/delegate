@@ -75,8 +75,8 @@
           "type": "act",
           "tag": "Save",
           "title": "Make today's briefing page",
-          "what": "One page of every story, opened for you",
-          "tip": "Put the stories on one page and show it to you.",
+          "what": "One page of every story",
+          "tip": "Put the stories on one page, linked from the dashboard.",
           "sk": "workflow-news-nyt-briefing",
           "lane": "Step 3",
           "why": {
@@ -90,7 +90,7 @@
                 ]
               }
             ],
-            "sum": "One page of every story, opened for you"
+            "sum": "One page of every story"
           },
           "from": {
             "key": "page"
@@ -272,7 +272,7 @@
           "Put together",
           "Made into one page"
         ],
-        "ok": "A one-page briefing of the 5 stories, opened for you; nothing sent."
+        "ok": "A one-page briefing of the 5 stories; nothing sent."
       }
     ],
     "trigger:nyt": [
@@ -302,7 +302,7 @@
       "If: a story": [
         {
           "k": "file",
-          "t": "Today's briefing page with every story, opened"
+          "t": "Today's briefing page with every story"
         },
         {
           "k": "untouched",
@@ -353,7 +353,7 @@
         ],
         "of": {
           "start": "68041d125ad4",
-          "ends": "451b62d6c957"
+          "ends": "63adbcf1497a"
         }
       },
       "~steps": {
@@ -370,7 +370,7 @@
           "of": "94cf06272acb"
         },
         "page": {
-          "says": "Puts every story on one page and opens it for you.",
+          "says": "Puts every story on one page.",
           "points": [
             [
               "Never",
@@ -382,7 +382,7 @@
             ]
           ],
           "answers": [],
-          "of": "a35bed25cd39"
+          "of": "585b312d29ae"
         }
       }
     }

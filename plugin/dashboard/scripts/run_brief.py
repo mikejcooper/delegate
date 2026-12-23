@@ -174,7 +174,9 @@ def brief(request, run):
         f"\"result\":\"Already handled in an earlier run\",\"status\":\"skipped\",\"wstep\":null}}'`. `run`: carries on.",
     ]
     stepline = (f"`{R} line <run> '{{\"type\":\"<its type>\",\"step\":\"<the title, word for word>\",\"result\":"
-                f"\"<what it found>\",\"because\":\"<why>\",\"status\":\"done\"}}'`")
+                f"\"<what it found>\",\"because\":\"<why>\",\"status\":\"done\"}}'`; a step that made or sent something the "
+                f"user can open (a page, an artifact, a file, a draft, a message) always adds `\"made\":{{\"name\",\"kind\","
+                f"\"href\"}}` with its link, so Comes out links to it")
     if loops:
         lines += [
             f"5. One run for all of them: `{R} batch {run} --entry {e['id']} --skill {e['skill']} --label \"<what it "
@@ -185,8 +187,8 @@ def brief(request, run):
             f"--batch <run-…>`, then its steps {q(loop_t)} (title, then its type) each logged as it finishes: "
             f"{stepline}, then `{R} end <wf>-a<n> --status done '{{\"summary\":\"<one line>\",\"verdict\":\"<the "
             f"answer>\",\"attention\":\"none\"{CASE}}}' --path \"<one of {q(pths)}>\"`.",
-            f"7. The steps that run once, {q(once_t)}, logged on run-… the same way (a step that made something adds "
-            f"`\"made\":{{\"name\",\"kind\",\"href\"}}`), then `{R} end run-… --status done '{{\"summary\":\"<what "
+            f"7. The steps that run once, {q(once_t)}, logged on run-… the same way, "
+            f"`made` included, then `{R} end run-… --status done '{{\"summary\":\"<what "
             f"the run did>\",\"verdict\":\"<12 words>\",\"flow\":[\"<2-4 words>\",…],\"attention\":\"none\"}}'`.",
         ]
     else:

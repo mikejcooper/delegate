@@ -251,6 +251,20 @@ private struct AudioError: Error, CustomStringConvertible {
     init(_ what: String, _ status: OSStatus = 0) { description = status == 0 ? what : "\(what) (OSStatus \(status))" }
 }
 
+/// In ObjCCatch.m.
+@_silgen_name("delegateObjCCatch")
+private func objCCatch(_ body: @convention(block) () -> Void, _ caught: @convention(block) (NSString) -> Void)
+
+/// Runs one AVAudioEngine call, turning an Objective-C exception (which would end the app) into a Swift error.
+/// Keep `body` to that single call: an exception skips the rest of it without cleaning up.
+private func guarded<T>(_ what: String, _ body: () throws -> T) throws -> T {
+    var result: Result<T, Error>?
+    var why = "no result"
+    objCCatch({ result = Result(catching: body) }, { why = $0 as String })
+    guard let result else { throw AudioError("\(what): \(why)") }
+    return try result.get()
+}
+
 // MARK: one track file
 
 /// Writes one continuous piece of a track (one device) as mono AAC, off the audio thread.
@@ -498,6 +512,9 @@ private final class Session {
     /// Setting up the engine talks to the device, and some devices never answer (seen: AVAudioEngine stuck
     /// in GetHWFormat / GetSubDevices for good). So it's done off the main thread with a watchdog: a device
     /// that doesn't start within MIC_START_S is given up on, and everything else keeps running.
+    /// A device that fails to start is retried with a growing gap: while the mic is changing (AirPods connecting),
+    /// macOS changes the engine's format between our reading it and using it, and AVAudioEngine raises an
+    /// exception for that (it ended the app, 2026-12-23), hence guarded().
     func recordMic(_ device: AudioObjectID?) {
         guard let device else { stopMic(); return }
         if device == micDevice, let engine = micEngine, engine.isRunning {
@@ -512,7 +529,10 @@ private final class Session {
                 logMic("restarting")
             }
         }
-        if device == micFailedOn || micStarting != nil { return }   // failed on this device, or starting now
+        if micStarting != nil { return }
+        if device == micFailedOn {   // failed on this device: wait for its retry (none if it hung)
+            guard let at = micRetryAt, Date() >= at else { return }
+        }
         micRetryAt = nil
         stopMic()
         micDevice = device
@@ -528,7 +548,7 @@ private final class Session {
             var result: Result<TrackFile, Error>
             var note: String?
             do {
-                let input = engine.inputNode
+                let input = try guarded("open the mic") { engine.inputNode }
                 var dev = device
                 if let unit = input.audioUnit {
                     let err = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
@@ -538,12 +558,13 @@ private final class Session {
                 let fmt = input.outputFormat(forBus: 0)
                 guard fmt.sampleRate > 0 else { throw AudioError("\(name) gives no audio format") }
                 let track = try TrackFile(url: url, device: name, input: fmt)
-                input.installTap(onBus: 0, bufferSize: 4096, format: fmt) { [weak self] buf, when in
+                let onBuffer: AVAudioNodeTapBlock = { [weak self] buf, when in
                     guard let self else { return }
                     self.lock.lock(); let t = self.micNow; self.lock.unlock()
                     t?.append(buf, host: when.hostTime)
                 }
-                try engine.start()
+                try guarded("listen to the mic") { input.installTap(onBus: 0, bufferSize: 4096, format: fmt, block: onBuffer) }
+                try guarded("start the mic") { try engine.start() }
                 if let unit = input.audioUnit {
                     var got = AudioDeviceID(0)
                     var size = UInt32(MemoryLayout<AudioDeviceID>.size)
@@ -569,7 +590,7 @@ private final class Session {
                     self.micRetryAt = Date().addingTimeInterval(self.micRetryGap)
                     self.micRetryGap = min(self.micRetryGap * 2, MIC_RETRY_MAX_S)
                     NSLog("Day Recorder: audio \(note); retrying in \(Int(self.micRetryGap / 2))s")
-                } else {
+                } else if case .success = result {
                     self.micRetryGap = MIC_RETRY_S
                     self.micSelectFailures = 0
                 }
@@ -584,9 +605,14 @@ private final class Session {
                     self.micUsed = true
                 case .failure(let error):
                     self.micFailedOn = device
-                    self.errors.append("mic on \(name): \(error)")
-                    self.logMic("failed on \(described.value): \(error)")
-                    NSLog("Day Recorder: audio mic failed: \(error)")
+                    try? FileManager.default.removeItem(at: url)   // made before it failed: empty
+                    if self.micRetryAt == nil {   // (set above when the mic couldn't be selected either)
+                        self.micRetryAt = Date().addingTimeInterval(self.micRetryGap)
+                        self.micRetryGap = min(self.micRetryGap * 2, MIC_RETRY_MAX_S)
+                    }
+                    if self.errors.count < 20 { self.errors.append("mic on \(name): \(error)") }
+                    self.logMic("failed on \(described.value): \(error); trying again in "
+                                + "\(Int(self.micRetryAt!.timeIntervalSinceNow.rounded()))s")
                 }
             }
         }

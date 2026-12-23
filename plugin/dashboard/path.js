@@ -25,6 +25,8 @@
      o.plan      a workflow's or a kind's plan: follows Simple | Details (Path.sw(), the switch the page draws beside its
                  tabs; one choice for every workflow, kept in this browser). Simple: titles only, each step's usual line
                  behind its ⓘ. What happened (o.said, o.trail) always shows
+     o.brief     a picked item's, run's or case's steps: follow the same switch, what happened behind the ⓘ too. A step
+                 that failed, waits for you or is running now keeps its line
      o.after(st) steps its own call adds after a step: [step], drawn with a dashed teal outline, or []
      o.ask(st)   with a case: "handle" or "ask", how the step is set
      o.trail(st) with a case: what happened at this step, oldest first: [{at, text, run, details: [[label, value]],
@@ -148,7 +150,7 @@ var Path=(function(){
     var M=z.made,did="";
     if(M&&M.name){var pv=M.preview,pic=typeof pv==="string"&&/\.(png|jpe?g|gif|webp|avif)$/i.test(pv)&&pv!==z.shot; /* the same picture shown once, as evidence */
       did='<div class="pa-dmd">'+(pic?'<img src="'+esc(pv)+'" alt="">':"")+'<div><span class="pa-dmk">'+esc(M.kind||"")+(pv&&pv.to?" · to "+esc(pv.to):"")+"</span><b>"+esc(pv&&pv.title||M.name)+"</b>"+(pv&&pv.line?"<span>"+esc(pv.line)+"</span>":"")+"</div></div>"+
-        (M.href?'<a class="pa-dop" href="'+esc(M.href)+'" target="_blank" rel="noopener">Open ›</a>':"")}
+        (M.href&&window.Steps?Steps.madeBtn({href:/^(https?:|shots\/|pages\/)/.test(M.href)?M.href:"",copy:M.href}):"")}
     /* Asked you, and the answer */
     var A=z.ask,ask=A?esc(A.q||"")+(A.show?kv(Object.keys(A.show).map(function(k){return[k,sval(A.show[k])]})):"")+
       '<div class="pa-dk"><span>Answer</span><span>'+esc(z.answer||(z.type==="Approved Automatically"?"Yes, automatically":z.status==="needs_user"?"Waiting for you":"Yes"))+"</span></div>":"";
@@ -203,7 +205,7 @@ var Path=(function(){
   function sw(){var s=simple(),b=function(id,l,on,t){return'<button type="button" data-paview="'+id+'" aria-pressed="'+on+'" title="'+t+'">'+l+"</button>"};
     return'<span class="c-seg pa-vw" role="group" aria-label="How much the steps show">'+b("simple","Simple",s,"Each step’s title; its ⓘ says what it does")+b("details","Details",!s,"What each step does, under its title")+"</span>"}
   var II='<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.4v3.6M8 5h.01"/></svg>';
-  function info(st){var t=String(st.line||"").trim();return t?'<button type="button" class="pa-ii" data-tip="'+esc(t)+'" data-tipc="1" aria-label="'+esc((st.title||"")+": "+t.replace(/\*\*/g,""))+'">'+II+"</button>":""}
+  function info(st,said){var t=String(said||st.line||"").trim();return t?'<button type="button" class="pa-ii" data-tip="'+esc(t)+'" data-tipc="1" aria-label="'+esc((st.title||"")+": "+t.replace(/\*\*/g,""))+'">'+II+"</button>":""}
   /* what a step holds, in quiet words after its title: the sub-steps it opens to ("2 steps"). A decision says nothing:
      its title is the question, and opening it shows the answers */
   function inside(st){var n=(st.kids||[]).length;
@@ -236,7 +238,8 @@ var Path=(function(){
     /* where the step is, in words on the right (Proposal C): done, needs you, running */
     /* Simple (o.plan, a workflow's or a kind's plan): the title alone, its usual line behind an ⓘ; what happened (an
        example's, a case's) and a change's old and new words always show */
-    var tuck=o.plan&&simple()&&line===plan&&!(m&&m.was!=null),ii=tuck?info(st):"";if(tuck)line="";
+    var calm=o.brief&&!live&&s!=="now"&&s!=="fail"&&s!=="check",told=calm&&cl?String(cl.text||cl).replace(/^\d{1,2} [A-Z][a-z]{2}:\s*/,""):"";
+    var tuck=simple()&&(o.plan||calm)&&(line===plan||!!told)&&!(m&&m.was!=null),ii=tuck?info(st,told):"";if(tuck)line="";
     var stf=o.at||o.closed||o.state,ys=s==="now"&&(o.you||o.state&&o.state(st)==="you");
     /* done: "✓ Done" alone, with the date it happened when a line recorded one (never "decides" or what it makes:
        that is the plan's, not what happened); done with nothing recorded, when the case says so ("before 14 Dec") */

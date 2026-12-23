@@ -152,7 +152,17 @@ function drawReload(){if(!el)return;var r=RL,on=!!(r&&r.needed&&r.installed),
   rlEl.hidden=!sig;
   rlEl.innerHTML=on?'<span class="tx"><b>Delegate '+esc(r.installed)+' is installed.</b> Type <code>/reload-plugins</code> in the Claude chat to finish updating it there.</span><button type="button">Copy /reload-plugins</button>'
     :u?'<span class="tx"><b>Delegate '+esc(u.available)+' is out, but this folder is still on '+esc(u.current)+'.</b> It couldn’t update by itself: '+esc(u.message||"git couldn’t apply it")+'.</span>':""}
-function pollLive(){var q="?ts="+Date.now();
+/* a click on the Mac app's pop-up opens the run's chat in the Claude app; the board beside that chat goes to the run
+   (POST /jump). The tab knows its chat from the address a run opened it with (live.py), kept for as long as it's open;
+   any other tab, and every other browser, ignores it. An older server has no /jump.json: then ask once a minute. */
+var JOFF=0;
+function myChat(){try{var c=new URLSearchParams(location.search).get("chat");if(c)sessionStorage.setItem("dlg.chat",c);return/ Claude\/\d/.test(navigator.userAgent)?sessionStorage.getItem("dlg.chat")||"":""}catch(e){return""}}
+myChat(); /* now: the page rewrites its address as it loads */
+function pollJump(){var c=myChat();if(!c||Date.now()<JOFF)return;
+  fetch("/jump.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)JOFF=Date.now()+60000;return r.ok?r.json():null}).then(function(j){
+    if(!j||j.chat!==c||sessionStorage.getItem("dlg.jumped")===j.id||!/^\/(workflow-viewer|workflows)\.html\?/.test(j.to))return;
+    sessionStorage.setItem("dlg.jumped",j.id);location.href=j.to}).catch(function(){})}
+function pollLive(){var q="?ts="+Date.now();pollJump();
   fetch("reload.json"+q,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){RL=j;drawReload()}).catch(function(){});
   fetch("update.json"+q,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){UP=j;drawReload()}).catch(function(){});
   fetch("activity.json"+q,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){ACT=j;drawStrip()}).catch(function(){});

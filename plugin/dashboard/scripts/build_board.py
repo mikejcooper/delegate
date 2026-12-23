@@ -168,11 +168,13 @@ def load_run(path, now, open_id=None):
         "item": header.get("item", ""),
         "attempt": header.get("attempt"),
         "rerun_of": header.get("rerun_of", ""),
+        "chat": (end or {}).get("chat") or header.get("chat", ""),   # the Claude app conversation it last ran in (run_item.py)
         "batch": header.get("batch", ""),          # an item of a loop: the run of its workflow as a whole (run-…)
         "loop": header.get("loop", ""),            # which loop of the workflow it went round (core-architect rule 33)
         "parent": header.get("parent", ""),        # an inner loop's item: the outer item's run
         "flow": header.get("flow", ""),            # a loop workflow's run: the board workflow it is a run of
         "skill": header.get("skill", ""),
+        "test": bool(header.get("test")),
         "debug": bool(header.get("debug")),        # a run from a shared zip, on its debugging copy: never in the Inbox
         "skip_done": header.get("skip_done"),      # the switch as the run read it at its start
         "auto_approve": header.get("auto_approve"),  # "Approve automatically" as the run read it at its start
@@ -323,6 +325,11 @@ def _build():
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write("window.BOARD=" + json.dumps(data) + ";")
     os.replace(tmp, OUT)  # atomic: the page never reads a half-written file
+    try:   # the Mac app's pop-ups: never in the way of the board
+        import notices
+        notices.check(runs, now)
+    except Exception:
+        pass
     return len(runs)
 
 

@@ -99,9 +99,14 @@ W = {"steps": [{"key": "a", "title": "Read it", "what": "reads the page", "makes
                {"key": "c", "title": "Compare outlets", "on": {"step": "b", "alt": 0}}],
      "stages": [{"key": "s1", "title": "Read the article", "makes": "the article's text"},
                 {"key": "s2", "title": "Check it", "makes": "a verdict"}]}
-wp = P.from_workflow(W)
+one = P.from_workflow(W)
+check("a stage of one step is that step, never a part with 1 step",
+      [(s["n"], s["key"], len([k for k in s.get("kids") or [] if "#" not in k["key"]])) for s in one], [("1", W["steps"][0]["key"], 0), ("2", "b", 0)])
+check("a decision on its own there keeps its ways", [k["title"] for k in one[1]["kids"]], ["Sport", "Other"])
+W2 = dict(W, steps=W["steps"] + [{"key": "a2", "title": "Note its date", "stage": "s1"}, {"key": "b2", "title": "Write it up", "stage": "s2"}])
+wp = P.from_workflow(W2)
 check("a workflow's stages are its steps", [s["title"] for s in wp], ["Read the article", "Check it"])
-check("a stage counts the rows it opens to", [s["out"] for s in wp], ["1 step", "1 step"])
+check("a stage counts the rows it opens to", [s["out"] for s in wp], ["2 steps", "2 steps"])
 check("one level of nesting: a decision inside a stage keeps its ways on the right",
       (wp[1]["kids"][0].get("kids"), wp[1]["kids"][0]["out"]), (None, "2 ways"))
 flat = P.from_workflow(dict(W, stages=[]))
@@ -223,7 +228,8 @@ check("a step's written words reach its Path, empty parts left out", dw[1]["told
 # a stage's grey line says what happens in it (its tip), not only what it makes
 ST = {"id": "s", "stages": [{"key": "a", "title": "Find it", "makes": "the place", "tip": "Find where it is."},
                             {"key": "b", "title": "Tell you", "makes": "a message"}],
-      "steps": [{"key": "x", "title": "X", "stage": "a"}, {"key": "y", "title": "Y", "stage": "b"}]}
+      "steps": [{"key": "x", "title": "X", "stage": "a"}, {"key": "x2", "title": "X2", "stage": "a"},
+                {"key": "y", "title": "Y", "stage": "b"}, {"key": "y2", "title": "Y2", "stage": "b"}]}
 check("a stage's line is its tip, else what it makes", [s["line"] for s in P.from_workflow(ST)],
       ["Find where it is.", "a message"])
 

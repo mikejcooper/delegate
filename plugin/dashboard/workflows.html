@@ -703,7 +703,7 @@ function wokeBox(q){var t=wokeWhy(q);return t?'<div class="wkwhy"><b><svg width=
    line (why it ran, a warning, a try), Your turn with its answers, a one-line STEPS strip linking to How it works with
    this run picked, COMES OUT with what it made, then the buttons once. req: a request whose steps never ran */
 function ibWhy(q){if(!q)return"Run by hand";return q.try?"A try":/daily sweep/i.test(q.woken||"")?"Daily sweep":q.woken?"Woken by "+q.woken+"’s watcher":q.scheduled||q.schedule?"On its schedule":"Run by hand"}
-function ibPick(r,it,o){o=o||{};var P=Steps.parts(r,{test:it.isTest}),q=o.req||REQ[r.group]||null,steps=(r.steps||[]).filter(function(z){return z.status}),noun=o.noun||"item";
+function ibPick(r,it,o){o=o||{};var P=Steps.parts(r,{test:it.isTest,kids:r.kind==="batch"?B.runs.filter(function(x){return x.batch===r.id}):[]}),q=o.req||REQ[r.group]||null,steps=(r.steps||[]).filter(function(z){return z.status}),noun=o.noun||"item";
   /* a loop workflow's run logs only the steps after its loop: the loop itself (its items' runs) counts as one step that ran */
   if(r.kind==="batch"){var kids=B.runs.filter(function(x){return x.batch===r.id});if(kids.length){var ks=function(v){return kids.some(function(x){return(x.steps||[]).some(function(z){return z.status===v})})};
     steps=[{status:ks("needs_user")?"needs_user":ks("failed")?"failed":"done"}].concat(steps)}}

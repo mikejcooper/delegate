@@ -180,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var termSource: DispatchSourceSignal?
 
     var previewController: SetupController?
+    let notices = Notices()
+    let noticeDot = NSView()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // For checking the setup screens on a Mac that's already set up: shows one step, records nothing.
@@ -195,11 +197,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             previewController = c
             return
         }
+        // For checking the pop-ups: shows the notices put in a folder, records nothing.
+        if let i = CommandLine.arguments.firstIndex(of: "--preview-notices"), i + 1 < CommandLine.arguments.count {
+            notices.start(URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+            return
+        }
         // One copy only (e.g. launchd started one while another was opened from Finder).
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: agentLabel)
             .filter { $0.processIdentifier != getpid() }
-            // a --preview-setup copy (for checking screens) isn't the app
-            .filter { !Perms.run("/bin/ps", ["-o", "args=", "-p", String($0.processIdentifier)]).contains("--preview-setup") }
+            // a --preview-… copy (for checking screens) isn't the app
+            .filter { !Perms.run("/bin/ps", ["-o", "args=", "-p", String($0.processIdentifier)]).contains("--preview-") }
         if let other = others.first {
             other.activate(options: [])
             exit(0)
@@ -222,6 +229,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         termSource = term
 
         log("started; accessibility=\(Perms.accessibility()) input=\(Perms.input()) screen=\(Perms.screen()) mic=\(Perms.mic())")
+        notices.changed = { [weak self] in self?.markNotices() }
+        notices.start(base.appendingPathComponent("notices"))
         refresh()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         watchPermissions()
@@ -449,6 +458,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.toolTip = tip
     }
 
+    /// A dot on the icon while there's a pop-up you haven't seen.
+    func markNotices() {
+        guard let b = statusItem.button else { return }
+        if noticeDot.superview == nil {
+            noticeDot.wantsLayer = true
+            noticeDot.layer?.backgroundColor = NSColor.systemBlue.cgColor
+            noticeDot.layer?.cornerRadius = 3
+            noticeDot.setFrameSize(NSSize(width: 6, height: 6))
+            b.addSubview(noticeDot)
+        }
+        noticeDot.setFrameOrigin(NSPoint(x: b.bounds.midX + 5, y: b.isFlipped ? b.bounds.midY - 10 : b.bounds.midY + 4))
+        noticeDot.isHidden = notices.unseen == 0
+    }
+
+    @objc func toggleNotices() { notices.list(!notices.listing) }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let missing = !Perms.required || lastPerms.contains { ($0.value == "off" || $0.value == "denied")
@@ -460,6 +485,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         else { state = "\(appName) is on" }
         menu.addItem(withTitle: state, action: nil, keyEquivalent: "")
         if let audio = currentAudio { menu.addItem(withTitle: "Taking call notes: \(audio)", action: nil, keyEquivalent: "") }
+        menu.addItem(.separator())
+        let new = notices.unseen
+        if notices.past.isEmpty { menu.addItem(withTitle: "No notifications yet", action: nil, keyEquivalent: "") }
+        else { add(menu, notices.listing ? "Hide notifications" : new > 0 ? "Show notifications (\(new) new)" : "Show notifications", #selector(toggleNotices)) }
         menu.addItem(.separator())
         if Perms.required { add(menu, paused ? "Resume" : "Pause…", #selector(togglePause)) }
         add(menu, "Call notes", #selector(toggleAudio)).state = audioOn ? .on : .off

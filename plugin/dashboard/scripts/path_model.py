@@ -349,7 +349,8 @@ def _wf_step(w, s, n):
 
 
 def from_workflow(w):
-    """A board workflow as a Path: its stages at the top with their steps as sub-steps, or, with one stage or none,
+    """A board workflow as a Path: its stages at the top with their steps as sub-steps (a stage of one step is that
+    step), or, with one stage or none,
     its steps at the top with each decision's ways as sub-steps."""
     main = [s for s in w.get("steps") or [] if not s.get("on")]
     stages = [S for S in w.get("stages") or [] if any(s.get("stage") == S.get("key") for s in main)]
@@ -357,6 +358,9 @@ def from_workflow(w):
         out = []
         for i, S in enumerate(stages, 1):
             own = [s for s in main if s.get("stage") == S.get("key")]
+            if len(own) == 1:   # a part of one step only repeats it: the step itself, in the part's place
+                out.append(_wf_step(w, own[0], str(i)))
+                continue
             kids = []
             for j, s in enumerate(own, 1):   # one level of nesting: a decision's ways stay its right side
                 k = _wf_step(w, s, f"{i}.{j}")

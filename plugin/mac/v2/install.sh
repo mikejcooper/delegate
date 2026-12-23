@@ -128,9 +128,9 @@ if ! security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1; then
 fi
 SIGN_WITH=-
 security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1 && SIGN_WITH="$SIGN_NAME"
-APP_VERSION="2.0.1"
-SWIFT_FILES="$V2/macos/DayRecorder2.swift $V2/macos/SetupWindow.swift $V2/macos/SetupGuide.swift $SRC/macos/AudioRecorder.swift $SRC/macos/Transcriber.swift"
-HASH=$( (cat $SWIFT_FILES "$SRC/macos/make_icon.swift"; echo "$APP_VERSION") | shasum | cut -d' ' -f1)
+APP_VERSION="2.1.0"
+SWIFT_FILES="$V2/macos/DayRecorder2.swift $V2/macos/SetupWindow.swift $V2/macos/SetupGuide.swift $V2/macos/Notices.swift $SRC/macos/AudioRecorder.swift $SRC/macos/Transcriber.swift"
+HASH=$( (cat $SWIFT_FILES "$SRC/macos/ObjCCatch.m" "$SRC/macos/make_icon.swift"; echo "$APP_VERSION") | shasum | cut -d' ' -f1)
 OLD_HASH=$(cat "$BASE/app/.app-hash" 2>/dev/null || true)
 if [ ! -x "$APP/Contents/MacOS/Delegate" ] || [ "$HASH" != "$OLD_HASH" ]; then
   say "  … building the app (about a minute)"
@@ -139,9 +139,10 @@ if [ ! -x "$APP/Contents/MacOS/Delegate" ] || [ "$HASH" != "$OLD_HASH" ]; then
   mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources"
   swift "$SRC/macos/make_icon.swift" "$BUILD/AppIcon.iconset" >/dev/null
   iconutil -c icns -o "$B/Contents/Resources/AppIcon.icns" "$BUILD/AppIcon.iconset"
+  clang -c -O2 -fobjc-arc -o "$BUILD/ObjCCatch.o" "$SRC/macos/ObjCCatch.m"
   # shellcheck disable=SC2086
   swiftc -O -swift-version 5 -parse-as-library -o "$B/Contents/MacOS/Delegate" \
-    "$V2/macos/DayRecorder2.swift" "$V2/macos/SetupWindow.swift" "$V2/macos/SetupGuide.swift" "$SRC/macos/AudioRecorder.swift" "$SRC/macos/Transcriber.swift"
+    "$V2/macos/DayRecorder2.swift" "$V2/macos/SetupWindow.swift" "$V2/macos/SetupGuide.swift" "$V2/macos/Notices.swift" "$SRC/macos/AudioRecorder.swift" "$SRC/macos/Transcriber.swift" "$BUILD/ObjCCatch.o"
   cat > "$B/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -170,8 +171,8 @@ if [ ! -x "$APP/Contents/MacOS/Delegate" ] || [ "$HASH" != "$OLD_HASH" ]; then
 EOF
   codesign --force --sign "$SIGN_WITH" --identifier "$LABEL" "$B" >/dev/null 2>&1 ||
     codesign --force --sign - --identifier "$LABEL" "$B" >/dev/null 2>&1
-  launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
-  pkill -x Delegate >/dev/null 2>&1 || true
+  pkill -x Delegate >/dev/null 2>&1 || true   # it exits cleanly, so its login item doesn't bring it back; step 5 does
+  i=0; while pgrep -x Delegate >/dev/null 2>&1 && [ $i -lt 20 ]; do sleep 0.25; i=$((i+1)); done
   rm -rf "$APP"
   mv "$B" "$APP"
   rm -rf "$BUILD"
@@ -201,7 +202,9 @@ chmod +x "$BASE/ask"
 cp "$V2/uninstall.sh" "$BASE/uninstall.sh"
 
 # ---- 5. open at every login, restart if it crashes (not after Quit) ----------
-cat > "$AGENT" <<EOF
+# Rewriting or registering the login item again makes macOS say "Delegate can run in the background" again, on every
+# update. So one that is the same and already registered is left alone, and the app is only restarted.
+cat > "$BASE/agent.new" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -218,13 +221,20 @@ cat > "$AGENT" <<EOF
 </dict>
 </plist>
 EOF
-launchctl enable "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
-launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
-# bootout finishes in the background: wait until it's gone, and retry, or an update can leave the app stopped.
-i=0; while launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 && [ $i -lt 20 ]; do sleep 0.25; i=$((i+1)); done
-i=0; until launchctl bootstrap "gui/$(id -u)" "$AGENT" 2>/dev/null; do
-  i=$((i+1)); [ $i -ge 10 ] && { echo "Couldn't start $NAME's login item. Run this again."; exit 1; }; sleep 0.5
-done
+SERVICE="gui/$(id -u)/$LABEL"
+launchctl enable "$SERVICE" >/dev/null 2>&1 || true
+if cmp -s "$BASE/agent.new" "$AGENT" && launchctl print "$SERVICE" >/dev/null 2>&1 &&
+   launchctl kickstart -k "$SERVICE" >/dev/null 2>&1; then
+  rm -f "$BASE/agent.new"
+else
+  mv -f "$BASE/agent.new" "$AGENT"
+  launchctl bootout "$SERVICE" >/dev/null 2>&1 || true
+  # bootout finishes in the background: wait until it's gone, and retry, or an update can leave the app stopped.
+  i=0; while launchctl print "$SERVICE" >/dev/null 2>&1 && [ $i -lt 20 ]; do sleep 0.25; i=$((i+1)); done
+  i=0; until launchctl bootstrap "gui/$(id -u)" "$AGENT" 2>/dev/null; do
+    i=$((i+1)); [ $i -ge 10 ] && { echo "Couldn't start $NAME's login item. Run this again."; exit 1; }; sleep 0.5
+  done
+fi
 step "Opens at every login"
 
 cat <<EOF

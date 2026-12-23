@@ -6,7 +6,7 @@
 Puts the run's stories on the page at once (step 3, after the stories are put together). A story already on today's
 page is replaced (by link); earlier stories from today stay. Writes nyt-briefing.html in the folder the workflow
 manager serves at /pages/ (its board), so the board links to it and the Claude app can show it. A new day starts a
-new page. Prints {"page", "url", "open", "stories", "added", "first_today"}: "open" is what to show (the board's
+new page. Prints {"page", "url", "open", "stories", "added", "first_today"}: "open" is the link to give (the board's
 address when the board is up, else the file). While a test runs it writes nothing and says what it would have added.
 """
 import argparse

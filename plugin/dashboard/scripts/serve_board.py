@@ -39,6 +39,7 @@ fight over the port, and the board stays up.
 import http.server
 import json
 import os
+import re
 import sys
 import time
 import subprocess
@@ -52,6 +53,9 @@ BOARD = paths.CODE
 for _d in paths.TRACE_DIRS:
     os.makedirs(_d, exist_ok=True)
 PORT = paths.PORT
+JUMP = {}
+JUMP_CHAT = re.compile(r"local_[A-Za-z0-9-]{1,64}")
+JUMP_TO = re.compile(r"/(workflow-viewer|workflows)\.html\?[A-Za-z0-9_=&%.:~-]{1,300}")
 
 
 MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memory_api.py
@@ -268,7 +272,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(200, {"views": []})   # a new folder has no saved views yet: none, not a 404 a second
         if self.path.split("?", 1)[0] == "/memory.json":   # the Memory tab: the Mac app's status, read fresh (memory_status.py)
             import memory_status
-            import re
             got = memory_status.status()
             if got.get("dashboard"):     # the Memory pages are this server's own now: same origin as the tab
                 host = self.headers.get("Host") or ""
@@ -292,6 +295,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(*share_run(["topics"]))
         if clean == "/share-memory/preview":   # the Share page: what a memory share would hold (reads memory, writes nothing)
             return self.reply(*share_preview(self.path))
+        if clean == "/jump.json":        # the last pop-up clicked, for a minute (POST /jump)
+            return self.reply(200, {k: JUMP[k] for k in ("id", "chat", "to")} if time.time() - JUMP.get("t", 0) < 60 else None)
         if clean == "/reload.json":      # the reload banner: gone as soon as the chat has reloaded (reload_check.py)
             import reload_check
             return self.reply(200, reload_check.served())
@@ -301,7 +306,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        """Read-only: changes are chat commands, never made through the server. Two exceptions. /model keeps which
+        """Read-only: changes are chat commands, never made through the server. Three exceptions. /jump: a click
+        on the Mac app's pop-up, passed on to the board page open beside that run's chat. /model keeps which
         model runs a workflow (models.py). /launch: a copy
         button notes which page the line was copied on (Builder, Inbox, the welcome), so the run it starts opens
         there (live.py). It writes only that note, in the board's own live folder, and changes no data."""
@@ -334,6 +340,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.reply(200, {"ok": True, "chosen": m["key"], "effort": m["effort"]})
             except (ValueError, AttributeError, OSError) as err:
                 return self.reply(400, {"ok": False, "error": str(err)})
+        if self.path.split("?", 1)[0] == "/jump":       # a pop-up was clicked: the board beside its chat goes to its page
+            host = self.headers.get("Host") or ""
+            if host not in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") \
+                    or self.headers.get("Origin") != "http://" + host \
+                    or not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self.reply(403, {"ok": False, "error": "only the Mac app can do this"})
+            try:
+                o = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024)) or b"{}")
+                chat, to = str(o.get("chat")), str(o.get("to"))
+            except (ValueError, AttributeError):
+                chat = to = ""
+            if not JUMP_CHAT.fullmatch(chat) or not JUMP_TO.fullmatch(to):
+                return self.reply(400, {"ok": False, "error": "not a page of the board"})
+            JUMP.update(id=str(time.time_ns()), chat=chat, to=to, t=time.time())   # kept in memory only
+            return self.reply(200, {"ok": True})
         self.reply(405, {"ok": False, "error": "the board is read-only: copy the command into the Claude chat"})
 
     def log_message(self, fmt, *args):

@@ -1,6 +1,6 @@
 ---
 name: workflow-news-nyt-briefing
-description: A morning news briefing from the New York Times. For each of the newest stories in the NYT Top Stories feed, given as plain details (headline, link, and the summary, published time and author if known), writes one plain sentence on what happened, from the headline and summary only (never opens the paid article). Then puts the sentences together and makes today's briefing page, a local HTML page of every story, and opens it. Sends nothing. Use when given New York Times stories to brief, or the user says "nyt briefing". Starts on "check the new york times": reads the NYT Top Stories feed and keeps its 5 newest stories, all in one run. Needs no accounts.
+description: A morning news briefing from the New York Times. For each of the newest stories in the NYT Top Stories feed, given as plain details (headline, link, and the summary, published time and author if known), writes one plain sentence on what happened, from the headline and summary only (never opens the paid article). Then puts the sentences together and makes today's briefing page, a local HTML page of every story, linked from the dashboard. Sends nothing. Use when given New York Times stories to brief, or the user says "nyt briefing". Starts on "check the new york times": reads the NYT Top Stories feed and keeps its 5 newest stories, all in one run. Needs no accounts.
 ---
 
 # NY Times morning briefing
@@ -47,7 +47,7 @@ and step 3 runs once. Anything optional that's missing: note it and carry on wit
      |
  2 Put the summaries together (5 → 1)
      |
- 3 Make today's briefing page (once), open it
+ 3 Make today's briefing page (once)
      |
  report
 ```
@@ -72,9 +72,9 @@ came out ("5 → 1: 5 stories").
 **Step 3: Make today's briefing page.** From the project's own folder (where the session started, never this skill's
 folder), run `python3 -I <this skill's folder>/scripts/page.py build --stories '<the list, as JSON: [{"headline",
 "link", "sentence", "published", "author"}]>'`. It puts them on today's page (a story already on it is replaced;
-earlier stories from today stay) and prints where the page is. Open the page for the user: its `open` value (in the
-Claude app, show it in the side pane; elsewhere `open <it>`). While a test runs it writes nothing and says so. Report
-the page's address and how many stories it holds.
+earlier stories from today stay) and prints where the page is. Never open the page: log it as what this step made
+(name "Today's NYT briefing", kind page, its `open` value as the link), and the dashboard links to it under Comes out.
+While a test runs it writes nothing and says so. Report the page's address and how many stories it holds.
 
 ## Report
 For each story (its own run in the loop): the headline, the sentence and the link. Its path is named exactly

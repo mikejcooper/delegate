@@ -52,7 +52,7 @@ stages, same status colours. The Builder draws its own card header, see "The wor
 **One Path (Core steps UI).** A kind's usual path, a case on it, and every created workflow's plan (a loop's and an open draft's too, its new and changed steps marked; not one still being drafted, nor a draft that removes a step) are drawn by
 `path.js` with `path.css` from the `path` the build puts on each workflow and kind (`scripts/path_model.py`): number ·
 face (✦ the agent, You, or someone's initial; ✓ when done) · title and one grey line (who · how long · when it applies ·
-whether it asks you; no tags) · the right side. A plan (a workflow's or a kind's) has a **Simple | Details** switch at the right of its tabs (`Path.sw()`), one choice for every workflow, kept in the browser. Simple, the default, shows titles only, each with an ⓘ whose card holds the grey line; Details shows the line under every title. A run, a case and a picked example always show what happened. A stage's grey line is its `tip` (else its `makes`). A workflow step's grey line is its `tip` and, opened, its `what` (only the part the tip doesn't already say); a loop is one step, "For each …", with its steps as sub-steps and their titles in its line ("Each story in turn: Read it → Sum it up"). A step that opens has a quiet grey › that turns purple on hover (board 15). At most 6 steps at the top; sub-steps (2.1) are the only nesting.
+whether it asks you; no tags) · the right side. A plan (a workflow's or a kind's) has a **Simple | Details** switch at the right of its tabs (`Path.sw()`), one choice for every workflow, kept in the browser. Simple, the default, shows titles only, each with an ⓘ whose card holds the grey line; Details shows the line under every title. A picked item, run or case has the same switch: Simple puts what happened behind the ⓘ too, except on a step that failed, waits for you or is running; a picked example always shows it. Every suggested change to a workflow, from an agent idea or from Memory, is one **Suggested update** strip (`sugRows`), and two that ask for the same thing are one row. A stage's grey line is its `tip` (else its `makes`). A workflow step's grey line is its `tip` and, opened, its `what` (only the part the tip doesn't already say); a loop is one step, "For each …", with its steps as sub-steps and their titles in its line ("Each story in turn: Read it → Sum it up"). A step that opens has a quiet grey › that turns purple on hover (board 15). At most 6 steps at the top; sub-steps (2.1) are the only nesting.
 Opening a step explains it (design board 11 · 1b): its `In short:` sentence (else its `What:`), "good to know"
 bullets (what it learnt or decides there: the "when" bold, what happens underlined, who taught it a link to
 Knowledge), the facts the row doesn't show (**Where** · **Done when**), then its sub-steps. The sentence never repeats the
@@ -181,6 +181,7 @@ Top to bottom, for one workflow (`?w=<id>`):
    **Versions** are never on the button: each family means its latest, named only at the foot of the menu, and each run
    keeps the exact one it was started with (`ran_on` in its trace, shown when the run is opened). When a new version
    comes out, change its id in `models.py` and in its runner (`test_models.py` checks they agree).
+   **A part holds two or more steps.** A stage with one step is drawn as that step, never as a part with "1 step" (`path_model.py`).
    **Steps** say what is inside them after their title, in grey ("2 steps"; a decision says nothing, its title is the question): the rows they open to, nothing
    when there are none. The right side stays empty on a plan; a case or a run puts where it is there.
    **An opened step** says one plain sentence, then a bullet for each possible answer ("**You said how many** → only that
@@ -214,7 +215,8 @@ and kinds. A suggested tracker's page reads the same, with its own choices folde
    first sentence.
 
    **GOES IN and COMES OUT** say the same things in the same order on every workflow. Each is one line that opens on a click and starts shut (GOES IN: title and tag, plus any
-   connection problem; COMES OUT: the usual ending and "+2 other endings"; one ending alone has nothing to open). GOES IN: a title, one sentence
+   connection problem; COMES OUT: the usual ending and "+2 other endings", with how many links the last run made; one ending alone with no link has nothing to open).
+   Opened, COMES OUT also lists what the newest run made, each with **Copy link** (`Steps.madeOf`: every step's `made`, the end line's `done`, a loop's items); a picked run and the Inbox show the same. GOES IN: a title, one sentence
    on how it starts, one tag (Working, Not working, You start it, Every day at 21:00, Not published yet…), and
    the details: the last check, the last start, what it looks for and what was missed. COMES OUT: at most 4 groups
    of endings, the usual one first, then "Nothing to do"; a group of several opens to each ending. The words are the
@@ -328,7 +330,7 @@ with the one taken highlighted, and "Show the rule" for the skill's own words (`
 on you: …" first; when it didn't work, what happened; then its buttons, each copying a line for the Claude chat:
 **Copy "yes"** / **Copy "no"** when it waits on you, **Copy rerun** / **Copy for Claude** when it failed, otherwise
 **Run again** / **Ask Claude** (a test or a try: Ask Claude only); then, under **Created**, each thing it
-made (drafts, a hand-off, a file) with a button to open it. From the trace's end line, `done`, `waiting`, `problems`
+made (drafts, a hand-off, a file) with a button to copy its link. From the trace's end line, `done`, `waiting`, `problems`
 and `notes` (`RUN-TRACE.md`), or worked out from the steps for older runs), **Workflow decisions** (the answers it gave, read-only, with what it found; questions it never
 reached in one line), **Workflow steps** (only the steps it ran, with their badges and real results; **Show steps
 it didn't run** brings the rest back, **Show details** each step's logic) and, last, **Additional info** (when it
@@ -385,6 +387,24 @@ its runs (the `<wf>-a<n>` traces), the times a trigger found it again (`link_wf`
   what it read and why nothing carried on. Show items still opens; for such a request the view is empty and says
   "This run didn't pull anything in: <verdict>", with the same Builder link. A test request's items open in
   the Tests view.
+
+### The Mac app's pop-ups
+
+With Delegate for Mac 2.1.0 or later running, a small pop-up at the top left of the screen says when a run **started**
+(6 seconds; only one that began by itself, on its schedule or woken), **finished** (with its verdict; red if
+it went wrong) or **needs you**. The last two stay until you click or close them. One per workflow a request ran, when the request ends, however
+many items it had; an item that stops at a question is told at once. Tests have none.
+It shows Delegate's logo and name, and the
+workflow's steps as dots, ticked for those the run logged (2 to 8 steps; more shows none). Clicking it, or its **Open** (**Review** when it needs you), opens the conversation the run
+is in, in the Claude app (`chat` in its trace, from `CLAUDE_CODE_HOST_SESSION_ID`); a run with no
+conversation there opens its page on the board. A board page open beside that chat goes to the run too: a run opens it with `&chat=` in its
+address (`live.py`), the tab remembers it (`topbar.js`), and the app posts the click to `/jump` (`serve_board.py`). It never takes the keyboard. Ones you
+didn't click or close are tucked in behind the current one, and the menu bar icon has a dot until you've seen them.
+**Show notifications** in its menu (or a click on the tucked edges) opens the last 7 days' (never "started"; at most 50,
+one per run): the newest in front, the rest inset below; a click anywhere else closes them. They are kept in
+`~/.delegate/notices/past.list`. `scripts/notices.py` spots the moment after each board build
+and writes it to `~/.delegate/notices/`; `mac/v2/macos/Notices.swift` shows it and deletes the file. To try them
+without the installed app: build the app's files and run it with `--preview-notices <folder>`.
 
 ### The Run panel
 
@@ -780,6 +800,7 @@ Decisions, code steps, and anything failed, waiting on you, new or changed never
 - **The Overview says what it does, then shows examples.** One sentence (its `summary`); "more" opens only the skill's name, for whoever changes it. Nothing else goes there: the examples do the explaining. Under it the examples: picking one describes it right there (comes in · what it does · you get, from the example's `gets`, `does` and `ok`) and sets the decisions below, which show only the questions. With many examples, "+N more" opens them as small cards (name, how often real runs took it, comes in → you get).
 - **Examples set the decisions.** They are a quick way to set every answer, shown as chips: a few, then "+N more", which opens every example's card (what comes in, its steps, what you get). Never "+1 more" (3 chips up to 6 examples, 4 beyond; 4 or fewer all show). The chip already picked, clicked again, clears it: every route shows and each decision reads "any answer". Answers that match no example read "Custom". So: titles are chips (rule 29), and `ok` is the sentence under them.
 - **A decision is one row**, the whole row clickable, its answer on the right; only the decisions that change the route are listed, the rest fold away. Each answer in its menu says where it leads ("→ stops"). Its `tip` is the real question in plainer words (rule 23).
+- **On a run, every step row reads the same**, a decision's too: under its title what happened there (the step's logged `result`, so "Approved automatically: …", not the answer's name; the answer when nothing was logged), on the right only how it went and how long it took. A decision still waiting on you keeps its question.
 - **Steps are calm** (rule 23): one line per stage, Simple or Detail, **Expand all** / **Collapse all**.
 - **On a workflow page, the outcome is one sentence** (the example's `ok`, else its results) that opens to what the route **makes** (shown, drafted, saved), **does** (hands on, leaves untouched) and leaves **for you** (a question, a stop, drafts to send). The timeline below is for a run's page only.
 - **The outcome says what happened first, then only what mattered.** One or two sentences at the top (a run's end line `summary`, else its verdict and first facts; a path's example `ok`, else its results). Then a short timeline of only the steps that mattered, in the order they ran: failed, waited on you, raised a doubt, made something (a draft, a file, a report saved), changed something outside (sent, posted, updated), handed on. The quiet steps between them are one count ("5 steps fine"); a one-line tally closes it ("1 to check · 1 changed"). An action (Copy “yes”, Copy rerun, Open draft) sits on the step it is about. Nothing else: no "then" emphasis, no grid of labels, no paragraphs. **Simple** is one line each; **Detail** adds the facts (a run's `facts`, a path's `results`) and names each step's kind.
