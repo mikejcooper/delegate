@@ -19,14 +19,37 @@ import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "dashboard", "scripts")))
-import paths  # noqa: E402
+
+
+def project():
+    """The project's own folder: the nearest one at or above the session's folder, then this file's, with Delegate's
+    data in it. None: there is none. Found here, so the skill works wherever Delegate itself is installed."""
+    for d in (os.environ.get("CLAUDE_PROJECT_DIR"), os.getcwd(), HERE):
+        d = os.path.realpath(d) if d else ""
+        while d and d != os.path.dirname(d):
+            if os.path.isdir(os.path.join(d, ".delegate-data")):
+                return d
+            d = os.path.dirname(d)
+    return None
+
+
+def board(root):
+    """The board's address, from its entry in the project's .claude/launch.json ("" when it has none)."""
+    try:
+        with open(os.path.join(root, ".claude", "launch.json"), encoding="utf-8") as fh:
+            got = [c.get("port") for c in json.load(fh).get("configurations", []) if c.get("name") == "delegate-dashboard"]
+    except (OSError, ValueError, AttributeError):
+        got = []
+    return f"http://127.0.0.1:{got[0]}/" if got and got[0] else ""
+
 
 NAME = "nyt-briefing"
 KEYS = ("headline", "link", "sentence", "published", "author")
 
 
 def up(url):
+    if not url:
+        return False
     try:
         with urllib.request.urlopen(url, timeout=1) as r:
             return r.status == 200
@@ -80,17 +103,18 @@ def main():
     if not new:
         print(json.dumps({"written": False, "error": "no stories to put on the page"}, indent=1))
         sys.exit(1)
-    if os.path.exists(paths.TEST_MODE):
+    root = project()
+    if not root:
+        print(json.dumps({"written": False, "error": "run this from the project's own folder (where the session "
+                          "started): there is no .delegate-data folder here to keep the page in"}, indent=1))
+        sys.exit(1)
+    data_dir = os.path.join(root, ".delegate-data")
+    if os.path.exists(os.path.join(data_dir, "system", "board", "live", "test-mode.json")):
         print(json.dumps({"test": True, "written": False, "would_add": [x["headline"] for x in new]}, indent=1))
         return
-    if os.path.realpath(paths.PROJECT).startswith(os.path.realpath(os.path.join(HERE, "..", "..", "..")) + os.sep) \
-            and not paths.SOURCE:
-        # run from inside the plugin's own folder: there is no project here to keep the page in
-        print(json.dumps({"written": False, "error": "run this from the project's own folder (where the session "
-                          "started), not from inside the plugin"}, indent=1))
-        sys.exit(1)
-    os.makedirs(paths.PAGES, exist_ok=True)
-    store, page = os.path.join(paths.PAGES, NAME + ".json"), os.path.join(paths.PAGES, NAME + ".html")
+    pages = os.path.join(data_dir, "history", "pages")
+    os.makedirs(pages, exist_ok=True)
+    store, page = os.path.join(pages, NAME + ".json"), os.path.join(pages, NAME + ".html")
     today = datetime.date.today().isoformat()
     try:
         with open(store, encoding="utf-8") as fh:
@@ -107,8 +131,9 @@ def main():
         with open(path + ".tmp", "w", encoding="utf-8") as fh:
             fh.write(text)
         os.replace(path + ".tmp", path)
-    url = paths.PAGES_URL + NAME + ".html"
-    print(json.dumps({"page": paths.rel(page), "url": url, "open": url if up(paths.URL) else page,
+    at = board(root)
+    url = at + "pages/" + NAME + ".html" if at else ""
+    print(json.dumps({"page": os.path.relpath(page, root), "url": url, "open": url if up(at + "workflows.html" if at else "") else page,
                       "stories": len(data["stories"]), "added": len(new), "first_today": first}, indent=1))
 
 

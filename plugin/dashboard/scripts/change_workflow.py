@@ -31,7 +31,10 @@ The change file:
                 or, for a workflow with several starts, one per start:
                 [{"start": "<its id>", "head": "**<name>** (start `<id>`, <when>)", "picture": "<it>" | "auto"}]
      "steps_intro": "...", "steps": [{<board step without lane/why/from/sk>, "text": "<the step's prose>"}],
-     "sections": {"<name>": "<body>"}, "order": [...],     every other section (Trigger, Report, …), word for word
+     "sections": {"<name>": "<body>"}, "order": [...],     every other section (Trigger, Report, …), word for word;
+                                                            "Rules" (rule 37) is one: a line per rule, "- At **<step>**:
+                                                            <rule>. (from <source>)"; new, it goes before Report, and a
+                                                            retitled step's lines follow it by themselves
      "board": {<the board workflow's other fields: short, name, desc, simulated, stages, …>},
      "summary", "trigger_summary", "examples", "results",  the page's lines (workflows.json summaries, examples, results)
      "noun": "<what one item is>",                         read only: the trigger's, for an "auto" picture
@@ -143,7 +146,8 @@ def cmd_open(skill):
     save_json(p, ch)
     # the "before" view, so apply can tell whether the steps changed under an unchanged picture
     save_json(p + ".orig", {"picture": ch["picture"], "shape": shape(steps), "definition": ch["definition"],
-                            "keys": [s.get("key") for s in steps]})
+                            "keys": [s.get("key") for s in steps], "rules": ch["sections"].get("Rules"),
+                            "steps": {s.get("key"): [s.get("title"), s["text"]] for s in steps}})
     run(os.path.join(HERE, "skill_history.py"), "updating", skill, "changing it")
     return {"opened": p, "workflow": wid, "steps": [s["title"] for s in steps],
             "paths": [x.get("label") for x in ch["board"].get("simulated") or []],
@@ -221,7 +225,10 @@ def render(ch, steps):
            "Definition": "```yaml\n" + ch["definition"].strip("\n") + "\n```" + ("\n" + ch["definition_after"] if ch["definition_after"] else ""),
            "How it works": how,
            "Steps": "\n\n".join(([ch["steps_intro"]] if ch["steps_intro"] else []) + lines)}
-    order = list(ch["order"]) + [n for n in ch["sections"] if n not in ch["order"]]
+    order = list(ch["order"])
+    if "Rules" in ch["sections"] and "Rules" not in order:
+        order.insert(order.index("Report") if "Report" in order else len(order), "Rules")
+    order += [n for n in ch["sections"] if n not in order]
     body = []
     for n in order:
         if n in own:
@@ -307,6 +314,23 @@ def renumber(ch, orig, keys):
     return changes
 
 
+def follow_rules(ch, orig, steps):
+    """The ## Rules lines of a step whose title changed follow it. -> a note for Claude when the steps changed and no
+    rule did, so a new or changed rule never goes in without its source (rule 37); else None."""
+    was, now = orig.get("steps"), {s.get("key"): [s.get("title"), s.get("text")] for s in steps}
+    if not was:
+        return None
+    same = ch["sections"].get("Rules") == orig.get("rules")
+    if ch["sections"].get("Rules"):
+        for k, (title, _t) in was.items():
+            if k in now and now[k][0] != title:
+                ch["sections"]["Rules"] = ch["sections"]["Rules"].replace(f"At **{title}**", f"At **{now[k][0]}**")
+    if same and {k: v[1] for k, v in was.items()} != {k: v[1] for k, v in now.items()}:
+        return ("the steps changed but ## Rules didn't: if this change adds, changes or drops a rule, open it again and "
+                "write it there with where it came from (rule 37)")
+    return None
+
+
 def cmd_apply(a):
     defs = board_store.load_all()
     w = find_workflow(defs, a.skill)
@@ -328,6 +352,7 @@ def cmd_apply(a):
         ch["picture"] = [dict(x, picture="auto") for x in ch["picture"]] if isinstance(ch["picture"], list) else "auto"
         redrawn = True
     renumbered = renumber(ch, orig, [s.get("key") for s in steps])
+    rules_note = follow_rules(ch, orig, steps)
     order = [s["key"] for s in steps]
     for lp in ch["board"].get("loops") or []:   # a step added or moved between a loop's steps is one of them (rule 33)
         have = [order.index(k) for k in lp.get("steps") or [] if k in order]
@@ -373,10 +398,11 @@ def cmd_apply(a):
     for k, v in w.items():          # keep the board's key order: replace in place, add new keys at the end
         if k == "id":
             continue
-        nw[k] = bsteps if k == "steps" else w[k] if k in ("match", "entries") else ch["board"].get(k, v)
+        nw[k] = bsteps if k == "steps" else w[k] if k in ("match", "entries", "built_with") else ch["board"].get(k, v)
     for k, v in ch["board"].items():
-        nw.setdefault(k, v)
-    for k in [k for k in nw if k not in ch["board"] and k not in ("id", "match", "entries", "steps")]:
+        if k != "built_with":       # what built it is a fact, never edited
+            nw.setdefault(k, v)
+    for k in [k for k in nw if k not in ch["board"] and k not in ("id", "match", "entries", "steps", "built_with")]:
         nw.pop(k)                   # a field taken out of board is taken off the board
     new_defs = json.loads(json.dumps(defs))
     new_defs["workflows"] = [nw if x is w else x for x in defs["workflows"]]
@@ -417,7 +443,7 @@ def cmd_apply(a):
         bd = list(difflib.unified_diff(json.dumps(w, indent=2, ensure_ascii=False).splitlines(),
                                        json.dumps(nw, indent=2, ensure_ascii=False).splitlines(),
                                        "board", "board (new)", lineterm="", n=0))
-        return {"check": True, "picture_redrawn": redrawn, "renumbered": [f"{x} -> {y}" for x, y in renumbered], "skill_diff": d, "board_diff": bd, "readme_changes": rd != new_rd,
+        return {"check": True, **({"rules": rules_note} if rules_note else {}), "picture_redrawn": redrawn, "renumbered": [f"{x} -> {y}" for x, y in renumbered], "skill_diff": d, "board_diff": bd, "readme_changes": rd != new_rd,
                 "tests_moved": [os.path.basename(f) for f in tests], "tests_on_a_gone_path": stale}
 
     with open(md_path, "w", encoding="utf-8") as fh:
@@ -428,6 +454,8 @@ def cmd_apply(a):
             fh.write(new_rd)
     for f, t in tests.items():
         save_json(f, t)
+    import cards
+    card = cards.write([a.skill])   # only when its start or endings changed; a failure never stops the change
     cp = [os.path.join(HERE, "skill_history.py"), "checkpoint", a.skill, "--note", a.note, "--summary", a.summary]
     if a.details:
         cp += ["--details", a.details]
@@ -442,8 +470,10 @@ def cmd_apply(a):
             "iteration": (json.loads(so).get("iteration") if code == 0 and so.strip().startswith("{") else None),
             "checkpoint": "ok" if code == 0 else (se or so).strip()[-300:],
             "build": "clean" if ok else "errors", "errors": errs,
+            **({"cards": card.get("failed") or card["error"]} if card.get("failed") or card.get("error") else {}),
             "tests_moved": [os.path.basename(f) for f in tests], "tests_on_a_gone_path": stale,
             **({"picture": "drawn again from the steps"} if redrawn else {}),
+            **({"rules": rules_note} if rules_note else {}),
             **({"renumbered": [f"{x} -> {y}" for x, y in renumbered]} if renumbered else {}),
             "page": f"workflow-viewer.html?w={wid}"}
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs when a skill is invoked. Only the dispatcher gets a trace; the other core skills (architect, connections,
-# run reviewer, memory) get the board forced open on their own page (board_section.py). Any other skill: nothing.
+# memory) get the board forced open on their own page (board_section.py). Any other skill: nothing.
 # For core-dispatcher (manager-work-dispatcher before 0.6.0): make sure the board watcher and server are live and the trigger trace exists,
 # then tell Claude its run ID, the run-trace rules and this project's paths, and to show the board.
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
@@ -15,7 +15,7 @@ try: print(" ".join(str(json.load(sys.stdin).get("tool_input",{}).get("args","")
 except Exception: print("")' 2>/dev/null)
 case "$SKILL" in
   core-dispatcher|*:core-dispatcher|manager-work-dispatcher|*:manager-work-dispatcher) KIND=dispatcher ;;
-  core-architect|*:core-architect|core-connections|*:core-connections|core-run-reviewer|*:core-run-reviewer|core-renamer|*:core-renamer|core-sharer|*:core-sharer|core-memory|*:core-memory) KIND=core ;;
+  core-architect|*:core-architect|core-connections|*:core-connections|core-renamer|*:core-renamer|core-sharer|*:core-sharer|core-memory|*:core-memory) KIND=core ;;
   *) exit 0 ;;
 esac
 python3 -I "$SCRIPTS/build_board.py" >/dev/null 2>&1   # rebuild now, so the board is current before it opens

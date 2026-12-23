@@ -34,7 +34,8 @@ Append each to ANSWERS.md:
   Step: <step>  ·  From: you | usual (seen <n>)  ·  <date>
 Rewrite investigation.json with each question's "answer" (in the user's
 words), "rule" and "by": "you" or "usual"; change nothing else in it. Then
-build.json: add each answer to "rules" (with "field" and "value" when it sets
+build.json: add each answer to "rules" (with its "by", "step": the title of the
+step it belongs to when it is one step's, and "field" and "value" when it sets
 one), change the part of the design it settles (when it runs, who sees it,
 the way in), and take it out of "open". Write each file to a temp file and
 rename it over the old one.

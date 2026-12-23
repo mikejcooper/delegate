@@ -92,7 +92,6 @@ def main():
                                                            {"entry_match": "other"}, {"end": True}))
     write(os.path.join(h, "done-list.jsonl"), jl({"wf": "wf-aaaaaaaa", "skill": SK}, {"wf": "wf-cccccccc", "skill": "workflow-other"},
                                                 {"wf": "wf-bbbbbbbb", "skill": "workflow-new-chaser"}))
-    write(os.path.join(h, "suggestions.jsonl"), jl({"id": "sg-1", "run": "wf-bbbbbbbb-a1"}, {"id": "sg-2", "run": "wf-cccccccc-a1"}))
     for s in ("chaser-1.png", "shared.png"):
         write(os.path.join(h, "screenshots", s), "png")
     before = snapshot(home)
@@ -100,7 +99,7 @@ def main():
     # 1
     c = run(proj, "count", SK)
     ok(c.get("runs") == 2 and c.get("run_files") == 3, f"1 its runs: the batch with its item, and the one under its earlier name ({c})")
-    ok(c.get("requests") == 1 and c.get("done_list") == 2 and c.get("warnings") == 1, "1 its request, done-list lines and warning")
+    ok(c.get("requests") == 1 and c.get("done_list") == 2, "1 its request and done-list lines")
     ok(c.get("screenshots") == 1, "1 only the screenshot no other run names")
 
     # 2

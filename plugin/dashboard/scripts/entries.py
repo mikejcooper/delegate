@@ -97,7 +97,7 @@ def parse_definition(text):
         return None
     out, key = {}, None
     for raw in m.group(1).split("\n"):
-        line = re.sub(r"\s+#.*$", "", raw).rstrip()
+        line = re.sub(r"\s+#(?:\s.*)?$", "", raw).rstrip()   # "# note", never a "#channel"
         if not line.strip():
             continue
         indent = len(line) - len(line.lstrip())

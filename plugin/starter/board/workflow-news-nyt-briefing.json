@@ -1,0 +1,390 @@
+{
+  "workflows": [
+    {
+      "id": "nyt-briefing",
+      "category": "news",
+      "short": "NY Times morning briefing",
+      "name": "NY Times morning briefing",
+      "from": "News · NYT Top Stories feed",
+      "desc": "A one-page morning briefing of the New York Times' 5 newest top stories, one plain sentence each from the free headline and summary. Needs no accounts; sends nothing.",
+      "match": {
+        "skill": "workflow-news-nyt-briefing",
+        "default": true
+      },
+      "entries": [
+        "nyt"
+      ],
+      "steps": [
+        {
+          "key": "summarise",
+          "type": "act",
+          "tag": "Write",
+          "title": "Summarise the story",
+          "what": "One plain sentence on what happened, from the free headline and summary",
+          "tip": "Say in one sentence what the story is about.",
+          "sk": "workflow-news-nyt-briefing",
+          "lane": "Step 1",
+          "why": {
+            "file": "workflow-news-nyt-briefing",
+            "label": "Step 1: Summarise the story",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 1: Summarise the story"
+                ]
+              }
+            ],
+            "sum": "One plain sentence on what happened, from the free headline and summary"
+          },
+          "from": {
+            "key": "summarise"
+          },
+          "makes": "one sentence"
+        },
+        {
+          "key": "combine",
+          "type": "act",
+          "tag": "Combine",
+          "title": "Put the summaries together",
+          "what": "Every story's sentence in one list, in the feed's order",
+          "tip": "Gather each story's sentence into one list.",
+          "combines": "story",
+          "sk": "workflow-news-nyt-briefing",
+          "lane": "Step 2",
+          "why": {
+            "file": "workflow-news-nyt-briefing",
+            "label": "Step 2: Put the summaries together",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 2: Put the summaries together"
+                ]
+              }
+            ],
+            "sum": "Every story's sentence in one list, in the feed's order"
+          },
+          "from": {
+            "key": "combine"
+          },
+          "makes": "one list"
+        },
+        {
+          "key": "page",
+          "type": "act",
+          "tag": "Save",
+          "title": "Make today's briefing page",
+          "what": "One page of every story, opened for you",
+          "tip": "Put the stories on one page and show it to you.",
+          "sk": "workflow-news-nyt-briefing",
+          "lane": "Step 3",
+          "why": {
+            "file": "workflow-news-nyt-briefing",
+            "label": "Step 3: Make today's briefing page",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 3: Make today's briefing page"
+                ]
+              }
+            ],
+            "sum": "One page of every story, opened for you"
+          },
+          "from": {
+            "key": "page"
+          },
+          "makes": "today's briefing page"
+        }
+      ],
+      "loops": [
+        {
+          "key": "story",
+          "each": "story",
+          "title": "For each story",
+          "over": "trigger",
+          "steps": [
+            "summarise"
+          ]
+        }
+      ],
+      "simulated": [
+        {
+          "label": "If: a story",
+          "res": {
+            "summarise": "One sentence on the story",
+            "combine": "5 → 1: 5 stories",
+            "page": "Today's page, with every story"
+          },
+          "taken": {},
+          "out": [
+            "done",
+            "Story on today's briefing page"
+          ]
+        }
+      ]
+    }
+  ],
+  "entries": {
+    "nyt": {
+      "name": "NYT Top Stories feed",
+      "icon": "N",
+      "category": "News",
+      "desc": "Reads the New York Times Top Stories feed on the public web and keeps its 5 newest stories.",
+      "when": "Mentions the New York Times, the NYT or a morning news briefing",
+      "noun": "story",
+      "feeds": [
+        "nyt-briefing"
+      ],
+      "steps": [
+        {
+          "key": "r1",
+          "type": "read",
+          "tag": "Read",
+          "title": "NYT top stories",
+          "what": "Each story with its link, headline and summary",
+          "sk": "web",
+          "tip": "Read the list of stories in the New York Times' top stories feed.",
+          "alts": [
+            {
+              "when": "Found some",
+              "then": "Carries on",
+              "k": "next"
+            },
+            {
+              "when": "Feed won't load",
+              "then": "Says so and stops",
+              "k": "stop",
+              "ends": true
+            }
+          ],
+          "why": {
+            "file": "workflow-news-nyt-briefing",
+            "label": "NYT Top Stories feed trigger · Step 1: NYT top stories",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Each story with its link, headline and summary"
+          },
+          "from": {
+            "type_any": [
+              "Feed Read",
+              "Online Search/Check"
+            ],
+            "step_any": [
+              "nyt get"
+            ]
+          }
+        },
+        {
+          "key": "r2",
+          "type": "check",
+          "tag": "Keep",
+          "title": "The 5 newest",
+          "what": "The first 5 stories in the feed; the rest stop here",
+          "sk": "core-dispatcher",
+          "tip": "Keep only the five most recent stories.",
+          "why": {
+            "file": "workflow-news-nyt-briefing",
+            "label": "NYT Top Stories feed trigger · Step 2: The 5 newest",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "The first 5 stories in the feed; the rest stop here"
+          },
+          "from": {
+            "type_any": [
+              "Sorted"
+            ],
+            "step_any": [
+              "nyt keep"
+            ]
+          }
+        }
+      ],
+      "simulated": [
+        {
+          "label": "If: new stories",
+          "res": {
+            "r1": "Each story with its link, headline and summary",
+            "r2": "The 5 newest carry on"
+          },
+          "taken": {
+            "r1": [
+              0
+            ]
+          },
+          "out": [
+            "next",
+            "Sends the stories on to the briefing, as one run"
+          ]
+        },
+        {
+          "label": "If: the feed won't load",
+          "res": {
+            "r1": "Couldn't read the feed"
+          },
+          "taken": {
+            "r1": [
+              1
+            ]
+          },
+          "out": [
+            "stop",
+            "Says so and stops"
+          ]
+        }
+      ]
+    }
+  },
+  "skills": {
+    "workflow-news-nyt-briefing": {
+      "short": "NY Times morning briefing",
+      "code": "y"
+    }
+  },
+  "categories": {
+    "news": {
+      "name": "News",
+      "tone": "amber",
+      "section": "workflows"
+    }
+  },
+  "summaries": {
+    "workflow:nyt-briefing": "A morning briefing: one plain sentence on each of the New York Times' 5 newest top stories, all on one page.",
+    "trigger:nyt": "Keeps the 5 newest stories from the New York Times Top Stories feed."
+  },
+  "examples": {
+    "workflow:nyt-briefing": [
+      {
+        "title": "This morning's top stories",
+        "path": "If: a story",
+        "gets": "The 5 newest New York Times top stories",
+        "does": [
+          "One sentence each",
+          "Put together",
+          "Made into one page"
+        ],
+        "ok": "A one-page briefing of the 5 stories, opened for you; nothing sent."
+      }
+    ],
+    "trigger:nyt": [
+      {
+        "title": "New stories",
+        "path": "If: new stories",
+        "gets": "The NYT Top Stories feed",
+        "does": [
+          "Reads the newest stories",
+          "Keeps the 5 newest"
+        ],
+        "ok": "The 5 go into one run of the briefing."
+      },
+      {
+        "title": "Feed won't load",
+        "path": "If: the feed won't load",
+        "gets": "The NYT Top Stories feed",
+        "does": [
+          "Can't read the feed"
+        ],
+        "ok": "Nothing to brief; it says so."
+      }
+    ]
+  },
+  "results": {
+    "workflow:nyt-briefing": {
+      "If: a story": [
+        {
+          "k": "file",
+          "t": "Today's briefing page with every story, opened"
+        },
+        {
+          "k": "untouched",
+          "t": "Nothing is sent anywhere"
+        }
+      ]
+    },
+    "trigger:nyt": {
+      "If: new stories": [
+        {
+          "k": "inbox",
+          "t": "Each story gets a workflow ID, so it is never summarised twice"
+        },
+        {
+          "k": "next",
+          "t": "All 5 → NY Times morning briefing, as one run"
+        },
+        {
+          "k": "untouched",
+          "t": "The feed: nothing is changed"
+        }
+      ],
+      "If: the feed won't load": [
+        {
+          "k": "stop",
+          "t": "Says the feed couldn't be read and stops"
+        }
+      ]
+    }
+  },
+  "format": 2,
+  "cards": {
+    "workflow:nyt-briefing": {
+      "nyt": {
+        "title": "New York Times top stories",
+        "item": "a story",
+        "arrives": "appears on",
+        "place": "New York Times",
+        "with": "the 5 newest stories in the Top Stories feed",
+        "ends": [
+          {
+            "result": "A briefing page with one-sentence summaries of each story",
+            "when": "each of the 5 newest stories is summarized",
+            "paths": [
+              "If: a story"
+            ]
+          }
+        ],
+        "of": {
+          "start": "68041d125ad4",
+          "ends": "451b62d6c957"
+        }
+      },
+      "~steps": {
+        "summarise": {
+          "says": "Writes one plain sentence about each story, using its free headline and summary.",
+          "points": [],
+          "answers": [],
+          "of": "c64ef1baccac"
+        },
+        "combine": {
+          "says": "Keeps the stories in the New York Times feed's order.",
+          "points": [],
+          "answers": [],
+          "of": "94cf06272acb"
+        },
+        "page": {
+          "says": "Puts every story on one page and opens it for you.",
+          "points": [
+            [
+              "Never",
+              "sends anything to anyone"
+            ],
+            [
+              "Accounts",
+              "none needed"
+            ]
+          ],
+          "answers": [],
+          "of": "a35bed25cd39"
+        }
+      }
+    }
+  }
+}

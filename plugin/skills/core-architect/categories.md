@@ -16,4 +16,4 @@ means the same area: the folder's line wins.
 
 **Adding one.** When nothing fits, the architect proposes a new category in its plan, with a one-line meaning,
 and adds it on a yes: to the folder's own list (an install, or the plugin's source repo for its own workflows),
-or here only for the plugin's own skills (the engine and the demo, in its source repo).
+or here only for the plugin's own skills (the engine, in its source repo).

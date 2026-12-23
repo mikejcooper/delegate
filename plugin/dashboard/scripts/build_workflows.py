@@ -12,6 +12,7 @@ still written so the board stays live, but any problem is printed as an ERROR an
 
     python3 -I .claude/dashboard/scripts/build_workflows.py
 """
+import glob
 import json
 import os
 import re
@@ -502,7 +503,7 @@ def merge_user(defs, errs):
                     continue   # a category several skills share, or one the plugin already has: the first one stands
                 else:
                     errs.append(f"{paths.rel(path)}: {part}.{k} already exists; pick another name")
-        for part in ("summaries", "examples", "results"):   # the page's lines, keyed workflow:<id> / trigger:<key>
+        for part in ("summaries", "examples", "results", "cards"):   # the page's lines, keyed workflow:<id> / trigger:<key>
             for k, v in (extra.get(part) or {}).items():
                 defs.setdefault(part, {}).setdefault(k, v)
         have = {w["id"] for w in defs["workflows"]}
@@ -570,7 +571,7 @@ def merge_debug(defs):
         w["debug"] = {"slug": m["slug"], "skill": sk, "from": m.get("from_zip", ""), "version": m.get("version", ""),
                       "note": m.get("note", ""), "runs": m.get("runs") or [], "changed": m.get("changed") or [],
                       "folder": paths.rel(m["root"]), "imported": m.get("imported", "")}
-        for part in ("summaries", "examples", "results"):
+        for part in ("summaries", "examples", "results", "cards"):
             v = (board.get(part) or {}).get("workflow:" + str(old))
             if v is not None:
                 defs.setdefault(part, {})["workflow:" + wid] = v
@@ -863,7 +864,7 @@ def followups(defs, errs):
 
 
 def lesson_versions(defs):
-    """Each case kind's lessons (path_model._learned) get the version that first held them: the first saved
+    """Each rule on a Playbook (a case kind's lessons, path_model._learned; a workflow's own ## Rules) gets the version that first held them: the first saved
     version whose skill folder has the lesson's words, with its date; still only in the draft: "draft". Never an
     error: without a history the lessons just have no version."""
     try:
@@ -885,22 +886,108 @@ def lesson_versions(defs):
         return texts[(commit, sk)]
     for w in defs["workflows"]:
         sk, H = w.get("history_skill"), w.get("history") or []
+        les = [le for p in w.get("playbook") or [] for le in p.get("rules") or []]
+
+        def walk(steps):
+            for st in steps or []:
+                les.extend(st.get("learned") or [])
+                walk(st.get("kids"))
         for k in w.get("case_kinds") or []:
-            for st in k.get("path") or []:
-                for le in st.get("learned") or []:
-                    key = norm(le.get("key"))[:60]
-                    hit = next((x for x in H if key and x.get("commit") and key in text_at(x["commit"], sk)), None) if sk else None
-                    if hit:
-                        le["v"], le["at"] = hit["v"], hit.get("t")
-                    elif w.get("edited") or not H:
-                        le["v"] = "draft"
+            walk(k.get("path"))
+            les += k.get("loose") or []
+        for le in les:
+            old = next((x for x in H if x.get("v") == le.get("since")), None) if le.get("since") else None
+            if old:
+                le["v"], le["at"] = old["v"], old.get("t")
+                continue
+            key = norm(le.get("key"))[:60]
+            hit = next((x for x in H if key and x.get("commit") and key in text_at(x["commit"], sk)), None) if sk else None
+            if hit:
+                le["v"], le["at"] = hit["v"], hit.get("t")
+            elif w.get("edited") or not H:
+                le["v"] = "draft"
+
+
+def _ways(w, key):
+    """What happens for each answer of a choice, from the board's own steps (the Path drops them inside a loop or a
+    stage): [{"when", "then", "via": the steps only that answer runs, "ends"}]."""
+    s = next((x for x in w.get("steps") or [] if x.get("key") == key), None) or {}
+    out = []
+    for j, a in enumerate(s.get("alts") or []):
+        when, then = str(a.get("when") or "").strip(), str(a.get("then") or "").strip()
+        if not when:
+            continue
+        via = []
+        for b in w.get("steps") or []:
+            on = b.get("on") or {}
+            alts = on.get("alt") if isinstance(on.get("alt"), list) else [on.get("alt")]
+            if on.get("step") == key and j in alts and str(b.get("title") or "").lower() != then.lower():
+                via.append(b.get("title") or "")
+        out.append(dict({"when": when[:1].upper() + when[1:], "then": then[:1].upper() + then[1:]},
+                        **({"via": via} if via else {}), **({"ends": True} if a.get("ends") or a.get("k") == "stop" else {})))
+    return out
+
+
+def _agent_rules(w):
+    """{rule: who made it ("you" or "usual")} of the agent idea a workflow was built from (its build.json), for a skill
+    written before its rules kept their source. {} when it wasn't, or the idea is gone."""
+    if not w.get("from_agent"):
+        return {}
+    home = os.path.expanduser(os.environ.get("DELEGATE_HOME") or "~/.delegate")
+    for p in glob.glob(os.path.join(home, "memory", "agents", "*", "build.json")):
+        try:
+            with open(p, encoding="utf-8") as fh:
+                B = json.load(fh)
+            if w["from_agent"] in (B.get("agent_id"), os.path.basename(os.path.dirname(p))):
+                return {_plain(r["rule"]): r.get("by") for r in B.get("rules") or [] if r.get("rule")}
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return {}
+
+
+def _plain(t):
+    return re.sub(r"\s+", " ", str(t or "")).strip().rstrip(".").lower()
+
+
+def skill_rules(w):
+    """A workflow's own rules from its SKILL.md: "## Rules" (each with its step and "(from …)", rule 37), or the older
+    "## Your rules", whose source is only known when its agent idea still says. -> [(step title or "", lesson)]"""
+    sk = (w.get("match") or {}).get("skill")
+    _, p = entries.skill_file(sk) if sk else (None, None)
+    if not p:
+        return []
+    try:
+        with open(p, encoding="utf-8") as fh:
+            md = fh.read()
+    except OSError:
+        return []
+    m = re.search(r"^## (Rules|Your rules)[ \t]*\n(.*?)(?=^## |\Z)", md, re.M | re.S)
+    if not m or (m.group(1) == "Rules" and not re.search(r"^- At \*\*|\(from [^\n]+\)", m.group(2), re.M)):
+        return []        # an older "## Rules" of how to run, with no steps or sources: not the Playbook's
+    import path_model
+    by, out = _agent_rules(w), []
+    for b in re.findall(r"^- (.+(?:\n  +\S.*)*)", m.group(2), re.M):
+        b = re.sub(r"\s*\n\s*", " ", b).strip()
+        old = re.search(r"(?:,\s*|\s*\()since (v\d+)\)$", b)   # an older rule, written down later: the version it was in
+        if old:
+            b = b[:old.start()] + ("" if b[old.start():].lstrip().startswith("(") else ")")
+        r = path_model.rule_line(b)
+        src, mine = r["from"], r["mine"]
+        if not src and not mine:
+            who = by.get(_plain(r["text"]))   # nobody saved it: "Not recorded", never a guess at who
+            src, mine = ("you, when it was built", False) if who == "you" else ("", who == "usual")
+        mine = mine or bool(re.match(r"^claude\b", src, re.I))
+        out.append((r["step"], dict(path_model.lesson(r["text"], src, mine), **({"since": old.group(1)} if old else {}))))
+    return out
 
 
 def step_playbook(defs):
-    """A workflow without case kinds gets a Playbook too (w["playbook"]): each step a line in plain words (its short
-    explainer), under its stage when it has stages, with the version that added or last changed it, found from the
+    """A workflow without case kinds gets a Playbook too (w["playbook"]): its steps, under their stage or loop when it
+    has them, each with its own rules ("rules", from the skill's ## Rules) and a choice's answers ("ways"); a rule that
+    names no step comes first, under Whole workflow. A step's "le" is its line in plain words (its short explainer), what
+    the page shows for a workflow with no saved rules, with the version that added or last changed it, found from the
     history's change lines ('+ Added step "X"', '~ Reworded "X"', renamed to "X"), else its first version; a step the
-    open draft adds or changes is "draft". The version's own note is where it was learnt."""
+    open draft adds or changes is "draft". Its source is that change, else "Not recorded"."""
     for w in defs["workflows"]:
         if w.get("case_kinds") or not w.get("path"):
             continue
@@ -925,16 +1012,45 @@ def step_playbook(defs):
 
         def add(st, sec):
             t = str(st.get("short") or st.get("line") or "").strip()
-            le = dict({"t": (st.get("title") or "") + (": " + t if t else ""), "guess": False, "key": st.get("key") or ""},
+            le = dict({"t": t or st.get("title") or "", "guess": False, "key": st.get("key") or ""},
                       **ver(st.get("title") or "", st.get("key") or ""))
-            out.append({"sec": sec, "n": st.get("n"), "title": st.get("title"), "key": st.get("key"), "le": le})
-        for st in w["path"]:
-            kids = st.get("kids") or []
-            if kids and str(st.get("key") or "").startswith("stage:"):
-                for k in kids:
-                    add(k, st.get("title"))
+            if le.get("how"):
+                day = time.strftime("%d %b", time.localtime(le["at"])).lstrip("0") if le.get("at") else ""
+                le["src"] = {"label": "A change" + (f", {day}" if day else ""), "kind": "change"}
             else:
-                add(st, "Steps")
+                le["src"] = {"label": "Not recorded", "kind": "none"}
+            ways = _ways(w, st.get("key")) if st.get("key") else []
+            out.append(dict({"sec": sec, "n": st.get("n"), "title": st.get("title"), "key": st.get("key"), "le": le},
+                            **({"ways": ways} if ways else {})))
+        def walk(steps, sec):
+            """A stage's or a loop's own steps under its title; the steps around a loop under First and Then."""
+            looped = any(x.get("loop") or str(x.get("key") or "").startswith("loop:") for x in steps)
+            seen = False
+            for st in steps:
+                kids, key = st.get("kids") or [], str(st.get("key") or "")
+                loop = bool(st.get("loop")) or key.startswith("loop:")
+                if kids and (loop or key.startswith("stage:")):
+                    walk(kids, st.get("title"))
+                    seen = seen or loop
+                else:
+                    add(st, sec or ("Steps" if not looped else "Then" if seen else "First"))
+        walk(w["path"], None)
+        loose, same = [], lambda x, y: _plain(x).rstrip("?") == _plain(y).rstrip("?")
+        order = [s.get("title") or "" for s in w.get("steps") or []]
+        at = lambda t: next((i for i, x in enumerate(order) if same(x, t)), -1)
+        for step, le in skill_rules(w):
+            row = next((x for x in out if step and same(x["title"], step)), None)
+            if step and not row and at(step) >= 0:      # a step inside a choice's answer: a row of its own, in step order
+                s = w["steps"][at(step)]
+                row = {"sec": "Steps", "n": "", "title": s["title"], "key": s.get("key") or "", "le": None}
+                i = next((i for i, x in enumerate(out) if at(x["title"]) > at(step)), len(out))
+                out.insert(i, row)
+            if row:
+                row.setdefault("rules", []).append(le)
+            else:
+                loose.append(le)
+        if loose:
+            out.insert(0, {"sec": "Whole workflow", "n": "", "title": "Whole workflow", "key": "", "le": None, "rules": loose})
         w["playbook"] = out
 
 
@@ -1312,6 +1428,23 @@ def summaries(defs):
                 print(f"WARN {w['id']}: steps with no makes (2 to 5 words on their line, rule 23): {', '.join(miss)}")
 
 
+def card_lines(defs):
+    """The words on the GOES IN and COMES OUT cards (cards.py), each part only while what it was written from is
+    still true: an old one is left off (the page then says it in a standard sentence) and named here."""
+    import cards
+    import step_text
+    old = []
+    for w in defs["workflows"]:
+        if cards.skill_of(w).startswith("workflow-") and w.get("steps") and not w.get("draft"):
+            w["cards"], stale = cards.fresh(defs, w)
+            stale = step_text.attach(defs, w) or stale   # what each step says when it is opened
+            if stale and w.get("category") != "debugging":
+                old.append(w["id"])
+    defs.pop("cards", None)
+    if old:
+        print(f"WARN cards: missing or out of date for {', '.join(old)}: cards.py write <skill> writes them (rule 31)")
+
+
 def page_lines(defs):
     """Examples and each path's results live apart from the workflows (top-level "examples" and "results", like
     "summaries"), so writing or editing them never turns a workflow into a draft. Copied in here for the page."""
@@ -1395,6 +1528,7 @@ def main():
         defs = json.load(fh)
     merge_errs = []
     merge_user(defs, merge_errs)
+    card_lines(defs)   # first: cards.py works from the definitions as they are kept, before the build adds to them
     try:   # a case workflow's kinds and knowledge come from its skill folder (kinds/*.md, knowledge.md)
         import skill_kinds
         skill_kinds.attach(defs)
@@ -1435,8 +1569,8 @@ def main():
     defs.pop("_about", None)
     names(defs)
     attach_history(defs)
-    lesson_versions(defs)
     step_playbook(defs)
+    lesson_versions(defs)
     tests_check(defs, merge_errs)
     merge_errs += page_lines(defs)
     examples_check(defs, merge_errs)

@@ -138,7 +138,10 @@ in "open" is left.
    Then build.json: the design, trigger, data (with each kept file's name),
    systems, needs, steps, examples, rules (each answer as a rule, with its
    field and value when it sets one: who sees it, when it runs, how it
-   decides), and names (category from the user's categories, a short name).
+   decides; "by": you or usual; "step": the title of the step it belongs
+   to, when it is one step's; and "from" when it came from their work and
+   not from an answer: which cases or notes, and their days, e.g. "2 cases,
+   2 and 4 Dec"), and names (category from the user's categories, a short name).
    "open" empty. Write Key findings (3 to 5) from the whole file. Status:
    "done".
 8. If the folder already has investigation.json with status "asking" or

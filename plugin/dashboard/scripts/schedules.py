@@ -10,6 +10,8 @@ scheduled-task calls; the dispatcher asks `window` at the start of a scheduled r
                          save it; prints the plan: the trigger, each scheduled task (id, cron, title) and its prompt
     schedules.py pause|resume|remove <workflow>
                          prints the task ids to pause, resume or delete
+    schedules.py synced <workflow>
+                         its scheduled tasks are now on the model and effort picked on the Builder (models.py)
     schedules.py list    every schedule, with its next run
     schedules.py window <trigger> [--now ISO]
                          for a scheduled run: when it was due, whether it is late, and how far back to look
@@ -142,7 +144,9 @@ def plan(trig, wf, sc):
         tasks = [{"task_id": f"workflow-{short}" + (f"-{i + 1}" if i else ""), "cron": c,
                   "title": f"Workflow schedule: {short}" + (f" ({i + 1})" if i else "")} for i, c in enumerate(crons(sc))]
         note = "Create each task with its cron (local time) and this prompt; they run while the Claude app is open."
-    return {"trigger": trig["id"], "workflow": wf, "schedule": when, "request": req,
+    import models
+    mo = models.chosen(trig["id"])
+    return {"trigger": trig["id"], "workflow": wf, "schedule": when, "request": req, "model": mo["id"], "effort": mo["effort"],
             "prompt": prompt, "tasks": tasks, "note": note}
 
 
@@ -192,6 +196,18 @@ def cmd_state(a, what):
     out({"trigger": trig["id"], "workflow": wf, what: True, "tasks": cur.get("tasks", []),
          "next": {"pause": "update each task with enabled: false", "resume": "update each task with enabled: true",
                   "remove": "delete each task"}[what]})
+
+
+def cmd_synced(a):
+    import models
+    trig, wf = trigger_of(a.workflow)
+    data = load()
+    if trig["id"] not in data:
+        out({"error": f"{wf} has no schedule"}, 1)
+    data[trig["id"]]["runs_on"] = models.words(models.chosen(trig["id"]))
+    os.environ["DELEGATE_BUILD_LATER"] = "1"   # nothing on the page changes
+    save(data)
+    out({"trigger": trig["id"], "workflow": wf, "runs_on": data[trig["id"]]["runs_on"]})
 
 
 def cmd_list(_a):
@@ -265,13 +281,20 @@ def cmd_window(a):
     if not prev or since > now - dt.timedelta(hours=24):
         since = min(since, now - dt.timedelta(hours=24))   # never less than the trigger's usual day
     fmt = lambda t: t.astimezone().strftime("%a %H:%M") if t else ""
-    out({"trigger": a.trigger, "schedule": entries_text(sc) if sc else "", "due": due.isoformat(timespec="minutes") if due else "",
+    import models
+    mo, on = models.chosen(a.trigger), (cur or {}).get("runs_on", "")
+    # the user picked another model on the Builder since the task was set: this run is still on the old one, the next
+    # won't be. With no pick of theirs the task is left alone
+    task = {} if not cur or on == models.words(mo) or not models.picked(a.trigger) else {"update_task": {
+        "tasks": cur.get("tasks", []), "model": mo["id"], "effort": mo["effort"],
+        "then": f"schedules.py synced {a.trigger}"}}
+    out({**task, "trigger": a.trigger, "schedule": entries_text(sc) if sc else "", "due": due.isoformat(timespec="minutes") if due else "",
          "late": late, "since": since.astimezone().isoformat(timespec="minutes"),
          "line": {"type": "Scheduled", "step": "Scheduled run", "title": "Started by its schedule",
                   "result": ("Due " + fmt(due) + ", started late: the app was closed" if late else "Started on time") +
                             "; looking back to " + fmt(since),
                   "status": "done", "schedule": entries_text(sc) if sc else "", "due": fmt(due) if late else "",
-                  "since": fmt(since) if late else "",
+                  "since": fmt(since) if late else "", **({"ran_on": on} if on else {}),
                   "because": "The app runs it on its schedule; a late run looks back to the last finished run so nothing is missed"}})
 
 
@@ -281,6 +304,7 @@ def main():
     s = sub.add_parser("set"); s.add_argument("workflow"); s.add_argument("when")
     for c in ("pause", "resume", "remove"):
         sub.add_parser(c).add_argument("workflow")
+    sub.add_parser("synced").add_argument("workflow")
     sub.add_parser("list")
     w = sub.add_parser("window"); w.add_argument("trigger"); w.add_argument("--now")
     a = ap.parse_args()
@@ -288,6 +312,8 @@ def main():
         cmd_set(a)
     elif a.cmd in ("pause", "resume", "remove"):
         cmd_state(a, a.cmd)
+    elif a.cmd == "synced":
+        cmd_synced(a)
     elif a.cmd == "list":
         cmd_list(a)
     else:

@@ -27,7 +27,7 @@ the first stops.
 | **Inbox** `workflows.html` (the board's home) | What happened: every item, run or not, grouped by the request that pulled it in, with each run's steps and path; views; Run triggers | `board-data.js` + `workflows-data.js` + `views.json` | `scripts/build_board.py` (from `traces/*.jsonl`; `--watch` keeps it live) |
 | **Builder** `workflow-viewer.html` (was the Workflow Viewer; old `workflows.html?w=…` links land here) | What can happen: each workflow, with real runs and "If…" examples | `workflows-data.js` + `board-data.js` | `scripts/build_workflows.py` (from `workflows.json` + each skill's SKILL.md) |
 | **Memory** `memory.html` | Your work memory, from Delegate for Mac (the menu-bar app that notes how you work): its pages (`memory/`, served by this server at `/today?embed=1`, their data through `memory/memory_api.py` run with the app's Python) in a frame, or, before that, how to set it up; its buttons copy `delegate set up memory` and `delegate check memory` (the memory manager, `core-memory`, through `scripts/memory_app.py`) | `/memory.json` (the app's status in `~/.delegate`, read fresh on each request; never what it recorded) | `scripts/memory_status.py` |
-| **Analytics** `analytics.html` | What Delegate cost and what it ran: spend split by what it was for, as a figure each and by day (Running workflows, Building & editing, Memory app) plus Testing (tries, test runs and test requests), which "Real use" (the default) leaves out so the figures read as a user's would, and runs by workflow (runs, needed you, usual time, cost per run), over 7 days, 30 days or all time. Chat work is counted only in turns where a Delegate skill ran, never work on Delegate itself, at API list prices (`scripts/prices.json`) | `/analytics.json` (read fresh: `costs.jsonl` and `lean-reads.jsonl` in the history folder, the Mac app's `~/.delegate/data/spend.jsonl`, the run traces) | `scripts/analytics.py`, `scripts/meter.py` (the Stop hook writes one `costs.jsonl` line per Delegate turn; `meter.py backfill` once for past turns) |
+| **Analytics** `analytics.html` | What Delegate cost and what it ran: spend split by what it was for, as a figure each and by day (Running workflows, Building & editing, Memory app) plus Testing (tries, test runs and test requests), which "Real use" (the default) leaves out so the figures read as a user's would, and runs by workflow (runs, needed you, usual time, cost per run and, for a loop, per item: a loop's run is one row that opens to its items, each an even share of its cost), over 7 days, 30 days or all time. Chat work is counted only in turns where a Delegate skill ran, never work on Delegate itself, at API list prices (`scripts/prices.json`) | `/analytics.json` (read fresh: `costs.jsonl` and `lean-reads.jsonl` in the history folder, the Mac app's `~/.delegate/data/spend.jsonl`, the run traces) | `scripts/analytics.py`, `scripts/meter.py` (the Stop hook writes one `costs.jsonl` line per Delegate turn; `meter.py backfill` once for past turns) |
 
 **The top bar** (`topbar.js`) is the same on all three pages: **Delegate** on the left, the
 **Inbox · Builder · Memory** switch in the middle, then a live dot (its tooltip says when the board last updated) and one
@@ -52,7 +52,7 @@ stages, same status colours. The Builder draws its own card header, see "The wor
 **One Path (Core steps UI).** A kind's usual path, a case on it, and every created workflow's plan (a loop's and an open draft's too, its new and changed steps marked; not one still being drafted, nor a draft that removes a step) are drawn by
 `path.js` with `path.css` from the `path` the build puts on each workflow and kind (`scripts/path_model.py`): number ·
 face (✦ the agent, You, or someone's initial; ✓ when done) · title and one grey line (who · how long · when it applies ·
-whether it asks you; no tags) · the right side. A workflow step's grey line is its `tip` and, opened, its `what` (only the part the tip doesn't already say); a loop is one step, "For each …", with its steps as sub-steps. A step that opens has a quiet grey › that turns purple on hover (board 15). At most 6 steps at the top; sub-steps (2.1) are the only nesting.
+whether it asks you; no tags) · the right side. A plan (a workflow's or a kind's) has a **Simple | Details** switch at the right of its tabs (`Path.sw()`), one choice for every workflow, kept in the browser. Simple, the default, shows titles only, each with an ⓘ whose card holds the grey line; Details shows the line under every title. A run, a case and a picked example always show what happened. A stage's grey line is its `tip` (else its `makes`). A workflow step's grey line is its `tip` and, opened, its `what` (only the part the tip doesn't already say); a loop is one step, "For each …", with its steps as sub-steps and their titles in its line ("Each story in turn: Read it → Sum it up"). A step that opens has a quiet grey › that turns purple on hover (board 15). At most 6 steps at the top; sub-steps (2.1) are the only nesting.
 Opening a step explains it (design board 11 · 1b): its `In short:` sentence (else its `What:`), "good to know"
 bullets (what it learnt or decides there: the "when" bold, what happens underlined, who taught it a link to
 Knowledge), the facts the row doesn't show (**Where** · **Done when**), then its sub-steps. The sentence never repeats the
@@ -137,9 +137,25 @@ Top to bottom, for one workflow (`?w=<id>`):
    with Claude; the page never runs or changes anything itself (see "Actions" below). A core skill shows
    `Built in` and no buttons; a shared skill or a part that runs inside another has no **Run ▾**.
 2. **Tabs**, on a workflow or trigger page (not on a core or shared skill, a part, the all-triggers page or an
-   import): **Overview** · **Past runs N** · **Connections** · **Helper**, plus **Versions N** while it's open (only the
-   version link opens it; moving to another tab hides it again). `?tab=runs`, `?tab=helper` or `?tab=versions` opens on
-   that tab; an old `?tab=examples` opens the Overview, where the examples are.
+   import): **Overview** · **Playbook** · **Connections** · **Analytics** · **Share** · **More ▾** (**Versions N**,
+   **Helper**; the version link in the header opens Versions too). It is one fixed list for every workflow (`pageTabs` in
+   `workflow-viewer.html`; `tests/test_page_tabs.py`): only **Connections** depends on the workflow (no accounts, no tab),
+   and a tab with nothing in it yet says so. Change it there, for all of them, never for one workflow. The Overview's **more →** goes to the **Playbook**, which starts with
+   the same sentence (**← less** goes back), then has two parts. **Where the data comes from**: a line per account it
+   uses, what it reads there and whether it's connected. **The rules it follows**: by step, each with one label, where the
+   rule came from and the version that added it (`2 cases, 2 and 4 Dec · v1`, `You decided · v1`, `1 run · v2`; amber for
+   `Guess` and `Claude chose`), which opens the source, the version and **Correct it** under the rule; a choice's answers
+   are listed with its step. A case workflow's kinds fold, one open at a time. The rules come from the skill's `## Rules`
+   (core-architect rule 37) or its `kinds/*.md`, never from a guess: a source nobody saved says **Not recorded**, and a
+   workflow with no saved rules shows its steps instead (`path_model.rule_source`, `build_workflows.skill_rules`;
+   `tests/test_playbook.py`). `?tab=runs` opens the steps card's **Activity** tab, where the runs are; `?tab=helper` or `?tab=versions` opens on
+   that tab; an old `?tab=examples` or `?tab=memory` opens the Overview, where the
+   examples and Memory's suggested updates are. There, unticking a change leaves it out of this draft; its cross
+   **dismisses** it (`POST /memory/suggestion`: `agent-ideas/dismissed.json`, or the agent's `suggestions.json`), with
+   an optional reason and Undo, and the agent finder is told not to suggest it again. **Past suggestions**, under
+   **Versions**, lists the ones used (from `made.json`, with the version they came in) and dismissed (**Bring back**);
+   `tests/test_dismissed.py`. A workflow built from an
+   agent idea says how it was built under its **Versions**.
    **Helper** is the actions (`helperActions`): every thing you can do to the workflow, grouped (Run it, Schedule,
    Change it, Tests and examples, Manage), each a card with its exact chat line and **Copy**; cards follow its state
    (Publish only with a draft, Undo after a change, Pause only with a schedule).
@@ -148,12 +164,41 @@ Top to bottom, for one workflow (`?w=<id>`):
    `entries.parse_schedule`). Every scheduled run runs its items; anything that needs a yes waits on the Inbox. The build puts it on its trigger's entry;
    `RunPath.nextRun` works out the next time. The Overview shows a **Schedule** row (with **change**, which copies
    `change schedule workflow …`), its sidebar row a small clock, its live bar says when it runs, and the ⋯ menu offers
-   **Schedule it** (or Change / Pause the schedule). On the Inbox, a request whose trace header has `schedule`
+   **Schedule** (or Change / Pause schedule). On the Inbox, a request whose trace header has `schedule`
    (plus `due` and `since` when it ran late) is titled "Scheduled, …" with a clock, and the default view (All items) opens
    with one quiet row, "N scheduled workflows · next run …", whose **View scheduled ›** opens the built-in
    **Scheduled** view (in the sidebar once there is a schedule; its count is the schedules): each schedule and its
    next run (or paused) at the top, then the items scheduled runs found.
+   **Which model, and how much it thinks.** The button beside "Workflow steps" (`mdlChip`) names the model family and
+   the thinking level ("Sonnet Medium") and opens a menu: the default, Sonnet medium, suggested for every
+   workflow, with **Use it** when something else is picked, then Haiku, Sonnet (the default), Opus and Fable, with **How much it thinks** (Low to Max) under the one
+   picked. It is a run setting kept by `scripts/models.py` in the data folder's `config/models.json`, saved by the board
+   server (`GET /models.json?trigger=…`, `POST /model`): no draft, no version, used from the next run. A plain run
+   starts that model's runner (`agents/workflow-runner*.md`: the same instructions, an exact model id each) with that
+   effort, a woken run gets `--model` and `--effort`, and a schedule's task is set to both; picked again later, the next
+   scheduled run updates its own task when it ends (`schedules.py window`'s `update_task`, then `schedules.py synced`); with nothing picked, the task is left alone and the menu says so.
+   Tests, tries, reruns and several workflows at once run on the chat's model. A workflow without a trigger has no button.
+   **Versions** are never on the button: each family means its latest, named only at the foot of the menu, and each run
+   keeps the exact one it was started with (`ran_on` in its trace, shown when the run is opened). When a new version
+   comes out, change its id in `models.py` and in its runner (`test_models.py` checks they agree).
+   **Steps** say what is inside them after their title, in grey ("2 steps"; a decision says nothing, its title is the question): the rows they open to, nothing
+   when there are none. The right side stays empty on a plan; a case or a run puts where it is there.
+   **An opened step** says one plain sentence, then a bullet for each possible answer ("**You said how many** → only that
+   many") or up to 3 short points ("**Skips:** offers and newsletters"). The words come from one fixed prompt
+   (`prompts/steps.md`, `scripts/step_text.py`) whose answers code checks, written with the cards below by `cards.py
+   write` and kept under the card's `~steps`; the page draws the bullets. Only a step whose title, `what`, `tip`, `makes`
+   or answers changed is written again; until then it shows its `what`. A case kind's steps
+   are written the same way (kept as `kind:<kind>/<step>`, from the skill's `kinds/` files), with up to 4 points beside
+   the answers: what Claude does, a rule that matters, and "**Done when:**". Their rules are under **What it learned**,
+   and the wording a reply follows opens from **The wording it uses**, one block for each version of it.
    Every box on the page has the same look: a bold header on a soft band, its content in a white list.
+
+**A case workflow's How it works** is two lists, a line a row: **What runs** (each start and when, "each case update")
+and **Kinds** (each kind and its steps). The longer words sit behind each row's ⓘ. On the right goes only what is true
+now: **Watching**, a source it couldn't reach, when it last ran, or how many cases are open and need you (their names are
+on the Cases tab). "Starts once published" is said once, above the lists. The model button is here only, never on a start's or
+kind's own page: one model runs the whole workflow. A row opens its own page, where the pills jump between the starts
+and kinds. A suggested tracker's page reads the same, with its own choices folded into one row.
 
 **Overview tab**, four boxes:
 
@@ -167,6 +212,18 @@ Top to bottom, for one workflow (`?w=<id>`):
    apart from each workflow, so adding or editing a line never turns a workflow into a draft. A skill's
    Definition block `summary:` wins once it has one. A page without either falls back to the description's
    first sentence.
+
+   **GOES IN and COMES OUT** say the same things in the same order on every workflow. Each is one line that opens on a click and starts shut (GOES IN: title and tag, plus any
+   connection problem; COMES OUT: the usual ending and "+2 other endings"; one ending alone has nothing to open). GOES IN: a title, one sentence
+   on how it starts, one tag (Working, Not working, You start it, Every day at 21:00, Not published yet…), and
+   the details: the last check, the last start, what it looks for and what was missed. COMES OUT: at most 4 groups
+   of endings, the usual one first, then "Nothing to do"; a group of several opens to each ending. The words are the
+   workflow's **card** (top-level `cards`, `"workflow:<id>"` → a start's id, or `-` with no trigger), filled in by one
+   fixed prompt (`prompts/cards.md`, `scripts/cards.py`) whose answers code checks. Everything about when it starts,
+   and whether it is working, is said by the page from the live schedule or watcher, never by the prompt.
+   `new_workflow.py create` and `change_workflow.py apply` write the card; it is kept until the start or the endings
+   change, and never makes a draft. After an edit by hand: `cards.py write <skill>` (`cards.py status` lists what is
+   out of date, and the build warns). A part that is out of date or missing is said in a plain standard sentence.
 2. **Workflow decisions** (Trigger decisions on a trigger): one row per decision, the whole row a button that opens
    its answers, the answer picked on the right ("· stops" or "· waits for you" when it does). On top, **Example**:
    a few chips and "+N more" (never "+1 more"), which opens every example's card (Comes in, Steps, You get); a chip
@@ -190,7 +247,8 @@ Top to bottom, for one workflow (`?w=<id>`):
    result (top-level `results`, below), **Not touched** last. With no example picked: "Depends", every such step
    marked as only on some routes.
 
-**Past runs tab**: every run, newest first: when, version (`v0` before version history started), the verdict and
+**Past runs tab** (only where there is no Activity tab: a debugging copy, a trigger's own page, a hand-made case
+workflow): every run, newest first: when, version (`v0` before version history started), the verdict and
 path, the Inbox's status word (Done, Needs you, Check this, Failed, Stopped), **View here** · **Inbox ↗**.
 
 **Examples tab**: one card per example (top-level `examples`, below): **Gets**, **Does** (numbered), **When it works** (or
@@ -201,12 +259,9 @@ With none written, the tab says so and copies a request for them.
 **Versions tab**: the draft (with its changes and impact review) and every version, newest first, each with its
 note and its runs. A run's version chip on Past runs opens it at that version.
 
-**Actions.** **Run ▾** has two groups, each under a coloured header: amber *For real · uses your real accounts*
-and green *Test on fake data · nothing real touched*. Each choice has an icon, a name and one short line: "Latest
-item" (`run workflow <name> on the latest item`), led by "Run workflow" (its trigger's first phrase: fetches new
-items and runs each; only when it has a trigger), "An item you choose" (`run workflow <name> on `), "This path"
-(`test workflow <name> path <the path's words>`, for the path the decisions pick, when it has a test case) and
-"Every path" (`test workflow <name>`), or "Add tests first" when there are none. **Every copy on the board, on
+**Actions.** **Run ▾** on a workflow has two choices, each with an icon, a name and one short line: "Run workflow"
+(`delegate run <name>`: gets what's new and runs it; only when it has a trigger) and "An item you choose"
+(`run workflow <name> on `). Tests aren't in it: "Test it" is under **More ▾ → Helper**. **Every copy on the board, on
 both pages, looks the same** (`TopBar.copy` in topbar.js): the button clicked pulses green, and one toast at the
 bottom says "Copied", shows the text on a single line (cut short with …, in full on hover) and fades after 4 seconds
 (it stays while the pointer is on it). When the browser blocks copying, the toast shows the text selected to copy by
@@ -306,8 +361,8 @@ its runs (the `<wf>-a<n>` traces), the times a trigger found it again (`link_wf`
   flow, steps and details.
 - **The page changes nothing and runs nothing.** Every button that does something copies one line for the Claude
   chat and shows it in a note; the work happens when that line is pasted there. Only moving between pages and
-  opening, folding or filtering what is on screen happen on the page itself. The board server is read-only (any
-  POST is refused), so there is no other way in.
+  opening, folding or filtering what is on screen happen on the page itself. The board server refuses changes to
+  workflows and runs; the one setting the Builder saves itself is **Runs on** (`models.py`), the model a workflow uses.
 
   | Button | Copies |
   |---|---|
@@ -551,6 +606,12 @@ Every skill and its board definition has a hidden history, separate from the pro
 - **Versions.** Each skill gets v1, v2, ... : a new version whenever its folder or its board definition
   changed in a save. The build adds them to each workflow as `history` (never written by hand), with the
   board changes worked out in plain words (steps added, removed, renamed, options changed, examples).
+- **Which Delegate built it.** A new workflow keeps the Delegate version that built it as `built_with` in its board
+  definition (`new_workflow.py create`, `starter.py`): it stays the same through its publish, changes, undo, renames
+  and shares, and never makes a draft. Each version saved also keeps the Delegate that made it (`delegate`; not for
+  "History started" or outside edits). The Versions tab shows both. `skill_history.py built --before 0.18.0` lists the
+  workflows built by an older one, for a release that improves how workflows are built; `built_with` null means
+  from before this was recorded, which counts as older.
 - **Runs.** `item_id.py record --status started` stores the skill's version on the ledger line (`version`),
   saving any unsaved change first, so the number is exact. The run list shows it as a chip; an older
   version is marked, and clicking it opens the history at that version.

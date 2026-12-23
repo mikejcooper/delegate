@@ -500,8 +500,12 @@ def attach(defs):
         w["knowledge"] = knowledge(folder=folder)
         w["skill_files"] = run_files(folder=folder)
         w["kinds_from"] = "skill"
+        known = list(dict.fromkeys(c for k in w["case_kinds"] for c in k.get("from_cases") or []))
         for k in w["case_kinds"]:
-            k["path"] = path_model.from_kind(k, w["knowledge"])
+            full = dict(k, known_cases=known)      # so a rule's source can name the cases it came from
+            k["path"] = path_model.from_kind(full, w["knowledge"], w.get("kind_told"))
+            k["loose"] = path_model.loose_rules(full)
+        w.pop("kind_told", None)
         w["knowledge_new"] = [x for x in suggestions(sk) if x.get("status") == "new"]
 
 

@@ -494,8 +494,8 @@ def agent_slug(name):
 
 def agent_dir(mem, aid):
     """An older agent idea's folder (memory/agents/, from the agent finder before agent_ideas.py): the real folder
-    whose agent.json names this id, or None. Read only: kept for the workflows built from one (their Builder Memory
-    tab's "How it was built")."""
+    whose agent.json names this id, or None. Read only: kept for the workflows built from one (the Builder's
+    "How it was built", under Versions)."""
     root = mem / "agents"
     for d in sorted(root.iterdir()) if root.is_dir() else []:
         if d.is_dir() and not d.is_symlink() and _owner(d) == aid:
@@ -564,7 +564,7 @@ def _built_from(aid):
 
 
 def built_story(src, aid):
-    """The Builder's Memory tab for a workflow built from an agent idea (its board definition's from_agent): how it
+    """The Builder's Versions tab (How it was built) and suggested updates, for a workflow built from an agent idea (its board definition's from_agent): how it
     was built, read from the agent's folder (agent.json, investigation.json, build.json), and the updates Memory
     suggests for it (suggestions.json in the folder: {"items": [{"id", "title", "detail", "step", "status"}]}, open
     ones only). None when the folder isn't there."""
@@ -594,7 +594,7 @@ def built_story(src, aid):
         "built": {"at": built_at, "when": (b.get("trigger") or {}).get("when") or "",
                   "steps": [x for x in [(b.get("trigger") or {}).get("get_title")] + [s.get("title") for s in b.get("steps") or []] if x],
                   "dropped": (b.get("design") or {}).get("dropped") or []},
-        "suggestions": sg}
+        "suggestions": sg, "past": past_items(d)}
 
 
 def _built_from_idea(d, a):
@@ -627,7 +627,7 @@ def _built_from_idea(d, a):
         "built": {"at": built_at, "when": when,
                   "steps": [s.get("title") for t in things for s in t.get("steps") or [] if s.get("title")],
                   "dropped": []},
-        "suggestions": sg}
+        "suggestions": sg, "past": past_items(d)}
 
 
 def improving(src, skill):
@@ -642,7 +642,9 @@ def improving(src, skill):
             continue
         dd = a.get("deep") or {}
         sug = dd.get("suggest") or {}
-        u = update_of(data_dir, a)
+        u = a.get("update")
+        if a.get("dismissed"):
+            continue
         out.append({"name": a.get("name", ""), "summary": sug.get("short") or a.get("summary", ""), "update": u,
                     # the strip's Draft N changes: make_start writes the ticked ones and the note, this line starts it
                     "line": make_line(a.get("name", ""), deep_folder(mem, a.get("name", ""))) if u else "",
@@ -650,6 +652,80 @@ def improving(src, skill):
                     "missing": a.get("missing", ""), "changes": [o.get("do") for o in a.get("options") or [] if o.get("do")],
                     "saves_min_week": a.get("min_per_week") or 0, "deep": bool(dd.get("done") or sug)})
     return out
+
+
+def skill_names(data_dir, skill):
+    """A workflow's skill name and the ones it had before (a new workflow is renamed when it is published), so what the
+    person turned down stays turned down."""
+    out = {skill}
+    for f in sorted((data_dir / "known_workflows").glob("*.json")):
+        for w in _json(f, {}).get("workflows") or []:
+            if w.get("skill") == skill:
+                out |= set(w.get("was") or [])
+    return out
+
+
+def dismissed(mem, names):
+    """The changes the person dismissed on a workflow's Suggested update: agent-ideas/dismissed.json, one {skill, what,
+    where, why, at} each. The agent finder reads it too, so it doesn't suggest them again."""
+    return [x for x in _json(mem / "agent-ideas" / "dismissed.json", []) if x.get("skill") in names and x.get("what")]
+
+
+def _same(a, b):
+    return " ".join(str(a).lower().split()).rstrip(".") == " ".join(str(b).lower().split()).rstrip(".")
+
+
+def set_change(src, skill, what, status, why="", where=""):
+    """Dismiss one change of a suggested update (again with a why: its reason), or open: bring it back. Says whether the
+    change is in what Memory suggests now ("now"): one brought back after the finder moved on isn't."""
+    import fcntl
+    what = what.strip()
+    if status not in ("dismissed", "open") or not skill or not what:
+        raise ValueError(status)
+    data_dir, mem = _roots(src)
+    f, names = mem / "agent-ideas" / "dismissed.json", skill_names(data_dir, skill)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with open(f.with_suffix(".lock"), "w") as lock:   # each request is its own process: one at a time
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        xs = _json(f, [])
+        old = next((x for x in xs if x.get("skill") in names and _same(x.get("what", ""), what)), None)
+        xs = [x for x in xs if x is not old]
+        if status == "dismissed":
+            xs.append({"skill": skill, "what": what, "where": where or (old or {}).get("where", ""), "why": why,
+                       "at": (old or {}).get("at") or dt.datetime.now().isoformat(timespec="seconds")})
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(xs, indent=1, ensure_ascii=False))
+        tmp.replace(f)
+    return {"ok": True, "now": any(_same(what, w) for x in improving(src, skill)
+                                   for w in [r["what"] for r in (x["update"] or {}).get("changes") or []] + [x["summary"]])}
+
+
+def past_changes(src, skill):
+    """A workflow's Past suggestions from the agent finder, newest first: the changes dismissed (dismissed.json) and the
+    ones made (each idea folder's made.json; its make.json says which changes, when it is that one)."""
+    data_dir, mem = _roots(src)
+    names = skill_names(data_dir, skill)
+    out = [{"what": x["what"], "where": x.get("where", ""), "why": x.get("why", ""), "at": x.get("at", ""), "status": "dismissed"}
+           for x in dismissed(mem, names)]
+    for f in sorted((mem / "agent-ideas").glob("*/made.json")):
+        items = [x for x in (_json(f, {}) or {}).get("items") or [] if x.get("skill") in names]
+        mk = _json(f.parent / "make.json", {}) or {}
+        for i, x in enumerate(items):
+            at, rows = str(x.get("at", "")), []
+            if i == len(items) - 1 and mk.get("skill") in names and mk.get("status") == "done" and str(mk.get("started", ""))[:16] <= at[:16]:
+                gone = set((mk.get("implement") or {}).get("off") or [])
+                rows = [{"what": c["what"], "where": " \u00b7 ".join(y for y in (c.get("for"), c.get("step")) if y)}
+                        for c in mk.get("changes") or [] if c.get("what") and c["what"] not in gone and not c.get("already")]
+            for r in rows or ([{"what": x["summary"], "where": ""}] if x.get("summary") else []):
+                out.append({**r, "why": "", "at": at, "status": "used"})
+    return sorted(out, key=lambda x: x["at"], reverse=True)
+
+
+def past_items(d):
+    """The same, for a built agent's own suggestions.json: the ones dismissed or fixed."""
+    xs = _json(d / "suggestions.json", {}).get("items", [])
+    return [{"id": x.get("id"), "what": x.get("title", ""), "where": x.get("step", ""), "why": x.get("why", ""), "at": x.get("at", ""),
+             "status": "used" if x["status"] == "fixed" else "dismissed"} for x in xs if x.get("status") in ("dismissed", "fixed")]
 
 
 def set_suggestion(src, aid, sid, status, why=""):
@@ -901,7 +977,12 @@ def with_deep(ai, mem, weeks=None, data_dir=None):
         d = deep_folder(mem, a.get("name") or "")
         a["folder"], a["lines"] = _tilde(d) + "/", deep_lines(a.get("name") or "", d)
         if data_dir is not None:
-            a["update"] = update_of(data_dir, a)
+            t = a.get("target") or {}
+            gone = dismissed(mem, skill_names(data_dir, t.get("name", ""))) if a.get("status") == "improves" and t.get("kind") == "workflow" else []
+            a["update"] = update_of(data_dir, a, gone)
+            whole = not (a["update"] or {}).get("changes")   # nothing left to suggest: no longer offered
+            a["dismissed"] = bool(gone) and whole and (bool(a.get("changes")) or any(
+                _same(x["what"], w) for x in gone for w in (a.get("summary", ""), a.get("name", ""))))
             if a["update"]:
                 a["lines"]["make"] = make_line(a.get("name") or "", d)
                 a["lines"]["implement"] = implement_line(a.get("name") or "", d)
@@ -915,6 +996,8 @@ def with_deep(ai, mem, weeks=None, data_dir=None):
         a["built"] = (d / "build.json").exists()
         # an improvement's build.json holds the change to its workflow, not a new workflow's design
         a["change"] = (_json(d / "build.json", {}) or {}).get("change") if a["built"] else None
+    if ai.get("agents"):   # every change of an improvement dismissed: it leaves the Agents page too, unless it's being made
+        ai["agents"] = [a for a in ai["agents"] if not a.get("dismissed") or a.get("make")]
     return ai
 
 
@@ -1059,10 +1142,11 @@ _AT = re.compile(r",?\s*(\d{1,2} [A-Z][a-z]{2}(?: \d{1,2}:\d{2})?)\s*$")
 _WHO = re.compile(r"(?<!^)\b([A-Z][a-z]+ [A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?:'s)?\b")
 
 
-def update_of(data_dir, a):
+def update_of(data_dir, a, gone=()):
     """An idea that changes a Delegate workflow, as its card and update page show it: the workflow's steps by
     start, and one row per change (the finder's rows that say the same change are one), each under the step it
-    changes with the times the person did it by hand and which items it is for. None for any other idea."""
+    changes with the times the person did it by hand and which items it is for, without the ones they dismissed (gone).
+    None for any other idea."""
     t = a.get("target") or {}
     if a.get("status") != "improves" or t.get("kind") != "workflow":
         return None
@@ -1115,7 +1199,8 @@ def update_of(data_dir, a):
         by[k]["seen"] += [moment(x) for x in sn if x]
     rows.sort(key=lambda r: (r["start"] if r["start"] >= 0 else 99, r["n"]))
     for i, r in enumerate(rows):
-        r["i"] = i
+        r["i"] = i   # before the dismissed ones come out, so a page still open on them ticks the right rows
+    rows = [r for r in rows if not any(_same(r["what"], x["what"]) for x in gone)]
     days = sorted({m["at"].split(" ")[0] + " " + m["at"].split(" ")[1] for r in rows for m in r["seen"] if len(m["at"].split(" ")) >= 2})
     span = ""
     if days:
@@ -1141,7 +1226,7 @@ def make_start(src, name, picks, note=""):
     a = next((x for x in ideas_now(data_dir, mem).get("agents", []) if x.get("name") == name), None)
     if not a:
         raise KeyError(name)
-    u = update_of(data_dir, a)
+    u = update_of(data_dir, a, dismissed(mem, skill_names(data_dir, (a.get("target") or {}).get("name", ""))))
     if not u:
         raise KeyError(name)
     if picks == "reset":   # Start over: Look into it comes back (the change made so far, if any, is kept)

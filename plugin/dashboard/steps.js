@@ -334,17 +334,24 @@ var Steps=(function(){
     return h+LW.end()}
   /* one tooltip for every ⓘ (data-tip), on both pages: shown on hover or keyboard focus, above it (below if no room) */
   if(typeof document!=="undefined"){
-    var TIP=null;
+    var TIP=null,PIN=null; /* PIN: a step's ⓘ (data-tipc) that was clicked: its card stays until a click elsewhere */
     var showTip=function(el){if(!TIP){TIP=document.createElement("div");TIP.className="c-tip";document.body.appendChild(TIP)}
-      TIP.textContent=el.getAttribute("data-tip");TIP.classList.add("on");var r=el.getBoundingClientRect(),t=TIP.getBoundingClientRect();
+      var card=el.hasAttribute("data-tipc"),tx=el.getAttribute("data-tip");if(PIN&&PIN!==el)PIN=null;TIP.className="c-tip"+(card?" c-tipc":"");
+      if(card)TIP.innerHTML=esc(tx).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");else TIP.textContent=tx;
+      TIP.classList.add("on");var r=el.getBoundingClientRect(),t=TIP.getBoundingClientRect();
+      /* a step's card: under its title, lined up with it (above when there is no room) */
+      if(card){var l=(el.closest(".pa-t")||el).getBoundingClientRect().left,cy=r.bottom+2;if(cy+t.height>window.innerHeight-8)cy=r.top-t.height-2;
+        TIP.style.left=Math.max(8,Math.min(l,window.innerWidth-t.width-8))+"px";TIP.style.top=cy+"px";return}
       var x=Math.min(Math.max(8,r.left+r.width/2-t.width/2),window.innerWidth-t.width-8),y=r.top-t.height-8;if(y<8)y=r.bottom+8;TIP.style.left=x+"px";TIP.style.top=y+"px"};
-    var hideTip=function(){if(TIP)TIP.classList.remove("on")};
+    var hideTip=function(){PIN=null;if(TIP)TIP.classList.remove("on")};
     document.addEventListener("mouseover",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-tip]");if(t)showTip(t)});
-    document.addEventListener("mouseout",function(e){if(e.target&&e.target.closest&&e.target.closest("[data-tip]"))hideTip()});
+    document.addEventListener("mouseout",function(e){if(e.target&&e.target.closest&&e.target.closest("[data-tip]")&&!PIN)hideTip()});
     document.addEventListener("focusin",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-tip]");if(t)showTip(t)});
     document.addEventListener("focusout",hideTip);document.addEventListener("scroll",hideTip,true);
     /* a click on an ⓘ only shows it: it never opens the line it sits on */
-    document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-tip]");if(t){e.preventDefault();e.stopPropagation();showTip(t)}else hideTip()},true)}
+    document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-tip]");if(t){e.preventDefault();e.stopPropagation();
+      if(t.hasAttribute("data-tipc")&&PIN===t)hideTip();else{showTip(t);if(t.hasAttribute("data-tipc"))PIN=t}}else hideTip()},true);
+    document.addEventListener("keydown",function(e){if(e.key==="Escape")hideTip()})}
 
   /* a click on a stage, Expand all or Details: returns true when handled (the page then redraws) */
   function click(t,state,prefix,stageKeys){
@@ -421,7 +428,7 @@ var Steps=(function(){
     var sum=running?hl:e.summary?md(end(e.summary)):hl+(hl&&fs.length?" "+fs.join("; ")+".":"");
     var stc={done:"ok",ask:"need",check:"need",stop:"fail",fail:"fail",run:"run"}[st[2]]||"ok";
     return flowBox({summary:sum,facts:L.map(function(x){return x.h}),nodes:ns,st:stc,stl:st[0],pill:'<span class="opill '+(RSTAT[st[2]]||"")+'">'+esc(st[0])+"</span>"},
-      {kind:K,detail:!!o.detail,toggle:!!o.toggle&&!o.bare,took:o.took,bare:o.bare,boxed:o.boxed,acts:acts,details:o.details,warnings:o.warnings,wtab:o.wtab,wlink:o.wlink,wkey:o.wkey})}
+      {kind:K,detail:!!o.detail,toggle:!!o.toggle&&!o.bare,took:o.took,bare:o.bare,boxed:o.boxed,acts:acts,details:o.details})}
   /* The pick pattern (the Builder's picked item and the Inbox's open row, the same parts in the same words):
      brief(r,o) = {st, headline, made:[{t,d,href,lab,pv}], next, acts, hint}. headline: the end line's summary, else
      its verdict or first problem. made: what the run made or sent (its end line's done, else its steps). next: the
@@ -545,56 +552,16 @@ var Steps=(function(){
     if(PH)return h+PH+(tl?'<div class="ef'+(d?"":" sm")+'">'+tl+"</div>":"")+(o.acts||"");
     return h+(tl?'<div class="ef'+(d?"":" sm")+'">'+tl+"</div>":"")+(o.acts||"")}
   var BANDI={ok:'<path d="M20 6L9 17l-5-5"/>',need:'<path d="M12 7v6M12 17v.5"/>',fail:'<path d="M6 6l12 12M18 6L6 18"/>',run:'<circle cx="12" cy="12" r="3"/>'};
-  /* Warnings: where the run reviewer (core-run-reviewer) found the run went off its path. A tab of the outcome box, next
-     to Outcome, on the run's own page; the run's status is never changed by them. Each: a title, one line, a fix, and
-     a Fix / Dismiss choice; one Copy for Claude copies every choice as lines for the chat (o.warnings: the run's open
-     warnings; o.wtab: the tab shown) */
-  var INFOI='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg>';
-  /* info (the reviewer's "Nothing to change.") gets a light-blue (i); warn the amber triangle */
-  function owIsInfo(s){return s.severity==="info"}
-  var WARNI='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
-  /* each warning: a Fix / Dismiss choice (warn starts on Fix, info on Dismiss; a second click clears it), then one
-     Copy for every choice made: a "fix warning …" line per fix and one "dismiss warning …" line. WCH keeps the
-     choices across redraws; a click changes them in place (owSync), never redrawing the page */
-  var WCH={};
-  function owPick(s){var c=WCH[s.id];return c===undefined?(s.severity==="info"?"dis":"fix"):c}
-  function owText(ws){var f=[],d=[];ws.forEach(function(s){var c=owPick(s);if(c==="fix")f.push("fix warning "+s.id+": "+s.title);else if(c==="dis")d.push(s.id)});
-    if(d.length)f.push("dismiss warning "+d.join(" "));return{text:f.join("\n"),fix:f.length-(d.length?1:0),dis:d.length}}
-  function owLabel(t){var p=[];if(t.fix)p.push(t.fix+" to fix");if(t.dis)p.push(t.dis+" to dismiss");return p.length?p.join(" · "):"Nothing chosen"}
-  function warnBody(ws){if(!ws.length)return'<p class="owempty">No warnings: this run followed its path.</p>';
-    var t=owText(ws),ids=ws.map(function(s){return s.id}).join(" ");
-    return ws.map(function(s){var c=owPick(s);return'<div class="owarn'+(owIsInfo(s)?" owinfo":"")+'"><span class="owi">'+(owIsInfo(s)?INFOI:WARNI)+'</span><div class="owtx"><b>'+esc(s.title)+"</b>"+
-      '<p>'+esc(s.detail||s.what||s.why||"")+"</p>"+(s.fix?'<p class="owfix"><b>Fix:</b> '+esc(s.fix)+"</p>":"")+"</div>"+
-      '<span class="c-seg owseg" role="group" aria-label="What to do with this warning"><button type="button" class="owc'+(c==="fix"?" on":"")+'" data-owch="fix" data-owid="'+esc(s.id)+'" aria-pressed="'+(c==="fix")+'">Fix</button><button type="button" class="owc'+(c==="dis"?" on":"")+'" data-owch="dis" data-owid="'+esc(s.id)+'" aria-pressed="'+(c==="dis")+'">Dismiss</button></span></div>'}).join("")+
-      '<div class="owall" data-owids="'+esc(ids)+'"><span class="owsum">'+esc(owLabel(t))+'</span><div class="owacts"><button class="obtn" type="button" data-copy="'+esc(t.text)+'" data-ck="owcopy"'+(t.text?"":" disabled")+'>Copy for Claude</button></div></div>'}
-  /* a Fix / Dismiss click: update the choice, its buttons and the Copy line in place */
-  document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-owch]");if(!b)return;
-    ev.stopPropagation();ev.preventDefault();var id=b.dataset.owid,ch=b.dataset.owch,seg=b.parentNode,box=b.closest(".owbody");
-    var was=seg.querySelector(".owc.on");WCH[id]=was&&was.dataset.owch===ch?null:ch;
-    [].forEach.call(seg.querySelectorAll(".owc"),function(x){var on=x.dataset.owch===WCH[id];x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
-    if(!box)return;var all=box.querySelector(".owall");if(!all)return;
-    var ws=[].map.call(box.querySelectorAll(".owarn"),function(w){var on=w.querySelector(".owc.on"),t=w.querySelector(".owtx b");return{id:w.querySelector(".owc").dataset.owid,title:t?t.textContent:"",severity:"",_c:on?on.dataset.owch:null}});
-    ws.forEach(function(s){WCH[s.id]=s._c});var t=owText(ws),cp=all.querySelector("[data-copy]");
-    all.querySelector(".owsum").textContent=owLabel(t);cp.setAttribute("data-copy",t.text);cp.disabled=!t.text},true);
   function flowBox(m,o){o=o||{};var K=o.kind||"Workflow";
-    /* open warnings sit in the status band, next to its status: [✓ Done] [⚠ 1 warning]. The two switch the box between
-       the outcome and the warnings (o.wtab; on the Inbox o.wkey names the row); with o.wlink the warnings are a link */
-    var ws=o.warnings&&o.warnings.length?o.warnings:null,wt=!!ws&&!o.wlink&&o.wtab==="warnings";
-    var seg=o.toggle&&!wt?'<span class="c-seg" role="group" aria-label="How much to show"><button type="button"'+(o.detail?' data-odet="0"':"")+' aria-pressed="'+!o.detail+'">Simple</button><button type="button"'+(o.detail?"":' data-odet="1"')+' aria-pressed="'+!!o.detail+'">Detail</button></span>':"";
+    var seg=o.toggle?'<span class="c-seg" role="group" aria-label="How much to show"><button type="button"'+(o.detail?' data-odet="0"':"")+' aria-pressed="'+!o.detail+'">Simple</button><button type="button"'+(o.detail?"":' data-odet="1"')+' aria-pressed="'+!!o.detail+'">Detail</button></span>':"";
     var head=o.bare?"":'<div class="pbh">'+SECI.out+"<b>"+esc(K)+" outcome</b>"+(o.sub?"<span>"+esc(o.sub)+"</span>":"")+(seg?'<span class="pbt">'+seg+"</span>":"")+"</div>";
     var stIn='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(BANDI[m.st]||BANDI.ok)+"</svg>"+esc(m.stl||"")+(o.took?" · "+esc(String(o.took).replace(/^Took/,"took").replace(/^took/,o.plan?"takes":"Took")):"");
-    var wk=o.wkey?' data-owkey="'+esc(o.wkey)+'"':""; /* the Inbox: which row's box the switch belongs to */
-    var nI=ws?ws.filter(owIsInfo).length:0,nW=ws?ws.length-nI:0,oc=ws&&!nW?" owinfo":"";
-    var wIn=ws?'<span class="owti">'+(nW?WARNI:INFOI)+"</span>"+[nW?nW+" warning"+(nW>1?"s":""):"",nI?nI+" info":""].filter(Boolean).join(" · "):"";
-    var band=!ws?'<div class="oband '+m.st+'">'+stIn+"</div>"
-      :'<div class="oband '+m.st+' owband">'+(o.wlink?'<span class="obst">'+stIn+'</span><a class="obw'+oc+'" href="'+esc(o.wlink)+'" title="Where this run went off its path">'+wIn+"</a>"
-        :'<button type="button" class="obst" data-owtab="outcome"'+wk+' aria-pressed="'+!wt+'">'+stIn+'</button><button type="button" class="obw'+oc+'" data-owtab="warnings"'+wk+' aria-pressed="'+wt+'" title="Where this run went off its path">'+wIn+"</button>")+"</div>";
+    var band='<div class="oband '+m.st+'">'+stIn+"</div>";
     /* the Inbox (o.boxed): just the outcome card the Builder shows inside its box (band, summary, steps), with no
        title or outer box, then the way to the full run as its own button, with the Builder's icon */
     var BLD='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-6 6M12 11l6 6"/></svg>';
     var foot=o.details?'<div class="obld"><a class="obtn" href="'+esc(o.details)+'">'+BLD+"View in Builder ↗</a></div>":"";
     var cls=o.boxed?"ocard ":o.bare?"obare ":"pb outb runout ";
-    if(wt)return'<section class="'+cls+'ptx oflow" aria-label="'+esc(K)+' warnings">'+head+'<div class="obody ores '+m.st+'">'+band+'<div class="owbody">'+warnBody(ws)+"</div></div></section>"+foot;
     return'<section class="'+cls+'ptx oflow" aria-label="'+esc(K)+' outcome">'+head+'<div class="obody ores '+m.st+'">'+band+flowBody(m,o)+"</div></section>"+foot}
   /* a run's steps as timeline nodes: what each one did, by its status and its trace type (RUN-TRACE.md) */
   var CHG=/(Sent|Posted|Reply|Replied|Updated|Deleted|Published|Paid)$/,MADE=/^(Email Draft Created|File Changed|Design Drafted|Reported|Report|Saved|Created)$|Created$|Drafted$/;

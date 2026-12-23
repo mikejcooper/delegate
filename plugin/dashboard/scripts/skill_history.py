@@ -19,6 +19,7 @@ a draft: nothing saves them on its own, and a run on a draft is stamped "vN+draf
                                         hook runs it before every request; does nothing once started)
     skill_history.py status             skills with a draft (changed since their last version)
     skill_history.py versions [SKILL]   every skill's versions (or one skill's), newest last, as JSON
+    skill_history.py built [--before X.Y.Z]   the Delegate version that built each workflow, and that last changed it
     skill_history.py current SKILL      the version a test or try uses now: "vN", or "vN+draft" when it has unsaved edits
     skill_history.py published SKILL    what a real run reads: {"version": "vN", "draft": bool, "folder"}: the skill's
                                         own folder, or, while it has a draft, its last version's copy
@@ -202,7 +203,7 @@ def _board_partial(only):
             sks[k] = hs[k]
     out["skills"] = sks
     keys = {f"workflow:{i}" for i in mine_ids} | {f"trigger:{k}" for k in mine_ent}
-    for sec in ("summaries", "examples", "results"):
+    for sec in ("summaries", "examples", "results", "cards"):
         if sec in cur or sec in head:
             d = {k: v for k, v in (head.get(sec) or {}).items() if k not in keys}
             d.update({k: v for k, v in (cur.get(sec) or {}).items() if k in keys})
@@ -279,6 +280,8 @@ def save(via="outside", message="", notes=None, quiet=False, review=None, only=N
             what = ", ".join(skills) if skills else "the board definitions"
             message = ("Saved automatically: " if via == "outside" else "Changed ") + what
     body = [f"Via: {via}"]
+    if via not in ("start", "outside"):   # the Delegate whose instructions made this version; those two weren't made by it
+        body.append("Delegate: " + plugin_version())
     if notes:
         body.append("Notes: " + json.dumps(notes, ensure_ascii=False))
     if review:
@@ -356,10 +359,12 @@ def commits():
         if not rec:
             continue
         h, t, subj, body = (rec.split("\x1f") + ["", "", "", ""])[:4]
-        via, notes, review = "outside", {}, {}
+        via, notes, review, delegate = "outside", {}, {}, None
         for line in body.splitlines():
             if line.startswith("Via: "):
                 via = line[5:].strip()
+            elif line.startswith("Delegate: "):
+                delegate = line[10:].strip()
             elif line.startswith("Notes: ") or line.startswith("Review: "):
                 try:
                     val = json.loads(line.split(": ", 1)[1])
@@ -369,7 +374,8 @@ def commits():
                     notes = val
                 else:
                     review = val
-        out.append({"commit": h, "t": int(t), "subject": subj, "via": via, "notes": notes, "review": review})
+        out.append({"commit": h, "t": int(t), "subject": subj, "via": via, "notes": notes, "review": review,
+                    "delegate": delegate})
     return out
 
 
@@ -387,7 +393,7 @@ def board_rel_at(commit):
 
 
 WORDS = ("tip", "makes")   # rule 23: a line's hover sentence and a stage's outcome describe the skill, never change it
-PAGE_ONLY = ("summaries", "examples", "results", "skills", "categories", "format", "data_version")   # page lines, colours, labels
+PAGE_ONLY = ("summaries", "examples", "results", "cards", "skills", "categories", "format", "data_version")   # page lines, colours, labels
 
 
 def _plain(entry):
@@ -402,6 +408,7 @@ def _plain(entry):
         for x in (w.get("steps") or []) + (w.get("stages") or []):
             for k in WORDS:
                 x.pop(k, None)
+        w.pop("built_with", None)   # a fact about it, never a change to it
     return e
 
 
@@ -619,7 +626,7 @@ def _build_soon():
         pass
 
 
-PAGE_LINES = ("summaries", "examples", "results")   # keyed "workflow:<id>" / "trigger:<entry key>" (board_store)
+PAGE_LINES = ("summaries", "examples", "results", "cards")   # keyed "workflow:<id>" / "trigger:<entry key>" (board_store)
 
 
 def _page_keys(wfs):
@@ -848,6 +855,8 @@ def undo(skill):
         return {"skill": skill, "undone": False, "why": "nothing to undo: no change was made since it was opened"}
     last, prev = items.pop(), items[-1]
     now_words = _words(_raw_board(skill))   # an older iteration without its words keeps today's tips
+    made = {w.get("id"): w["built_with"] for w in _raw_board(skill) if w.get("built_with")}   # never undone
+    back = [dict(w, built_with=made[w["id"]]) if w.get("id") in made else w for w in prev["board"].values()]
     page_keys = _page_keys(_raw_board(skill)) | _page_keys(list(prev["board"].values()))
     root = os.path.join(PROJECT, SKILLS_REL, skill)
     for rel in set(_skill_files(skill)) - set(prev["files"]):
@@ -863,7 +872,7 @@ def undo(skill):
                 whole = json.load(fh)   # keep its triggers, colours and page lines: only its workflows go back
         except (OSError, ValueError):
             whole = {}
-        whole["workflows"] = _with_words(list(prev["board"].values()), prev.get("words") or {}, now_words)
+        whole["workflows"] = _with_words(back, prev.get("words") or {}, now_words)
         if "page" in prev:   # an older iteration without its page lines keeps today's
             _put_page(whole, prev["page"], page_keys)
         with open(bf, "w", encoding="utf-8") as fh:
@@ -876,7 +885,7 @@ def undo(skill):
         olds = set(last["board"]) | set(prev["board"])
         wfs = [w for w in defs.get("workflows", []) if w.get("id") not in olds]
         at = next((i for i, w in enumerate(defs.get("workflows", [])) if w.get("id") in olds), len(wfs))
-        defs["workflows"] = wfs[:at] + _with_words(list(prev["board"].values()), prev.get("words") or {}, now_words) + wfs[at:]
+        defs["workflows"] = wfs[:at] + _with_words(back, prev.get("words") or {}, now_words) + wfs[at:]
         if "page" in prev:
             _put_page(defs, prev["page"], page_keys)
         with open(bp, "w", encoding="utf-8") as fh:
@@ -1040,9 +1049,31 @@ def _versions(only=None):
             vs.append({"v": f"v{len(vs) + 1}", "commit": h[:12], "t": c["t"], "via": c["via"],
                        "via_text": VIA.get(c["via"], c["via"]),
                        "text": c["notes"].get(sk) or c["subject"], "changes": changes if vs else [],
-                       "files": files, "review": (c.get("review") or {}).get(sk)})
+                       "files": files, "review": (c.get("review") or {}).get(sk), "delegate": c.get("delegate")})
             last_tree[sk], last_board[sk] = tree, bkey
         prev = h
+    return out
+
+
+def plugin_version():
+    import board_store
+    return board_store.plugin_version()
+
+
+def built(before=None):
+    """[{skill, built_with, changed_with}] for each of the user's workflows: the Delegate that built it and the one
+    that last changed it (null: from before this was recorded). before: only those built with an older Delegate than
+    that, the unknown ones included, so a release that builds better can say which workflows it could improve."""
+    def num(v):
+        return tuple(int(x) for x in re.findall(r"\d+", v or "0")[:3])
+    import board_store
+    vs, out = versions(), []
+    for skill, f in sorted(board_store.user_files().items()):
+        with open(f, encoding="utf-8") as fh:
+            ws = [w for w in json.load(fh).get("workflows") or [] if board_skill(w) == skill]
+        if ws and (not before or num(ws[0].get("built_with")) < num(before)):
+            out.append({"skill": skill, "built_with": ws[0].get("built_with"),
+                        "changed_with": next((v["delegate"] for v in reversed(vs.get(skill) or []) if v.get("delegate")), None)})
     return out
 
 
@@ -1421,7 +1452,7 @@ def restore(skill, v):
         for w in olds + [w for i, w in enumerate(ws) if i in mine]:
             keys.add("workflow:" + str(w.get("id")))
             keys |= {"trigger:" + str(e) for e in w.get("entries") or []}
-        for part in ("examples", "results", "summaries"):
+        for part in ("examples", "results", "summaries", "cards"):
             cur, was = defs.setdefault(part, {}), then.get(part) or {}
             for k in keys:
                 if k in was:
@@ -1534,6 +1565,8 @@ def main(argv):
     it.add_argument("skill")
     ud = sub.add_parser("undo", help="put back the iteration before the last one")
     ud.add_argument("skill")
+    bw = sub.add_parser("built", help="which Delegate built each workflow")
+    bw.add_argument("--before", help="only those built with an older version than this")
     rm = sub.add_parser("rename", help="name a new skill: move its folder, name and iteration log")
     rm.add_argument("old")
     rm.add_argument("new")
@@ -1576,6 +1609,8 @@ def main(argv):
         out = checkpoint(a.skill, a.note, a.summary, read_details(a.details), a.fresh)
     elif a.cmd == "iterations":
         out = [{k: x.get(k) for k in ("n", "t", "note", "summary")} for x in iter_log(a.skill).get("items", [])]
+    elif a.cmd == "built":
+        out = built(a.before)
     elif a.cmd == "undo":
         out = undo(a.skill)
     elif a.cmd == "rename":

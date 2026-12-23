@@ -44,6 +44,14 @@
 .pa-ex{margin:0 0 8px 110px;padding:6px 14px 8px 0;display:flex;flex-direction:column;gap:10px;cursor:default;max-width:820px}
 .pa-in .pa-ex{margin-left:100px}
 .pa-sh{margin:0;font-size:15px;line-height:22px;color:var(--fg,#1d1b16)}.pa-sh b{font-weight:600}
+.pa-bl{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:21px;color:var(--fg,#1d1b16)}
+.pa-bl b{font-weight:600}.pa-bl i{font-style:normal;color:#8a857a}.pa-bl li::marker{color:#8a857a}
+/* the wording a step uses: one block a version, its blanks marked */
+.pa-wd{display:flex;flex-direction:column;gap:10px;border-left:2px solid color-mix(in srgb,#5b45c9 28%,transparent);padding:2px 0 2px 14px}
+.pa-wd b{font-size:12.5px;font-weight:600;color:var(--fg,#1d1b16)}.pa-pr .pa-wd p{margin:2px 0 0;font-size:13px;line-height:20px}
+.pa-wd em{font-style:normal;color:#5b45c9;background:color-mix(in srgb,#5b45c9 9%,transparent);border-radius:3px;padding:0 1px}
+.pa-wd small{font-size:12px;color:#8a857a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pa-wd em{color:#b9aef2}}:root[data-theme=dark] .pa-wd em{color:#b9aef2}
 .pa-gk{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:22px;color:var(--fg,#1d1b16)}
 .pa-gk b{font-weight:600}
 .pa-gk u{text-decoration:underline;text-decoration-color:#bdb3ee;text-decoration-thickness:2px;text-underline-offset:3px}
@@ -293,3 +301,22 @@
 :root[data-theme=dark] .pa-tag.n{background:#173a33;color:#7fd3c2}
 :root[data-theme=dark] .pa-call-h b,:root[data-theme=dark] .pa-call-x,:root[data-theme=dark] .pa-call-u{color:#7fd3c2}
 :root[data-theme=dark] .pa-call-c{border-top-color:#2c4a43}
+
+/* Simple | Details, at the right of the tabs; a step's ⓘ in Simple (its card is steps.js's one tooltip) */
+.pa-vw{flex:none;background:#ecebe4;border-color:transparent;border-radius:9px}
+.pa-vw button{font-weight:600;padding:4px 12px;border-radius:7px;color:#5c5c56}
+.pa-vw button[aria-pressed=true]{background:#fff;color:#1a1a18;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.pa-vw button:focus-visible,.pa-ii:focus-visible{outline:2px solid #6e4fd6;outline-offset:1px}
+.pa-ii{flex:none;width:30px;height:30px;margin:-6px -4px -6px -7px;padding:0;border:0;border-radius:50%;background:none;color:#77736a;display:inline-flex;align-items:center;justify-content:center;cursor:help}
+.pa-ii:hover,.pa-ii:focus-visible{color:#5b45c9}
+.pa-t b .pa-nin{font-size:12.5px;font-weight:400;line-height:19px;color:var(--mut,#6b6658);white-space:nowrap}
+:root[data-theme=dark] .pa-vw{background:#1c1c1a}:root[data-theme=dark] .pa-vw button{color:#b4b2a9}
+:root[data-theme=dark] .pa-vw button[aria-pressed=true]{background:#3d3d3a;color:#f1efe8}
+:root[data-theme=dark] .pa-ii{color:#a5a299}:root[data-theme=dark] .pa-ii:hover,:root[data-theme=dark] .pa-ii:focus-visible{color:#b9a8ff}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]) .pa-vw{background:#1c1c1a}:root:not([data-theme=light]) .pa-vw button{color:#b4b2a9}
+:root:not([data-theme=light]) .pa-vw button[aria-pressed=true]{background:#3d3d3a;color:#f1efe8}
+:root:not([data-theme=light]) .pa-ii{color:#a5a299}:root:not([data-theme=light]) .pa-ii:hover,:root:not([data-theme=light]) .pa-ii:focus-visible{color:#b9a8ff}
+}
+/* a narrow window: the tabs keep the first line, the switch goes under them */
+@media (max-width:760px){.cx-tb:has(>.pa-vw),.wf-tbin:has(>.pa-vw){flex-wrap:wrap}:is(.cx-tb,.wf-tbin):has(>.pa-vw)>.cx-wts{flex:1 1 100%}}

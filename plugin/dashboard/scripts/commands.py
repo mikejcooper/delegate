@@ -21,7 +21,6 @@ import sys
 
 N = r"(?P<name>[A-Za-z0-9][\w.-]*)"           # a workflow, trigger, connection, category or debugging copy
 WF = r"(?P<id>wf-[0-9a-f]{8}(?:-a\d+)?)"       # an item's run
-SG = r"(?P<id>sg-[0-9a-z-]+)"                  # a run reviewer's warning
 KIND = r"(?P<kind>workflow|trigger|connection)"
 D = r"(?:\s*:\s*(?P<detail>.+))?"              # ": anything after"
 
@@ -136,11 +135,6 @@ TABLE = [
      "fix connection {name}"),
     ("Connections", "delegate check connections", r"check\s+connections", "core-connections",
      "what needs setting up?"),
-
-    ("Reviews", "delegate review <wf-…>", r"review\s+(?:run\s+)?" + WF, "core-run-reviewer", "review run {id}"),
-    ("Reviews", "delegate dismiss <sg-…>", r"dismiss\s+(?:warning\s+)?" + SG, "core-run-reviewer",
-     "dismiss warning {id}"),
-    ("Reviews", "delegate fix <sg-…>", r"fix\s+(?:warning\s+)?" + SG, "core-architect", "fix warning {id}"),
 
     ("Share", "delegate share memory: <what to focus on>", r"share\s+(?:my\s+)?memory" + D, "core-sharer",
      "share memory{: detail}"),

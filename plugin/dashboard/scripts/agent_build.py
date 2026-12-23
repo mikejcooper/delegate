@@ -30,7 +30,8 @@ answers filled in. It holds the design and nothing the script can work out for i
      "paths"?: [{"label": "If: …", "out": ["done|stop|…", "<what you get>"], "res"?: {}, "taken"?: {},
                  "results"?: [{"k", "t"}]}],
      "examples": [{"title": "<2 to 4 words>", "path"?, "gets", "ok", "does"?}],
-     "rules": [{"rule": "Only you see it", "field"?: "privacy", "value"?: "me only", "by": "you"}],
+     "rules": [{"rule": "Only you see it", "field"?: "privacy", "value"?: "me only", "by": "you" | "usual",
+                "step"?: "<the step's title it belongs to>", "from"?: "<the cases or notes it came from, with their days>"}],
      "naming": {"category", "category_name"?, "category_meaning"?, "short"},
      "skill"?: {"title", "plain", "description", "report"}, "summary"?: "…", "asks_first"?: false,
      "open": []}

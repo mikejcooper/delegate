@@ -10,17 +10,18 @@
             "title": "<up to 6 words>",
             "face": {"k": "ag" | "you" | "oth", "t": "✦" | "You" | "J", "name": "Jamie"},   who moves it
             "line": "<the grey line>",   who · how long · when it applies · whether it asks you; no tags
-            "out": "<the right side>",   what it makes, or "3 steps", "4 ways"
+            "out": "3 steps", "4 ways"   what is inside (only the steps are said, after the title); else what it makes (not drawn)
             "ask": "handle" | "ask",     where its switch starts: decisions, replies and anything that always
                                          asks start on "ask"; it can always be switched
             "always": true,              its kind says it always asks (the switch still starts on "ask")
             "if_new": true,              it asks only when the case is new to the agent
             "prose": ["<sentence>", ...], a kind's opened step in plain words (**bold**, __underline__), no labels
-            "learned": [{"t", "f", "tag", "guess", "key", "v"?, "at"?}], a kind's step: each rule it keeps and where
+            "learned": [{"t", "f", "tag", "guess", "key", "src", "v"?, "at"?}], a kind's step: each rule it keeps and where
                      it was learnt (the step's "What it learned" and the Playbook); v and at, the version that added it
             "meta": "<who · how long · asks>", a kind's: its grey line moves here; "line" is then its short explainer
             "why": [{"g", "t", "f"}],    what it is built from (rules, decisions, Knowledge, the reply it writes like):
                                          shown under the opened step as "Why it works this way"
+            "told": {"says", "points": [[label, text]], "answers": [[if, then]]},   a workflow's opened step (step_text.py)
             "detail": {what, where, tracker, done_when, template},
             "kids": [step, ...]}
 
@@ -162,6 +163,99 @@ def _kind_prose(k, st, knowledge):
     return P
 
 
+RULE = re.compile(r"^(?:At \*\*(.+?)\*\*)? ?(?:\(([^()]+?)\))?(?(1):|(?(2):|))\s*(.*?)(?:\s+\(from (.+)\))?"
+                  r"(?:\s+\[(\w+)/(\w+)\])?$")
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+DAYS = re.compile(r"(?<![\d:])(\d{1,2}(?:\s*(?:,\s*and|,|and|to|-|–)\s*\d{1,2})*)\s+(" + "|".join(MONTHS) + r")[a-z]*\b")
+
+
+def _days(src):
+    """The days a source names, short: "4 Dec", "2 and 4 Dec", "2 to 8 Dec", "29 Nov to 4 Dec"."""
+    ds, ranged = set(), False
+    for m in DAYS.finditer(src):
+        ranged = ranged or bool(re.search(r"\d\s*(?:to|-|–)\s*\d", m.group(1)))
+        ds |= {(MONTHS.index(m.group(2)), int(n)) for n in re.findall(r"\d+", m.group(1))}
+    ds = sorted(ds)
+    if len(ds) > 1 and ds[0][0] == 0 and ds[-1][0] == 11:      # over the new year: December comes first
+        ds = [d for d in ds if d[0] > 5] + [d for d in ds if d[0] <= 5]
+    if not ds:
+        return ""
+    a, b = ds[0], ds[-1]
+    one = f"{b[1]} {MONTHS[b[0]]}"
+    if a == b:
+        return one
+    return f"{a[1]}{'' if a[0] == b[0] else ' ' + MONTHS[a[0]]} {'to' if ranged or len(ds) > 2 else 'and'} {one}"
+
+
+def rule_source(src, guess=False, cases=()):
+    """Where a rule came from, as the Playbook's label: {"label", "kind", "cases"?: [case keys], "runs"?: [wf ids]}.
+    kind: cases, run, you (you decided it), asked (a change you asked for), other (something of yours it read),
+    claude (Claude's own choice, nothing behind it), none (nobody saved it). cases: the workflow's known cases, each
+    "<key>" or "<key> <name>". Never guessed: a source nobody wrote down is "Not recorded"."""
+    src = re.sub(r"\s+", " ", str(src or "")).strip(" ;,")
+    clear = re.sub(r"\s*\b\d{1,2}:\d\d\b", "", src)          # a time of day is not a date
+    days = _days(clear)
+    with_days = lambda t: t + (f", {days}" if days else "")
+    if re.match(r"^claude\b(?=\s*[,:]|$)", src, re.I) or (guess and not src):
+        return {"label": "Claude chose", "kind": "claude"}
+    if not src:
+        return {"label": "Not recorded", "kind": "none"}
+    if re.match(r"^you\b(?=\s*[,:]|$)", src, re.I):
+        return {"label": f"You asked, {days}", "kind": "asked"} if days else {"label": "You decided", "kind": "you"}
+    runs = list(dict.fromkeys(re.findall(r"\bwf-[0-9a-f]{8}(?:-a\d+)?\b", src)))
+    if runs:
+        return {"label": ("Guess, " if guess else "") + _plural(len(runs), "run"), "kind": "run", "runs": runs}
+    hit = []
+    for c in cases:
+        key, _, name = str(c).partition(" ")
+        names = [str(c)] + ([key, name] if re.search(r"\d", key) else [])
+        if c not in hit and any(n and re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", src) for n in names):
+            hit.append(c)
+    said = re.search(r"\b(\d+) (?:\w+ )?(cases?|claims?)\b", src)
+    n = len(hit) or (int(said.group(1)) if said else 0)
+    if n:
+        t = with_days(_plural(n, "case"))
+        return dict({"label": ("Guess, " if guess else "") + t, "kind": "cases"}, **({"cases": hit} if hit else {}))
+    if guess:
+        return {"label": with_days("Guess"), "kind": "guess"}
+    head = re.sub(r"\s+", " ", re.split(r"[;:(]", DAYS.sub("", clear))[0]).strip(" ,")
+    head = re.sub(r"\s+(?:on|from|in|at)$", "", re.sub(r"(?:\s*,)+", ",", head)).strip(" ,")
+    head = re.sub(r",?\s+and$", "", head)
+    if len(head) > 34:
+        head = head[:34].rsplit(" ", 1)[0].rstrip(" ,") + "…"
+    return {"label": with_days(_cap(head)) if head else "Your work, " + days, "kind": "other"}
+
+
+def rule_line(b):
+    """One "## Rules" bullet of a SKILL.md: "At **<step>**: <rule> (from <source>)", the step and the source
+    optional; "[judges/mine]" at the end is Claude's own. -> {"step", "text", "from", "mine"}"""
+    m = RULE.match(b.strip())
+    return {"step": m.group(1) or "", "text": m.group(3), "from": m.group(4) or "", "mine": m.group(6) == "mine"}
+
+
+def lesson(text, src, guess, tag="", cases=()):
+    src = str(src or "").strip()
+    # "my guess …" anywhere in the source is a guess, thin evidence or not: "Dev Patel 8 Dec, my guess from 1 case"
+    guess = guess or bool(re.search(r"\bmy (?:guess|call)\b", src, re.I))
+    src = re.sub(r"^my (?:guess|call)[,:]?\s*(from\s+)?", "", src, flags=re.I).strip(" ;,")
+    return {"t": _sentence(text), "f": src, "tag": tag, "guess": guess, "key": str(text).strip(),
+            "src": rule_source(src, guess, cases)}
+
+
+def loose_rules(k):
+    """A kind's rules that name no step it has (its limits, or a step since renamed): the Playbook lists them under
+    the whole kind, so none is lost."""
+    labels = set()
+
+    def walk(steps):
+        for st in steps or []:
+            labels.add(st.get("label"))
+            walk(st.get("kids"))
+    walk(k.get("steps"))
+    return [lesson(a["text"], a.get("from"), a.get("basis") == "mine", a.get("tag") or "", k.get("known_cases") or ())
+            for a in k.get("assumed") or [] if a.get("text") and a.get("step") not in labels]
+
+
 def _learned(k, st, knowledge):
     """What a kind's step learned (the step's "What it learned" and the Playbook): each rule it keeps, in a few
     words, with where it was learnt. A rule from "my guess" is a guess (shown amber, with Correct it). Its version
@@ -170,20 +264,14 @@ def _learned(k, st, knowledge):
     for a in k.get("assumed") or []:
         if a.get("step") != lab or not a.get("text"):
             continue
-        src = str(a.get("from") or "").strip()
-        guess = (a.get("basis") == "mine") or src.lower().startswith("my guess")
-        if guess:
-            src = re.sub(r"^my guess[,:]?\s*(from\s+)?", "", src, flags=re.I).strip()
-        out.append({"t": _sentence(a["text"]), "f": src, "tag": a.get("tag") or "", "guess": guess,
-                    "key": str(a["text"]).strip()})
+        out.append(lesson(a["text"], a.get("from"), a.get("basis") == "mine", a.get("tag") or "", k.get("known_cases") or ()))
     for e in knowledge or []:
         if any(x.get("kind") == k.get("label") and x.get("step") == lab for x in e.get("applies") or []):
-            out.append({"t": _sentence(e.get("title", "")), "f": "; ".join(e.get("evidence") or []), "tag": "",
-                        "guess": False, "key": str(e.get("title") or "").strip()})
+            out.append(lesson(e.get("title", ""), "; ".join(e.get("evidence") or []), False, "", k.get("known_cases") or ()))
     return out
 
 
-def _kind_step(k, st, n, knowledge):
+def _kind_step(k, st, n, knowledge, told=None):
     f = face(st.get("by"))
     always = st.get("asks") == "always"
     node = {"n": n, "key": st.get("label", ""), "title": st.get("label", ""), "face": f,
@@ -205,22 +293,25 @@ def _kind_step(k, st, n, knowledge):
         node["face"] = dict(f, help=st["tracker"])
     node["prose"] = _kind_prose(k, st, knowledge)
     node["learned"] = _learned(k, st, knowledge)
+    words = (told or {}).get(f"kind:{k.get('label')}/{st.get('label', '')}")   # its written words (step_text.py)
+    if words:
+        node["told"] = {a: b for a, b in words.items() if b}
     if always:
         node["always"] = True
     if st.get("asks") == "if_new":
         node["if_new"] = True
     kids = st.get("kids") or []
     if kids:
-        node["kids"] = [_kind_step(k, x, f"{n}.{j}", knowledge) for j, x in enumerate(kids, 1)]
+        node["kids"] = [_kind_step(k, x, f"{n}.{j}", knowledge, told) for j, x in enumerate(kids, 1)]
         node["out"] = _plural(len(kids), "step")
     elif any(d.get("at") == st.get("label") for d in k.get("decisions") or []):
         node["out"] = "decides"
     return node
 
 
-def from_kind(k, knowledge=None):
-    """A kind (skill_kinds.parse_kind) as a Path."""
-    return [_kind_step(k, st, str(i), knowledge) for i, st in enumerate(k.get("steps") or [], 1)]
+def from_kind(k, knowledge=None, told=None):
+    """A kind (skill_kinds.parse_kind) as a Path; told: its steps' written words, by step_text.py's keys."""
+    return [_kind_step(k, st, str(i), knowledge, told) for i, st in enumerate(k.get("steps") or [], 1)]
 
 
 def _wf_step(w, s, n):
@@ -237,6 +328,11 @@ def _wf_step(w, s, n):
         more = what[len(t):].lstrip(" .:;,—-") if what.lower().startswith(t) else what
         if tip != what and more and more.rstrip(".").lower() != t:
             node["short"] = more[:1].upper() + more[1:]
+    # opened: its written words (step_text.py), one sentence then its answers or a few points; with none, its answers
+    # as they are, under the sentence above
+    told = s.get("told") or ({"answers": [[a.get("when", ""), a.get("then", "")] for a in s["alts"]]} if s.get("alts") else {})
+    if told:
+        node["told"] = {k: v for k, v in told.items() if v}
     if s.get("type") == "dec" and s.get("alts"):
         branch = lambda j: [b for b in w.get("steps") or []
                             if (b.get("on") or {}).get("step") == s.get("key")
@@ -261,15 +357,13 @@ def from_workflow(w):
         out = []
         for i, S in enumerate(stages, 1):
             own = [s for s in main if s.get("stage") == S.get("key")]
-            keys = {s.get("key") for s in own}
-            n_all = len(own) + sum(1 for b in w.get("steps") or [] if (b.get("on") or {}).get("step") in keys)
             kids = []
             for j, s in enumerate(own, 1):   # one level of nesting: a decision's ways stay its right side
                 k = _wf_step(w, s, f"{i}.{j}")
                 k.pop("kids", None)
                 kids.append(k)
             node = {"n": str(i), "key": "stage:" + str(S.get("key")), "title": S.get("title", ""),
-                    "face": face(""), "line": S.get("makes") or S.get("note") or "", "out": _plural(n_all, "step"),
+                    "face": face(""), "line": S.get("tip") or S.get("makes") or S.get("note") or "", "out": _plural(len(own), "step"),
                     "ask": "ask" if any(s.get("type") == "ask" for s in own) else "handle", "why": [], "detail": {},
                     "kids": kids}
             out.append(node)
@@ -301,7 +395,8 @@ def from_workflow(w):
             kids.append(k)
         each = L.get("each") or "item"
         out.append({"n": str(i), "key": "loop:" + str(L.get("key")), "title": L.get("title") or "For each " + each,
-                    "face": face(""), "line": "Each " + each + " in turn" + (f", up to {L['max']}" if L.get("max") else ""),
+                    "face": face(""), "line": "Each " + each + " in turn" + (f", up to {L['max']}" if L.get("max") else "")
+                    + (": " + " → ".join(k["title"] for k in kids if k["title"]) if any(k["title"] for k in kids) else ""),
                     "out": _plural(len(own), "step"), "ask": "ask" if any(k["ask"] == "ask" for k in kids) else "handle",
                     "why": [], "detail": {}, "kids": kids, "loop": True})
     return out

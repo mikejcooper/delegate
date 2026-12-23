@@ -182,6 +182,7 @@ def load_run(path, now, open_id=None):
         "woken": next((re.sub(r"^Woken by (.+?)'s watcher$", r"\1", x.get("step", "")) for x in steps if x.get("type") == "Woken"), ""),
         "woken_why": next((x.get("result", "") for x in steps if x.get("type") == "Woken"), ""),   # what it saw and the rule it matched   # a woken run (watch.py): which watcher woke it, from its first line
         "due": header.get("due") or sched.get("due", ""),        # when it was due, if it ran late (the app was closed)
+        "ran_on": header.get("ran_on") or next((x["ran_on"] for x in steps if x.get("ran_on")), ""),   # "Sonnet 5.6, medium": a plain run's header, a scheduled or woken run's first line
         "since": header.get("since") or sched.get("since", ""),  # how far back a late run looked
         "entry": entry,
         "entry_why": (match or {}).get("why", ""),
@@ -222,29 +223,22 @@ def build():
     return n
 
 
-def load_suggestions():
-    """The run reviewer's suggestions with their latest status, and which runs it has reviewed (suggestions.py)."""
-    try:
-        import suggestions
-        items, reviews = suggestions.current()
-        return {"items": items, "reviewed": {k: {"t": v.get("t"), "count": v.get("count")} for k, v in reviews.items()}}
-    except Exception:
-        return {"items": [], "reviewed": {}}
-
-
 def load_demo():
-    """The plugin's demo workflow (workflows.json "demo"): what the welcome card on the Inbox suggests first."""
+    """The example workflow the welcome suggests (workflows.json "demo"), while this folder has it (starter.py)."""
     try:
         with open(os.path.join(paths.CODE, "workflows.json"), encoding="utf-8") as fh:
             demo = json.load(fh).get("demo") or None
     except (OSError, ValueError):
         return None
+    if demo and not any(os.path.isdir(os.path.join(d, demo.get("skill") or "?")) for d in (paths.USER_SKILLS, paths.SKILLS)):
+        return None   # the user deleted or renamed it
     if demo:   # in the Claude app the welcome's first step is to name and pin the chat it was installed in
         try:
             with open(paths.WELCOMED, encoding="utf-8") as fh:
                 w = json.load(fh)
         except (OSError, ValueError):
             w = {}
+        demo["since"] = str(w.get("t") or "")    # which welcome this is: /delegate:start gives a new one
         demo["in_app"] = bool(w.get("in_app"))
         demo["pinned"] = bool(w.get("pinned"))   # "delegate pin" was sent: step 1 is done
         demo["chat_name"] = "🔀 Delegate Dashboard"
@@ -324,7 +318,7 @@ def _build():
     runs.sort(key=lambda r: -(r["last"] or 0))
     data = {"built": now, "version": plugin_version(), "entries": load_entries(), "runs": runs,
             "settings": load_settings(), "ledger": load_ledger(), "views_file": paths.rel(paths.VIEWS),
-            "suggestions": load_suggestions(), "demo": load_demo(), "pages": load_pages(), "cases": load_cases()}
+            "demo": load_demo(), "pages": load_pages(), "cases": load_cases()}
     tmp = f"{OUT}.{os.getpid()}.tmp"   # one per process: two watchers never trip over each other's file
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write("window.BOARD=" + json.dumps(data) + ";")

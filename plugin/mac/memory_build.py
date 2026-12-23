@@ -84,6 +84,30 @@ STEP_COLS = ("time", "where", "action_description", "content_description", "obje
 TRAILING_CAPS = re.compile(r"\[#?\d+(?:\s*[-–,]\s*#?\d+)*\]\s*$")   # "[#1-#9]" or "[48679-48682]" at the end of a field
 
 
+STEP_TIME = re.compile(r"(\d{1,2}):(\d{2})(?::\d{2})?")
+
+
+def misread(hm, ts):
+    """Whether "22:57" is really the minutes and seconds of that moment (15:22:57), not an hour and minutes."""
+    t = dt.datetime.fromtimestamp(ts)
+    return hm != (t.hour, t.minute) and abs(hm[0] * 60 + hm[1] - (t.minute * 60 + t.second)) <= 15
+
+
+def true_time(written, first_ts, last_ts, next_ts=None):
+    """A step's time as its notes gave it, or its captures' own times when it can't be right. The notes shorten the end
+    of a range to minutes and seconds ("15:22:26–22:57", which reads as 22:57 at night), or copy a time that was on the
+    screen. A step may last until the next capture (next_ts): nothing is captured while the screen stays the same."""
+    times = [(int(h), int(m)) for h, m in STEP_TIME.findall(written) if int(h) < 24 and int(m) < 60]
+    if not times:
+        return written
+    lo, hi = (dt.datetime.fromtimestamp(x) for x in (first_ts, max(last_ts, next_ts or 0)))
+    a, z = lo.hour * 60 + lo.minute, hi.hour * 60 + hi.minute if hi.date() == lo.date() else 24 * 60
+    if (all(a - 2 <= h * 60 + m <= z + 2 for h, m in (times[0], times[-1]))
+            and not misread(times[0], first_ts) and not misread(times[-1], last_ts)):
+        return written
+    return hhmm(first_ts, True) + ("" if first_ts == last_ts else "–" + hhmm(last_ts, True))
+
+
 def canonical_steps(con, cap_ids):
     """Haiku's notes for the day, one set per batch (no duplicates from re-runs), as
     (time, where, action_description, content_description, objects, captures). Older notes are read into the same
@@ -127,8 +151,11 @@ def canonical_steps(con, cap_ids):
         ids = [int(x) for x in re.findall(r"\d+", s[5])]
         if not ids:
             continue
-        rows = con.execute("select url, title, app from events where kind='capture' and id between ? and ?",
+        rows = con.execute("select url, title, app, ts from events where kind='capture' and id between ? and ? order by id",
                            (min(ids), max(ids))).fetchall()
+        if rows:
+            after = con.execute("select ts from events where kind='capture' and id > ? order by id limit 1", (max(ids),)).fetchone()
+            s[0] = true_time(s[0], rows[0][3], rows[-1][3], after and after[0])
         # only ids on a good share of the step's captures: not a background tab glimpsed in between
         count, first = {}, {}
         for r in rows:

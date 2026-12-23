@@ -66,6 +66,10 @@ td .wf{color:var(--ink);font-weight:600}
 .day .x:hover{background:var(--soft);color:var(--ink)}
 .day td .it{color:var(--mut);display:block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--soft);font-size:11.5px;color:var(--mut)}
+.lt{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:0 8px;border:1px solid var(--btnbd);border-radius:999px;background:var(--card);font-size:11.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.lt:hover{border-color:var(--faint)}.lt:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.lt i{font-style:normal;transition:transform .15s}.lt[aria-expanded=true] i{transform:rotate(90deg)}
+.day tr.li td{background:var(--soft);padding-top:7px;padding-bottom:7px}.day tr.li td:nth-child(2){padding-left:26px}
 .day a{color:var(--s1);text-decoration:none;white-space:nowrap}.day a:hover{text-decoration:underline}
 @media (max-width:700px){.pickhint{display:none}.kpis{grid-template-columns:minmax(0,1fr)}.pg{padding:16px 14px 60px}}
 @media (prefers-reduced-motion:reduce){.tip{transition:none}}
@@ -117,6 +121,7 @@ let D=null,period=30,scope="real",showTable=false,sel=new Set(),drag=null; /* se
 try{sel=new Set(JSON.parse(localStorage.getItem("analytics.days")||"[]"))}catch(e){}
 const keep=()=>{try{localStorage.setItem("analytics.days",JSON.stringify([...sel]))}catch(e){}};
 try{const p=localStorage.getItem("analytics.period");if(p!==null)period=+p;scope=localStorage.getItem("analytics.scope")||"real"}catch(e){}
+const openL=new Set();   /* loop runs opened to show their items; kept through the page's refresh */
 const total=d=>SER.reduce((s,c)=>s+d[c.k],0);
 
 function days(){
@@ -219,19 +224,22 @@ function dayPanel(ds){
     SER.filter(c=>d[c.k]>0).map(c=>'<span><i style="background:'+c.c+'"></i>'+c.t+' <b class="num">'+usd(d[c.k])+"</b></span>").join("")+
     '</div><button class="x" type="button" aria-label="Clear the picked days" title="Clear">✕</button></div>'+
     (rs.length?'<div class="scroll"><table><tr><th>'+(one?"Time":"When")+'</th><th>Workflow</th><th>Ended</th><th class="n">Took</th><th class="n">Cost</th><th></th></tr>'+
-      rs.map(r=>'<tr><td class="num" style="white-space:nowrap">'+(one?"":esc(parse(r.day).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}))+" ")+esc(r.at||"")+'</td><td><span class="wf">'+esc(r.workflow)+"</span>"+(r.mode!=="real"?'<span class="chip">'+(r.mode==="try"?"try":"test")+"</span>":"")+
+      rs.map(r=>[r].concat(openL.has(r.run)?(r.items||[]).map(x=>({...x,sub:1})):[])).flat().map(r=>'<tr'+(r.sub?' class="li"':"")+'><td class="num" style="white-space:nowrap">'+(one?"":esc(parse(r.day).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}))+" ")+esc(r.at||"")+'</td><td>'+(r.sub?"":'<span class="wf">'+esc(r.workflow)+"</span>")+((r.items||[]).length?'<button class="lt" type="button" data-loop="'+esc(r.run)+'" aria-expanded="'+openL.has(r.run)+'"><i aria-hidden="true">›</i>'+r.items.length+" item"+(r.items.length===1?"":"s")+"</button>":"")+(r.mode!=="real"&&!r.sub?'<span class="chip">'+(r.mode==="try"?"try":"test")+"</span>":"")+
         (r.label?'<span class="it">'+esc(r.label)+"</span>":"")+"</td><td>"+(ENDED[r.ended]||esc(r.ended))+'</td><td class="n">'+dur(r.secs)+'</td><td class="n">'+(r.usd!=null?usd(r.usd):"–")+
-        '</td><td class="n">'+(r.wf?'<a href="workflows.html?item='+encodeURIComponent(r.wf)+'">Open ↗</a>':"")+"</td></tr>").join("")+"</table></div>"
+        '</td><td class="n">'+(r.wf?'<a href="workflows.html?item='+encodeURIComponent(r.wf)+'">Open ↗</a>':r.flow?'<a href="workflow-viewer.html?w='+encodeURIComponent(r.flow)+"&run="+encodeURIComponent(r.run)+'">Open ↗</a>':"")+"</td></tr>").join("")+"</table></div>"+
+      (rs.some(r=>openL.has(r.run))?'<p class="note">Each item\'s cost is an even share of its run\'s.</p>':"")
     :'<div class="empty">No workflows ran '+(one?"this day":"on these days")+(scope==="real"&&all.length?" for real: switch to With testing to see the tries and tests":"")+".</div>");
+  el.querySelectorAll("[data-loop]").forEach(b=>b.onclick=()=>{const k=b.dataset.loop;openL.has(k)?openL.delete(k):openL.add(k);dayPanel(ds);
+    const n=[...el.querySelectorAll("[data-loop]")].find(x=>x.dataset.loop===k);if(n)n.focus()});
   el.querySelector(".x").onclick=()=>{sel.clear();keep();draw()}}
 
 function table(runs){
-  const by={};runs.forEach(r=>{const w=by[r.workflow]=by[r.workflow]||{n:0,nu:0,secs:[],usd:[]};w.n++;if(r.ended==="needs_you")w.nu++;
+  const by={};runs.forEach(r=>{const w=by[r.workflow]=by[r.workflow]||{n:0,nu:0,secs:[],usd:[],iu:0,ic:0};w.n++;if((r.items||[]).length&&r.usd!=null){w.iu+=r.usd;w.ic+=r.items.length}if(r.ended==="needs_you")w.nu++;
     if(r.secs!=null)w.secs.push(r.secs);if(r.usd!=null)w.usd.push(r.usd)});
   const med=a=>{if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
   const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
-  $("runs").innerHTML=rows.length?'<table><tr><th>Workflow</th><th class="n">Runs</th><th class="n">Needed you</th><th class="n">Usual time</th><th class="n">Cost per run</th></tr>'+
-    rows.map(([k,w])=>'<tr><td><span class="wf">'+esc(k)+'</span></td><td class="n">'+w.n+'</td><td class="n">'+(w.nu||"–")+'</td><td class="n">'+dur(med(w.secs))+'</td><td class="n">'+(w.usd.length?usd(sum(w.usd,x=>x)/w.usd.length):"–")+"</td></tr>").join("")+"</table>"
+  $("runs").innerHTML=rows.length?'<table><tr><th>Workflow</th><th class="n">Runs</th><th class="n">Needed you</th><th class="n">Usual time</th><th class="n">Cost per run</th><th class="n">Cost per item</th></tr>'+
+    rows.map(([k,w])=>'<tr><td><span class="wf">'+esc(k)+'</span></td><td class="n">'+w.n+'</td><td class="n">'+(w.nu||"–")+'</td><td class="n">'+dur(med(w.secs))+'</td><td class="n">'+(w.usd.length?usd(sum(w.usd,x=>x)/w.usd.length):"–")+'</td><td class="n">'+(w.ic?usd(w.iu/w.ic):"–")+"</td></tr>").join("")+"</table>"
     :'<div class="empty">No runs in this period.</div>'}
 
 function load(){fetch("analytics.json?ts="+Date.now()).then(r=>r.json()).then(d=>{D=d;draw()}).catch(()=>{

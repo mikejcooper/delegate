@@ -2,17 +2,14 @@
 """The run card: the one block every dispatcher run ends with in the chat, the same for every workflow.
 
     run_card.py <run id>            the card, as markdown: status and time, the run's summary, then a few rows
-                                    (what it made, what it sent, its items, what waits on you, what went wrong,
-                                    the check), and a link to the run on the board
+                                    (what it made, what it sent, its items, what waits on you, what went wrong),
+                                    and a link to the run on the board
     run_card.py <run id> --widget   the same card as HTML for the chat's card tool (show_widget), kept simple: the
                                     summary, only the steps that failed or wait on you, what it made with Copy
-                                    link, and a check warning if any (no View in Builder: the chat's card
-                                    can't open a page)
+                                    link (no View in Builder: the chat's card can't open a page)
     run_card.py <run id> --url      the run's page on the board (the Builder)
-    run_card.py <run id> --check    one line, once the run's check (core-run-reviewer) has reported:
-                                    "**<workflow> · Check:** No warnings ✓" or "… ⚠ 2 warnings · <first> · see them ↗"
 
-Everything comes from the run's own record (its trace, the check's saved warnings), the same record the board's
+Everything comes from the run's own record (its trace), the same record the board's
 outcome card is drawn from, so the chat and the board say the same thing. Claude prints it word for word
 (RUN-TRACE.md, "End of a run in the chat"). Read only.
 """
@@ -68,16 +65,6 @@ def link(href):
 def md(t):
     """one line of the record as markdown: its own **bold** kept, nothing else that could break the table"""
     return re.sub(r"\s+", " ", str(t or "")).replace("|", "/").strip()
-
-
-def check_state(run):
-    try:
-        import suggestions
-        items, reviews = suggestions.current()
-    except Exception:
-        return None, []
-    open_ = [s for s in items if s.get("run") == run and s.get("status") == "open"]
-    return (run in reviews), open_
 
 
 def board_url(wid, run):
@@ -195,11 +182,6 @@ def card(run):
         p = ((end or {}).get("problems") or [{}])[0]
         what = md(p.get("what") or (failed[0].get("title") or failed[0].get("step")) + ": " + str(failed[0].get("result", "")))
         rows.append(("What went wrong", what + (f" · fix: {md(p['fix'])}" if p.get("fix") else "")))
-    ran = hdr.get("kind") != "trigger" or any(str(x.get("step", "")).startswith("forked") for x in steps)
-    if end and ran and not hdr.get("test") and (not hdr.get("try") or hdr.get("try_real")):   # a try for real is reviewed too; a request that ran nothing isn't
-        reviewed, open_ = check_state(run)
-        rows.append(("Check", ("No warnings" if not open_ else f"⚠ {len(open_)} warning{'s' if len(open_) > 1 else ''}: {md(open_[0].get('title'))}")
-                     if reviewed else "running…"))
     if rows:
         out += ["| | |", "|---|---|"] + [f"| **{k}** | {v} |" for k, v in rows] + [""]
     out.append(f"[See the run on the board ↗]({board_url((d or {}).get('id'), run)})")
@@ -258,11 +240,11 @@ def widget(run):
     if rows:
         h.append('<div class="rl">' + "".join(rows[:5]) + "</div>")
     # the card's rows (Made, Sent, items, waiting, what went wrong): links become Copy link buttons;
-    # "nothing made" and the check while it runs say nothing the summary doesn't, so they're left out
+    # "nothing made" says nothing the summary doesn't, so it's left out
     extra = []
     for line in md_card:
         m = re.match(r"^\| \*\*(.+?)\*\* \| (.*) \|$", line)
-        if not m or m.group(1) == "Check":
+        if not m:
             continue
         k, v = m.group(1), m.group(2)
         if k == "Made" and v.startswith("Nothing"):
@@ -274,24 +256,9 @@ def widget(run):
         extra.append(f'<div class="rr"><span>{esc(k)}</span>{esc(text)}{btns}</div>')
     if extra:
         h.append('<div class="rl">' + "".join(extra) + "</div>")
-    chk = next((re.match(r"^\| \*\*Check\*\* \| (.*) \|$", x).group(1) for x in md_card
-                if re.match(r"^\| \*\*Check\*\* \|", x)), "")
-    chk = chk if chk.startswith("⚠") else ""   # only a warning earns a line
     # no View in Builder: the chat's card can't open a page (links, window.open and sendPrompt all go nowhere)
-    if chk:
-        h.append(f'<div class="rf"><span>Check: {esc(chk)}</span></div>')
     h.append("</div>" + JS)
     return "".join(h)
-
-def check_line(run):
-    _, hdr, _, _, d, name = facts(run)
-    reviewed, open_ = check_state(run)
-    if not reviewed:
-        return f"**{name} · Check:** still running"
-    if not open_:
-        return f"**{name} · Check:** No warnings ✓"
-    return (f"**{name} · Check:** ⚠ {len(open_)} warning{'s' if len(open_) > 1 else ''} · {md(open_[0].get('title'))} · "
-            f"[see them ↗]({board_url((d or {}).get('id'), run)})")
 
 
 if __name__ == "__main__":
@@ -304,4 +271,4 @@ if __name__ == "__main__":
     elif "--widget" in sys.argv:
         print(widget(args[0]))
     else:
-        print(check_line(args[0]) if "--check" in sys.argv else card(args[0]))
+        print(card(args[0]))

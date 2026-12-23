@@ -790,10 +790,13 @@ def wake(tid, p, sub):
     else:
         what = "%d new" % p["n"] if p["n"] else "a full page"
     by = "the daily sweep" if p.get("sweep") else p["source"]
+    import models   # the model picked for this workflow on the Builder
+    mo = models.chosen(tid)
     line = "delegate run triggers %s: (woken: since %s, by %s's watcher, %s)" % (tid, p["since"], by, what)
     os.makedirs(RUNS, exist_ok=True)
     log = os.path.join(RUNS, "%s-%s.log" % (time.strftime("%Y%m%d-%H%M%S"), tid))
-    cmd = [exe, "-p", line, "--permission-mode", "auto", "--output-format", "text"]
+    cmd = [exe, "-p", line, "--model", mo["id"], "--effort", mo["effort"], "--permission-mode", "auto", "--output-format", "text",
+           "--append-system-prompt", 'This run is on %s. Put "ran_on": "%s" on its Woken line.' % ((models.words(mo),) * 2)]
     deny = signed_out_twins()
     if deny:
         cmd += ["--settings", json.dumps({"deniedMcpServers": [{"serverName": n} for n in deny]})]

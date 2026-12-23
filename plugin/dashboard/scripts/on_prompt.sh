@@ -33,7 +33,7 @@ nohup python3 -I "$SCRIPTS/build_board.py" --watch >/dev/null 2>&1 &
 URL=$(python3 -I "$SCRIPTS/paths.py" url 2>/dev/null)
 # In the Claude app the board is the app's preview (launch.json "delegate-dashboard", opened with preview_start), so the app
 # keeps its tab; a copy left running in the background would hold the port, so stop it. Elsewhere, run it here.
-# The always-on board (a macOS login item) is the default: it keeps running through sleep and app restarts
+# The always-on board (a macOS login item) only where workflows start on their own, or it was asked for
 python3 -I "$SCRIPTS/serve_board.py" --ensure-agent >/dev/null 2>&1
 if [ "$CLAUDE_CODE_ENTRYPOINT" = "claude-desktop" ]; then
   python3 -I "$SCRIPTS/serve_board.py" --release >/dev/null 2>&1

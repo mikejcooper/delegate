@@ -103,17 +103,18 @@ def get(path, query):
         finally:
             ctx.__exit__(None, None, None)
         return 404, "text/plain", b""
-    if path == "/memory/built":                         # the Builder's Memory tab: how a workflow's agent was built
+    if path == "/memory/built":                         # the Builder's Versions tab: how a workflow's agent was built
         import today
         try:
             return _json(today.built_story((q.get("src") or [""])[0], q["agent"][0]) or {})
         except (KeyError, FileNotFoundError):
             return 404, "text/plain", b""
-    if path == "/memory/improving":                     # the Builder's Memory tab: agent ideas that change this workflow
+    if path == "/memory/improving":                     # the Builder's Overview: agent ideas that change this workflow
         import today
         try:
             src = (q.get("src") or [""])[0]
-            return _json({"ideas": today.improving(src, q["skill"][0]), "missed": today.missed(src, q["skill"][0])})
+            return _json({"ideas": today.improving(src, q["skill"][0]), "missed": today.missed(src, q["skill"][0]),
+                          "past": today.past_changes(src, q["skill"][0])})
         except (KeyError, FileNotFoundError):
             return _json({"ideas": []})
     if path == "/memory/ideas":                         # the Builder's Ideas: each suggested agent's page there
@@ -201,9 +202,12 @@ def post(path, body):
             return _json(today.deep_mark(d.get("src", ""), d["name"], d["kind"], int(d["i"]), bool(d.get("on", True))))
         except (KeyError, ValueError, TypeError, FileNotFoundError):
             return 400, "text/plain", b""
-    if path == "/memory/suggestion":                    # the Builder's Memory tab: Dismiss one of Memory's suggestions
+    if path == "/memory/suggestion":                    # the Builder: dismiss a suggested change, say why, or bring it back
         import today
         try:
+            if d.get("skill"):                           # a change the agent finder suggests, by its wording
+                return _json(today.set_change(d.get("src", ""), str(d["skill"])[:120], str(d["what"])[:400],
+                                              d.get("status", "dismissed"), str(d.get("why") or "")[:300], str(d.get("where") or "")[:200]))
             return _json(today.set_suggestion(d.get("src", ""), d["agent"], d["id"], d.get("status", "dismissed"),
                                               str(d.get("why") or "")))
         except (KeyError, ValueError, FileNotFoundError):

@@ -96,7 +96,7 @@ def data_version():
 # What a brand-new folder may already hold in system/ before its first check: the welcome (welcome.py, run at
 # SessionStart and by install.sh, before the prompt hook's first check), the offer note and the board's generated
 # files. A folder with only these is new, not one "made before migrations existed".
-FRESH_SYSTEM = {"welcomed.json", "offer.json", "board"}
+FRESH_SYSTEM = {"welcomed.json", "starter.json", "offer.json", "board"}
 
 
 def _has_data(root):

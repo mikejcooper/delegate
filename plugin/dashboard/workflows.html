@@ -81,10 +81,6 @@ button{font:inherit}
 .when2 .w2{font-size:11px;color:var(--mut)}
 .new{display:inline-block;margin-left:8px;padding:0 6px;border-radius:6px;background:var(--newbg);color:var(--blue);font-size:11px;font-weight:600;vertical-align:1px}
 .tag2{font-size:12px;color:var(--mut);font-weight:400}
-.swarn{display:inline-flex;align-items:center;margin-left:6px;padding:0;border:0;background:none;cursor:pointer;color:#b26a00;text-decoration:none;flex:none}.swarn:hover{color:#8a4f00}.swarn svg{display:block}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .swarn{color:#f0b35a}}:root[data-theme=dark] .swarn{color:#f0b35a}
-.swarn.sinfo{color:#2B7BB9}.swarn.sinfo:hover{color:#1d5f92}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .swarn.sinfo{color:#7cc0ef}}:root[data-theme=dark] .swarn.sinfo{color:#7cc0ef}
 .act{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:4px}
 .more3{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--mut);font-size:16px;line-height:1;cursor:pointer}
 .more3:hover,.more3[aria-expanded="true"]{background:var(--chip);color:var(--ink)}
@@ -308,7 +304,7 @@ body.tb-has-act .selbar{bottom:60px}body.tb-has-act .panel{bottom:56px} /* above
 .row.t2::after{content:"";position:absolute;left:21px;top:50%;width:11px;border-top:1.5px solid var(--tree)}
 .xa.t3,.xp.t3{padding-left:90px;background-image:linear-gradient(var(--tree),var(--tree));background-size:1.5px 100%;background-position:21px 0;background-repeat:no-repeat}
 .xa.t3.last,.xp.t3.last{background-image:none}
-/* the first-run popover (the plugin's demo) over the Inbox, and the strip that stays after Skip */
+/* the first-run popover (the plugin's demo) over the Inbox */
 .wpop{position:fixed;inset:0;z-index:60;display:flex;align-items:safe center;justify-content:center;padding:24px;background:rgba(20,20,19,.34);opacity:1;transition:opacity .7s ease}
 .wpop.out{opacity:0;pointer-events:none}
 .wpop .wbox{position:relative;width:min(680px,100%);max-height:calc(100vh - 48px);overflow-y:auto;box-sizing:border-box;padding:56px 64px 48px;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(20,20,19,.28);font-family:Inter,system-ui,sans-serif}
@@ -316,23 +312,23 @@ body.tb-has-act .selbar{bottom:60px}body.tb-has-act .panel{bottom:56px} /* above
 .wpop .weye{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
 .wpop h1{margin:0;font-family:"Space Grotesk",Inter,sans-serif;font-size:44px;line-height:1.06;letter-spacing:-.02em;font-weight:600}
 .wpop .wlead{margin:0;max-width:470px;font-size:16px;line-height:1.55;color:var(--ink2)}
-.wpop .wrun{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.wpop label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
-.wpop .wnum{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--card);font-size:12px;font-weight:700}
-.wpop .wrun{transition:opacity .3s ease}.wpop .wrun.woff{opacity:.38;pointer-events:none}
-.wpop .wrun.woff .wcmd{border-color:var(--line)}.wpop .wrun.woff .wcopy{background:var(--pill);color:var(--mut)}
-.wpop .wrun.wdone label{color:var(--ink2);font-weight:500}.wpop .wrun.wdone .wnum{background:#2f8a4a;color:#fff}
-.wpop .wlink{border:0;background:none;padding:0;margin-left:4px;font:inherit;color:var(--acc);cursor:pointer;text-decoration:underline}
+.wpop .wsteps{list-style:none;width:100%;margin:10px 0 0;padding:0;text-align:left}
+.wpop .wsteps li{display:flex;flex-direction:column;gap:16px;padding:16px 0;border-top:1px solid var(--line);font-size:14px;font-weight:500;color:var(--mut)}
+.wpop .wsteps li:first-child{border-top:0}
+.wpop .wsteps li.on{padding:18px 0 22px}.wpop .wsteps li.on:first-child{padding-top:4px}
+.wpop .wsteps li.ok{color:var(--ink2)}
+.wpop .wst{display:flex;align-items:flex-start;gap:12px;line-height:24px}
+.wpop .wst label,.wpop .wst .wt{flex:1;min-width:0}
+.wpop .on .wst label{font-size:16px;font-weight:600;color:var(--ink);text-wrap:pretty}
+.wpop .wnum{display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--pill);color:var(--mut);font-size:12px;font-weight:700}
+.wpop .on .wnum{background:var(--acc);color:var(--card);font-size:13px}.wpop .ok .wnum{background:#2f8a4a;color:#fff}
+.wpop .wlink{flex:none;border:0;background:none;padding:0;font:inherit;font-size:13px;line-height:24px;color:var(--acc);cursor:pointer;text-decoration:underline}
 .wpop .wcmd{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 22px;border:2px solid var(--ink);border-radius:16px;background:var(--card)}
 .wpop .wcmd input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:22px;font-weight:600;color:var(--ink)}
 .wpop .wcopy{min-height:52px;border:0;border-radius:11px;padding:0 26px;background:var(--acc);color:var(--card);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .wpop .wcopy.ok{background:#2f8a4a;color:#fff}
-.wpop .whint{font-size:13px;color:var(--ink2);min-height:18px}
 .wpop .wfacts{font-size:12.5px;color:var(--mut)}
-@media (max-width:640px){.wpop .wbox{padding:48px 22px 32px}.wpop h1{font-size:32px}.wpop .wcmd input{font-size:18px}}
-.wstrip{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px;padding:14px 18px;border:1px dashed var(--btnbd);border-radius:12px;color:var(--ink2);font-size:13.5px}
-.wstrip code{padding:3px 8px;border-radius:6px;background:var(--pill);font-size:13px}
-.wstrip .pri{background:var(--acc);border-color:var(--acc);color:var(--card)}
+@media (max-width:640px){.wpop .wbox{padding:48px 22px 32px}.wpop h1{font-size:32px}.wpop .wcmd{padding-left:14px}.wpop .wcmd input{font-size:17px}.wpop .wcopy{padding:0 16px}.wpop .on .wst{flex-wrap:wrap}.wpop .on .wst label{flex-basis:calc(100% - 36px)}.wpop .on .wlink{margin-left:36px}}
 /* narrow windows (about a third of a desktop screen or less): last, so it wins over the rules above */
 @media (max-width:760px){.main{padding:14px 14px 120px}.row{min-width:0;gap:8px;padding:0 8px 0 4px}.srow{grid-template-columns:14px 12px minmax(0,1fr) 92px 34px 26px;gap:8px;padding:10px 4px}
   .side.drawer{position:fixed;top:56px;left:0;z-index:40;width:min(280px,86vw);max-width:none;height:calc(100vh - 56px);overflow-y:auto;box-shadow:0 18px 48px rgba(0,0,0,.35)}
@@ -372,7 +368,7 @@ function exact(t){return t?new Date(t*1000).toLocaleString("en-GB",{weekday:"sho
 function age(t){var s=Math.max(0,Date.now()/1000-t);return s<3600?Math.max(1,Math.round(s/60))+" min":s<86400?Math.round(s/3600)+" h":Math.round(s/86400)+" days"}
 
 var B=null,W=null,V={views:[]},SIG="",ITEMS=[],BYKEY={},REQ={};
-var UI={view:"all",ow:{},open:{},ropen:{},sel:{},q:"",panel:"closed",pick:null,mode:"pull",more:{},toast:null,stage:{}};
+var UI={view:"all",open:{},ropen:{},sel:{},q:"",panel:"closed",pick:null,mode:"pull",more:{},toast:null,stage:{}};
 /* the rows you opened (runs and items) stay open when you leave the Inbox and come back, or switch views */
 var OPENKEY="board.inbox.open";
 /* each view keeps its own: rows opened in Recent stay open in Recent only; a run's own page has its own too */
@@ -448,7 +444,6 @@ function build(){
     if(man&&ts(man.t)>=lastRunT&&!(last&&last.t>ts(man.t))){var ms={pulled:"notrun",marked_done:"done",marked_needs:"needs",skipped:"skipped"}[man.status];if(ms){it.st=ms;it.manualAt=ts(man.t)}}
     if(!it.name)it.name=it.wf||k;
     var rn=RunPath.runName(it.name);if(run&&run.rerun_of)rn.tags=RunPath.runNameOf(Object.assign({},run,{label:rn.name})).tags.concat(rn.tags.filter(function(t){return!/^Answered|^Rerun/.test(t)}));it.name=rn.name;it.nameTags=rn.tags.filter(function(t){return t!=="Test"}); /* RUN-TRACE.md, Run names: the item's own name; a test already has its tag */
-    it.sugg=run?((B.suggestions||{}).items||[]).filter(function(s){return s.run===run.id&&s.status==="open"}):[]; /* the run reviewer's open suggestions: a small ⚠, the status unchanged (RUN-TRACE.md, Run review) */
     if(bkey[it.group+"|"+it.skill]&&!run)return; /* kept for a loop's run, not started yet: the run's row says so */
     var nm=wfNames(run?wfOf(run):null,it.skill);it.wfName=nm.name;it.path=run?nm.path:"";it.route=routeOf(run);it.area=nm.area;  /* the path (e.g. Check B) is only known once it has run */
     it.trigger=entryLabel(it.entry);
@@ -472,7 +467,7 @@ function build(){
     var tp=String(entryLabel(ek)).split(" · "),cat=W&&W.categories?Object.keys(W.categories).map(function(k){return W.categories[k]}).filter(function(c){return c.name===(nm.area||tp[0])&&!c.parent})[0]:null;
     var st=r.state==="stalled"?"stopped":(r.steps||[]).some(function(x){return x.status==="failed"})?"failed":e.attention==="action"?"needs":e.attention==="review"?"check":"nothing";
     out.push({key:"req:"+id,isReq:true,req:r,wf:"",name:vd,label2:vd,nameTags:[],attempts:[],events:[{t:t,group:id,kind:"check"}],ledger:[],entry:ek,skill:en.workflow||"",input:null,
-      run:null,time:t,first:t,group:id,st:st,sugg:[],wfName:nm.name,path:"",route:"",area:nm.area,trigger:entryLabel(ek),from:tp.length>1?tp.slice(1).join(" · "):entryLabel(ek),
+      run:null,time:t,first:t,group:id,st:st,wfName:nm.name,path:"",route:"",area:nm.area,trigger:entryLabel(ek),from:tp.length>1?tp.slice(1).join(" · "):entryLabel(ek),
       category:nm.area||(tp.length>1?tp[0]:"")||"Other",tone:cat?cat.tone:"none",isTry:!!r.try,isTest:!!r.try||/^\s*test\b/i.test(q),testSrc:r.try?"real data":"recorded",testRes:"",expect:"",seenN:seen,isNew:false})});
   Object.keys(bkey).forEach(function(k){var b=bkey[k],e=b.end||{},def=W?wfOf(b):null,nm=wfNames(def,b.skill),ek=b.entry||"",t=b.started||0;
     var tp=String(entryLabel(ek)).split(" · "),cat=W&&W.categories?Object.keys(W.categories).map(function(c){return W.categories[c]}).filter(function(c){return c.name===(nm.area||tp[0])&&!c.parent})[0]:null;
@@ -480,7 +475,7 @@ function build(){
     var its=B.runs.filter(function(x){return x.batch===b.id}).length,vd=String(e.verdict||"").replace(/\*\*/g,"");
     var subs=B.runs.filter(function(x){return x.batch===b.id&&x.wf}).map(function(x){return{wf:x.wf,name:x.label||x.wf}}); /* its items' IDs: ticking the run ticks them */
     out.push({key:"run:"+b.id,isBatch:true,subs:subs,run:b,wf:"",name:b.label||nm.name,label2:(vd||b.label||"")+(its&&!vd?" · "+its+" items":""),nameTags:[],attempts:[b],events:[{t:t,group:b.group,kind:"run"}],ledger:[],entry:ek,skill:b.skill||"",input:null,
-      time:b.last||t,first:t,group:b.group,st:st,sugg:((B.suggestions||{}).items||[]).filter(function(s){return s.run===b.id&&s.status==="open"}),wfName:nm.name,path:"",route:"",area:nm.area,trigger:entryLabel(ek),from:tp.length>1?tp.slice(1).join(" · "):entryLabel(ek),
+      time:b.last||t,first:t,group:b.group,st:st,wfName:nm.name,path:"",route:"",area:nm.area,trigger:entryLabel(ek),from:tp.length>1?tp.slice(1).join(" · "):entryLabel(ek),
       category:nm.area||(tp.length>1?tp[0]:"")||"Other",tone:cat?cat.tone:"none",isTry:!!b.try,isTest:!!(b.try||b.test),testSrc:b.try?"real data":"recorded",testRes:"",expect:"",isNew:false})});
   /* a name every run of a workflow shares (a status page is the same page each time) tells them apart by nothing: such a
      row shows its outcome instead (RUN-TRACE.md, Run names) */
@@ -498,18 +493,6 @@ function build(){
   ITEMS=out;BYKEY={};out.forEach(function(i){BYKEY[i.key]=i});REQ=reqs;
 }
 
-/* warnings open in place: the ⚠ on a row opens the row on its warnings; [✓ Done] [⚠ 1 warning] in the outcome switch
-   that row's box (steps.js); a warning's Let's fix / Dismiss copy their line for the chat */
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-owopen],[data-owtab],.owacts [data-copy]");if(!b)return;
-  ev.stopPropagation();ev.preventDefault();
-  if(b.dataset.owopen!=null){var k=b.dataset.owopen;if(k){UI.open[k]=true;UI.ow[k]="warnings"}render();return}
-  if(b.dataset.owtab){if(b.dataset.owkey)UI.ow[b.dataset.owkey]=b.dataset.owtab;render();return}
-  say(b.dataset.copy)},true);
-/* the run reviewer's open path warnings for this run: a small ⚠ that opens the row on its warnings; the status stays as it is */
-function suggWarn(it){var n=(it.sugg||[]).length;if(!n)return"";var info=it.sugg.every(function(s){return s.severity==="info"});
-  var t=n+(info?" info":" warning"+(n>1?"s":""))+" from the path check: "+it.sugg.map(function(s){return s.title}).join("; ");
-  if(info)return'<button class="swarn sinfo" type="button" data-owopen="'+esc(it.key||"")+'" title="'+esc(t)+'" aria-label="'+esc(t)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/></svg></button>';
-  return'<button class="swarn" type="button" data-owopen="'+esc(it.key||"")+'" title="'+esc(t)+'" aria-label="'+esc(t)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></button>'}
 
 /* ---------- views: two built in, the rest written by Claude to views.json ---------- */
 var COLS={item:"Item",category:"Category",workflow:"Workflow",status:"Status",when:"When",added:"Added",lastrun:"Last run",time:"Last update",trigger:"From",pulled:"Pulled in",waiting:"Waiting",attempts:"Runs",id:"Workflow ID"};
@@ -572,7 +555,7 @@ function cell(c,it){
     if(c==="when")return'<span class="when2"><span>'+(it.next?esc(RunPath.whenNext(it.next)):"paused")+"</span>"+(it.next?'<span class="w2">next run · '+esc(RunPath.schedText(it.sched))+"</span>":"")+"</span>";
     if(c==="time"||c==="added"||c==="lastrun"||c==="pulled"||c==="waiting"||c==="attempts"||c==="id")return'<span class="mut sm">–</span>'}
   if(c==="item"){var wt=it.st==="needs"&&it.run&&it.run.end&&it.run.end.waiting;
-    return'<span style="display:block;min-width:0"><span class="nmw"><span class="nm"><b>'+esc(it.name)+"</b></span>"+suggWarn(it)+(it.isTry&&it.tryReal?'<span class="tag2" style="white-space:nowrap" title="A try of a workflow before it is published, run for real: every step ran, saves and sends included">&nbsp;· Try · for real</span>':it.isTry?'<span class="tag2" style="white-space:nowrap" title="A try of a workflow before it is published: it read your real data and held back every send">&nbsp;· Try · nothing sent</span>':it.seen?'<span class="tag2" style="white-space:nowrap">&nbsp;· seen before</span>':it.isNew?'<span class="new">New</span>':"")+"</span>"+(wt?'<span class="tag2" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(wt)+'">Waiting: '+esc(wt)+"</span>":"")+"</span>"}
+    return'<span style="display:block;min-width:0"><span class="nmw"><span class="nm"><b>'+esc(it.name)+"</b></span>"+(it.isTry&&it.tryReal?'<span class="tag2" style="white-space:nowrap" title="A try of a workflow before it is published, run for real: every step ran, saves and sends included">&nbsp;· Try · for real</span>':it.isTry?'<span class="tag2" style="white-space:nowrap" title="A try of a workflow before it is published: it read your real data and held back every send">&nbsp;· Try · nothing sent</span>':it.seen?'<span class="tag2" style="white-space:nowrap">&nbsp;· seen before</span>':it.isNew?'<span class="new">New</span>':"")+"</span>"+(wt?'<span class="tag2" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(wt)+'">Waiting: '+esc(wt)+"</span>":"")+"</span>"}
   if(c==="category")return'<span class="cat"><span class="cdot tone-'+esc(it.tone)+'" aria-hidden="true"></span>'+esc(it.category)+"</span>";
   if(c==="workflow"){var wn=(CURCOLS.indexOf("category")>=0||CURCOLS.indexOf("trigger")>=0)&&it.area&&it.wfName.indexOf(it.area+" · ")===0?it.wfName.slice(it.area.length+3):it.wfName;return'<span class="sm" title="'+esc(it.wfName+(it.path?" · "+it.path:""))+'">'+esc(wn)+"</span>"}
   if(c==="status"){if(it.testRes==="pass")return'<span class="st tres pass" title="Took the expected path: '+esc(it.expect)+'">✓ Passed</span>';
@@ -724,9 +707,8 @@ function ibPick(r,it,o){o=o||{};var P=Steps.parts(r,{test:it.isTest}),q=o.req||R
   /* a loop workflow's run logs only the steps after its loop: the loop itself (its items' runs) counts as one step that ran */
   if(r.kind==="batch"){var kids=B.runs.filter(function(x){return x.batch===r.id});if(kids.length){var ks=function(v){return kids.some(function(x){return(x.steps||[]).some(function(z){return z.status===v})})};
     steps=[{status:ks("needs_user")?"needs_user":ks("failed")?"failed":"done"}].concat(steps)}}
-  var W2=(it.sugg||[]).filter(function(s){return s.severity!=="info"}),tk=Steps.took(r);
-  var ctx=['<span title="'+esc(wokeWhy(q))+'">'+esc(r.try?(r.try_real?"A try for real: saves and sends ran":"A test on your real data: nothing saved or sent"):ibWhy(q))+(tk?" · "+esc(tk.replace(/^Took /,"")):"")+"</span>",W2.length?'<span class="ib-w">⚠ '+W2.length+" warning"+(W2.length>1?"s":"")+": "+esc(W2[0].title)+"</span>":"",
-""].filter(Boolean).join("");
+  var tk=Steps.took(r);
+  var ctx=['<span title="'+esc(wokeWhy(q))+'">'+esc(r.try?(r.try_real?"A try for real: saves and sends ran":"A test on your real data: nothing saved or sent"):ibWhy(q))+(tk?" · "+esc(tk.replace(/^Took /,"")):"")+"</span>"].filter(Boolean).join("");
   var dot=function(z){return"<i"+(z.status==="needs_user"?' class="y"':z.status==="failed"?' class="f"':z.status==="done"?"":' class="o"')+"></i>"};
   var st=o.req?'<div class="ib-st"><span class="ib-k">STEPS</span><span>No '+esc(noun)+' reached the steps</span>'+(o.href?'<a href="'+esc(o.href)+'">See the plan ›</a>':"")+"</div>"
     :'<div class="ib-st"><span class="ib-k">STEPS</span><span class="ib-dots">'+steps.slice(0,14).map(dot).join("")+"</span><span>"+steps.length+" step"+(steps.length===1?"":"s")+" ran</span>"+(o.href?'<a href="'+esc(o.href)+'">See the steps ›</a>':"")+"</div>";
@@ -755,12 +737,12 @@ function runRowsHtml(g,t,opts){
   var rcb=ks.length?'<input type="checkbox" class="scb" data-selrun="'+esc(g.key)+'"'+(ns&&ns===ks.length?" checked":"")+(ns&&ns<ks.length?' data-part="1"':"")+' aria-label="Select '+esc(one?f.name:"this run’s "+ks.length+" items")+'">':"<span></span>";
   h+='<div class="srow srun'+(ro?" open":"")+(ns?" sel":"")+'" data-rrow="'+esc(g.key)+'"'+(one?' data-one="'+esc(f.key)+'"':"")+'>'+rcb+'<button class="schev" type="button" data-rtog="'+esc(g.key)+'"'+(one?' data-one="'+esc(f.key)+'"':"")+' aria-expanded="'+ro+'" aria-label="'+(ro?"Close":"Open")+'">'+CHEV+"</button>"+
     '<span class="sname"><span class="sl1"><span class="cdot tone-'+esc(lead.tone)+'" aria-hidden="true"></span><span class="scat">'+esc(lead.category)+'</span><span class="ssep">·</span><b>'+esc(wfShort(lead))+"</b>"+(wk.length>1?'<span class="scat">+ '+(wk.length-1)+" more</span>":"")+(its.some(function(i){return i.isTest})?'<span class="stag" title="A test: nothing was sent. Its data: '+esc(its.filter(function(i){return i.isTest})[0].testSrc)+'">Test</span>':"")+(r&&r.woken?'<span class="stag woke" title="'+esc(wokeWhy(r)||"Its source\u2019s watcher found something new and started it")+'">'+esc(/daily sweep/.test(r.woken)?"Daily sweep":"Woken by "+r.woken+"\u2019s watcher")+"</span>":"")+"</span>"+
-    '<span class="sl2">'+esc(sub)+(one?suggWarn(f):its.some(function(i){return(i.sugg||[]).length})?suggWarn({run:{id:""},key:(its.filter(function(i){return(i.sugg||[]).length})[0]||{}).key,sugg:[].concat.apply([],its.map(function(i){return i.sugg||[]}))}):"")+"</span></span>"+groupPill(its)+'<span class="sw" title="'+esc(exact(t))+'">'+esc(sWhen(t))+"</span>"+(one?menuBtn(f):'<span class="sact"></span>')+"</div>";
+    '<span class="sl2">'+esc(sub)+"</span></span>"+groupPill(its)+'<span class="sw" title="'+esc(exact(t))+'">'+esc(sWhen(t))+"</span>"+(one?menuBtn(f):'<span class="sact"></span>')+"</div>";
   if(!ro)return h;
   if(one)return h+briefHtml(f,"s2");
   var lim=UI.more[g.key]?1e9:12,n=Math.min(its.length,lim);
   its.slice(0,lim).forEach(function(it,ix){var o=!!UI.open[it.key],last=ix===n-1&&its.length<=lim;
-    h+='<div class="srow sitem'+(last?" last":"")+(o?" open":"")+(UI.sel[it.key]?" sel":"")+'" data-row="'+esc(it.key)+'"><span class="stree" aria-hidden="true"></span>'+(it.wf||it.isReq||(it.subs&&it.subs.length)?'<input type="checkbox" class="scb sub" data-sel="'+esc(it.key)+'"'+(UI.sel[it.key]?" checked":"")+' aria-label="Select '+esc(it.name)+'">':"<span></span>")+'<span></span><span class="sname"><span class="sl1"><button class="schev" type="button" data-tog="'+esc(it.key)+'" aria-expanded="'+o+'" aria-label="'+(o?"Close ":"Open ")+esc(it.name)+'">'+CHEV+'</button><span class="sitn">'+esc(it.name)+"</span>"+(it.nameTags||[]).map(function(t){return'<span class="tag2">&nbsp;· '+esc(t)+"</span>"}).join("")+suggWarn(it)+(it.isNew?'<span class="new">New</span>':"")+"</span></span>"+itemPill(it)+'<span class="sw"></span>'+menuBtn(it)+"</div>";
+    h+='<div class="srow sitem'+(last?" last":"")+(o?" open":"")+(UI.sel[it.key]?" sel":"")+'" data-row="'+esc(it.key)+'"><span class="stree" aria-hidden="true"></span>'+(it.wf||it.isReq||(it.subs&&it.subs.length)?'<input type="checkbox" class="scb sub" data-sel="'+esc(it.key)+'"'+(UI.sel[it.key]?" checked":"")+' aria-label="Select '+esc(it.name)+'">':"<span></span>")+'<span></span><span class="sname"><span class="sl1"><button class="schev" type="button" data-tog="'+esc(it.key)+'" aria-expanded="'+o+'" aria-label="'+(o?"Close ":"Open ")+esc(it.name)+'">'+CHEV+'</button><span class="sitn">'+esc(it.name)+"</span>"+(it.nameTags||[]).map(function(t){return'<span class="tag2">&nbsp;· '+esc(t)+"</span>"}).join("")+(it.isNew?'<span class="new">New</span>':"")+"</span></span>"+itemPill(it)+'<span class="sw"></span>'+menuBtn(it)+"</div>";
     if(o)h+=briefHtml(it,"s3"+(last?" last":""))});
   if(its.length>lim)h+='<div class="more"><button class="lnk" type="button" data-more="'+esc(g.key)+'">Show the other '+(its.length-lim)+"</button></div>";
   var nr=its.filter(function(i){return i.st==="notrun"&&!i.isTest});
@@ -842,47 +824,67 @@ function runLineHtml(g){var r=g.req,ek=(r.matches||[]).map(function(m){return m.
   return'<div class="rline"><span>'+esc(vd||(g.items.length+" items from this run"))+(tk?" · "+esc(tk.replace(/^Took/,"took")):"")+'</span><a href="'+esc(href)+'">See run details ↗</a></div>'}
 /* The first look (the plugin's demo): a popover over the Inbox while nothing has run here and it hasn't been skipped.
    Copy puts the demo's phrase on the clipboard for the chat; the popover fades out by itself once the first run starts.
-   Skip closes it for good and leaves a small strip in the Inbox to copy the phrase or show the welcome again. */
-var POP={copied:false,pincopied:false,skip1:false,key:""};
-function popClosed(){try{return!!localStorage.getItem("wm-welcome-closed")}catch(e){return false}}
+   Skip closes it for good. Left open or unfinished, it shows for a day from when it was first seen, then never again:
+   running the demo is the user's choice, so nothing else asks for it. "/delegate:start" is a new welcome (demo.since). */
+var POP={copied:"",key:"",mem:undefined,timer:0};   /* mem: where the Memory app stands (/memory.json's view), undefined until it is known */
+function popId(){return String(B&&B.demo&&B.demo.since||"1")}
+function popClose(){try{localStorage.setItem("wm-welcome-closed",popId())}catch(e){}}
+function popClosed(){try{var c=localStorage.getItem("wm-welcome-closed"),s=(localStorage.getItem("wm-welcome-seen")||"").split("|");
+  if(c==="1"&&popId()!=="1"){popClose();return true}   /* skipped before welcomes had an id */
+  return c===popId()||(s[0]===popId()&&Date.now()-Number(s[1])>864e5)}catch(e){return false}}
+/* the first time this welcome is seen: its day starts, with no step skipped yet */
+function popSeen(){try{if((localStorage.getItem("wm-welcome-seen")||"").split("|")[0]!==popId()){localStorage.setItem("wm-welcome-seen",popId()+"|"+Date.now());localStorage.removeItem("wm-welcome-skip")}}catch(e){}}
 function hasRuns(){return ITEMS.some(function(i){return!i.isTest})||Object.keys(REQ).some(function(k){var r=REQ[k];return r.state!=="done"&&r.state!=="stalled"&&Date.now()/1000-(r.started||0)<1800})}
 function popWanted(){return!!(B&&B.demo)&&!popClosed()&&!hasRuns()}
-/* the strip that stays once the popover is skipped, while nothing has run */
-function welcomeStrip(){var D=B&&B.demo;if(!D||!popClosed()||hasRuns())return"";
-  return'<div class="wstrip" role="note"><span style="flex:1;min-width:240px">Try the demo any time: say <code>'+esc(D.phrase)+'</code> in the Claude chat. '+esc(D.needs)+'</span><button class="btn pri" type="button" data-act="welcomecopy">Copy “'+esc(D.phrase)+'”</button><button class="btn" type="button" data-act="welcomeagain">Show the welcome again</button></div>'}
-/* In the Claude app the welcome has two steps, one active at a time: 1. name and pin this chat ("delegate pin", which
-   Claude does), 2. run the first workflow. Step 1 is done once "delegate pin" is sent (welcomed.json) or skipped. */
-function popCmd(id,val,act,copied,on){
-  return'<div class="wcmd"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="var(--acc)" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M9 4l4 4-4 4"/></svg><input id="'+id+'" readonly value="'+esc(val)+'"'+(on?"":' tabindex="-1"')+'><button class="wcopy'+(copied?" ok":"")+'" type="button" data-act="'+act+'"'+(on?"":' tabindex="-1"')+">"+(copied?"Copied":"Copy")+"</button></div>"}
+/* The welcome's steps, one open at a time: 1. name and pin this chat ("delegate pin", which Claude does; only in the
+   Claude app), 2. install the Memory app ("delegate set up memory"; only on a Mac), 3. run the first workflow. Each
+   says what it will do. Step 1 is done once "delegate pin" is sent (welcomed.json), step 2 once the app is set up
+   (/memory.json, asked every few seconds while the welcome is open); both can be skipped. */
+function popSkips(){try{return(localStorage.getItem("wm-welcome-skip")||"").split(",").filter(Boolean)}catch(e){return[]}}
+function popSteps(D){var m=POP.mem||{},half=!m.setup_done&&(m.view==="setting up"||m.view==="not running"),s=[];
+  if(D.in_app)s.push({id:"pin",line:"delegate pin",done:!!D.pinned,
+    full:"Name this chat “"+D.chat_name+"” and pin it to your sidebar, so you can always find it",
+    name:"Name and pin this chat",ok:"This chat is named “"+D.chat_name+"” and pinned"});
+  if(m.view&&m.view!=="unsupported")s.push({id:"memory",line:"delegate set up memory",done:!!m.setup_done&&m.view!=="not installed",
+    full:half?"Finish setting up the Memory app: turn on its permissions in Delegate’s own window":"Install the Memory app, so Delegate learns how you work and finds jobs it could do for you",
+    name:"Install the Memory app",ok:"The Memory app is installed",
+    facts:(half?"Your":"Asks before it installs · your")+" notes go to Claude to be sorted · a few dollars on a typical day"});
+  s.push({id:"run",line:D.phrase,full:"Run your first workflow"+(D.step?": "+D.step:""),name:"Run your first workflow",facts:D.facts||D.needs});
+  return s}
+function popCmd(st){var c=POP.copied===st.id;
+  return'<div class="wcmd"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="var(--acc)" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M9 4l4 4-4 4"/></svg><input id="wm-pop-cmd" readonly value="'+esc(st.line)+'"><button class="wcopy'+(c?" ok":"")+'" type="button" data-act="'+(st.id==="run"?"welcomecopy":"welcomeline")+'" data-step="'+st.id+'" data-line="'+esc(st.line)+'">'+(c?"Copied":"Copy")+"</button></div>"}
 function popHtml(D){
-  var two=!!D.in_app,done1=!!(D.pinned||POP.skip1),on2=!two||done1;
-  var h='<section class="wbox" role="dialog" aria-modal="true" aria-label="Welcome"><button class="wskip" type="button" data-act="welcomeskip">Skip <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>'
+  var S=popSteps(D),sk=popSkips(),n=S.length,at=S.filter(function(s){return!s.done&&sk.indexOf(s.id)<0})[0];
+  return'<section class="wbox" role="dialog" aria-modal="true" aria-label="Welcome"><button class="wskip" type="button" data-act="welcomeskip">Skip <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>'
    +'<div class="weye">Welcome</div><h1>Start automating<br>your work.</h1>'
-   +'<p class="wlead">'+esc(D.pitch||D.what)+"</p>";
-  if(two){
-    h+=done1?'<div class="wrun wdone"><label><span class="wnum">✓</span>'+(D.pinned?"This chat is named “"+esc(D.chat_name)+"” and pinned":"Name and pin this chat: skipped")+"</label></div>"
-      :'<div class="wrun"><label for="wm-pop-pin"><span class="wnum">1</span>Run this in the Claude chat</label>'+popCmd("wm-pop-pin","delegate pin","welcomepin",POP.pincopied,true)
-       +'<div class="whint">'+(POP.pincopied?"Now paste it into the chat box and press Enter.":"Copy it, paste it into the chat box and press Enter.")+" Claude names this chat “"+esc(D.chat_name)+"” and pins it for you: no need to rename it yourself."+' <button class="wlink" type="button" data-act="welcomeskip1">Skip this step</button></div></div>'}
-  h+='<div class="wrun'+(on2?"":" woff")+'"'+(on2?"":' aria-disabled="true"')+'><label for="wm-pop-cmd">'+(two?'<span class="wnum">2</span>Then run your first workflow in the chat':"Run this in the Claude chat")+"</label>"
-   +popCmd("wm-pop-cmd",D.phrase,"welcomecopy",POP.copied,on2)
-   +'<div class="whint">'+(!on2?"Next, once this chat is pinned.":POP.copied?"Now paste it into the chat box and press Enter. This closes once it starts running.":"Copy it, paste it into the chat box and press Enter.")+"</div></div>"
-   +'<div class="wfacts">'+esc(D.facts||D.needs)+"</div></section>";
-  return h}
+   +'<p class="wlead">'+(n>1?(n>2?"Three":"Two")+" steps. For each one, copy the line,<br>paste it into the Claude chat and press Enter.":"Copy this line, paste it into the Claude chat and press Enter.")+'</p><ol class="wsteps">'
+   +S.map(function(s,i){
+      if(s===at)return'<li class="on" aria-current="step"><div class="wst">'+(n>1?'<span class="wnum">'+(i+1)+"</span>":"")+'<label for="wm-pop-cmd">'+esc(s.full)+"</label>"+(s.id==="run"?"":'<button class="wlink" type="button" data-act="welcomeskipstep" data-step="'+s.id+'">Skip this step</button>')+"</div>"+popCmd(s)+"</li>";
+      return'<li'+(s.done?' class="ok"':"")+'><div class="wst"><span class="wnum">'+(s.done?"✓":i+1)+'</span><span class="wt">'+esc(s.done?s.ok:s.name+(sk.indexOf(s.id)>=0?": skipped":""))+"</span></div></li>"}).join("")
+   +"</ol>"+(at.facts?'<div class="wfacts">'+esc(at.facts)+"</div>":"")+"</section>"}
+/* where the Memory app stands, asked now and every few seconds while the welcome is open; no answer leaves its step out */
+function popMemory(){if(POP.timer)return;
+  function ask(){fetch("memory.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
+    if(j&&j.view)POP.mem={view:j.view,setup_done:!!j.setup_done};else if(POP.mem===undefined)POP.mem=null;
+    if(!popWanted()){POP.timer=0;return}
+    renderPop();POP.timer=setTimeout(ask,4000)})}
+  POP.timer=1;ask()}
 function renderPop(){var el=document.getElementById("wm-pop"),want=popWanted();
   if(!want){if(el&&!el.classList.contains("out")){el.classList.add("out");setTimeout(function(){if(el.classList.contains("out"))el.remove()},800)}return}
-  var key=JSON.stringify([B.demo,POP.copied,POP.pincopied,POP.skip1]);
+  popMemory();if(POP.mem===undefined)return;
+  popSeen();
+  var key=JSON.stringify([B.demo,POP.copied,POP.mem,popSkips()]);
   if(!el){el=document.createElement("div");el.id="wm-pop";el.className="wpop";document.body.appendChild(el);POP.key=""}
   el.classList.remove("out");
   if(POP.key!==key){el.innerHTML=popHtml(B.demo);POP.key=key}}
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="welcomecopy"],[data-act="welcomepin"],[data-act="welcomeskip1"],[data-act="welcomeskip"],[data-act="welcomeagain"]');if(!b)return;
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="welcomecopy"],[data-act="welcomeline"],[data-act="welcomeskipstep"],[data-act="welcomeskip"]');if(!b)return;
   ev.stopPropagation();ev.preventDefault();var a=b.dataset.act;
-  if(a==="welcomepin"){TopBar.copy("delegate pin",b);POP.pincopied=true;renderPop();return}
-  if(a==="welcomeskip1"){POP.skip1=true;renderPop();return}
-  if(a==="welcomecopy"){window.LAUNCH_FROM="welcome";TopBar.copy(B.demo.phrase,b);if(document.getElementById("wm-pop")){POP.copied=true;renderPop()}return}
-  if(a==="welcomeskip"){try{localStorage.setItem("wm-welcome-closed","1")}catch(e){}}
-  if(a==="welcomeagain"){try{localStorage.removeItem("wm-welcome-closed")}catch(e){}POP.copied=false}
+  if(a==="welcomeline"){TopBar.copy(b.dataset.line,b);POP.copied=b.dataset.step;renderPop();return}
+  if(a==="welcomeskipstep"){try{localStorage.setItem("wm-welcome-skip",popSkips().concat(b.dataset.step).join(","))}catch(e){}renderPop();return}
+  if(a==="welcomecopy"){window.LAUNCH_FROM="welcome";TopBar.copy(B.demo.phrase,b);if(document.getElementById("wm-pop")){POP.copied="run";renderPop()}return}
+  if(a==="welcomeskip"){popClose()}
   SIG="";render()},true);
-document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&document.getElementById("wm-pop")&&popWanted()){try{localStorage.setItem("wm-welcome-closed","1")}catch(e){}SIG="";render()}});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&document.getElementById("wm-pop")&&popWanted()){popClose();SIG="";render()}});
 function render(){
   if(!B)return;var v=curView(),app=document.getElementById("app");
   var shown=ITEMS.filter(function(it){return matches(it,v.filter)});
@@ -894,7 +896,7 @@ function render(){
   if(v.group==="pullin")phs.forEach(function(r){var g={key:"p:"+r.id,t:r.started,req:r,items:[],ph:true};gs[g.key]=g;order.push(g)});
   order.sort(function(a,b){if(v.group==="status")return a.o-b.o;if(v.group==="trigger"||v.group==="workflow")return a.label.localeCompare(b.label);var ta=a.t||Math.max.apply(null,a.items.map(function(i){return i.time})),tb=b.t||Math.max.apply(null,b.items.map(function(i){return i.time}));return v.sort==="oldest"?ta-tb:tb-ta});
   useView(v);saveOpen();
-  if(isSimple(v)){app.innerHTML=welcomeStrip()+simpleHtml(v,order,shown,phs);renderPop();app.querySelectorAll("[data-part]").forEach(function(x){x.indeterminate=true});renderSide(v);renderFloat();renderRunBtn();return}  /* grouped by run: the simple list (simpleHtml) */
+  if(isSimple(v)){app.innerHTML=simpleHtml(v,order,shown,phs);renderPop();app.querySelectorAll("[data-part]").forEach(function(x){x.indeterminate=true});renderSide(v);renderFloat();renderRunBtn();return}  /* grouped by run: the simple list (simpleHtml) */
   CURCOLS=v.columns;var gt=grid(v.columns),h='<div class="vh"><h2>'+esc(v.name)+"</h2>"+(v.custom?'<span class="sm mut"'+(v.asked?' title="You asked: '+esc(v.asked)+'"':"")+">made with Claude</span>":v.id==="all"?'<span class="sm mut">default view</span>':"")+(v.adhoc?'<span class="sm mut">· changed by link</span><button class="qlink" type="button" data-act="clearlink">Back to '+esc(v.name)+"</button>":"")+'</div>';
   h+='<div class="vsum" aria-label="What this view shows">'+summary(v).map(function(x){return'<span class="vs"><span class="vl">'+esc(x[0])+'</span><span class="vv">'+esc(x[1])+"</span></span>"}).join("")+'<button class="qlink" type="button" data-act="changeview" title="Copies a request to change this view, to paste into the Claude chat">Change view with Claude</button></div>';
   h+='<section class="tbl" aria-label="'+esc(v.name)+'"><div class="scroll"><div class="row hd" style="grid-template-columns:'+gt+'"><span></span><input type="checkbox" data-selall="1" aria-label="Select all shown"'+(shown.length&&shown.every(function(i){return UI.sel[i.key]})?" checked":"")+">"+v.columns.map(function(c){return"<span>"+COLS[c]+"</span>"}).join("")+'<span class="act"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Actions</span></span></div>';
@@ -926,7 +928,7 @@ function render(){
     if(g.items.length>lim)h+='<div class="more"><button class="lnk" type="button" data-more="'+esc(g.key)+'">Show the other '+(g.items.length-lim)+"</button></div>"});
   h+="</div></section>";
   var ae=document.activeElement,hadQ=ae&&ae.id==="q",pos=hadQ?ae.selectionStart:0;
-  app.innerHTML=welcomeStrip()+h;renderPop();if(hadQ){var qi=document.getElementById("q");qi.focus();try{qi.setSelectionRange(pos,pos)}catch(e){}}
+  app.innerHTML=h;renderPop();if(hadQ){var qi=document.getElementById("q");qi.focus();try{qi.setSelectionRange(pos,pos)}catch(e){}}
   renderSide(v);renderFloat();renderRunBtn()}
 /* the views panel folds to a slim strip of counts ([ or the panel button), remembered per browser */
 var FOLDI=function(open){return'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="'+(open?"M14 10l2 2-2 2":"M16 10l-2 2 2 2")+'"/></svg>'};

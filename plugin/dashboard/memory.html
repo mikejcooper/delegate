@@ -17,27 +17,26 @@ button{font:inherit}
 .btn:hover{border-color:var(--faint)}
 .pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.pri:hover{border-color:var(--pri);filter:brightness(1.08)}
 /* the strip under the top bar, the one live thing on the page, light or dark like the dashboard under it: Learning (a slow
-   breathing dot, today's moments, the app just noted, and until the day's first topics, when they come) or Paused;
-   then Private ▾, which says where it's kept and holds Pause and Resume */
+   breathing dot, today's moments, and until the day's first topics, when they come) or Paused, and when the day was last
+   sorted, with Update now beside it; on the right Private ▾, which says where it's kept and holds Pause and Resume, then
+   Share. Always one line: as the window narrows the moments go, Update now keeps only its icon, then Share its first word */
 :root{--ms-bg:#F5F8FF;--ms-bd:#DCE5FB;--ms-tx:#3A3935;--ms-ink:#1C1C1A;--ms-mut:#65635D;--ms-pill:#FFFFFF;--ms-pilltx:#3A3935;--ms-hov:#E8EEFC;--ms-blue:#1D4ED8;--ms-amber:#B7791F;--ms-green:#1F8A4C;--ms-pbg:#FFF8EC;--ms-pbd:#F0DDB8;--ms-phov:#FBEBD0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ms-bg:#232a37;--ms-bd:#34405a;--ms-tx:#c3c8d4;--ms-ink:#ecebe6;--ms-mut:#a3a8b4;--ms-pill:#1f2430;--ms-pilltx:#d7dbe4;--ms-hov:#2c3546;--ms-blue:#9db8f5;--ms-amber:#fac775;--ms-green:#8fd1a8;--ms-pbg:#2b2720;--ms-pbd:#4a3f2c;--ms-phov:#3a3326}}
 :root[data-theme=dark]{--ms-bg:#232a37;--ms-bd:#34405a;--ms-tx:#c3c8d4;--ms-ink:#ecebe6;--ms-mut:#a3a8b4;--ms-pill:#1f2430;--ms-pilltx:#d7dbe4;--ms-hov:#2c3546;--ms-blue:#9db8f5;--ms-amber:#fac775;--ms-green:#8fd1a8;--ms-pbg:#2b2720;--ms-pbd:#4a3f2c;--ms-phov:#3a3326}
-.ms{position:relative;display:flex;align-items:center;gap:10px 14px;min-height:44px;padding:6px 20px;background:var(--ms-bg);border-bottom:1px solid var(--ms-bd);font-size:13px;color:var(--ms-tx);white-space:nowrap}
+.ms{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 20px;background:var(--ms-bg);border-bottom:1px solid var(--ms-bd);font-size:13px;color:var(--ms-tx);white-space:nowrap}
 .ms .lv{display:flex;align-items:center;gap:10px 14px;min-width:0;overflow:hidden}
 .ms.pause{background:var(--ms-pbg);border-bottom-color:var(--ms-pbd)}
 .ms .dot{width:8px;height:8px;border-radius:50%;background:var(--ms-blue);flex:none}
 .ms .dot.on{animation:breathe 3.2s ease-in-out infinite}.ms .dot.pau{background:var(--ms-amber)}
 @keyframes breathe{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
-@keyframes pillin{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:none}}
 .ms b{font-weight:600;color:var(--ms-ink)}.ms .mut{color:var(--ms-mut)}.ms .num{font-variant-numeric:tabular-nums}
 .ms .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--ms-bd);border-radius:999px;background:var(--ms-pill);color:var(--ms-pilltx)}
-.ms .pill.new{animation:pillin .8s ease-out}
 .ms .prog{display:inline-flex;align-items:center;gap:8px}
 .ms .bar{width:110px;height:4px;border-radius:2px;background:var(--ms-bd);overflow:hidden}.ms .bar i{display:block;height:100%;background:var(--ms-blue);transition:width 1.5s}
-.ms .end{margin-left:auto;position:relative;flex:none;display:flex;align-items:center}
+.ms .end{margin-left:auto;position:relative;flex:none;display:flex;align-items:center;gap:8px}
 .ms .pv{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font-size:12.5px;cursor:pointer}
 .ms .pv:hover,.ms .pv[aria-expanded=true]{background:var(--ms-hov)}.ms.pause .pv{border-color:var(--ms-pbd)}.ms.pause .pv:hover,.ms.pause .pv[aria-expanded=true]{background:var(--ms-phov)}
-.ms .sh{text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:30px;margin-right:8px;padding:0 12px;border:0;border-radius:8px;background:#6E4FD6;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer}
+.ms .sh{text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border:0;border-radius:8px;background:#6E4FD6;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
 .ms .sh:hover{background:#5B3FC0}.ms .sh svg{flex:none}
 .ms .pv i{width:7px;height:7px;border-radius:50%;background:var(--ms-green)}.ms.pause .pv i{background:var(--ms-amber)}
 .ms .pp{position:absolute;right:0;top:38px;z-index:10;width:300px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.18);white-space:normal;color:var(--ink2);line-height:1.45;display:flex;flex-direction:column;gap:10px}
@@ -46,35 +45,38 @@ button{font:inherit}
 .ms .pp button{min-height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;font-size:12.5px}
 .ms .pp button:hover{background:var(--soft)}
 .ms .pp code{display:block;padding:6px 8px;border-radius:6px;background:var(--soft);color:var(--ink2);font:12px ui-monospace,Menlo,monospace}
-@media (prefers-reduced-motion:reduce){.ms .dot.on,.ms .pill.new{animation:none}}
-@media (max-width:900px){.ms .prog,.ms .ver{display:none}}
+@media (prefers-reduced-motion:reduce){.ms .dot.on{animation:none}}
+@media (max-width:900px){.ms .prog,.ms .ver,.ms .wide{display:none}}
+@media (max-width:680px){.ms .mid{display:none}}
 /* the embedded dashboard fills what's left of the window */
 .mf{display:block;width:100%;height:calc(100vh - 101px);border:0;background:var(--bg)}
 body.tb-has-act .mf{height:calc(100vh - 149px)}
 #app.ms-off .ms{display:none}#app.ms-off .mf{height:calc(100vh - 56px)}body.tb-has-act #app.ms-off .mf{height:calc(100vh - 104px)}
-/* before the dashboard is there: one card saying what to do next */
-.mc{max-width:640px;margin:48px auto;padding:28px 30px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.mc .k{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
-.mc h1{margin:4px 0 10px;font-size:22px;line-height:1.3;letter-spacing:-.01em}
-.mc p{margin:0 0 12px;color:var(--ink2)}
-.mc ul{margin:0 0 16px;padding-left:20px;color:var(--ink2)}.mc li{margin:3px 0}
-.mc .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
-.mc .fine{font-size:12.5px;color:var(--mut)}
-.mc code{font:12.5px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6px;border-radius:5px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:6px 0 4px}
-.cols h2{margin:0 0 4px;font-size:13px}
-.perm{list-style:none;padding:0!important;margin:4px 0 0!important}
+/* before the dashboard is there: the app's mark, what's next in a line, and one button */
+.mc{max-width:440px;margin:0 auto;padding:clamp(40px,13vh,130px) 20px 48px;text-align:center}
+.mc .mk{width:56px;height:56px;margin:0 auto 20px;display:grid;place-items:center;border-radius:15px;background:#6E4FD6;color:#fff}
+.mc h1{margin:0 0 8px;font-size:24px;line-height:1.25;letter-spacing:-.01em}
+.mc p{margin:0;font-size:15px;color:var(--mut)}
+.mc .acts{margin-top:24px}.mc .acts .btn{min-height:42px;padding:0 24px;border-radius:10px;font-size:15px}
+.mc .fine{display:block;margin-top:10px;font-size:12.5px;color:var(--mut)}
+.mc details{margin-top:36px;font-size:13px;color:var(--ink2)}
+.mc summary{display:inline-block;padding:4px 8px;border-radius:6px;color:var(--mut);cursor:pointer;list-style:none}.mc summary::-webkit-details-marker{display:none}
+.mc summary::after{content:" ▾"}.mc details[open] summary::after{content:" ▴"}.mc summary:hover{color:var(--ink)}
+.mc dl{margin:10px 0 0;padding:4px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
+.mc dl div{padding:11px 0;border-top:1px solid var(--line)}.mc dl div:first-child{border-top:0}
+.mc dt{font-weight:600;color:var(--ink)}.mc dd{margin:1px 0 0;color:var(--mut)}
+.mc .perm{margin:24px 0 0!important;padding:4px 18px!important;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
+.perm{list-style:none}
 .perm li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .perm li:first-child{border-top:0}
 .perm .st{margin-left:auto;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--mut);white-space:nowrap}
 .perm .st.ok{background:var(--greenbg);color:var(--green)}.perm .st.off{background:var(--amberbg);color:var(--amber)}
 .perm .opt{font-size:12px;color:var(--mut)}
 .empty{padding:48px;text-align:center;color:var(--mut)}
-@media (max-width:640px){.ms{padding:6px 12px}.mc{margin:16px 12px;padding:20px}.cols{grid-template-columns:1fr}}
+@media (max-width:640px){.ms{padding:5px 12px}}
 .ms .pill.warn{background:#fff4d6;color:#5a3d00;border-color:#f0d58a}@media(prefers-color-scheme:dark){.ms .pill.warn{background:#3a2c05;color:#ffe3a1;border-color:#6b5310}}
-.ms .upd{display:inline-flex;align-items:center;gap:10px;margin-right:8px;color:var(--ms-mut);font-size:12.5px;font-variant-numeric:tabular-nums}.ms .upd.bad{color:var(--ms-amber)}
-.ms .upd .cu{min-height:30px;padding:0 11px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font:inherit;cursor:pointer}.ms .upd .cu:hover:enabled{background:var(--ms-hov)}.ms .upd .cu:disabled{opacity:.55;cursor:default}
-@media (max-width:760px){.ms{flex-wrap:wrap}.ms .end{margin-left:0;flex-wrap:wrap;gap:6px 0}}
+.ms .upd{display:inline-flex;align-items:center;gap:10px;flex:none;color:var(--ms-mut);font-size:13px;font-variant-numeric:tabular-nums}.ms .upd.bad{color:var(--ms-amber)}
+.ms .upd .cu{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 9px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font:inherit;cursor:pointer}.ms .upd .cu:hover:enabled{background:var(--ms-hov)}.ms .upd .cu:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
@@ -84,7 +86,7 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
 <script>
 /* Memory: the dashboard of Delegate for Mac (the menu-bar app that records how you work and builds your memory),
    inside the board. Status comes from /memory.json (scripts/memory_status.py, read fresh each time, read-only):
-     not installed / unsupported  a card: what it is, and the line to set it up
+     not installed / unsupported  what it is in a line, and Install (copies the line for the chat); privacy folded under it
      not running                  a card: open the app
      setting up                   a card: the permissions, as the app's own setup window has them
      paused / recording           the strip (Learning or Paused, with today's moments from the app's data),
@@ -103,45 +105,47 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], {weekday: 'short'}) + ' ' + t;
   }
   var SETUP = 'delegate set up memory';
-  function card(kick, title, body, acts) {
-    return '<div class="mc"><div class="k">' + esc(kick) + '</div><h1>' + esc(title) + '</h1>' + body +
-      (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+  var MARK = '<div class="mk" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3h1M7 18h3a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/></svg></div>';
+  function card(title, line, body, acts, fine) {
+    return '<div class="mc">' + MARK + '<h1>' + esc(title) + '</h1><p>' + esc(line) + '</p>' + body +
+      (acts ? '<div class="acts">' + acts + '<span class="fine">' + esc(fine) + '</span></div>' : '') + '</div>';
+  }
+  // what it notes, where that goes and what it costs: folded here, and said again in the chat before anything is installed
+  function privacy(m) {
+    return '<details><summary>What it notes and where it goes</summary><dl>' + [
+      ['Notes', 'The app, window and website you’re in, and the text near what you click or type. Calls and videos too, if you allow audio.'],
+      ['Never notes', 'Passwords, which keys you press, password managers, Messages, WhatsApp or Signal.'],
+      ['Kept on this Mac', 'Your recordings and memory, in ' + m.home + '. Screenshots go after 21 days (later if they show a routine), and audio once it’s text.'],
+      ['Goes to Claude', 'The text, through your own Claude Code: a few dollars on a typical day, more on a busy one, with no daily limit. Screenshots only if you turn on Describe screens.']
+    ].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></details>';
   }
   function copyBtn(label, line, pri) { return '<button type="button" class="btn' + (pri ? ' pri' : '') + '" data-copy="' + esc(line) + '">' + esc(label) + '</button>'; }
   function cardFor(m) {
-    if (m.view === 'unsupported') return card('Memory', 'Memory needs a Mac',
-      '<p>Your work memory is built by Delegate for Mac, a menu-bar app that notes how you work on your computer. It runs on macOS only.</p>');
-    if (m.view === 'not installed') return card('Memory', 'Let Delegate learn how you work',
-      '<p>Delegate for Mac is a small menu-bar app. It notes what you work on, turns it into a memory you can search, and spots the routines an agent could take off your hands.</p>' +
-      '<div class="cols"><div><h2>What it notes</h2><ul><li>Which app, window and website, and for how long</li><li>The text on screen near what you click or type, read on this Mac</li><li>Calls and videos you play, turned into text on this Mac, if you allow audio in setup</li></ul></div>' +
-      '<div><h2>Where it goes</h2><ul><li>It’s kept on this Mac, in <code>' + esc(m.home) + '</code>, with screenshots of what you click for 21 days (longer when they show a routine)</li><li>The text it notes is sent to Claude, through your own Claude Code, to find your topics and routines, with no daily limit: a few dollars of Claude on a typical day, more on a busy one, shown on the Memory tab</li><li>Audio is deleted once it’s text. Screenshots go to Claude only if you turn on Describe screens</li></ul></div></div>' +
-      '<p class="fine">Never noted: passwords, which keys you press (only how many), password managers, Messages, WhatsApp or Signal.</p>' +
-      '<p class="fine">Setting it up installs the app, then its own window walks you through the macOS permissions, one at a time. You can pause it any time.</p>',
-      copyBtn('Set up memory', SETUP, true) + '<span class="fine">Copies a line for the Claude chat</span>');
-    if (m.view === 'not running') return card('Memory', 'Delegate for Mac isn’t running',
-      '<p>Your memory is kept, but nothing new is being noted and its dashboard is closed.</p><p>Open <b>Delegate</b> from Applications or Spotlight. It starts again by itself, and this page fills in.</p>',
-      copyBtn('Check memory', 'delegate check memory') + '<span class="fine">If it won’t start, Claude can look at why</span>');
+    if (m.view === 'unsupported') return card('Memory needs a Mac', 'It’s built by Delegate for Mac, which runs on macOS only.', '');
+    if (m.view === 'not installed') return card('Let Delegate learn how you work', 'It notes what you do on this Mac and finds the work an agent could take over.', '',
+      copyBtn('Install', SETUP, true), 'Copies a line to paste into the Claude chat').replace(/<\/div>$/, privacy(m) + '</div>');
+    if (m.view === 'not running') return card('Delegate isn’t running', 'Open it from Applications and this page fills in. Everything so far is kept.', '',
+      copyBtn('Check memory', 'delegate check memory'), 'Won’t start? This copies a line for the Claude chat');
     if (m.view === 'setting up') {
       var rows = (m.permissions || []).map(function (p) {
         var ok = p.state === 'allowed' || p.state === 'on', label = ok ? (p.state === 'on' ? 'On' : 'Allowed') : p.state === 'denied' ? 'Turned down' : p.state === 'unknown' ? 'Not yet' : 'Not yet';
         return '<li><span>' + esc(p.label) + (p.need ? '' : ' <span class="opt">· optional</span>') + '</span><span class="st ' + (ok ? 'ok' : p.need ? 'off' : '') + '">' + esc(label) + '</span></li>';
       }).join('');
-      return card('Memory · setting up', 'Finish in the Delegate setup window',
-        '<p>Delegate’s own window walks through each permission and moves on by itself. This list follows along.</p><ul class="perm">' + rows + '</ul>',
-        copyBtn('Carry on setting up', SETUP, true) + '<span class="fine">Can’t find the window? Open Delegate from Applications.</span>');
+      return card('Finish setting up', 'Turn these on in Delegate’s own window. This list follows along.', '<ul class="perm">' + rows + '</ul>',
+        copyBtn('Carry on setting up', SETUP, true), 'Can’t find the window? Open Delegate from Applications.');
     }
     return '';
   }
-  var lastApp = '', privOpen = false, askedAt = 0, askedFrom = null;   // Update now: pressed when, and the update shown then
+  var privOpen = false, askedAt = 0, askedFrom = null;   // Update now: pressed when, and the update shown then
   var PAUSES = [['15 min', 15], ['1 hour', 60], ['4 hours', 240], ['Until I resume', 0]];   // as in the menu-bar app
-  function ago(secs) { return secs < 90 ? 'just now' : secs < 3600 ? Math.round(secs / 60) + ' min ago' : 'earlier'; }
   // when the day was last sorted into blocks and topics, when it next will be, and doing it now
   function updated(L) {
     var busy = L.update === 'running' || L.update === 'asked' || (askedAt && L.updated_at === askedFrom && L.update !== 'failed' && Date.now() - askedAt < 90000);
     if (!busy) askedAt = 0;
     var next = L.next_at > L.now ? 'next ' + clock(L.next_at) : 'next when there’s something new';
-    var t = busy ? 'Updating, a minute or two…' : L.update === 'failed' ? 'Last update didn’t finish · ' + next.replace('next', 'tries again') : L.updated_at ? 'Updated ' + clock(L.updated_at) + ' · ' + next : 'Not updated yet';
-    return '<span class="upd' + (L.update === 'failed' && !busy ? ' bad' : '') + '" title="Your work is sorted into blocks and topics, and the day summed up, every hour when there’s something new"><span role="status">' + esc(t) + '</span><button type="button" class="cu" data-catchup="1"' + (busy ? ' disabled' : '') + '>Update now</button></span>';
+    var bad = L.update === 'failed' && !busy, t = busy ? 'Updating…' : bad ? 'Update didn’t finish' : L.updated_at ? 'Updated ' + clock(L.updated_at) : 'Not updated yet';
+    var tip = busy ? 'Takes a minute or two' : bad ? next.replace('next', 'Tries again') : next.replace('next', 'Next update');
+    return '<span class="upd' + (bad ? ' bad' : '') + '" title="' + esc(tip) + '. Your work is sorted into blocks and topics, and the day summed up, every hour when there’s something new"><span role="status">' + esc(t) + '</span><button type="button" class="cu" data-catchup="1" aria-label="Update now"' + (busy ? ' disabled' : '') + '><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg><span class="wide">Update now</span></button></span>';
   }
   function strip(m) {
     var L = m.live || null, h = '', paused = m.view === 'paused';
@@ -150,11 +154,7 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     } else {
       var first = L && !L.topics_ready;
       h = '<span class="dot on"></span><b>' + (first ? 'Learning how you work' : 'Learning') + '</b>';
-      if (L && L.moments != null) h += '<span>· <b class="num">' + esc(Number(L.moments).toLocaleString()) + '</b> moments today' + (L.apps ? ' across ' + esc(L.apps) + ' app' + (L.apps === 1 ? '' : 's') : '') + '</span>';
-      if (L && L.last_app) {
-        var fresh = L.last_app !== lastApp; lastApp = L.last_app;
-        h += '<span class="pill' + (fresh ? ' new' : '') + '">' + esc(L.last_app) + ' <span class="mut">' + esc(ago(Math.max(0, (L.now || 0) - (L.last_at || 0)))) + '</span></span>';
-      }
+      if (L && L.moments != null) h += '<span class="mut num wide">' + esc(Number(L.moments).toLocaleString()) + ' moments today</span>';
       if (first && L.topics_at) {
         var left = Math.max(0, L.topics_at - L.now), pct = Math.max(4, Math.min(100, Math.round((1 - left / 1800) * 100)));
         h += '<span class="prog">First topics ~' + esc(clock(L.topics_at)) + '<span class="bar"><i style="width:' + pct + '%"></i></span></span>';
@@ -168,9 +168,9 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
         : '<b>Memory is on</b><div class="mut">Pause learning for</div><div class="chs">' +
           PAUSES.map(function (p) { return '<button type="button" data-pause="' + p[1] + '">' + esc(p[0]) + '</button>'; }).join('') + '</div>') +
       '<div class="mut">Private and local: stored only on this computer.</div><code>' + esc(kept) + '</code></div>';
-    return '<div class="ms' + (paused ? ' pause' : '') + '"><span class="lv" role="status" aria-live="off">' + h + '</span><span class="end">' + up +
-      (paused ? '' : '<a class="sh" href="share-memory.html" title="Pick what goes in, then make a zip to pass on: your work steps for event mining, without personal areas, anything heard, screenshots or real names"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2M5 5l3-3 3 3"/><path d="M3 9v4h10V9"/></svg>Share with a colleague</a>') +
-      '<button type="button" class="pv" data-priv="1" aria-haspopup="dialog" aria-expanded="' + privOpen + '"><i></i>' + (paused ? 'Paused' : 'Private') + ' ▾</button>' + panel + '</span></div>';
+    return '<div class="ms' + (paused ? ' pause' : '') + '"><span class="lv" role="status" aria-live="off">' + h + '</span>' + up + '<span class="end"><button type="button" class="pv" data-priv="1" aria-haspopup="dialog" aria-expanded="' + privOpen + '"><i></i>' + (paused ? 'Paused' : 'Private') + ' ▾</button>' +
+      (paused ? '' : '<a class="sh" href="share-memory.html" title="Pick what goes in, then make a zip to pass on: your work steps for event mining, without personal areas, anything heard, screenshots or real names"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2M5 5l3-3 3 3"/><path d="M3 9v4h10V9"/></svg><span>Share<span class="mid"> with a colleague</span></span></a>') +
+      panel + '</span></div>';
   }
   function frameSrc(m) {
     var o = new URL(m.dashboard);
@@ -192,12 +192,12 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     }
     document.getElementById('ms').outerHTML = strip(M);
     var s = app.querySelector('.ms'); if (s) s.id = 'ms';
-    // the status line belongs to the Memory overview and today's page (both fill in with each update); any other sub page
-    // (a topic, an earlier day, an agent idea) goes without it, unless paused
+    // the status line belongs to the Memory tab's two views (your activity, suggested agents) and today's page; any other
+    // sub page (a topic, an earlier day, an agent idea) goes without it, unless paused
     app.classList.toggle('ms-off', M.view !== 'paused' && !onHome());
   }
   function onHome() { try { var q = new URL(at || '/today', 'http://x').searchParams, d = new Date();
-    return !q.get('p') || q.get('p') === 'day' && (!q.get('day') || q.get('day') === d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); } catch (e) { return true; } }
+    return !q.get('p') || q.get('p') === 'ideas' || q.get('p') === 'day' && (!q.get('day') || q.get('day') === d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); } catch (e) { return true; } }
   // the top bar's button on this tab, while the dashboard is there: Build an agent; Ask your memory and Open in a browser under ▾
   var ASKS = [['ask', 'Ask anything', 'Open Claude in your memory folder', ''], ['week', 'Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
     ['standup', 'Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];

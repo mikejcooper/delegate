@@ -10,7 +10,8 @@ Costs, per day, in five parts:
     edit     chat turns that created, changed, published or connected workflows (costs.jsonl, kind edit)
     manage   chat turns that shared, renamed or set up memory (costs.jsonl, kind manage)
     memory   the Mac app's memory jobs (~/.delegate/data/spend.jsonl), minus its "test" stage (development)
-Runs: one row per item run (run traces), with how it ended, how long it took and its share of its turn's cost.
+Runs: one row per run (run traces), with how it ended, how long it took and its share of its turn's cost. A loop
+workflow's run is one row too, holding its `items`: each item's own row, its cost an even share of the run's.
 """
 import datetime as dt
 import glob
@@ -95,13 +96,15 @@ def data():
             d = days.setdefault(day, {"run": 0.0, "testing": 0.0, "edit": 0.0, "manage": 0.0, "memory": 0.0})
             d[part] += usd
 
-    mode = {}
+    mode, whole = {}, set()   # whole: a loop workflow's run as a whole, which has no row of its own
     for f in glob.glob(os.path.join(paths.RUNS, "*.jsonl")):
         try:
             with open(f) as fh:
                 h = json.loads(fh.readline() or "{}")
         except (OSError, ValueError):
             continue
+        if h.get("kind") == "batch":
+            whole.add(h.get("run"))
         if h.get("run"):
             mode[h["run"]] = "test" if h.get("test") else "try" if h.get("try") else "real"
     run_cost, edits = {}, []
@@ -115,6 +118,7 @@ def data():
             continue
         if not rs:   # a trigger that found nothing new is real use; a test or try that started nothing is testing
             add(x.get("day"), "testing" if TESTING.search(x.get("what") or "") else "run", usd)
+        rs = [r for r in rs if r not in whole] or rs   # its items carry its cost, so none goes missing
         for r in rs:   # a turn's cost, shared by the runs it started, each in its own part
             run_cost[r] = run_cost.get(r, 0) + usd / len(rs)
             add(x.get("day"), "run" if mode.get(r, "real") == "real" else "testing", usd / len(rs))
@@ -125,23 +129,38 @@ def data():
         if x.get("stage") not in MEMORY_SKIP:
             add(x.get("day"), "memory", x.get("cost") or 0)
 
-    names, runs = _names(), []
+    names, runs, items = _names(), [], {}
     skill_of = {x.get("wf"): x.get("skill") for x in _lines(paths.DONE_LIST) if x.get("wf") and x.get("skill")}
     for f in glob.glob(os.path.join(paths.RUNS, "*.jsonl")):
         L = _lines(f)
         h = next((x for x in L if x.get("header")), None)
-        if not h or h.get("kind") == "batch" or not h.get("wf"):
+        if not h or not (h.get("wf") or h.get("kind") == "batch"):
             continue
         end = next((x for x in L if x.get("end")), None)
         t0 = _ts(h.get("started"))
         t1 = _ts(end.get("t")) if end else None
-        runs.append({"day": dt.date.fromtimestamp(t0).isoformat() if t0 else "",
-                     "at": dt.datetime.fromtimestamp(t0).strftime("%H:%M") if t0 else "",
-                     "wf": h.get("wf"), "skill": h.get("skill") or skill_of.get(h.get("wf")), "label": str(h.get("label") or "")[:120],
-                     "workflow": _pretty(h.get("skill") or skill_of.get(h.get("wf")), names), "ended": _ended(end, t0, now),
-                     "mode": "test" if h.get("test") else "try" if h.get("try") else "real",
-                     "secs": round(t1 - t0) if t0 and t1 and t1 >= t0 else None,
-                     "usd": round(run_cost[h["run"]], 4) if h.get("run") in run_cost else None})
+        row = {"day": dt.date.fromtimestamp(t0).isoformat() if t0 else "",
+               "at": dt.datetime.fromtimestamp(t0).strftime("%H:%M") if t0 else "",
+               "wf": h.get("wf"), "skill": h.get("skill") or skill_of.get(h.get("wf")), "label": str(h.get("label") or "")[:120],
+               "workflow": _pretty(h.get("skill") or skill_of.get(h.get("wf")), names), "ended": _ended(end, t0, now),
+               "mode": "test" if h.get("test") else "try" if h.get("try") else "real",
+               "secs": round(t1 - t0) if t0 and t1 and t1 >= t0 else None,
+               "usd": round(run_cost[h["run"]], 4) if h.get("run") in run_cost else None}
+        if h.get("kind") == "batch":
+            row.update(run=h.get("run"), flow=h.get("flow"), items=[])
+        if h.get("batch") in whole:
+            items.setdefault(h["batch"], []).append((t0 or 0, row))
+        else:
+            runs.append(row)
+    for r in runs:
+        if "items" not in r:
+            continue
+        r["items"] = [x for _, x in sorted(items.get(r["run"], []), key=lambda p: p[0])]
+        cost = [x["usd"] for x in r["items"] + [r] if x["usd"] is not None]
+        r["usd"] = round(sum(cost), 4) if cost else None
+        if r["ended"] == "done" and any(x["ended"] == "needs_you" for x in r["items"]):
+            r["ended"] = "needs_you"   # an item in it waits on the user
+    runs = [r for r in runs if r.get("items") != [] or r["usd"] is not None]   # a loop that never got an item or a cost: nothing to show
     first = min([d for d in days] + [r["day"] for r in runs if r["day"]], default=None)
     return {"built": round(now), "first_day": first, "today": dt.date.today().isoformat(),
             "days": [dict(day=k, **{p: round(v, 4) for p, v in d.items()}) for k, d in sorted(days.items())],

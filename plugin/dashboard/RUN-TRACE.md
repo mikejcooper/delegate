@@ -36,29 +36,12 @@ or full email bodies. Every field a line can have, and how to write each one: `R
 Every run ends the same way in the chat, whatever the workflow, so anyone can read it at a glance:
 1. **Its card.** Once a run has ended, print `python3 -I <scripts folder>/run_card.py <run ID>` word for word: its status
    and time, the run's `summary`, a few rows (Made, Sent, its items for a loop workflow, Waiting on you, What went
-   wrong, Check) and a link to the run on the board. The card is drawn from the trace (the same record as the board's
+   wrong) and a link to the run on the board. The card is drawn from the trace (the same record as the board's
    outcome), so write the end line's `summary`, `made` and `waiting` well and the card is right. Several runs in one
    request: one card each, then one closing line ("3 runs: 2 done, 1 needs you").
 2. **Around it, keep it short.** Say what is going on while the run works, in a line at a time; after the card, add
    only what the card can't say (a question to answer, something to decide). Never retell the card.
-3. **The check.** The run's review reports back one line (`run_card.py <run ID> --check`): pass it on word for word,
-   on its own, as the card's update. Never turn it into a paragraph.
 Any other agent a run starts reports back the same way: one fixed, short line, with its detail on the board.
-
-## Run review
-After a real run ends, the dispatcher runs the script check (`review_gate.py`). A clean run that only read things and
-made something on this computer is reviewed by that check alone. Otherwise (drift from its path, a step that failed
-or waited, something changed outside, an earlier try that already wrote something) the same session reviews it
-straight after, following the run reviewer's skill (`core-run-reviewer`, "Review a run"). It checks
-the finished run followed its workflow's path: every step on the path done, in order, nothing from another path,
-each connection reached by its set method, each write confirmed, and the path named as the workflow names it
-(`path_check.py` gives it the mechanical facts). It also checks what the run left behind: a page, message or draft
-that an earlier try of the same item had already made (a run deleted from the board included), so there are now
-two. For each problem it saves a warning
-(`suggestions.py`), shown on the run's outcome, on its **Warnings** tab in the Builder, and as a small ⚠ on the
-run's Inbox row. It never changes the run's status: a Done run stays Done. So the check can see what happened: pass `--path`
-exactly as the workflow names it, log `via` on connection steps, and list what you knowingly did differently
-under `deviations`.
 
 ## Run names
 Every run's `label` (its header, `run_item.py start --label`, `queue`'s `label`) is the name every list shows for it: the
@@ -75,7 +58,7 @@ The board takes older labels apart the same way (runpath.js `runName`), so earli
 ## Attention
 If a step is `needs_user` or `failed` and the board isn't visible, also tell the user in chat.
 
-A problem a run or its review found (a second copy, a note, a warning) lives on the board: the run's outcome and
-its Warnings tab. In the chat, name it in one line and point to the board; never put it to the user as a question
-or buttons in the chat ("Delete the duplicate?"). Acting on it is the user's call, from the board or in their own
-words. Delete a run ("delete wf-…") only when the user asks to remove it.
+A problem a run found (a second copy, a note) lives on the board, on the run's outcome. In the chat, name it in one
+line and point to the board; never put it to the user as a question or buttons in the chat ("Delete the
+duplicate?"). Acting on it is the user's call, from the board or in their own words. Delete a run ("delete wf-…") only
+when the user asks to remove it.

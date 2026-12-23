@@ -6,7 +6,7 @@
         Append one line to a trace: the request's (dispatch-…) or an item's (<wf>-a<n>). "t" is added from the clock;
         a step with no "id" gets the next one (s1, s2, …). Use it for the trigger line, each step and the request's end.
         In an item's run, a step is stamped with the workflow step it is ("wstep": that step's key), found by its
-        "step" (or "title") being that workflow step's title, word for word. The board and the run reviewer match on
+        "step" (or "title") being that workflow step's title, word for word. The board matches on
         the stamp, so a run's steps line up with its workflow whatever "type" they carry. A step whose name is no
         step of the workflow is written unstamped, with "unmatched": true, and the output's "warning" lists the
         titles it can use: rename the step and log it again. "wstep": null says on purpose that a line is not a
@@ -49,9 +49,7 @@
                     [--systems '["outlook","slack"]'] [--result pass|fail]
         Writes the run's end line, records how it ended, and (a real run or a try, with --path) saves what it read as
         a recording for the workflow's tests (recording.py). A test replay is never recorded; a sample is, marked.
-        It also writes --path on the end line ("path"), so the run reviewer (core-run-reviewer) knows which path the
-        run says it took. The end JSON's "deviations" ([{"step", "planned", "did", "why"}]) are the changes the run
-        knowingly made. Nothing here judges the run: the reviewer does that afterwards, on its own.
+        It also writes --path on the end line ("path"), so the board shows which path the run took.
 
 Every command prints JSON; an error says what to fix.
 """

@@ -8,7 +8,8 @@
     welcome.py start     the welcome again, whether or not this folder had it (the start command)
     welcome.py installed install.sh's last step: gets the board ready, then says to send "delegate dashboard"
                          (in a terminal: `claude "delegate dashboard"`); the board's welcome then asks, in the app,
-                         to name and pin the chat (step 1) before the first workflow (step 2)
+                         to name and pin the chat, then to install the Memory app (on a Mac), then to
+                         run the first workflow
     welcome.py open      "/dashboard", "delegate dashboard" (the prompt hook): the board, up to date and open.
     (prompt hook)        "delegate pin": Claude names this chat "🔀 Delegate Dashboard" and pins it (the welcome's
                          step 1); welcomed.json records it so the board's welcome moves on
@@ -45,6 +46,14 @@ def run(*args, wait=True):
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def starter():
+    """The example workflow, put in this folder once as one of the user's own (starter.py)."""
+    if not os.path.exists(os.path.join(paths.SYSTEM, "starter.json")):
+        run("starter.py", "add")
+        return True
+    return False
+
+
 def up():
     try:
         with urllib.request.urlopen(paths.URL, timeout=1) as r:
@@ -57,7 +66,7 @@ def ready():
     """Build both pages, register the app's entry, and (outside the app) serve the board. True when it answers."""
     run("build_board.py")
     run("build_workflows.py")
-    run("serve_board.py", "--ensure-agent")   # always on by default (macOS): survives sleep and app restarts
+    run("serve_board.py", "--ensure-agent")   # a macOS login item, only where it is needed
     run("serve_board.py", "--register")
     if IN_APP:   # the app serves it from launch.json, with its own tab (on_prompt.sh releases any other copy)
         return False
@@ -98,12 +107,20 @@ def how_to_show():
 def session(again=False):
     """The first-run welcome: gets the board ready (it isn't opened yet) and tells Claude to end its reply with the one
     next step, "delegate dashboard", and how to open it when the user sends that."""
-    if not paths.PLUGIN or (os.path.exists(paths.WELCOMED) and not again):
+    if not paths.PLUGIN:
         return
     os.makedirs(paths.SYSTEM, exist_ok=True)
+    added = starter()
+    if os.path.exists(paths.WELCOMED) and not again:
+        if added:      # a folder from when the example was part of the plugin: the board draws it from here now
+            run("build_board.py")
+            run("build_workflows.py")
+        return
     ready()
     with open(paths.WELCOMED, "w", encoding="utf-8") as fh:
         json.dump({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "in_app": IN_APP}, fh)
+    if again:
+        run("build_board.py")   # the board learns it is a new welcome, so it shows again after a Skip
     print("Delegate, first session in this folder: the user has just installed the plugin. Don't open the "
           "dashboard yet. Whatever they ask first, answer it in a line or two, then end the reply with this block "
           "exactly as written (markdown), with nothing after it:\n\n" + NEXT_STEP + "\n\n"
@@ -118,6 +135,7 @@ def installed():
     if not paths.PLUGIN:
         return
     os.makedirs(paths.SYSTEM, exist_ok=True)
+    starter()
     ready()
     with open(paths.WELCOMED, "w", encoding="utf-8") as fh:
         json.dump({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "in_app": IN_APP, "by": "install"}, fh)
@@ -149,7 +167,7 @@ CHAT_NAME = "🔀 Delegate Dashboard"   # what "delegate pin" names the chat
 
 def pin_chat():
     """"delegate pin": the user asks Claude to name this chat and pin it (the welcome's step 1). The board learns it
-    from welcomed.json, so its welcome moves on to step 2."""
+    from welcomed.json, so its welcome moves on to the next step."""
     if not paths.PLUGIN:
         return
     os.makedirs(paths.SYSTEM, exist_ok=True)

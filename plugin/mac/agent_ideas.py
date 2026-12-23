@@ -1033,12 +1033,13 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
                 mine[id(a)].append(b)
                 a["minutes"][b["_day"]] = a["minutes"].get(b["_day"], 0) + _mins(b)
 
-    kinds_of, made_of, built_of, steps_of = {}, {}, {}, {}
+    kinds_of, made_of, built_of, steps_of, gone_of = {}, {}, {}, {}, {}
     if any(a.get("status") == "improves" for a in agents):
         kw = [w for w in known_list().get("workflows") or [] if w.get("skill")]
         kinds_of, made_of = {w["skill"]: w.get("case_kinds") or [] for w in kw}, {w["skill"]: w.get("made") or [] for w in kw}
         built_of = {w["skill"]: w.get("built") or "" for w in kw}
         steps_of = {w["skill"]: w.get("starts") or [] for w in kw}
+        gone_of = {w["skill"]: w.get("dismissed") or [] for w in kw}
 
     def one(a):
         if not mine[id(a)]:
@@ -1052,7 +1053,8 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
             w = kinds_of.get(a["target"]["name"]) or []
             st = steps_of.get(a["target"]["name"]) or []
             brief += ("\n\nITS STEPS:" + "".join(f"\n- {x.get('name') or 'Each item'} ({x.get('when', '')}): " + "; ".join(x.get("steps") or []) for x in st) if st else "")
-            brief += (f"\n\nITS KINDS: {', '.join(w) or 'none'}" + (f"\nBUILT: {built_of[a['target']['name']]}" if built_of.get(a["target"]["name"]) else "") + (f"\nALREADY MADE:{made_text(made_of.get(a['target']['name']))}" if made_of.get(a["target"]["name"]) else "") + "\nSO FAR:\n"
+            brief += (f"\n\nITS KINDS: {', '.join(w) or 'none'}" + (f"\nBUILT: {built_of[a['target']['name']]}" if built_of.get(a["target"]["name"]) else "") + (f"\nALREADY MADE:{made_text(made_of.get(a['target']['name']))}" if made_of.get(a["target"]["name"]) else "")
+                      + (f"\nTURNED DOWN:{dismissed_text(gone_of[a['target']['name']])}" if gone_of.get(a["target"]["name"]) else "") + "\nSO FAR:\n"
                       + "\n".join(f"- {c.get('touches', '')}: {c.get('what', '')} ({'; '.join(x.get('did', '') + ', ' + x.get('at', '') for x in c.get('seen') or [])})" for c in a.get("changes") or []))
         text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + (CHANGES_PROMPT if imp else "") + "\n" + brief, effort="medium" if imp else "low", call="time")
         out = reply_json(text) or {}
@@ -1143,7 +1145,13 @@ def known_list():
         missed = json.loads((IDEAS_DIR / "missed.json").read_text())
     except (OSError, ValueError):
         missed = []
+    try:
+        gone = json.loads((IDEAS_DIR / "dismissed.json").read_text())   # changes the person dismissed (the Builder's Suggested update)
+    except (OSError, ValueError):
+        gone = []
     for w in wfs:
+        w["dismissed"] = [x for x in gone if isinstance(x, dict) and x.get("what")
+                          and x.get("skill") in [w.get("skill")] + list(w.get("was") or [])]
         w["missed"] = [x for x in missed if isinstance(x, dict) and x.get("skill") == w.get("skill") and x.get("text")]
         w["made"] = sorted((x for k in [w.get("skill")] + list(w.get("was") or []) for x in made.get(k, [])),
                            key=lambda x: str(x.get("at", "")))   # made under an earlier name (renamed on publish) is its own
@@ -1338,6 +1346,15 @@ def made_text(xs):
             " only what the person still does by hand after that day, and these don't cover, is an improvement.")
 
 
+def dismissed_text(xs):
+    """The changes the person dismissed on a workflow, for the known list and the time pass."""
+    if not xs:
+        return ""
+    return (" The person turned down these changes: " + "; ".join(x["what"].rstrip(".") + (f" ({x['why'].lower()})" if x.get("why") else "")
+                                                                  for x in xs[-20:])
+            + ". Never suggest them again, in these words or others.")
+
+
 def missed_text(missed):
     """What the person said a workflow missed (its page's You missed this), for the set to weigh."""
     if not missed:
@@ -1364,7 +1381,7 @@ def known_text(kn, details=False):
                     " never a separate agent)" if w.get("kind_agents") else "") + "." if w.get("case_kinds") else "")
               + (f" Built {w['built']} from the person's work up to then: hand work before {w['built']} is what it was built to"
                  " do, never an improvement; only work by hand after it, around it, is." if w.get("built") else "")
-              + made_text(w.get("made"))
+              + made_text(w.get("made")) + dismissed_text(w.get("dismissed"))
               + (f" What it picks up: {w['reads']}" if w.get("reads") else "")
               + missed_text(w.get("missed"))
               for w in kn["workflows"]] or ["- none"]

@@ -145,7 +145,6 @@ def fake(source):
 
 SCHEDULES = os.path.join(os.path.dirname(SETTINGS), "schedules.json")   # each workflow trigger's schedule (schedules.py)
 CONNECTIONS = os.path.join(os.path.dirname(SETTINGS), "connections")   # each connection's status and check log (connections.py)
-SUGGESTIONS = os.path.join(HISTORY, "suggestions.jsonl") if PLUGIN else os.path.join(CODE, "dispatcher-data", "suggestions.jsonl")   # the run reviewer's findings (suggestions.py)
 TEST_MODE = os.path.join(LIVE, "test-mode.json")   # present while a test run is open: test_guard.py blocks outside calls
 DRAFTS = os.path.join(CONFIG, "drafts") if PLUGIN else os.path.join(CODE, "drafts")   # imports waiting for a yes (core-architect Import mode)
 VIEWS = os.path.join(CONFIG, "views.json") if PLUGIN else os.path.join(CODE, "dispatcher-data", "views.json")  # Inbox page views, written by Claude
@@ -166,9 +165,6 @@ SERVED = {"/board-data.js": BOARD_JS, "/workflows-data.js": WORKFLOWS_JS, "/view
           "/activity.json": ACTIVITY, "/build-status.json": BUILD_STATUS,
           "/reload.json": RELOAD, "/update.json": UPDATE, "/share-memory.json": SHARE_PAGE,
           "/watch-status.json": os.path.join(SYSTEM, "watch", "status.json")}   # generated files, served by name
-# the Debugging tab's notes: things about Delegate itself to look at again later (your own, never shipped)
-DEBUG_NOTES = os.path.join(CONFIG, "debug-notes.json") if CONFIG else os.path.join(CODE, "debug-notes.json")
-SERVED["/debug-notes.json"] = DEBUG_NOTES
 # Pages a workflow makes for the user to look at (the demo's briefing): served by the board at /pages/<file>, so
 # the board can link to them and the Claude app can show them in its side pane.
 PAGES = os.path.join(HISTORY, "pages") if PLUGIN else os.path.join(CODE, "pages")

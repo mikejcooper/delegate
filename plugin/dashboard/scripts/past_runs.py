@@ -9,7 +9,6 @@ What belongs to a workflow's runs:
   runs/        every run trace whose header names the skill (or its board workflow), and the item runs of its batches
   requests/    its trigger's request traces: those whose triggers are all this workflow's own
   done-list    its lines, so its items are new again if the workflow ever comes back
-  suggestions  the run reviewer's warnings on those runs
   screenshots  the ones only those runs name
 What a workflow made (pages/<workflow>/, work/<workflow>/, files it saved elsewhere) is the user's: never touched.
 
@@ -85,7 +84,7 @@ def _deleted_root():
 
 
 def gather(skill, board_id=None):
-    """{"runs": [files], "requests": [files], "done": [line numbers], "suggestions": [line numbers], "shots": [files]}"""
+    """{"runs": [files], "requests": [files], "done": [line numbers], "shots": [files]}"""
     names = {skill, re.sub(r"^workflow-", "", skill)} | ({board_id} if board_id else set()) | _aliases(skill)
     board_id = board_id or _board_id(skill)
     if board_id:
@@ -129,8 +128,6 @@ def gather(skill, board_id=None):
             runs.append(f)
             ids.add(h.get("run") or f[:-6])
     done = [i for i, ln in enumerate(_lines(paths.DONE_LIST)) if _json(ln).get("skill") in names]
-    sugg_path = os.path.join(paths.HISTORY, "suggestions.jsonl")
-    sugg = [i for i, ln in enumerate(_lines(sugg_path)) if _json(ln).get("run") in ids or _json(ln).get("skill") in names]
     shots = []
     if os.path.isdir(paths.SHOTS):
         mine_text = "".join("\n".join(_lines(os.path.join(rdir, f))) for f in runs) + \
@@ -142,7 +139,7 @@ def gather(skill, board_id=None):
                     others = "".join("\n".join(_lines(os.path.join(rdir, f))) for f in heads if f not in runs)
                 if s not in others:
                     shots.append(s)
-    return {"runs": sorted(runs), "requests": requests, "done": done, "suggestions": sugg, "shots": shots}
+    return {"runs": sorted(runs), "requests": requests, "done": done, "shots": shots}
 
 
 def _json(ln):
@@ -160,7 +157,7 @@ def counts(g):
         if not h.get("batch"):
             top += 1
     return {"runs": top, "run_files": len(g["runs"]), "requests": len(g["requests"]), "done_list": len(g["done"]),
-            "warnings": len(g["suggestions"]), "screenshots": len(g["shots"])}
+            "screenshots": len(g["shots"])}
 
 
 def _split(path, drop):
@@ -198,10 +195,6 @@ def cmd_remove(a):
     if gone:
         with open(os.path.join(dest, "done-list.jsonl"), "w", encoding="utf-8") as fh:
             fh.write("\n".join(gone) + "\n")
-    gone = _split(os.path.join(paths.HISTORY, "suggestions.jsonl"), g["suggestions"])
-    if gone:
-        with open(os.path.join(dest, "suggestions.jsonl"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(gone) + "\n")
     with open(os.path.join(dest, "removed.json"), "w", encoding="utf-8") as fh:
         json.dump(dict(c, skill=a.skill, t=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())), fh, indent=1)
     _rebuild()
@@ -219,11 +212,10 @@ def cmd_restore(a):
             for f in os.listdir(d):
                 if not os.path.exists(os.path.join(dst, f)):
                     shutil.move(os.path.join(d, f), os.path.join(dst, f))
-    for name, dst in (("done-list.jsonl", paths.DONE_LIST), ("suggestions.jsonl", os.path.join(paths.HISTORY, "suggestions.jsonl"))):
-        p = os.path.join(src, name)
-        if os.path.isfile(p):
-            with open(p, encoding="utf-8") as fh, open(dst, "a", encoding="utf-8") as to:
-                to.write(fh.read())
+    p = os.path.join(src, "done-list.jsonl")
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8") as fh, open(paths.DONE_LIST, "a", encoding="utf-8") as to:
+            to.write(fh.read())
     shutil.rmtree(src)
     _rebuild()
     out({"restored": os.path.basename(src)})

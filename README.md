@@ -19,8 +19,9 @@ Run <path to this repo>/install.sh
    the same chat. A chat that can't move (one in a git worktree) gets a new chat there instead, already
    opening the dashboard.
 2. It installs the plugin there.
-3. Send `delegate dashboard`, in the same chat. The dashboard opens on its welcome, in two steps: send `delegate pin`
-   (Claude names this chat "🔀 Delegate Dashboard" and pins it), then run the demo (`check the new york times`).
+3. Send `delegate dashboard`, in the same chat. The dashboard opens on its welcome, in three steps: send `delegate pin`
+   (Claude names this chat "🔀 Delegate Dashboard" and pins it), install the Memory app (`delegate set up memory`, on a
+   Mac; you can skip it), then run the demo (`check the new york times`).
 
 From then on it loads in every chat in that folder; `/delegate:start` shows the welcome again.
 In a terminal, `sh install.sh` asks the same questions, installs it and says how to start Claude there
@@ -29,9 +30,11 @@ In a terminal, `sh install.sh` asks the same questions, installs it and says how
 From GitHub, the one message is
 `Run curl -fsSL https://github.com/mikejcooper/delegate/raw/main/install.sh | sh`.
 
-On a Mac the dashboard stays on by itself: a small login item (one per folder, in `~/Library/LaunchAgents/`,
-named `local.delegate-dashboard.…`) keeps its server running through sleep and app restarts. To turn that off for a
-folder, add `"board_always_on": false` to its `.delegate-data/config/settings.json`.
+The Claude app starts the dashboard when you use it, and nothing is added to your Mac's login items. The exception is
+a folder whose workflows start on their own when something new arrives: the first message after you turn that on adds a
+small login item (in `~/Library/LaunchAgents/`, named `local.delegate-dashboard.…`), so they keep running while the app
+is closed, and macOS tells you once that "python3" can run in the background. To have it in any folder, or never, set
+`"board_always_on"` to `true` or `false` in its `.delegate-data/config/settings.json`.
 
 ## How it works
 
@@ -61,10 +64,12 @@ dashboard, and nothing that reaches other people is sent without your yes.
 | `core-architect` | Builds and changes workflows from your words: drafts them on the dashboard, wires them up, keeps the design rules, publishes versions. |
 | `core-connections` | Sets up, checks and fixes your accounts: a connector, Claude's browser, your Chrome or an API. Never types a password. |
 | `core-renamer` | Renames workflows, connections and categories, one or many at once, everywhere they are written. |
-| `core-run-reviewer` | After each real run, checks it followed its workflow's path and notes anything off on the run. |
 | `core-memory` | Installs, checks, pauses and removes Delegate for Mac, the menu-bar app that builds your work memory for the Memory tab (Mac only). Says what it installs and what goes to Claude before asking. |
 | `core-sharer` | Shares a workflow as a zip (for someone new, an update, or an issue with the runs that went wrong) and brings one in: a draft, an update that keeps your changes, or a debugging copy. |
-| `workflow-news-nyt-briefing` | The demo: "check the new york times" writes a one-page briefing of the newest NY Times stories. |
+
+A new folder also gets one example workflow, `workflow-news-nyt-briefing` ("check the new york times" writes a one-page
+briefing of the newest NY Times stories). It is put in the folder's own `.claude/skills/`, like any workflow you create,
+so you can change, share or delete it.
 
 ## Running it
 
@@ -82,7 +87,6 @@ chat, and the dashboard's buttons copy them for you. The older phrasings ("run w
 | Names | `delegate rename workflow <name>: <new name>` · `delegate move workflow <name>: <category>` · `delegate tidy names` |
 | Schedules | `delegate schedule workflow <name>: weekdays 08:00` · `delegate pause workflow <name>` · `delegate resume workflow <name>` · `delegate unschedule workflow <name>` |
 | Connections | `delegate set up connection <name>` · `delegate check connection <name>` · `delegate fix connection <name>` · `delegate check connections` |
-| Reviews | `delegate review <wf-…>` · `delegate dismiss <sg-…>` · `delegate fix <sg-…>` |
 | Share | `delegate share workflow <name>` · `delegate share workflow <name>: update` · `delegate share workflow <name>: issue <wf-…> <wf-…>` · `delegate pick workflow <name>: c1 mine/theirs/merge` · `delegate replay debug <name>: <wf-…>` · `delegate share debug <name>: fix` · `delegate delete debug <name>` |
 | Your workflows | their own phrases, e.g. `check my email` (or `delegate check my email`) |
 
@@ -116,7 +120,8 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
 
 ## Repo layout
 
-- `plugin/`: the plugin (engine skills, the demo, the dashboard in `dashboard/`, hooks, commands, migrations).
+- `plugin/`: the plugin (engine skills, the starter workflow in `starter/`, the dashboard in `dashboard/`, hooks, commands,
+  migrations).
 - `.claude-plugin/marketplace.json`: makes this repo a marketplace, so `claude plugin marketplace add mikejcooper/delegate`
   works.
 - `install.sh`: the one-message installer.

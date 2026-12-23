@@ -52,21 +52,6 @@ def _uses(skill_md):
     return out
 
 
-# The run reviewer's checks (core-run-reviewer, "Review a run", Steps 2-4), short, so a run reviews itself in one call.
-# The reviewer skill stays the source: change them there first.
-REVIEW = (
-    "check only (a) the path: each step of the path it took done, in order, none from another path, each connection "
-    "reached the way it is set up, each write confirmed, the path named as the workflow names it (confirm each drift "
-    "fact against what you did; drop one that is only a matter of record, or a page left for the chat to open); and "
-    "(b) made twice: a write an earlier try already made for this item (same step, title, recipient or text; a "
-    "deleted try counts; an update of it doesn't). At most 5 warnings, most important first, each "
-    "{\"title\": up to 6 words, \"detail\": one sentence of up to 20 words, no IDs or file names, \"fix\": up to 12 "
-    "words or \"Nothing to change.\", \"step\", \"kind\": missing-step|order|off-path|method|unconfirmed|path-name|"
-    "made-twice, \"severity\": warn (something to do) | info (fix is Nothing to change)}. Save them in one call: "
-    "`python3 -I {S}/suggestions.py add <the run> --items '<the list as JSON>'` (an empty list when nothing is "
-    "wrong), then `python3 -I {S}/run_card.py <the run> --check` gives the review's one line."
-)
-
 def approval(R, always=None):
     """A step that asks for the user's yes is never asked in the chat (core-dispatcher, Approvals): the Approve
     automatically switch says yes for them, or parks the run on the Inbox. What the skill always asks for (its
@@ -214,10 +199,7 @@ def brief(request, run):
         ]
     lines += [
         f"{sum(1 for x in lines if re.match(r'^[0-9]+[.]', x)) + 1}. End the request: `{R} end {run} --status done "
-        f"'{{\"summary\":\"<what the request did>\",\"verdict\":\"<12 words>\",\"attention\":\"none\"}}'`. Then "
-        f"`python3 -I {S}/review_gate.py <the run>`: `\"review\": false` → it's reviewed; `true` → review it yourself "
-        f"now, from the run you just did and the gate's `facts` (core-run-reviewer's \"Review a run\", in short): "
-        f"{REVIEW.replace('{S}', S)}",
+        f"'{{\"summary\":\"<what the request did>\",\"verdict\":\"<12 words>\",\"attention\":\"none\"}}'`.",
         "Plain words in every result; log each step only once it has finished; no passwords, tokens or full email "
         "bodies." + (" " + approval(R, always) if asks else "")
         + (" Each case's end line carries its `case` (the report-back: run_item.py checks its kind and step against "

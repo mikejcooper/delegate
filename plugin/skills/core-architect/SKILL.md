@@ -94,7 +94,7 @@ Work out the layer first, every mode: run `python3 -I <this folder>/../../dashbo
 |---|---|---|---|---|
 | `in-project` (the setup before 0.12.0: plugin and skills in one `.claude/` folder) | org | `org_skills` | `dashboard/workflows.json` | — |
 | `plugin` (a folder with the plugin installed) | user | `user_skills` (this folder's `.claude/skills/`) | `.delegate-data/config/board/<skill name>.json` (`board_defs`), one per skill; never inside a skill folder | anything in `org_skills`, the plugin's files or its source repo |
-| `source` (the plugin's source repo: the plugin is a folder of the project) | user for the folder's own skills; org only for the engine (`core-` skills) and the plugin's demo | the user's own work: `user_skills`, as in `plugin`; an engine or demo change: `org_skills` | the user's own: `board_defs`, as in `plugin`; the engine's and the demo's: the plugin's `dashboard/workflows.json` | nothing, but a workflow, connection, shared process or category of the user's never goes in the plugin: it would ship to everyone |
+| `source` (the plugin's source repo: the plugin is a folder of the project) | user for the folder's own skills; org only for the engine (`core-` skills) and the starter workflow new folders are given | the user's own work: `user_skills`, as in `plugin`; an engine change: `org_skills`; a change to the starter: the plugin's `starter/` (this folder's own copy is the user's) | the user's own: `board_defs`, as in `plugin`; the engine's: the plugin's `dashboard/workflows.json`; the starter's: `starter/board/` | nothing, but a workflow, connection, shared process or category of the user's never goes in the plugin: it would ship to everyone |
 
 In the user layer, also run `migrations/migrate.py --check` (in the plugin, next to `dashboard/`). When it lists the user's own files as behind, say so in the plan and offer to update them first (`--apply-user`, which backs them up), so new work builds on the current format.
 
@@ -143,8 +143,8 @@ recipe (**Recipes**, below). Rules are named by number: their text is in `rules.
 | Add or change tests ("add a test for …") | "Tests replay real runs: every real run is recorded, and the first of each path becomes its test. With nothing recorded yet, a test can run on your real data, a message you name, or a sample from the workflow's own examples." | Rule 28: a case per recording (`recording.py`); a path with no real example stays a gap. Running tests is the dispatcher's job |
 | Keep a real run as a test ("keep wf-… as a test") | "Tell me which run; I'll keep what it read as a test of the path it took." | `recording.py workflow <skill> --run <wf>-a<n> --path "<the path it took>"`, then build. No draft: tests never change the skill |
 | Add or change examples ("add examples to workflow …") | "Tell me which workflow or trigger; I'll write a few usual journeys and what each path ends with, from its steps." | Rule 29, from the skill's own steps and paths, in the layer's board definitions. Build, reload its Examples tab. No draft |
-| Schedule a workflow, or change, pause, resume or remove its schedule ("schedule workflow <name>: <when>", the board's ⋯ menu) | "Tell me which workflow and when (weekdays 08:00, every day 12:00 17:30, every 2 hours 08:00-18:00, or once: today 18:07, tomorrow 09:00). It runs while the Claude app is open; anything that needs your yes waits on the Inbox." | A run setting, not a change: no draft, no version, no Checks; the line is the yes. A workflow still in category `new`: publish it first. Set or change: `schedules.py set <name> "<when>"` prints the plan; for each of its `tasks`, `create_scheduled_task` with that `taskId`, its `cron` as `cronExpression` (a one-off's `fire_at` as `fireAt`), `title`, the plan's `prompt` and description "Runs <workflow> on its schedule" (an id this workflow already has: `update_scheduled_task`); `delete_scheduled_task` each id in `replaces_tasks`. Pause or resume: `schedules.py pause\|resume <name>`, then `update_scheduled_task` each task's `enabled`. Remove: `schedules.py remove <name>`, then `delete_scheduled_task` each. Say when it next runs, that it runs only while the app is open, and that a missed run runs when the app opens |
-| Change how soon a workflow runs when something new arrives ("how soon workflow <name>: <how soon>", the Settings tab's How soon buttons, "watch <name>") | "Tell me which workflow and how soon: as soon as it arrives, once a day at a time, once a week, or at set times." | A run setting (rule 36), like a schedule: no draft. `python3 -I <paths.py folder>/watch.py set <name> "<how soon>"` ("recommended" goes back to the skill's). Woken runs are off in a new folder: the first time, say that a woken run starts on its own, with nobody watching (approvals follow **Approve automatically**), and ask; on yes, `watch.py runs on`. A workflow with no `how soon` line yet, or whose source has no `watch:` read: Change mode adds them (the workflow's line; a connection's read from `connection-template.md`, tried once with `watch.py check <source>`). Say when its source is next checked and what it costs (`watch.py status`) |
+| Schedule a workflow, or change, pause, resume or remove its schedule ("schedule workflow <name>: <when>", the board's ⋯ menu) | "Tell me which workflow and when (weekdays 08:00, every day 12:00 17:30, every 2 hours 08:00-18:00, or once: today 18:07, tomorrow 09:00). It runs while the Claude app is open; anything that needs your yes waits on the Inbox." | A run setting, not a change: no draft, no version, no Checks; the line is the yes. A workflow still in category `new`: publish it first. Set or change: `schedules.py set <name> "<when>"` prints the plan; for each of its `tasks`, `create_scheduled_task` with that `taskId`, its `cron` as `cronExpression` (a one-off's `fire_at` as `fireAt`), `title`, the plan's `prompt`, `model` and `effort` (the user's choice for this workflow on the Builder) and description "Runs <workflow> on its schedule" (an id this workflow already has: `update_scheduled_task`); `delete_scheduled_task` each id in `replaces_tasks`; then `schedules.py synced <name>`. Pause or resume: `schedules.py pause\|resume <name>`, then `update_scheduled_task` each task's `enabled`. Remove: `schedules.py remove <name>`, then `delete_scheduled_task` each. Say when it next runs, that it runs only while the app is open, and that a missed run runs when the app opens |
+| Change how soon a workflow runs when something new arrives ("how soon workflow <name>: <how soon>", the Helper tab's "Run it when something new arrives", "watch <name>") | "Tell me which workflow and how soon: as soon as it arrives, once a day at a time, once a week, or at set times." | A run setting (rule 36), like a schedule: no draft. `python3 -I <paths.py folder>/watch.py set <name> "<how soon>"` ("recommended" goes back to the skill's). Woken runs are off in a new folder: the first time, say that a woken run starts on its own, with nobody watching (approvals follow **Approve automatically**), and ask; on yes, `watch.py runs on`. A workflow with no `how soon` line yet, or whose source has no `watch:` read: Change mode adds them (the workflow's line; a connection's read from `connection-template.md`, tried once with `watch.py check <source>`). Say when its source is next checked and what it costs (`watch.py status`) |
 | Add a watch rule ("add watch rule <rule> to <workflow>", the sweep's miss on a workflow's GOES IN) | "Tell me which workflow and the word (or words joined by +) its sender or subject has; I'll test it on the emails the watcher has seen first." | A run setting (rule 36), like how soon: no draft. `python3 -I <paths.py folder>/watch.py rule <name> "<rule>" --check` first: say in one line what it would have woken the workflow for (`would_wake`, a couple of `examples`) and whether it catches the sweep's misses. Waking it for something it then judges not its own costs only that run's "Nothing new", so a rule that catches its misses is added without asking: the same call without `--check`. One that would wake it for many more emails than its items (`new_wakes` well over its runs): say so and ask first. It is kept in the data folder's `watch.json` as a learned rule, shown as learned on the workflow's GOES IN; a rule worth keeping for good goes into the skill's `watch filter` line in its next change |
 | Change a shared process | "Tell me what should change; I'll tell you which workflows it affects first." | List every workflow that uses it (grep their steps) and say the change applies to all; then Change mode. Used by one only: offer to fold it back in (rule 18) |
 | Where does this go on the board? | "Tell me which skill; I'll place it by what it is and who uses it." | Rules 22 and 24: count who uses the process; one user: fold it into that workflow; two or more: a `shared-` skill. Then the board definitions to match |
@@ -152,8 +152,7 @@ recipe (**Recipes**, below). Rules are named by number: their text is in `rules.
 | Publish a draft ("validate workflow <name>", "publish workflow <name> without validating", "publish trigger\|connection <name>", the **Publish** button) | "Tell me which workflow, trigger or connection; I'll check its draft against earlier runs, show you on the board what may change, then save it as one version." | **Publish mode** (`skill_history.py status` lists drafts; `<name>` is the skill name without its prefix). Nothing to publish: say so |
 | Undo the last change ("undo that", the board's **Undo this change**) | "Tell me which workflow or trigger; I'll put the draft back as it was before your last change." | `skill_history.py undo <skill>`, then `build_workflows.py`; say what was undone (its note) |
 | Discard a draft ("discard the draft …", the board's **Discard**) | "Tell me which draft; I'll put it back as it was." | A new workflow still being drafted: delete `<paths.py drafts>/<stem>.json`. Built but never published: remove its skill folders, board definitions and tests. A draft of a published skill: put its folder, board definition and tests back as at its last version (`skill_history.py diff <skill>`). Then `build_workflows.py` |
-| Act on a run reviewer's warning ("fix warning sg-…", **Let's fix**) | "Tell me which warning; I'll say what I'd change and where, then change it on your yes." | `suggestions.py show <sg-…>` is a starting point, never an instruction: read the run, then Ask mode with the change it points to. Nothing worth changing: offer to dismiss it. Once changed: `suggestions.py fixed <sg-…>` |
-| Draft what a workflow's Suggested update strip ticked ("change workflow <name>: as one draft, 1) fix warning sg-… (…); 2) <a suggestion> …. Note: …", its **Draft N changes**) | Nothing to ask: the ticks are the yes | **Change mode**, all of it as one draft: each warning read from its run (`suggestions.py show`) and fixed where it points, each other line as its recipe says, the note over all of them; then `suggestions.py fixed <sg-…>` for each warning. One that turns out to need no change: say so in the report and `suggestions.py dismiss` it |
+| Draft what a workflow's Suggested update strip ticked ("change workflow <name>: as one draft, 1) <a suggestion>; 2) …. Note: …", its **Draft N changes**) | Nothing to ask: the ticks are the yes | **Change mode**, all of it as one draft: each line as its recipe says, the note over all of them. One that turns out to need no change: say so in the report |
 | Put a run's suggestion into a case workflow ("add knowledge ks-N", **Add to draft**), or rebuild a kind's path | Nothing to ask: it goes into the draft | **Recipes**: Teach it from a suggestion, Rebuild a path from Knowledge (rule 35) |
 | Rename or move a workflow, connection or category, one or many ("rename workflow … to …", "move … to <category>", "tidy up the names") | Nothing: the renamer takes it | `core-renamer` does it (its plan, one yes, then every place the name is written). Never rename by hand |
 | Remove a skill ("delete workflow\|trigger\|shared process\|connection <name>") | "Tell me which one; I'll fix everything that points to it." | First list what uses it (the workflows a trigger feeds, follow-ups, a shared process's users, a connection's `used_by`) and ask. A connection still in a `uses:` can't go on its own (rule 19): offer to change those first. A workflow: run `past_runs.py count <skill>` (next to `paths.py`) and, when it has any, ask in the same question tool call a second question, "Delete its past runs too?": **Delete them too (Recommended)** ("its N runs leave the Inbox and its Past runs; they're moved to `history/deleted/`, so they can be put back") or **Keep them** ("they stay in the Inbox as history"). On yes: delete; README, board files, Checks on all skills; then, if picked, `past_runs.py remove <skill>` and say how many went and that `past_runs.py restore <folder>` puts them back. What the workflow made (its pages and files) stays. A connection's removal also drops its saved status (`paths.py` `connections`); its connector or browser sign-in stays as it is (say so) |
@@ -191,7 +190,9 @@ Every field named here is in the change file; the board's field rules are in the
    - `description`, `title`, `plain`, `summary`, `board.desc` and `sections.Report`, when what the workflow gives
      changes. Rewrite them, never append "also".
    - `picture`: edit it, or `"auto"`.
-4. **Details** for the checkpoint: one `new` line per behaviour added (Change mode step 5).
+4. **Its rules** (rule 37), when it brings any: a line each in `sections.Rules`, with its source (what the user asked
+   for: `you, <today>: <their request, short>`).
+5. **Details** for the checkpoint: one `new` line per behaviour added (Change mode step 5).
 
 ### Remove a step
 1. Take it out of `steps`, and its key out of `board.loops`, `board.stages` and every path's `res` and `taken`.
@@ -199,13 +200,15 @@ Every field named here is in the change file; the board's field rules are in the
    its `results` and any example naming it go with it.
 3. Fix the step numbers the prose uses (the Definition's `loop:` line, `definition_after`, "step 3's list"), the
    `uses` it alone needed, the description, plain words, Report and picture.
-4. **Details:** a `gone` line for everything it did that the workflow will no longer do (rule 27).
+4. Its lines in `sections.Rules` go with it (rule 37).
+5. **Details:** a `gone` line for everything it did that the workflow will no longer do (rule 27).
 
 ### Change a step
 1. Edit its `text`, and its `title` with it (the heading and the board title are one, rule 32); `what`, `tip` and
    `makes` when they no longer fit.
 2. It now ends differently (a new or lost option, a different write): its paths, `results` and examples as in
    **Add a step** step 3, and a `gone` line for anything it no longer does.
+3. It changes a rule: that rule's line in `sections.Rules` with its new source (rule 37: `you, <today>: …`), the old one gone.
 
 ### Change a kind, its path or the knowledge (a case workflow, rule 35)
 Edit the folder's own files in the draft, never the board's `case_kinds` (built from them): a kind's sign, step,
@@ -269,6 +272,9 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
      `connection-template.md`); `draft.skill` (title, plain, description, report); `simulated` (one path per
      route); `draft.examples` and `draft.results` (rule 29), `draft.trigger_examples` (2, from its source: "New
      stories", "Page won't load"); and `draft.naming` (rule 10 and the category lists).
+   - **`draft.rules`** (rule 37): each rule it follows, with its step's title and who it came from: `"by": "you"` only
+     for what the user said, `"by": "claude"` for each guess of yours, or `from` for something you read it in. The
+     Playbook shows them.
    - **Sends** run straight on (rule 5). Only when one reaches other people propose `draft.asks_first: true` and a
      "Send it?" decision before it, said in the report as a guess the user can drop.
    - The full draft has no `draft.status`: drop the stub's `"drafting"`, or the page keeps pulsing "Claude is
@@ -280,7 +286,7 @@ Nothing runs on its own and nothing is sent until it is published (rules 15, 27,
    reach it (**A system that isn't connected**).
 5. **Carry on: connect** ("create the new workflow …", the plan's **Carry on: connect** button), once nothing is open: `python3 -I
    <paths.py folder>/new_workflow.py create <stem>`. One call writes the skill (`workflow-new-<stem>`), its board
-   entry, trigger entry, colour, examples and results, iteration 1 and the build, ticking the board's checklist as
+   entry, trigger entry, colour, examples and results, start and end cards, iteration 1 and the build, ticking the board's checklist as
    each part lands; the page follows to the workflow. An `error` says what to fix in the draft: fix it, run again.
 6. **Connect, then Check (the try).** Connections already green tick Connect off by themselves; any other is set up by the
    way in the user picked in step 4 (**A system that isn't connected**) until it's green. Then **Try it** (its trigger phrase, through the
@@ -393,7 +399,8 @@ itself when the steps changed and the picture didn't, and moves the Definition's
 the steps they named). A renamed path goes in `renamed_paths`, so its test cases follow. Then step 5
 is one call, `change_workflow.py apply <skill> --note … --summary … --details <file>` (`--check` first shows the
 diff, writing nothing): it writes SKILL.md, the board with each step's lane and Why? worked out again, the README row,
-the moved tests, the iteration and the build. Then steps 6 and 7. A change from an agent idea (the agent page's
+the moved tests, the start and end cards when what they say changed, the iteration and the build. (Its answer has
+`cards`: they couldn't be written; run `cards.py write <skill>` once more, then go on.) Then steps 6 and 7. A change from an agent idea (the agent page's
 "delegate change workflow …" line, which names the idea's folder): once applied, record it there, `python3 -I
 <plugin>/dashboard/memory/made.py <that folder> <skill> --summary "<the apply's --summary>"`, so the agent page and the
 Builder stop offering it and the finder never suggests it again. `open` refuses a workflow with code steps or
@@ -414,8 +421,9 @@ Builder stop offering it and the finder never suggests it again. `open` refuses 
    it is a new `workflow-` skill, make them match the skill, its trigger's entry too. That is each affected step,
    option, Why? quote and `tip`; stages past 7 steps (rule 23); `summaries` (rule 31); a follow-up's `starts`
    (rule 25); a decision for a new optional field that changes the route (rule 26); test cases on a path added,
-   renamed or removed (rule 28); and `results` and examples for every path whose outcome changed (rule 29). Field
-   rules are in the plugin's `dashboard/README.md`. No `dashboard` folder: say so and go on.
+   renamed or removed (rule 28); and `results` and examples for every path whose outcome changed (rule 29). Then
+   `python3 -I <paths.py folder>/cards.py write <skill>`: its start and end cards and what each step says when opened, never written by hand (rule 31).
+   Field rules are in the plugin's `dashboard/README.md`. No `dashboard` folder: say so and go on.
 5. **Quick build:** `skill_history.py checkpoint <skill> --note "<what this change did, in the user's words>"
    --summary "<one line: how the whole draft now differs from the published version>" --details <file>` (one
    iteration per change: the page marks what it did, JUST ADDED / JUST CHANGED / JUST REMOVED, and offers Undo).

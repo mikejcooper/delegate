@@ -19,7 +19,7 @@ this order: **Run it for real** ("every step runs: <what it saves, writes, creat
 write and send steps, in a few words>") and **Run it as a test** ("reads your real data; saves, writes and sends
 nothing, and shows you what it would have done"). A sample (**Tests**, its sources) always runs as a test: it is not
 a real item. A try for real passes `--real` with every `--try` (`run_item.py batch`, `queue`, `start`), so its runs
-are tagged as tries for real, count as handled and get their review like a real run (**After each run**). Its
+are tagged as tries for real and count as handled, like a real run. Its
 trigger keeps nothing: the try can't finish its Try step yet, so ask how (**Nothing to test on**).
 
 **The try must reach the main path.** The workflow's **main path** is the path of its first example (its most

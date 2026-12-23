@@ -392,6 +392,20 @@ def note(run, text):
         write_json(CURRENT, cur)
 
 
+def stamp(run, ran_on):
+    """The exact model and thinking level a run was started with, on its trace's header line: the Builder names only
+    the family, so this is where a run's version can be looked up."""
+    try:
+        with open(trace_path(run), encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        lines[0] = json.dumps(dict(json.loads(lines[0]), ran_on=ran_on))
+        with open(trace_path(run) + ".tmp", "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        os.replace(trace_path(run) + ".tmp", trace_path(run))
+    except (OSError, ValueError):
+        pass
+
+
 def context(run, created, request=""):
     how = "The hook just created" if created else "This run's trace is already open:"
     head = (f"{how} the dispatcher trigger trace {paths.rel(trace_path(run))} with its header line "
@@ -433,13 +447,21 @@ def context(run, created, request=""):
             except OSError:
                 tm = None
         url = builder_url(run, e={"id": tm.group(1)}) if tm else paths.URL
+        import models
+        mo = models.chosen(tm.group(1) if tm else "")   # the model picked for this workflow on the Builder
+        if created:
+            stamp(run, models.words(mo))
+        # a session opened before this runner was installed doesn't list it: the plain one, told the model by name
+        other = "" if mo["agent"] == "workflow-runner" else (
+            f"; if that agent type isn't listed, \"delegate:workflow-runner\" with model \"{mo['key']}\"")
         return (
             f"Plain run {run}: Delegate's workflow runner does it in a session of its own. The chat shows two lines, "
             f"one at the start and one at the end, nothing else (no card, no other text). Now, in one message: open "
             f"the board on this run's page, {url} (front the board's tab in the built-in browser pane with "
             f"tabs_select and navigate it there; no board tab: preview_start name delegate-dashboard, then navigate; then "
             f"mcp__ccd_view__show_pane pane preview) and the runner (Agent tool, description \"{name}\", "
-            f"subagent_type \"delegate:workflow-runner\", prompt exactly: \"Folder: {paths.PROJECT}. Brief: "
+            f"subagent_type \"delegate:{mo['agent']}\"{other}, effort \"{mo['effort']}\" (the user's choice for this "
+            f"workflow; an Agent tool with no effort setting: leave it out), prompt exactly: \"Folder: {paths.PROJECT}. Brief: "
             f"{paths.rel(bf)}.\"), with no text before them. Once they return, write the line \"> 🔀 **{name}** · "
             f"running\" (a Markdown quote) as the turn's only text, so the turn ends on it. Write nothing else while it runs. Keep the "
             f"board on that page while it runs. Don't invoke core-dispatcher or read the brief yourself, whatever a "

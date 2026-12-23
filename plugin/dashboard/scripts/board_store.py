@@ -3,7 +3,7 @@
 
   org    the plugin's workflows.json: the engine (dispatcher, architect modes, sections) and the plugin's own skills
   user   .delegate-data/config/board/<skill>.json: everything of one of this folder's own skills, in the
-         same shape as workflows.json (workflows, entries, skills, categories, summaries, examples, results)
+         same shape as workflows.json (workflows, entries, skills, categories, summaries, examples, results, cards)
 
 load_all() joins them into one workflows.json-shaped dict, so a script can read and change it as one file;
 save_all(defs) splits it again by owner and writes each part back to its own file. A skill is the user's unless
@@ -22,7 +22,7 @@ import paths  # noqa: E402
 
 ORG_FILE = os.path.join(paths.CODE, "workflows.json")
 ORG_ONLY = ("_about", "sections", "dispatcher")          # always the engine's
-PAGE_LINES = ("summaries", "examples", "results")        # keyed "workflow:<id>" / "trigger:<entry key>"
+PAGE_LINES = ("summaries", "examples", "results", "cards")        # keyed "workflow:<id>" / "trigger:<entry key>"
 
 
 class Refused(Exception):
@@ -125,13 +125,14 @@ def split(defs):
             sk = wf_owner.get(ref) if kind == "workflow" else en_owner.get(ref) if kind == "trigger" else None
             part(sk).setdefault(key, {})[k] = v
     cats = defs.get("categories") or {}
+    shipped = _read(ORG_FILE).get("categories") or {}   # the plugin's own stay its own, even while only the user's workflows use one
     used = {}
     for sk, p in parts.items():
         for w in p.get("workflows") or []:
             used.setdefault(w.get("category"), set()).add(sk)
     for k, v in cats.items():
         owners = used.get(k, set())
-        if None in owners or not owners:
+        if None in owners or not owners or k in shipped:
             parts[None].setdefault("categories", {})[k] = v
         for sk in owners - {None}:
             parts[sk].setdefault("categories", {})[k] = v

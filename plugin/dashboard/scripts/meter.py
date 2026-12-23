@@ -4,7 +4,7 @@
 Only use of Delegate is counted, never work on Delegate itself: a turn counts when a core skill ran in it (the Skill
 tool, or its slash command), and a turn that edited the plugin's own files is left out as development. Each turn
 gets one kind, from the first of these skills that ran in it (an "add a workflow" that ends in a try is editing):
-    run     core-dispatcher, core-run-reviewer         running workflows: runs, tries, tests, reviews
+    run     core-dispatcher                            running workflows: runs, tries, tests
     edit    core-architect, core-connections           creating, changing, publishing and connecting workflows
     manage  core-sharer, core-renamer, core-memory     sharing, renaming, setting up memory
 
@@ -34,7 +34,7 @@ import paths  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEDGER = os.path.join(paths.HISTORY or os.path.join(paths.CODE, "dispatcher-data"), "costs.jsonl")
-KINDS = (("run", ("core-dispatcher", "core-run-reviewer", "manager-work-dispatcher")),
+KINDS = (("run", ("core-dispatcher", "core-run-reviewer", "manager-work-dispatcher")),   # the last two: names from before
          ("edit", ("core-architect", "core-connections")),
          ("manage", ("core-sharer", "core-renamer", "core-memory")))
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
@@ -70,6 +70,12 @@ def price_of(model, P):
         if fam in (model or ""):
             return P[fam]
     return None
+
+
+def cost(t, pr):
+    """One model's tokens in dollars at its prices."""
+    return (t["in"] * pr["input"] + t["cw5"] * pr["cache_5m"] + t["cw1"] * pr["cache_1h"]
+            + t["cr"] * pr["cache_read"] + t["out"] * pr["output"]) / 1e6 if pr else 0.0
 
 
 def transcripts_dir():
@@ -145,11 +151,62 @@ def _sub_usage(session_dir):
     """Helper agents' model calls: [(ts, id, model, tokens)]."""
     out = []
     for f in glob.glob(os.path.join(session_dir, "subagents", "*.jsonl")):
+        if _runner(f):
+            continue   # a workflow's own run: a line of its own (meter_runner)
         for x in _read(f):
             u = _usage(x) if x.get("type") == "assistant" else None
             if u:
                 out.append((_ts(x.get("timestamp")), *u))
     return out
+
+
+def _prompt(lines):
+    """The message a helper agent was handed: its first user line. The app can put copies of the chat's earlier
+    messages before it (attachments, with their own older times)."""
+    return next((x for x in lines if x.get("type") == "user"), lines[0] if lines else {})
+
+
+def _runner(f):
+    """The helper agent's note when it did a plain run, else None: Delegate's workflow runner, or another agent handed
+    the runner's prompt ("Folder: … Brief: …/briefs/<request>.md", live.py) where the runner isn't installed."""
+    try:
+        with open(f[:-len(".jsonl")] + ".meta.json", encoding="utf-8") as fh:
+            m = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if _skill(m.get("agentType")).startswith("workflow-runner"):
+        return m
+    said = json.dumps(_prompt(_read(f)), ensure_ascii=False)
+    return m if re.search(r"Folder: .{1,400}? Brief: \S*live/briefs/[\w-]+\.md", said) else None
+
+
+def meter_runner(session, f, P):
+    """The cost line of one plain run, done by the workflow runner while the chat's turn had already ended; None while
+    it is still going (a later turn meters it) or when it opened no run."""
+    meta = _runner(f)
+    if not meta:
+        return None
+    lines, tok, seen = _read(f), {}, set()
+    handed = _prompt(lines)
+    t0 = _ts(handed.get("timestamp")) or 0
+    ts = [t for t in (_ts(x.get("timestamp")) for x in lines) if t and t >= t0]
+    if not ts or not (meta.get("finished") or time.time() - max(ts) > 1800):
+        return None
+    for x in lines:
+        u = _usage(x) if x.get("type") == "assistant" else None
+        if u and u[0] not in seen:
+            seen.add(u[0])
+            _add(tok, u[1], u[2])
+    asked = re.search(r"briefs/([\w-]+)\.md", json.dumps(handed))   # the request it was handed, so two runners at once don't mix
+    runs = [r for r in _runs_between(min(ts), max(ts)) if not asked or r["group"] in (None, asked.group(1))]
+    if not tok or not runs:
+        return None
+    return {"t": dt.datetime.fromtimestamp(max(ts), dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "day": dt.date.fromtimestamp(min(ts)).isoformat(), "secs": round(max(ts) - min(ts)), "session": session,
+            "turn": os.path.basename(f)[:-len(".jsonl")], "kind": "run", "skills": ["workflow-runner"],
+            "workflows": sorted({r["skill"] for r in runs if r.get("skill")}), "runs": [r["run"] for r in runs],
+            "what": str(meta.get("description") or "")[:120], "tokens": tok,
+            "usd": round(sum(cost(t, price_of(m, P)) for m, t in tok.items()), 4)}
 
 
 def _runs_between(t0, t1):
@@ -162,7 +219,7 @@ def _runs_between(t0, t1):
             continue
         s = _ts(h.get("started"))
         if h.get("header") and s and t0 - 5 <= s <= t1 + 5:
-            out.append({"run": h.get("run"), "skill": h.get("skill"), "kind": h.get("kind"),
+            out.append({"run": h.get("run"), "skill": h.get("skill"), "kind": h.get("kind"), "group": h.get("group"),
                         "try": bool(h.get("try")), "test": bool(h.get("test"))})
     return out
 
@@ -214,12 +271,7 @@ def meter_turn(session, turn, nxt_ts, subs, P):
     if kind != "run":   # which workflow an edit was for: its name in the request or in what the turn ran, if it is one
         known = _workflows()
         wfs |= {m for x in said + [text or ""] for m in WF_NAME.findall(x) if m in known}
-    usd = 0.0
-    for model, t in tok.items():
-        pr = price_of(model, P)
-        if pr:
-            usd += (t["in"] * pr["input"] + t["cw5"] * pr["cache_5m"] + t["cw1"] * pr["cache_1h"]
-                    + t["cr"] * pr["cache_read"] + t["out"] * pr["output"]) / 1e6
+    usd = sum(cost(t, price_of(model, P)) for model, t in tok.items())
     return {"t": dt.datetime.fromtimestamp(t1, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "day": dt.date.fromtimestamp(t0).isoformat(), "secs": round(t1 - t0), "session": session,
             "turn": first.get("uuid"), "kind": kind, "skills": sorted(set(s for s in skills if s.startswith("core-"))),
@@ -256,6 +308,11 @@ def meter_session(path, done, P, backfill=False):
     ts = turns(lines)
     subs = _sub_usage(os.path.join(os.path.dirname(path), session))
     out = []
+    counted = {r for x in _read(LEDGER) if x.get("session") == session for r in x.get("runs") or []}
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(path), session, "subagents", "*.jsonl"))):
+        line = None if (session, os.path.basename(f)[:-6]) in done else meter_runner(session, f, P)
+        if line and not counted & set(line["runs"]):   # a run an older version counted with its turn
+            out.append(line)
     for i, t in enumerate(ts):
         if (session, t["first"].get("uuid")) in done:
             continue

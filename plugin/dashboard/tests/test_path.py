@@ -3,6 +3,8 @@
 call), and what it carries lands on the case file (case_file.carry)."""
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -81,6 +83,11 @@ check("a decision you make starts on Ask me first", (path[2]["ask"], path[2].get
 check("a step the agent does starts on Handle it", path[0]["ask"], "handle")
 check("a step with sub-steps says how many", path[1]["out"], "2 steps")
 check("why it works this way: rules, then Knowledge", [w["g"] for w in path[1]["why"]], ["Limits", "Knowledge"])
+told = P.from_kind(k, None, {"kind:Warranty faults/Photo in hand?": {"says": "Asks for a photo.", "points": [["Never", "asks under £50"]], "answers": []},
+                              "kind:Warranty faults/Chase once": {"says": "Chases once.", "points": [], "answers": []}})
+check("a kind's step carries its written words, sub-steps too, and a step without any keeps its own text",
+      (told[1].get("told"), told[1]["kids"][1].get("told"), told[0].get("told"), bool(told[0]["prose"])),
+      ({"says": "Asks for a photo.", "points": [["Never", "asks under £50"]]}, {"says": "Chases once."}, None, True))
 check("find a sub-step by name", (P.find(path, "Chase once") or {}).get("n"), "2.2")
 
 k7 = dict(k, steps=k["steps"] + [{"label": f"Extra {i}", "by": "the tracker"} for i in range(2)])
@@ -94,7 +101,7 @@ W = {"steps": [{"key": "a", "title": "Read it", "what": "reads the page", "makes
                 {"key": "s2", "title": "Check it", "makes": "a verdict"}]}
 wp = P.from_workflow(W)
 check("a workflow's stages are its steps", [s["title"] for s in wp], ["Read the article", "Check it"])
-check("a stage counts its branch steps too", [s["out"] for s in wp], ["1 step", "2 steps"])
+check("a stage counts the rows it opens to", [s["out"] for s in wp], ["1 step", "1 step"])
 check("one level of nesting: a decision inside a stage keeps its ways on the right",
       (wp[1]["kids"][0].get("kids"), wp[1]["kids"][0]["out"]), (None, "2 ways"))
 flat = P.from_workflow(dict(W, stages=[]))
@@ -200,11 +207,46 @@ WF = {"id": "w", "loops": [{"key": "each", "each": "story", "title": "For each s
 wp = P.from_workflow(WF)
 check("a loop is one step", [s["title"] for s in wp], ["Get the stories", "For each story", "Send it"])
 check("its steps are its sub-steps, numbered 2.1", [k["n"] for k in wp[1]["kids"]], ["2.1", "2.2"])
-check("the loop says how many and up to what", (wp[1]["out"], wp[1]["line"]), ("2 steps", "Each story in turn, up to 5"))
+check("the loop says how many, up to what, and the steps inside it", (wp[1]["out"], wp[1]["line"]), ("2 steps", "Each story in turn, up to 5: Read it → Write a line"))
 check("a what that only repeats the tip adds nothing", "short" in wp[0], False)
 check("a different what opens under the tip", wp[1]["kids"][0]["short"], "Opens the story and reads its text.")
 check("a tip cut from its what: the whole sentence is the line, nothing repeats it",
       (wp[1]["kids"][1]["line"], "short" in wp[1]["kids"][1]), ("Writes one sentence about what it says.", False))
 check("a what that starts with the tip opens on the rest", wp[2]["short"], "Then mark it sent.")
+
+dw = P.from_workflow({"id": "w", "steps": [{"key": "q", "type": "dec", "title": "Due?", "what": "Is it due", "alts": [{"when": "Yes", "then": "Sends"}, {"when": "No", "then": "Stops"}],
+                                            }, {"key": "s", "title": "Send", "what": "Sends it", "told": {"says": "Sends it.", "points": [], "answers": []}}]})
+check("a decision with no written words opens to its answers as they are", dw[0]["told"], {"answers": [["Yes", "Sends"], ["No", "Stops"]]})
+check("its answers stay rows for a run to mark", [k["key"] for k in dw[0]["kids"]], ["q#0", "q#1"])
+check("a step's written words reach its Path, empty parts left out", dw[1]["told"], {"says": "Sends it."})
+
+# a stage's grey line says what happens in it (its tip), not only what it makes
+ST = {"id": "s", "stages": [{"key": "a", "title": "Find it", "makes": "the place", "tip": "Find where it is."},
+                            {"key": "b", "title": "Tell you", "makes": "a message"}],
+      "steps": [{"key": "x", "title": "X", "stage": "a"}, {"key": "y", "title": "Y", "stage": "b"}]}
+check("a stage's line is its tip, else what it makes", [s["line"] for s in P.from_workflow(ST)],
+      ["Find where it is.", "a message"])
+
+
+# Simple | Details (path.js): a plan's titles alone with an ⓘ, or each line under its title
+def rows(view, opts):
+    js = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "path.js")
+    code = ("global.document={addEventListener:function(){},querySelector:function(){return null}};"
+            "global.localStorage={getItem:function(){return %s},setItem:function(){}};" % json.dumps(view)
+            + open(js, encoding="utf-8").read() + ";console.log(Path.list([{n:'1',title:'Check',line:'The **date** \"settles\" it',"
+            "face:{k:'ag',t:'*'}},{n:'2',title:'Bare',line:'',face:{k:'ag',t:'*'}}]," + opts + "))")
+    return subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout
+
+
+if shutil.which("node"):
+    simple, details = rows(None, "{plan:true}"), rows("details", "{plan:true}")
+    check("Simple is the default: no line under the title", "pa-s" in simple, False)
+    check("its ⓘ holds the line, bold kept for the card, and a step with no line has none",
+          (simple.count('class="pa-ii"'), 'data-tip="The **date** &quot;settles&quot; it"' in simple), (1, True))
+    check("Details: the line under the title, no ⓘ", ("<b>date</b>" in details, "pa-ii" in details), (True, False))
+    check("what happened always shows, in Simple too",
+          "It was in date" in rows(None, "{plan:true,said:function(s){return s.n==='1'?'It was in date':null}}"), True)
+    check("a list that isn't a plan ignores the switch", ("<b>date</b>" in rows(None, "{}"), "pa-ii" in rows(None, "{}")),
+          (True, False))
 
 sys.exit(1 if fails else 0)

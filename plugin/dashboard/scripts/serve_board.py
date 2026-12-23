@@ -3,7 +3,8 @@
 
 The pages only read: every change (run, skip, mark, delete, the "Run each item once" switch) is a command the page
 copies for the Claude chat, carried out there by the dispatcher (core-dispatcher, item_id.py). So the server has no
-write endpoints; any POST is refused.
+write endpoints for workflows or runs; those POSTs are refused. The one setting it saves itself is which model a
+workflow runs on (/model, models.py): one word from a fixed list, only from the board's own page.
     python3 -I .claude/dashboard/scripts/serve_board.py
     python3 -I .claude/dashboard/scripts/serve_board.py --release    (the hooks, in the Claude app) stop a copy of
         the board running on its own in the background (started by the hooks before), so the app's preview can have
@@ -14,13 +15,14 @@ write endpoints; any POST is refused.
         item (a LaunchAgent) starts this server at login and again whenever it stops, apart from the Claude app, so
         quitting the app no longer stops the board. While it is installed, the app's entry only connects to it
         ("url", no command) and --release leaves it running
-    python3 -I .claude/dashboard/scripts/serve_board.py --ensure-agent     (the hooks) the always-on board is the
-        default on macOS: install it when missing or pointing at an older copy of the plugin; remove it when the
-        folder's settings.json says "board_always_on": false
+    python3 -I .claude/dashboard/scripts/serve_board.py --ensure-agent     (the hooks) install that login item
+        only where it is needed (macOS shows a "can run in the background" notice for each new one): when workflows
+        start on their own (watch.py runs on), or settings.json says "board_always_on": true; keep one already there
+        current; remove it when settings.json says false
     python3 -I .claude/dashboard/scripts/serve_board.py --uninstall-agent  remove that login item and stop its
         server; the app starts the board itself again, as before
 
-The watchers run from here too: while the board is up (always, with the login item above), a background thread runs
+The watchers run from here too: while the board is up (always, with the login item above, which turning woken runs on installs), a background thread runs
 `watch.py tick` once a minute, which checks each watched source when it is due and starts a workflow's woken run
 when something new arrived (watch.py). The pages still only read: the thread is the server's own clock, not an
 endpoint, and settings.json "watch": false turns it off.
@@ -274,6 +276,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     host = f"127.0.0.1:{PORT}"
                 got["dashboard"] = f"http://{host}/today?embed=1"
             return self.reply(200, got)
+        if clean == "/models.json":      # the Builder's "Runs on": the workflow's model, and what its runs cost on each
+            import models
+            from urllib.parse import parse_qs
+            try:
+                return self.reply(200, models.page((parse_qs(self.path.split("?", 1)[-1]).get("trigger") or [""])[0]))
+            except Exception as err:   # never the page's problem: the button stays hidden
+                return self.reply(500, {"error": str(err)})
         if clean == "/analytics.json":   # the Analytics tab: costs and runs, read fresh from the ledgers (analytics.py)
             import analytics
             return self.reply(200, analytics.data())
@@ -283,13 +292,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(*share_run(["topics"]))
         if clean == "/share-memory/preview":   # the Share page: what a memory share would hold (reads memory, writes nothing)
             return self.reply(*share_preview(self.path))
-        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE), ("/debug-notes.json", paths.DEBUG_NOTES)):
+        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE)):
             if self.path.split("?", 1)[0] == name and not os.path.exists(f):
                 return self.reply(200, None)   # nothing to say (most folders, most of the time): no banner, no 404
         super().do_GET()
 
     def do_POST(self):
-        """Read-only: changes are chat commands, never made through the server. The one exception is /launch: a copy
+        """Read-only: changes are chat commands, never made through the server. Two exceptions. /model keeps which
+        model runs a workflow (models.py). /launch: a copy
         button notes which page the line was copied on (Builder, Inbox, the welcome), so the run it starts opens
         there (live.py). It writes only that note, in the board's own live folder, and changes no data."""
         if self.path.split("?", 1)[0] in MEMORY_POST:   # the Memory tab's own actions on this Mac's memory
@@ -306,6 +316,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     json.dump(note, fh)
                 return self.reply(200, {"ok": True})
             except (ValueError, OSError) as err:
+                return self.reply(400, {"ok": False, "error": str(err)})
+        if self.path.split("?", 1)[0] == "/model":      # the Builder's "Runs on": which model runs a workflow
+            # one word from a fixed list, for a workflow that exists; only from the board's own page
+            host = self.headers.get("Host") or ""
+            if host not in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") \
+                    or self.headers.get("Origin") != "http://" + host \
+                    or not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self.reply(403, {"ok": False, "error": "only the board's own page can change this"})
+            import models
+            try:
+                o = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024)) or b"{}")
+                m = models.save(str(o.get("trigger")), str(o.get("model")), str(o["effort"]) if o.get("effort") else None)
+                return self.reply(200, {"ok": True, "chosen": m["key"], "effort": m["effort"]})
+            except (ValueError, AttributeError, OSError) as err:
                 return self.reply(400, {"ok": False, "error": str(err)})
         self.reply(405, {"ok": False, "error": "the board is read-only: copy the command into the Claude chat"})
 
@@ -418,9 +442,11 @@ def agent_loaded():
 
 
 def ensure_agent():
-    """The always-on board is the default on macOS (the hooks call this on every message and at the welcome): installed
-    when missing, and again when it runs another copy of the plugin (each update has its own folder) or isn't loaded.
-    Off, and removed, when the folder's settings.json says "board_always_on": false."""
+    """The always-on board, only where it is needed (the hooks call this on every message and at the welcome). Each new
+    login item makes macOS say "python3 can run in the background", so a folder gets one only when its workflows
+    start on their own (woken runs on, which need the board's clock while the Claude app is closed) or its
+    settings.json says "board_always_on": true. One already there is kept, and installed again when it runs another
+    copy of the plugin (each update has its own folder) or isn't loaded. "board_always_on": false removes it."""
     if sys.platform != "darwin":
         return {"skipped": "only on macOS"}
     try:
@@ -441,7 +467,15 @@ def ensure_agent():
         if os.path.join(HERE, "serve_board.py") in args and kind == "Standard" and agent_loaded():
             register()
             return {"ok": True, "label": AGENT}
+    elif not (isinstance(sets, dict) and sets.get("board_always_on") is True) and not woken_runs():
+        return {"skipped": "not needed: the Claude app, or the hooks, start the board"}
     return install_agent()
+
+
+def woken_runs():
+    """This folder's workflows start on their own when something new arrives (watch.py runs on)."""
+    import watch
+    return watch.conf().get("runs") == "headless"
 
 
 def uninstall_agent():
@@ -518,10 +552,21 @@ def release():
                 pass
 
 
+def version():
+    try:
+        with open(os.path.join(HERE, "..", "..", ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
+            return json.load(fh).get("version")
+    except (OSError, ValueError):
+        return None
+
+
 def watch_clock():
     """The watchers' clock: watch.py tick once a minute, in its own process, so a slow check never holds the board."""
+    mine = version()
     while True:
         time.sleep(60)
+        if version() not in (mine, None):   # Delegate updated itself in place: start again on the new code
+            os.execv(sys.executable, [sys.executable, "-I", os.path.join(HERE, "serve_board.py")])
         try:
             with open(paths.SETTINGS, encoding="utf-8") as fh:
                 if json.load(fh).get("watch") is False:
