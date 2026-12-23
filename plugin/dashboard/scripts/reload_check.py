@@ -17,8 +17,12 @@ Claude can't reload plugins itself, so the user has to be told.
 The prompt hook runs it:
   prompt    (every message, hook JSON on stdin) writes <live folder>/reload.json (served as /reload.json):
             {"needed", "running", "installed", "session", "t"}; every board page shows a banner while "needed" is
-            true, and the first message after the reload clears it. Prints one sentence for Claude the first time
-            a session is found behind a given version, or nothing.
+            true. Prints one sentence for Claude the first time a session is found behind a given version, or nothing.
+The banner clears by itself, without another message:
+  /reload-plugins   runs no hook, but Claude Code writes its "Reloaded: …" line in the chat's transcript at once. While
+            the banner is up, serving /reload.json looks for that line after the message that raised it (served).
+  a new chat        the SessionStart hook says so (new_session, called by welcome.py): it has read everything afresh.
+  otherwise         the next message, which runs the check above again.
 Never in the plugin's source repo (paths.SOURCE): there the version on disk is the one being worked on.
 
     python3 -I reload_check.py           print what it finds, as JSON, and change nothing
@@ -66,11 +70,20 @@ def _real(p):
     return os.path.realpath(p) if p else ""
 
 
-def _session(raw):
+def _hook(raw):
+    """The hook's JSON, or {}."""
     try:
-        return str((json.loads(raw or "{}") or {}).get("session_id") or "")
-    except (ValueError, AttributeError):
-        return ""
+        o = json.loads(raw or "{}")
+    except ValueError:
+        return {}
+    return o if isinstance(o, dict) else {}
+
+
+def _size(path):
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return 0
 
 
 def running_version(root=paths.ROOT):
@@ -148,8 +161,9 @@ def startup_changed(root, since):
     when it can't tell (not a git clone, no release tag for that version): then no banner, as everything else
     (hook scripts, migrations, the board) runs from disk on the next message anyway.
       "hooks"     hooks.json, apart from its WM_HOOKS_VERSION, which moves on every release
-      "skills"    a skill added, removed, or its name or description changed
-      "commands"  a slash command added, removed or changed"""
+      "skills"    a skill added, or its name or description changed
+      "commands"  a slash command added or changed
+    A skill or command that was only removed doesn't count: the chat still lists it, but misses nothing new."""
     import re
     top = (_git(root, "rev-parse", "--show-toplevel") or "").strip()
     if not top:
@@ -171,12 +185,9 @@ def startup_changed(root, since):
         except OSError:
             return None
 
-    def files(folder, pattern):
-        was = {f[len(pre):] for f in (_git(top, "ls-tree", "-r", "--name-only", ref, "--", pre + folder) or "").split()}
-        now = set()
-        for d, _, fs in os.walk(os.path.join(root, folder)):
-            now |= {os.path.relpath(os.path.join(d, f), root) for f in fs}
-        return {f for f in was | now if re.search(pattern, f)}
+    def files(folder, pattern):     # the ones there now
+        now = {os.path.relpath(os.path.join(d, f), root) for d, _, fs in os.walk(os.path.join(root, folder)) for f in fs}
+        return {f for f in now if re.search(pattern, f)}
 
     out = []
     strip = lambda t: re.sub(r"WM_HOOKS_VERSION=\S+ ", "", t or "")
@@ -211,9 +222,11 @@ def hooks_version():
 def prompt(raw):
     if not active():
         return ""
-    session = _session(raw)
+    hook = _hook(raw)
+    session, log = str(hook.get("session_id") or ""), str(hook.get("transcript_path") or "")
     state = dict(check(started=hooks_version()), session=session, t=time.time())
-    _write(STATE, state)
+    # where the chat's transcript is and how long it was: a reload after this message is written past that point
+    _write(STATE, dict(state, log=log, at=_size(log)) if state["needed"] and log else state)
     if not state["needed"]:
         return ""
     noted = _read(NOTED) or {}
@@ -222,6 +235,64 @@ def prompt(raw):
         return ""
     _remember(NOTED, key, state["installed"])
     return note(state)
+
+
+def _reloaded(line):
+    """Whether a transcript line is Claude Code's own answer to /reload-plugins (never the same words in a message)."""
+    if b"Reloaded:" not in line:
+        return False
+    try:
+        x = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(x, dict) and x.get("type") == "system" and x.get("subtype") == "local_command" \
+        and str(x.get("content") or "").startswith("<local-command-stdout>Reloaded:")
+
+
+_seen = {}     # (transcript, where the message was) -> how far it has been read, so each look reads only what is new
+
+
+def _clear(state):
+    _write(STATE, {"needed": False, "running": state.get("installed"), "installed": state.get("installed"),
+                   "session": state.get("session"), "t": time.time()})
+
+
+def served():
+    """What the board gets at /reload.json: the last message's state, cleared once that chat has reloaded."""
+    state = _read(STATE)
+    if not isinstance(state, dict):
+        return None
+    log, at = state.get("log"), state.get("at")
+    if state.get("needed") and log and isinstance(at, int):
+        key = (log, at)
+        pos = _seen.get(key, at)
+        try:
+            with open(log, "rb") as fh:
+                fh.seek(pos)
+                data = fh.read()
+        except OSError:
+            data = b""
+        whole = data[:data.rfind(b"\n") + 1]      # a line still being written is read next time
+        if any(_reloaded(ln) for ln in whole.splitlines()):
+            now = _read(STATE)
+            if isinstance(now, dict) and now.get("t") == state.get("t"):   # no newer message has said otherwise
+                _clear(state)
+            _seen.clear()
+            state = _read(STATE) or {}
+            return {k: v for k, v in state.items() if k not in ("log", "at")}
+        _seen.clear()
+        _seen[key] = pos + len(whole)
+    return {k: v for k, v in state.items() if k not in ("log", "at")}
+
+
+def new_session(raw):
+    """The SessionStart hook: a chat that just started (or was opened again) runs what is on disk, so a banner raised
+    by an earlier chat goes. That chat's own next message raises it again if it is still behind."""
+    if not active() or _hook(raw).get("source") not in ("startup", "resume"):
+        return
+    state = _read(STATE)
+    if isinstance(state, dict) and state.get("needed") and not check()["needed"]:
+        _clear(state)
 
 
 if __name__ == "__main__":

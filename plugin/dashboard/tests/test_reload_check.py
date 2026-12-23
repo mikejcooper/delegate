@@ -9,6 +9,7 @@ checks, for a project:
   4  another project's install is ignored; a user-wide install is used when this project has none
   5  a copy loaded in place: no banner when it can't tell what changed (test_git_update.py covers a real clone)
   7  this release: hooks.json's WM_HOOKS_VERSION is plugin.json's version
+  8  the banner clears by itself: Claude Code's "Reloaded:" line in the chat's transcript, or a new chat
   6  the hook: banner state written every message, the note for Claude printed once per session and version
 
     python3 -I test_reload_check.py
@@ -119,6 +120,51 @@ def main():
     ok(hook("s1") == "", "6 nothing to switch to: no note")
     with open(live) as fh:
         ok(json.load(fh)["needed"] is False, "6 banner cleared")
+
+    # 8 the banner clears without another message
+    record(plugins, [{"scope": "project", "projectPath": project, "installPath": new, "version": "0.14.0"}])
+    log = os.path.join(tmp, "chat.jsonl")
+    done = {"type": "system", "subtype": "local_command", "content": "<local-command-stdout>Reloaded: 7 plugins</local-command-stdout>"}
+
+    def say(o, end="\n"):
+        with open(log, "a") as fh:
+            fh.write(json.dumps(o) + end)
+
+    def py(code, stdin="", root=old):
+        p = subprocess.run([sys.executable, "-I", "-c", f"import sys;sys.path.insert(0,{os.path.join(root, 'dashboard', 'scripts')!r});"
+                            "import json,reload_check as r;" + code], input=stdin, capture_output=True, text=True, env=env)
+        return p.stdout.strip() or p.stderr
+
+    def served():
+        return json.loads(py("print(json.dumps(r.served()))"))
+
+    def message():
+        subprocess.run([sys.executable, "-I", os.path.join(scripts, "reload_check.py"), "prompt"], capture_output=True, text=True,
+                       input=json.dumps({"session_id": "s1", "transcript_path": log}), env=env)
+
+    say(done)                       # an earlier reload, before the update
+    message()
+    r = served()
+    ok(r["needed"] is True and "log" not in r and "at" not in r, "8 a reload from before the message doesn't clear it; the transcript's path isn't served")
+    say({"type": "user", "message": {"content": "<local-command-stdout>Reloaded: 7 plugins</local-command-stdout>"}})
+    say({"type": "assistant", "message": {"content": "Reloaded: all good"}})
+    ok(served()["needed"] is True, "8 the same words in a message don't clear it")
+    got = py("a=r.served();f=open(%r,'a');f.write(%r);f.flush();b=r.served();f.write('\\n');f.flush();c=r.served();"
+             "print(json.dumps([a['needed'],b['needed'],c['needed']]))" % (log, json.dumps(done)))
+    ok(got == "[true, true, false]", "8 the reload clears it, once its line is whole, in a server that keeps running")
+    with open(live) as fh:
+        ok(json.load(fh)["needed"] is False, "8 and it stays cleared")
+
+    message()
+    os.remove(log)
+    ok(served()["needed"] is True, "8 no transcript to read: stays until the next message")
+    shutil.copytree(scripts, os.path.join(new, "dashboard", "scripts"))       # a new chat runs the new copy
+    start = lambda src, root: py("r.new_session(sys.stdin.read())", json.dumps({"source": src}), root)
+    start("compact", new)
+    start("startup", old)
+    ok(served()["needed"] is True, "8 a compacted chat, or a new one still on the old copy: stays")
+    start("startup", new)
+    ok(served()["needed"] is False, "8 a new chat clears it")
 
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"\n{'FAILED ' + str(len(FAILS)) if FAILS else 'all passed'}")

@@ -229,6 +229,12 @@ if __name__ == "__main__":
         except Exception as err:
             print(f"(Delegate: couldn't open the dashboard: {err})", file=sys.stderr)
         sys.exit(0)
+    if cmd == "session" and not sys.stdin.isatty():     # the SessionStart hook's JSON (empty from the prompt hook)
+        try:
+            import reload_check
+            reload_check.new_session(sys.stdin.read())
+        except Exception:
+            pass
     try:
         if cmd == "installed":
             installed()

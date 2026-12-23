@@ -139,8 +139,8 @@ function drawStrip(){if(!strip)return;var b=badBuild(),a=ACT,now=Date.now()/1000
   else if(a&&!a.busy&&now-a.t<120){cls="idle";h='<b>Claude is done</b><span class="m">Waiting for you in the chat'+(a.started?" · took "+dur(a.t-a.started):"")+"</span>"}
   strip.hidden=!h;document.body.classList.toggle("tb-has-act",!!h);strip.className="tb-act"+(cls?" "+cls:"");if(h&&strip.innerHTML!==h)strip.innerHTML=h;strip.setAttribute("aria-live","polite")}
 /* the reload banner: Claude Code installed a newer copy of the plugin, but this chat runs the old one until the user
-   types /reload-plugins (Claude can't). reload.json is written on every message (reload_check.py), so it goes away
-   by itself on the first message after the reload. */
+   types /reload-plugins (Claude can't). reload.json is written on every message, and cleared when the chat's
+   transcript shows the reload or a new chat starts (reload_check.py), so the banner goes away by itself. */
 var RL=null,UP=null,rlEl=null,RLSIG="";
 function drawReload(){if(!el)return;var r=RL,on=!!(r&&r.needed&&r.installed),
   /* or: a git clone couldn't pull a newer release by itself (update.json, git_update.py), for a reason only the user can fix */
@@ -150,7 +150,7 @@ function drawReload(){if(!el)return;var r=RL,on=!!(r&&r.needed&&r.installed),
     rlEl.addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;var t="/reload-plugins",ok=function(){flash(b);toast(t,true,"Copied")},no=function(){toast(t,false)};
       try{navigator.clipboard.writeText(t).then(ok,no)}catch(x){no()}})}
   rlEl.hidden=!sig;
-  rlEl.innerHTML=on?'<span class="tx"><b>Delegate '+esc(r.installed)+' is installed.</b> This chat is still on '+esc(r.running)+'. Type <code>/reload-plugins</code> in the Claude chat to switch.</span><button type="button">Copy /reload-plugins</button>'
+  rlEl.innerHTML=on?'<span class="tx"><b>Delegate '+esc(r.installed)+' is installed.</b> Type <code>/reload-plugins</code> in the Claude chat to finish updating it there.</span><button type="button">Copy /reload-plugins</button>'
     :u?'<span class="tx"><b>Delegate '+esc(u.available)+' is out, but this folder is still on '+esc(u.current)+'.</b> It couldn’t update by itself: '+esc(u.message||"git couldn’t apply it")+'.</span>':""}
 function pollLive(){var q="?ts="+Date.now();
   fetch("reload.json"+q,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){RL=j;drawReload()}).catch(function(){});

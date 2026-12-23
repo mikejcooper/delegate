@@ -144,8 +144,9 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
   (saying why on the dashboard) when the clone has changes or commits of its own. Turn it off with
   `"auto_update": false` in `.delegate-data/config/settings.json`.
 - **A reload is rarely needed.** Claude Code reads a few things only when a chat starts: the hook list, the skills'
-  names and descriptions, and the commands. Only a release that changes one of those shows a banner asking an open
-  chat to type `/reload-plugins` (or start a new chat).
+  names and descriptions, and the commands. Only a release that adds or changes one of those (not one that only
+  removes a skill or command) shows a banner asking an open chat to type `/reload-plugins`. The banner goes within
+  seconds of the reload, or when a new chat starts.
 - **Installed from a marketplace's copy** (`claude plugin install`, or the install script without git): Claude Code
   updates it (turn on auto-update in `/plugin` → Marketplaces). Each version sits in its own folder, so an open
   chat keeps the old one until `/reload-plugins`; the dashboard says so.

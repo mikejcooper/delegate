@@ -292,7 +292,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.reply(*share_run(["topics"]))
         if clean == "/share-memory/preview":   # the Share page: what a memory share would hold (reads memory, writes nothing)
             return self.reply(*share_preview(self.path))
-        for name, f in (("/reload.json", paths.RELOAD), ("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE)):
+        if clean == "/reload.json":      # the reload banner: gone as soon as the chat has reloaded (reload_check.py)
+            import reload_check
+            return self.reply(200, reload_check.served())
+        for name, f in (("/update.json", paths.UPDATE), ("/share-memory.json", paths.SHARE_PAGE)):
             if self.path.split("?", 1)[0] == name and not os.path.exists(f):
                 return self.reply(200, None)   # nothing to say (most folders, most of the time): no banner, no 404
         super().do_GET()

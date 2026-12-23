@@ -182,6 +182,16 @@ def main():
     r, out = prompt("0.96.0")
     ok(r.get("needed") is False and not out, "9 after /reload-plugins: cleared")
 
+    git(dev, "rm", "-rq", "plugin/skills/core-renamer")
+    git(dev, "commit", "-qm", "a skill removed")
+    set_version(dev, "0.97.0")
+    git(dev, "tag", "delegate--v0.97.0")
+    git(dev, "push", "-q", "--tags", "origin", "main")
+    run("--now")
+    r, out = prompt("0.96.0")
+    ok(disk_version(inst) == "0.97.0" and r.get("needed") is False and not out,
+       "9 a release that only removes a skill: no banner")
+
     if "--keep" not in sys.argv:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"\n{'FAILED ' + str(len(FAILS)) if FAILS else 'all passed'}" + (f"  ({tmp})" if "--keep" in sys.argv else ""))
