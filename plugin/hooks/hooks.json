@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "WM_HOOKS_VERSION=0.18.2 \"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_prompt.sh"
+            "command": "WM_HOOKS_VERSION=0.18.3 \"${CLAUDE_PLUGIN_ROOT}\"/dashboard/scripts/on_prompt.sh"
           }
         ]
       }
