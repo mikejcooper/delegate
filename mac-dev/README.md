@@ -20,7 +20,7 @@ Installs:
 | Code, Python environment, settings, recordings, memory | `~/.delegate/` |
 | Login item: start at login, restart after a crash, not after Quit | `~/Library/LaunchAgents/com.local.delegate.plist` |
 
-The app has no server of its own: Delegate's board serves the Memory tab (`plugin/dashboard/memory/`) and reads
+The app has no server of its own: Delegate's board serves the Watch tab (`plugin/dashboard/memory/`) and reads
 these files, which the app keeps up to date:
 
 | File | Says |
@@ -28,7 +28,7 @@ these files, which the app keeps up to date:
 | `~/.delegate/state.json` | what the menu-bar icon shows: `{version, state, setup_done, audio, paused_until, pid, updated}` (running while `pid` is), `state` = needs setup / not running / paused / recording |
 | `~/.delegate/permissions.json` | each permission now, and a log of changes |
 
-`/today?embed=1` is the dashboard as Delegate's Memory tab shows it: no title or page switcher of its own, and it
+`/today?embed=1` is the dashboard as Delegate's Watch tab shows it: no title or page switcher of its own, and it
 posts each page it moves to (`{memory: {path, title}}`) to the board around it. A routine's agent-idea page has
 **Build it in Delegate**, which copies `delegate add workflow: <agent name>: <what it does>` for the Claude chat.
 

@@ -44,12 +44,12 @@ fi
 # The trigger trace normally exists already (on_prompt.sh made it); if the request wasn't recognised there, make it now.
 OUT=$(python3 -I "$SCRIPTS/live.py" skill "$ARGS" </dev/null 2>/dev/null)
 RUN=$(printf '%s\n' "$OUT" | sed -n 1p)
-TRY=$(printf '%s\n' "$OUT" | sed -n 3p)   # a try, or a run of one workflow: where to watch it on the Builder
+TRY=$(printf '%s\n' "$OUT" | sed -n 3p)   # a try, or a run of one workflow: where to watch it on the Build page
 NOTE=$(python3 -I "$SCRIPTS/live.py" note </dev/null 2>/dev/null)
 if [ -n "$RUN" ]; then
   TRACE="The hooks already created its trigger trace for run ID $RUN with the header line: use that ID, don't create another trace or rewrite the header."
 else
   TRACE="If the run's trace file doesn't exist yet, create it now with its header line and rebuild the board."
 fi
-CTX="The dispatcher is about to start. $TRACE $TRY$NOTE Make sure $URL is open (for a try, a test, or a run or rerun of one workflow: the Builder address above instead, and stay on it for the whole run, never moving the tab to the Inbox) $OPEN Do this before the dispatcher's work."
+CTX="The dispatcher is about to start. $TRACE $TRY$NOTE Make sure $URL is open (for a try, a test, or a run or rerun of one workflow: the Build page address above instead, and stay on it for the whole run, never moving the tab to the Inbox) $OPEN Do this before the dispatcher's work."
 python3 -I -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":sys.argv[1]}}))' "$CTX"

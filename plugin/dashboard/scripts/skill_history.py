@@ -27,7 +27,7 @@ a draft: nothing saves them on its own, and a run on a draft is stamped "vN+draf
     skill_history.py runs SKILL [--max N]  earlier runs to review a change against: the latest test per case,
                                         every unusual run, then recent ordinary ones with different outcomes
     skill_history.py restore SKILL vN   put back that version's folder and board definition, saved as a new version
-    skill_history.py updating SKILL "what"   Claude has started changing the draft (the Builder pulses until the next checkpoint)
+    skill_history.py updating SKILL "what"   Claude has started changing the draft (the Build page pulses until the next checkpoint)
     skill_history.py checkpoint SKILL --note "what changed"   after one change: the draft's next iteration
     skill_history.py iterations SKILL   the draft's iterations since its last version
     skill_history.py undo SKILL         put back the iteration before the last one (files and board definition)
@@ -538,7 +538,7 @@ def wf_change_items(o, n):
 # ---------- iterations: every change to a draft is a numbered checkpoint between versions ----------
 # <data>/iterations/<skill>.json = {"items": [{"n", "t", "note", "board": {wf id: workflow}, "files": {path: text}}],
 #                                  "updating": {"what", "t"}}   ("updating" only while Claude is changing it)
-# A checkpoint keeps the skill's own files and its board definition after one change, so the Builder can mark what
+# A checkpoint keeps the skill's own files and its board definition after one change, so the Build page can mark what
 # that change did and Undo can put the one before back. Publishing (save) clears them: the version holds the result.
 ITER_DIR = os.path.join(os.path.dirname(GIT_DIR), "iterations")
 
@@ -738,7 +738,7 @@ SNAPSHOT_NOTE = "as it was before this change"   # the iteration a change starts
 
 
 def updating(skill, what, build=True):
-    """Claude has started changing the draft: the Builder shows it, pulsing, until the next checkpoint. The board is
+    """Claude has started changing the draft: the Build page shows it, pulsing, until the next checkpoint. The board is
     rebuilt at once (in the background), so the page turns to the draft within seconds, not at the checkpoint.
     A change starting on files that differ from the last iteration (edited without a checkpoint) first keeps them as
     an iteration of their own, so Undo after this change goes back to how they were, not to an older iteration."""
@@ -908,7 +908,7 @@ def iter_marks(skill):
 
 
 def step_marks(o, n):
-    """The Builder's change marks for one board workflow, against its last version (the same tests as wf_changes):
+    """The Build page's change marks for one board workflow, against its last version (the same tests as wf_changes):
     {"marks": {step key: "new" | "chg"}, "removed": [the old step, plus "after": the key of the step before it]}.
     No last version: every step is new."""
     n = n or {}
@@ -1551,7 +1551,7 @@ def main(argv):
     r = sub.add_parser("restore")
     r.add_argument("skill")
     r.add_argument("v")
-    up = sub.add_parser("updating", help="Claude has started changing the draft (the Builder shows it)")
+    up = sub.add_parser("updating", help="Claude has started changing the draft (the Build page shows it)")
     up.add_argument("skill")
     up.add_argument("what")
     sub.add_parser("settle-updating", help="end of the turn: drop every \"updating\" mark left")

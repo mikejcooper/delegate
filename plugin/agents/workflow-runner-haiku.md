@@ -1,6 +1,6 @@
 ---
 name: workflow-runner-haiku
-description: The workflow runner on Haiku, for a workflow set to it on the Builder. Runs one plain Delegate run (a workflow started by its own trigger's phrase) from the brief the chat hands it, and reports back in a short fixed shape. Started by the chat, never by the user directly.
+description: The workflow runner on Haiku, for a workflow set to it on the Build page. Runs one plain Delegate run (a workflow started by its own trigger's phrase) from the brief the chat hands it, and reports back in a short fixed shape. Started by the chat, never by the user directly.
 model: claude-haiku-5-5
 effort: low
 omitClaudeMd: true

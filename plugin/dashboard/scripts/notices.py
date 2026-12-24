@@ -178,7 +178,7 @@ def check(runs, now=None):
         w, name = workflow(about)
         wid, many = w.get("id"), len(rs) > 1
         steps, on = progress(w, {**about, "steps": [s for x in rs for s in x.get("steps") or []]} if many else about, runs)
-        # answered on the Inbox; a new workflow's try isn't listed there, so it opens in the Builder
+        # answered on the Inbox; a new workflow's try isn't listed there, so it opens in the Build page
         if kind == "needs" and about.get("wf") and not about.get("try"):
             url = f"{root}/workflows.html?" + (f"pullin={about['group']}" if many else f"item={about['wf']}")
         else:

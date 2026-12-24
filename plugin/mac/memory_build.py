@@ -514,7 +514,7 @@ def flush(con, day, log=print, final=False):
 
 def write_status(waiting, oldest=None):
     """memory_status.json, written every tick: captures not yet reviewed, and how old the oldest of them is (minutes),
-    so the Memory tab can say when memory is behind instead of showing the last good count."""
+    so the Watch tab can say when memory is behind instead of showing the last good count."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     st = {"updated": time.time(), "waiting": waiting, "flush_after_min": FLUSH_AFTER_S // 60}
     if waiting and oldest:
@@ -525,17 +525,19 @@ def write_status(waiting, oldest=None):
 
 
 def _open():
+    import heard
     from workflows import ensure_tables
     con = sqlite3.connect(DB_PATH, timeout=60)
     con.row_factory = sqlite3.Row
     ensure_columns(con)
     ensure_tables(con)
+    heard.ensure(con)                                      # the view of what was heard, before the first sound ever is
     return con
 
 
 def live_tick(log=print):
     """Called by the recorder about once a minute: today's step notes and memory files. The blocks, topics and summary
-    come every hour (auto.py), or now when asked to catch up (Update now, on the Memory page)."""
+    come every hour (auto.py), or now when asked to catch up (Update now, on the Watch page)."""
     now_all = False
     if not LOCK.acquire(blocking=False):
         return
@@ -548,7 +550,7 @@ def live_tick(log=print):
             audio_steps.update(con, day, log)          # topics of what was heard, before blocks read them
         except Exception as e:
             log(f"audio steps failed: {e}")
-        catchup = DATA_DIR / "catchup"   # Update now (the Memory tab): send what's waiting, the last small batch too
+        catchup = DATA_DIR / "catchup"   # Update now (the Watch tab): send what's waiting, the last small batch too
         now_all = catchup.exists()
         sent, waiting = flush(con, day, log, final=now_all)
         if now_all:

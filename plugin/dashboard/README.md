@@ -24,31 +24,42 @@ the first stops.
 
 | Page | Shows | Reads | Built by |
 |---|---|---|---|
-| **Inbox** `workflows.html` (the board's home) | What happened: every item, run or not, grouped by the request that pulled it in, with each run's steps and path; views; Run triggers | `board-data.js` + `workflows-data.js` + `views.json` | `scripts/build_board.py` (from `traces/*.jsonl`; `--watch` keeps it live) |
-| **Builder** `workflow-viewer.html` (was the Workflow Viewer; old `workflows.html?w=…` links land here) | What can happen: each workflow, with real runs and "If…" examples | `workflows-data.js` + `board-data.js` | `scripts/build_workflows.py` (from `workflows.json` + each skill's SKILL.md) |
-| **Memory** `memory.html` | Your work memory, from Delegate for Mac (the menu-bar app that notes how you work): its pages (`memory/`, served by this server at `/today?embed=1`, their data through `memory/memory_api.py` run with the app's Python) in a frame, or, before that, how to set it up; its buttons copy `delegate set up memory` and `delegate check memory` (the memory manager, `core-memory`, through `scripts/memory_app.py`) | `/memory.json` (the app's status in `~/.delegate`, read fresh on each request; never what it recorded) | `scripts/memory_status.py` |
+| **Inbox** `workflows.html` (the board's home once something has run) | What happened: every item, run or not, grouped by the request that pulled it in, with each run's steps and path; views; Run triggers | `board-data.js` + `workflows-data.js` + `views.json` | `scripts/build_board.py` (from `traces/*.jsonl`; `--watch` keeps it live) |
+| **Build** `workflow-viewer.html` (was the Workflow Viewer; old `workflows.html?w=…` links land here) | What can happen: each workflow, with real runs and "If…" examples | `workflows-data.js` + `board-data.js` | `scripts/build_workflows.py` (from `workflows.json` + each skill's SKILL.md) |
+| **Watch** `memory.html` | Your work memory, from Delegate for Mac (the menu-bar app that notes how you work): its pages (`memory/`, served by this server at `/today?embed=1`, their data through `memory/memory_api.py` run with the app's Python) in a frame, or, before that, how to set it up; its buttons copy `delegate set up memory` and `delegate check memory` (the memory manager, `core-memory`, through `scripts/memory_app.py`) | `/memory.json` (the app's status in `~/.delegate`, read fresh on each request; never what it recorded) | `scripts/memory_status.py` |
 | **Analytics** `analytics.html` | What Delegate cost and what it ran: spend split by what it was for, as a figure each and by day (Running workflows, Building & editing, Memory app) plus Testing (tries, test runs and test requests), which "Real use" (the default) leaves out so the figures read as a user's would, and runs by workflow (runs, needed you, usual time, cost per run and, for a loop, per item: a loop's run is one row that opens to its items, each an even share of its cost), over 7 days, 30 days or all time. Chat work is counted only in turns where a Delegate skill ran, never work on Delegate itself, at API list prices (`scripts/prices.json`) | `/analytics.json` (read fresh: `costs.jsonl` and `lean-reads.jsonl` in the history folder, the Mac app's `~/.delegate/data/spend.jsonl`, the run traces) | `scripts/analytics.py`, `scripts/meter.py` (the Stop hook writes one `costs.jsonl` line per Delegate turn; `meter.py backfill` once for past turns) |
 
-**The top bar** (`topbar.js`) is the same on all three pages: **Delegate** on the left, the
-**Inbox · Builder · Memory** switch in the middle, then a live dot (its tooltip says when the board last updated) and one
-split button. Its face follows the page: **Run** (run your triggers) on the Inbox, **Build** (add a workflow) on the
-Builder; ▾ opens both. While a trigger run is pulling
+**The top bar** (`topbar.js`) is the same on every page: **Delegate** on the left, the
+**Build · Watch · Analytics** switch in the middle, then a live dot (its tooltip says when the board last updated) and one
+split button. Its face follows the page: **Run** (run your triggers) on the Inbox, **New agent** (add a workflow) on the
+Build page; ▾ opens both. While a trigger run is pulling
 items in, the face reads **Running 2/5** (the trigger it's on, of the ones it chose to run) and opens the Run
-triggers panel. From the Builder or Add a workflow, Run triggers opens the Inbox with `?panel=1`, which opens the
+triggers panel. From the Build page or Add a workflow, Run triggers opens the Inbox with `?panel=1`, which opens the
 panel. Under 480px wide the face shows only its icon. A page that doesn't load `board-data.js` itself adds
 `data-poll` to `<header id="topbar">`.
 
-The Builder opens on **Overview** (no `?w=`): a fixed, high-level picture of how the board
-works (something comes in → the agent picks skills and their order → watch it on the Inbox page →
-feedback fixes the skill for next time), led by one moving picture: **Run triggers** → several triggers →
-several workflows, with items flowing through (hidden dots under reduced motion). It deliberately uses no real skill or workflow names, so it
+**The Inbox button** (top right, `topbar.js`) is on every page instead of an Inbox tab. Its number is how many runs need
+you, the same as the Inbox page's **Needs you** view; no number means nothing does. It opens a drop-down over the page:
+**Needs you** (up to 5, each with **Review** or **Fix it**), **Running now**, **Done today** and **See full page**
+(`workflows.html`). A row opens its run on the Build page; a run paused on its question opens on the Inbox page. Both read
+their items from `inbox-items.js`, so a page with the top bar also loads `runpath.js`, `steps.js` and `inbox-items.js`.
+
+The Build page opens on **Overview** (no `?w=`): what Delegate does, in one picture (`homeHtml`). Your time (bars above
+the line) shrinks while Delegate's (below it) grows, over three steps, **Watch → Build → Run**; **Improve** sits on the
+line back to Watch. The bars are made up, not real data; under reduced motion nothing moves. Watch and Build are
+also the names of the tabs where those steps happen. It uses no real skill or workflow names, so it
 needs no update when skills change. The dispatcher's own view is `?w=disp`.
 
+**The welcome** (`welcome.js`) is a pop-up in front of the Overview while nothing has run in the folder: up to three
+steps, each a line to copy into the chat (name and pin the chat, install the Memory app, run the demo). When the demo
+starts, the page goes to its run. Until something has run, the bare address (`/`) opens here; from then on it opens the
+Inbox (`paths.home_page`).
+
 How traces are written is in `RUN-TRACE.md` (next to this file). This file covers the
-Builder, and the step style both pages share.
+Build page, and the step style both pages share.
 
 **One step component (both pages).** Steps are drawn only by `steps.js` with `steps.css`: same rows, same
-stages, same status colours. The Builder draws its own card header, see "The workflow page" below.
+stages, same status colours. The Build page draws its own card header, see "The workflow page" below.
 **One Path (Core steps UI).** A kind's usual path, a case on it, and every created workflow's plan (a loop's and an open draft's too, its new and changed steps marked; not one still being drafted, nor a draft that removes a step) are drawn by
 `path.js` with `path.css` from the `path` the build puts on each workflow and kind (`scripts/path_model.py`): number ·
 face (✦ the agent, You, or someone's initial; ✓ when done) · title and one grey line (who · how long · when it applies ·
@@ -66,13 +77,13 @@ at the bottom. A run's outcome (the Inbox and the run's page) draws its steps as
 them to `Path.list` with each step's state: done, waits for your yes, failed, worth a look); its summary, tally and
 buttons stay `steps.js`'s. Drafts being edited, walked examples and loops still draw with `steps.js`.
 **One outcome box (both pages).** A run's **Workflow outcome** is `Steps.outcome` in `steps.js`, drawn as a short
-timeline by `Steps.flowBox` (a path's outcome on the Builder uses the same): a one- or two-sentence summary, then
+timeline by `Steps.flowBox` (a path's outcome on the Build page uses the same): a one- or two-sentence summary, then
 only the steps that mattered (failed, waited on you, uncertain, made, changed, handed on) with the quiet ones as a
 count, and a one-line tally; Copy and Open buttons sit on the step they are about. Its status is a thin band across
 the top of the card ("✓ Done · took 1m 6s"; green, amber or red), and every section title has a thin black icon. Simple / Detail (Detail adds the facts
-and each step's kind) is remembered apart from the steps' own. Rule 31 has the reasons. The Builder shows it on a run's page; the Inbox shows it, and only it, when you
+and each step's kind) is remembered apart from the steps' own. Rule 31 has the reasons. The Build page shows it on a run's page; the Inbox shows it, and only it, when you
 open an item that ran, with the buttons under it: **Answer in Claude chat** (when it needs you), **Run again**,
-**Discuss in Claude chat** and **Open in Builder ↗**, where the run's steps are.
+**Discuss in Claude chat** and **Open in Build ↗**, where the run's steps are.
 A page only turns its steps into items (the Viewer from `workflows.json`, the Inbox from a run's trace) and hands
 them over; neither page draws a step row itself. Change how steps look in those two files, never in a page, so
 the pages can't drift apart. Which workflow step a trace step is comes from one test too: `RunPath.matches` in
@@ -83,7 +94,7 @@ ran gets a small badge on its number: ✓ done, ✕ failed, ! waiting on you, ? 
 green line joining the finished steps. A stage whose steps all finished gets its own tick; one holding a failed or
 waiting step opens by itself. A path's "what should happen" has no badges. The Viewer takes each step's status from
 the run's trace line for it (`RunPath.mapSteps`, the same mapping the Inbox uses). A run still going opens too:
-the Inbox's **Open in Builder ↗** links to it as soon as it starts, and the Builder (which reloads `board-data.js`
+the Inbox's **Open in Build ↗** links to it as soon as it starts, and the Build page (which reloads `board-data.js`
 every second) adds its steps as they are logged, under a last pulsing **Now** row with the hooks' "now doing" line.
 
 **Step style.** Every step is the same two lines: its kind in small grey capitals (READ, SEARCH, DECIDE, DRAFT…)
@@ -125,7 +136,7 @@ steps under it; **Open all stages** opens every stage. A path hides a stage none
 its steps flat, as before (the architect's rule 23). A trace step that matches no workflow step stays in the
 stage before it.
 
-### The workflow page (Builder)
+### The workflow page (Build page)
 
 Top to bottom, for one workflow (`?w=<id>`):
 
@@ -347,6 +358,10 @@ first item.
 **The address follows the page**: `?w=<page>`, plus `&tab=runs|examples` or `&run=<run id>`. Moving to another
 page, tab or run adds a history entry, so the browser's Back and Forward work; picking answers doesn't.
 
+
+On screen a workflow is called an **agent** (labels, messages and the lines the buttons copy); code, files, data and this
+README keep "workflow". `topbar.js` `cmd()` writes the word into copied lines, `commands.py` reads either.
+
 ## Inbox page (`workflows.html`)
 
 One table of every item Delegate has seen, whether it has run or not. An item is one workflow ID:
@@ -364,13 +379,13 @@ its runs (the `<wf>-a<n>` traces), the times a trigger found it again (`link_wf`
 - **Run time.** A finished run shows how long it took next to its outcome ("Took 43s"), and how much of that it
   spent waiting on you (from a `needs_user` step to the line after it). It is the run's end line minus its start,
   both stamped by the clock. A run whose start and end were written in the same second was logged after the fact
-  and shows no time. The Builder's Runs list and its versions panel show the same.
+  and shows no time. The Build page's Runs list and its versions panel show the same.
 - **Rows open in place** (▸): not run shows the saved input and the workflow it will go to; ran shows the outcome,
   flow, steps and details.
 - **The page changes nothing and runs nothing.** Every button that does something copies one line for the Claude
   chat and shows it in a note; the work happens when that line is pasted there. Only moving between pages and
   opening, folding or filtering what is on screen happen on the page itself. The board server refuses changes to
-  workflows and runs; the one setting the Builder saves itself is **Runs on** (`models.py`), the model a workflow uses.
+  workflows and runs; the one setting the Build page saves itself is **Runs on** (`models.py`), the model a workflow uses.
 
   | Button | Copies |
   |---|---|
@@ -388,10 +403,10 @@ its runs (the `<wf>-a<n>` traces), the times a trigger found it again (`link_wf`
 - **Run triggers** (the top bar's button) opens a floating panel: tick triggers, Start: every new item runs (there is no pulling in without running). While a
   request is open the panel follows it and can collapse to a tab on the right edge. Its **Past runs** tab lists
   each request with what it found per trigger, and **Show items**. A finished request that ran and pulled in
-  nothing adds one line: **Nothing new to run. See what it did in the Builder ↗**. The link opens the
+  nothing adds one line: **Nothing new to run. See what it did on the Build page ↗**. The link opens the
   request on its workflow's page (`workflow-viewer.html?w=<workflow>&run=<request>`), where the trigger stage shows
   what it read and why nothing carried on. Show items still opens; for such a request the view is empty and says
-  "This run didn't pull anything in: <verdict>", with the same Builder link. A test request's items open in
+  "This run didn't pull anything in: <verdict>", with the same Build page link. A test request's items open in
   the Tests view.
 
 ### The Mac app's pop-ups
@@ -419,7 +434,7 @@ of it; click it to take one out), suggestions show as you type (Enter adds, ↑�
 Backspace removes the last tag). Above the box, a three-way switch: **Last time** (what you ran last, kept per browser;
 its tooltip says when and what), **Everything** (all workflows) and **Choose** (pick your own). Under the box, every
 category: click one to add or remove all of it, or open it to pick single workflows. It opens with what you ran last
-time, or with nothing picked. Categories carry the Builder's names and colours, and workflows not published yet are left
+time, or with nothing picked. Categories carry the Build page's names and colours, and workflows not published yet are left
 out. **+ Add context for this run** opens the Context box, sent with the run line. The two standing switches,
 **Approve automatically** and **Run each item once**, sit behind the gear in the panel's header ("Every run"); each
 copies its "turn … on|off" line for the chat. **Past runs** lists runs newest first under day headings, one short line each (workflow, what it found, status, when), with
@@ -433,10 +448,10 @@ are listed under **Custom views**; grouped any other way, each group is a headin
 Passed / Failed when it has an expected path; Scheduled starts with **Coming up**, one row per schedule). Grouped by pull-in, it sits under
 Today / Yesterday / Earlier: one row per run, with **Category · Workflow**, a grey line of
 what it ran on (its items), one status and the time; open it for its items, joined by tree lines; open an item for
-its Workflow outcome: the same box, with the same buttons, as the Builder's (`Steps.outcome` in `steps.js`), plus
-**See details** for the full run in the Builder. A run of one
+its Workflow outcome: the same box, with the same buttons, as the Build page's (`Steps.outcome` in `steps.js`), plus
+**See details** for the full run on the Build page. A run of one
 item opens straight to that sentence.
-A run of several items opened in the Builder lists them at the top (**N items**, with counts that filter the list),
+A run of several items opened on the Build page lists them at the top (**N items**, with counts that filter the list),
 and each step and decision says how many of them reached it. Every other view is
 written by Claude into `views.json` (in-project: `dispatcher-data/views.json`; installed: the config folder; the
 exact path is `views_file` in `board-data.js`). The page has no filter controls: ask in the chat, Claude edits
@@ -504,7 +519,7 @@ shows the diff first). Workflows with code steps or `## Step` sections are still
 **Never silent.** Along the bottom of the window every page shows one live strip, docked so it never moves the page (`topbar.js`): **Claude:** what it is doing now,
 for any request (`activity.json`, written by `live.py` from the hooks on every tool call; "Claude is done · waiting
 for you" when the turn ends), or, in red, **The board couldn't update** with the first error while a build fails
-(`build-status.json`, written by `build_status.py` from both builds; the live dot turns red too). The Builder reloads
+(`build-status.json`, written by `build_status.py` from both builds; the live dot turns red too). The Build page reloads
 its data every 2.5 s whatever page is open. Every copy button confirms with a toast naming exactly what was copied,
 or shows the text selected to copy by hand. On the Inbox a try shows with real work, tagged **Try · nothing sent**,
 and a row waiting on you shows what it is waiting for.
@@ -526,8 +541,8 @@ step's title is the question). A new trigger rides in `draft.trigger` (`name`, `
 **Item**, **Kind**, rule 30; a published trigger shows the same slots from its `reads` and `takes`); an existing one goes in
 `entries`. `draft.will_be` names the workflow skill it becomes. The page reads **Editing · new workflow** (or **Claude is
 drafting it**, pulsing), with **Discard** (copies "discard the draft <name>") and **Publish**, greyed until nothing is
-open. The new-workflow page (`?w=new`) opens the first such draft started after **Build** was pressed; once the
-architect builds it and deletes the file, the page follows to the workflow named by `will_be`. The Builder reloads
+open. The new-workflow page (`?w=new`) opens the first such draft started after **New agent** was pressed; once the
+architect builds it and deletes the file, the page follows to the workflow named by `will_be`. The Build page reloads
 the definitions every 2 s while a new draft exists or the new-workflow page is open.
 
 **Editing a workflow.** **Edit** on a workflow page copies "change workflow <name>: " for the chat and shows the page
@@ -585,7 +600,7 @@ starts with, what it changes and what overlaps. The architect deletes the draft 
 totals), `outside` (what it reaches outside, in plain words), then `workflows` and `triggers` (what it judged).
 The page shows that draft as **Importing <name>**, in the violet draft state with a pulsing dot, the steps
 Pick › **Read** › Confirm › Draft, and "What Claude has found so far", one row per item above, each ticked when
-filled. The Builder reloads the definitions every 2 s while an import is being read (15 s otherwise). The full
+filled. The Build page reloads the definitions every 2 s while an import is being read (15 s otherwise). The full
 draft then replaces the stub in the same file (no `status`), and the page turns into it, at **Confirm**.
 
 ## Tests
@@ -602,7 +617,7 @@ Tests run the real skills on fake data, with every outside call refused (core-ar
   reads only. A test-mode file older than 3 hours is ignored.
 - **Results:** the dispatcher records each case with `--test --case --expect`. A case passes when its run took the
   expected path. The Inbox's **Tests** view holds every test run (no other view shows them), one group per test
-  request with "N of M passed"; each path button in the Builder shows its latest test (✓ / ✗ with the version,
+  request with "N of M passed"; each path button on the Build page shows its latest test (✓ / ✗ with the version,
   or "not tested"); the Versions tab shows how many paths passed on each version. Test runs never count as real runs.
 - **The build fails** while a path has no case, a case names a path that is gone, a seed item or fake record misses a
   field, or canned answers name a step that doesn't exist.
@@ -696,7 +711,7 @@ skill lands in the right place with nothing to add here:
   and `core-dispatcher` as Delegate (`?w=disp`).
 - Tabs **All · Triggers · Workflows** sit under the search. **All** shows every kind, with each Trigger and
   Workflow category folded to one line (its count, and the dot if something in it needs a look) except the one
-  holding the open page; Shared and Core are folded at the bottom. **Triggers** and **Workflows** list just
+  holding the open page; Shared is folded at the bottom; Core (built in) is not listed. **Triggers** and **Workflows** list just
   that kind with every category open. This keeps the sidebar to about one screen at 20+ workflows.
 - Headers and categories fold, and the choice (and the tab) is remembered in the browser; searching opens
   everything.
@@ -774,9 +789,9 @@ A rerun is a new attempt of an existing run, never a workflow of its own.
 | `from` | How a real run fills this step's result (below) |
 | `on` | `{"step": <decision key>, "alt": <option index>}`: this step runs only on that option of an earlier decision. Examples that took another option hide it |
 
-### The calm layout (Builder)
+### The calm layout (Build page)
 
-The Builder draws a workflow's steps with `Steps.calm` (steps.js; the Inbox keeps `Steps.layout`), in rule 23's four
+The Build page draws a workflow's steps with `Steps.calm` (steps.js; the Inbox keeps `Steps.layout`), in rule 23's four
 layers: each stage is one line with its `makes` on the right (in a run, what it found, or "skipped"); plain steps in a
 row fold into one "N steps" line; decisions, code steps and anything failed, waiting, new or changed keep their own;
 steps on one answer sit indented under a grey "if …"; a code step's own steps hide behind it. A workflow's stages start
@@ -791,7 +806,7 @@ The build WARNs (never stops a draft) on a stage over 7 lines open, a branch of 
 
 ### Drawing rules (from core-architect rules 23 and 31)
 
-Moved here from the architect's rules: how the Builder draws a workflow and a run. The rules keep what a skill's
+Moved here from the architect's rules: how the Build page draws a workflow and a run. The rules keep what a skill's
 text must say; this is how the page shows it.
 
 **Flat workflows (rule 23).** A workflow of 7 steps or fewer stays flat: one stage would only add a row. It is still drawn like stage lines, so short and long read the same: every step a bold numbered line, decisions and steps on one answer included, so the board counts as the skill does, with what it makes on the right from the step's own `makes` (2 to 5 words, like a stage's); a step that runs on one answer sits indented under its decision with "only if …". On a run, a step that didn't run stays as a faded line saying why. Simple and Detail draw the same lines: Detail adds one grey sentence (the step's `what`) and a row of small fact chips under each (on a run, what it found; on the workflow page, when it runs and what it gives), and a click on any line opens its Summary · Raw · Logic panel, inset under it. A decision's options say what happens in plain words, never a field name on its own.
@@ -836,7 +851,7 @@ Paths describe a *kind* of request ("If: you ask to rerun a run"), never one rea
 Real items and IDs belong in the Runs list.
 
 Which path a finished run took is worked out once, in `runpath.js` (which workflow a run belongs to, its
-decisions, and the first path whose decisions all match). Both pages load it, so the Builder's Runs
+decisions, and the first path whose decisions all match). Both pages load it, so the Build page's Runs
 list and the Inbox page's steps header ("took the path “…”" / "not one of the paths") always agree.
 Change the matching there, never in one page.
 

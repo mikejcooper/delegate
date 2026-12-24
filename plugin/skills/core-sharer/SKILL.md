@@ -84,7 +84,7 @@ For event mining: the user's recorded work steps as an object-centric event log 
 `~/.delegate/data`). No case is chosen: each step is linked to the things it touched (same made-up id across apps)
 and to its thread, topic, area and session, and whoever mines it picks the case. Never in it: screenshots, screen
 text, anything heard, full links, page titles, step descriptions, real names.
-The board's **Share page** (`share-memory.html`, from the Memory tab's **Share with a colleague**) is where the
+The board's **Share page** (`share-memory.html`, from the Watch tab's **Share with a colleague**) is where the
 user picks, as one sentence: "Share **the last 2 weeks** of **8 areas** with a colleague". The days (a menu or a
 drag across the timeline) and the areas (a menu of ticks) recount on the board, with no chat. Or **custom**: the
 topics the user picks (searched on the page), over the days they span, whatever their area; a custom pick is saved

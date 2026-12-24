@@ -199,7 +199,7 @@ ok(due(now)[1], "30 an hour on, with something new: due")
 R.waiting = lambda day: False
 ok(due(now)[1:] == (False, "no new activity"), "31 an hour on with nothing new: no run")
 
-# what the Memory page says
+# what the Watch page says
 data = Path(os.environ["DAY_RECORDER_DATA"])
 live = lambda: live_status.live(now, data)
 ok(live()["updated_at"] == now - 3700 and live()["update"] == "", "32 the page has the last update's time")

@@ -64,7 +64,7 @@ dashboard, and nothing that reaches other people is sent without your yes.
 | `core-architect` | Builds and changes workflows from your words: drafts them on the dashboard, wires them up, keeps the design rules, publishes versions. |
 | `core-connections` | Sets up, checks and fixes your accounts: a connector, Claude's browser, your Chrome or an API. Never types a password. |
 | `core-renamer` | Renames workflows, connections and categories, one or many at once, everywhere they are written. |
-| `core-memory` | Installs, checks, pauses and removes Delegate for Mac, the menu-bar app that builds your work memory for the Memory tab (Mac only). Says what it installs and what goes to Claude before asking. |
+| `core-memory` | Installs, checks, pauses and removes Delegate for Mac, the menu-bar app that builds your work memory for the Watch tab (Mac only). Says what it installs and what goes to Claude before asking. |
 | `core-sharer` | Shares a workflow as a zip (for someone new, an update, or an issue with the runs that went wrong) and brings one in: a draft, an update that keeps your changes, or a debugging copy. |
 
 A new folder also gets one example workflow, `workflow-news-nyt-briefing` ("check the new york times" writes a one-page
@@ -75,20 +75,23 @@ so you can change, share or delete it.
 
 Every command starts with `delegate`: `delegate <verb> <thing> <name>`, with any detail after a colon. A workflow's
 own phrases ("check my email") work as they are, or with `delegate` in front. `delegate help` lists them all in the
-chat, and the dashboard's buttons copy them for you. The older phrasings ("run workflow manager") still work.
+chat, and the dashboard's buttons copy them for you. The dashboard calls a workflow an **agent**; in a command
+either word works. The older phrasings ("run workflow manager") still work.
 
 | Group | Commands |
 |---|---|
-| Dashboard | `delegate dashboard` · `delegate start` · `delegate help` |
-| Run | `delegate run` · `delegate run all` · `delegate run trigger <name>` · `delegate run workflow <name>: <item>` · `delegate run <workflow>: for real/as a test` · `delegate rerun <wf-…>: for real/as a test` · `delegate test workflow <name>: end to end` · `delegate test trigger <name>` |
+| Dashboard | `delegate dashboard` · `delegate start` · `delegate help` · `delegate pin` |
+| Run | `delegate run` · `delegate run all` · `delegate run trigger <name>` · `delegate run triggers <name>, <name>` · `delegate run agent <name>: <item>` · `delegate run <agent>: for real/as a test` · `delegate rerun <wf-…>: for real/as a test` · `delegate test agent <name>: end to end` · `delegate test trigger <name>` |
 | Inbox | `delegate answer <wf-…>: yes/no` · `delegate skip <wf-…>` · `delegate done <wf-…>` · `delegate mark <wf-…>: needs you/not run` · `delegate delete <wf-…>` · `delegate delete request <dispatch-…>` · `delegate turn on/off <setting>` · `delegate keep <wf-…>: test` |
-| Build | `delegate add workflow: <what you want>` · `delegate create workflow <name>` · `delegate change workflow <name>: <what to change>` · `delegate undo workflow <name>` · `delegate discard workflow <name>` · `delegate add examples workflow <name>` · `delegate add tests workflow <name>` · `delegate import <path>` |
-| Publish | `delegate validate workflow <name>` · `delegate publish workflow <name>: without validating` · `delegate restore workflow <name>: v2` · `delegate delete workflow <name>` |
-| Names | `delegate rename workflow <name>: <new name>` · `delegate move workflow <name>: <category>` · `delegate tidy names` |
-| Schedules | `delegate schedule workflow <name>: weekdays 08:00` · `delegate pause workflow <name>` · `delegate resume workflow <name>` · `delegate unschedule workflow <name>` |
+| Cases | `delegate case <key> of agent <name>: <what>` · `delegate add knowledge <ks-…> to agent <name>` · `delegate dismiss knowledge <ks-…> of agent <name>` · `delegate rebuild the <kind> path of agent <name>` |
+| Build | `delegate add agent: <what you want>` · `delegate build agent "<name>": folder <folder>` · `delegate draft agent "<name>": folder <folder>` · `delegate create agent <name>` · `delegate change agent <name>: <what to change>` · `delegate undo agent <name>` · `delegate discard agent <name>` · `delegate add examples agent <name>` · `delegate add tests agent <name>` · `delegate import <path>` |
+| Publish | `delegate validate agent <name>` · `delegate publish agent <name>: without validating` · `delegate restore agent <name>: v2` · `delegate delete agent <name>` |
+| Names | `delegate rename agent <name>: <new name>` · `delegate move agent <name>: <category>` · `delegate tidy names` |
+| Schedules | `delegate schedule agent <name>: weekdays 08:00` · `delegate pause agent <name>` · `delegate resume agent <name>` · `delegate unschedule agent <name>` · `delegate how soon agent <name>: as soon as it arrives` |
+| Memory | `delegate set up memory` · `delegate check memory` · `delegate pause memory: <for how long>` · `delegate resume memory` · `delegate remove memory` |
 | Connections | `delegate set up connection <name>` · `delegate check connection <name>` · `delegate fix connection <name>` · `delegate check connections` |
-| Share | `delegate share workflow <name>` · `delegate share workflow <name>: update` · `delegate share workflow <name>: issue <wf-…> <wf-…>` · `delegate pick workflow <name>: c1 mine/theirs/merge` · `delegate replay debug <name>: <wf-…>` · `delegate share debug <name>: fix` · `delegate delete debug <name>` |
-| Your workflows | their own phrases, e.g. `check my email` (or `delegate check my email`) |
+| Share | `delegate share memory: <what to focus on>` · `delegate open share <zip>` · `delegate share agent <name>` · `delegate share agent <name>: update` · `delegate share agent <name>: issue <wf-…> <wf-…>` · `delegate pick agent <name>: c1 mine/theirs/merge` · `delegate replay debug <name>: <wf-…>` · `delegate share debug <name>: fix` · `delegate delete debug <name>` |
+| Your agents | their own phrases, e.g. `check my email` (or `delegate check my email`) |
 
 ## Your data
 
@@ -115,7 +118,7 @@ yourself by Slack, email or a drive:
 
 Drop a zip into your chat and Claude says what it is. A new workflow comes in as a draft to check and publish. An
 update keeps your own changes and asks only where you both changed the same thing. An issue comes in as a debugging
-copy under **Debugging** in the Builder, with its runs, never run on its own and never in your Inbox; fix it there
+copy under **Debugging** on the Build page, with its runs, never run on its own and never in your Inbox; fix it there
 and send the fixed version back. A share never carries a sign-in, key or token, and never says who made it.
 
 ## Repo layout
@@ -126,9 +129,9 @@ and send the fixed version back. A share never carries a sign-in, key or token, 
   works.
 - `install.sh`: the one-message installer.
 - `plugin/mac/`: Delegate for Mac, the menu-bar app that records how you work and builds the memory the dashboard's
-  Memory tab shows, which `delegate set up memory` installs. Its code lives here (it was its own repo, day-recorder,
+  Watch tab shows, which `delegate set up memory` installs. Its code lives here (it was its own repo, day-recorder,
   until 0.16.1; its history came with it).
-- `plugin/dashboard/memory/`: the Memory tab's pages, the code that shapes their data, and the Investigate and Ask
+- `plugin/dashboard/memory/`: the Watch tab's pages, the code that shapes their data, and the Investigate and Ask
   you prompts.
 - `mac-dev/`: the Mac app's evals, simulations and experiments. Not part of the plugin.
 

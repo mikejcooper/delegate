@@ -41,8 +41,8 @@ DISPATCH = re.compile(
     r"\b(run|start)\s+(the\s+)?(dispatcher|workflow[\s-]manager)\b"   # run everything
     r"|\brun\s+all\s+(the\s+)?triggers\b"
     r"|\b(run|start)\s+(the\s+)?trigger\s+\S+"                      # one trigger by name
-    r"|\b(run|test)\s+(the\s+)?workflow\s+(?!manager\b)\S+"           # one workflow / a test (and rerun wf-…)
-    r"|\brerun\s+(the\s+)?workflow\s+wf-[0-9a-f]{8}\b"
+    r"|\b(run|test)\s+(the\s+)?(workflow|agent)\s+(?!manager\b)\S+"           # one workflow / a test (and rerun wf-…)
+    r"|\brerun\s+(the\s+)?(workflow|agent)\s+wf-[0-9a-f]{8}\b"
     r"|\bskip\s+wf-[0-9a-f]{8}\b"                                    # change items by hand: skip,
     r"|\bmark\s+wf-[0-9a-f]{8}\b"                                    # mark done / needs you / not run,
     r"|\bdelete\s+wf-[0-9a-f]{8}\b"                                  # take off the board,
@@ -188,11 +188,11 @@ def recent_open():
     return best[1] if best else None
 
 
-NAMED = re.compile(r"\b(?:test|run|rerun|try)\s+workflow\s+([A-Za-z0-9][\w-]*)", re.I)
+NAMED = re.compile(r"\b(?:test|run|rerun|try)\s+(?:workflow|agent)\s+([A-Za-z0-9][\w-]*)", re.I)
 
 
 def board_workflows():
-    """The Builder's workflows as last built (workflows-data.js): id, skill and the triggers that start each."""
+    """The Build page's workflows as last built (workflows-data.js): id, skill and the triggers that start each."""
     try:
         with open(paths.WORKFLOWS_JS, encoding="utf-8") as fh:
             txt = fh.read()
@@ -203,7 +203,7 @@ def board_workflows():
 
 def workflow_of(request):
     """The one workflow a request names ("test workflow …", "run workflow …", "rerun workflow wf-…"), as
-    (board workflow id, its trigger id or ""), or None. Such a run is watched on the Builder, like a try."""
+    (board workflow id, its trigger id or ""), or None. Such a run is watched on the Build page, like a try."""
     m = NAMED.search(request or "")
     if not m:
         return None
@@ -239,7 +239,7 @@ def _norm(t):
 
 
 def launch_of(request):
-    """Where this request's line was copied on the board (serve_board.py /launch: the Builder, the Inbox, the
+    """Where this request's line was copied on the board (serve_board.py /launch: the Build page, the Inbox, the
     welcome), when it was copied in the last 30 minutes and the request is that line; else None. Used once."""
     o = read_json(LAUNCH) or {}
     cmd = _norm(o.get("cmd"))
@@ -270,7 +270,7 @@ def with_chat(url):
 
 
 def builder_url(run, e=None, wf=None):
-    """Where a try or a run of one workflow is watched: the Builder on the workflow's own page, which shows its
+    """Where a try or a run of one workflow is watched: the Build page on the workflow's own page, which shows its
     trigger's steps as they are logged and follows each item as it runs. There is no trigger page: a trigger is the
     first stage of its workflow."""
     base = paths.URL.rsplit("/", 1)[0]
@@ -348,7 +348,7 @@ def start(request, fresh=False):
               "Dispatcher run", "request": request, "started": now_iso(), "kind": "trigger", "skip_done": bool(skip),
               "auto_approve": bool(auto), "lean_reads": bool(lean)}
     named = workflow_of(meant)
-    if named:   # "test workflow …", "run workflow …", "rerun workflow wf-…": watched on the Builder
+    if named:   # "test workflow …", "run workflow …", "rerun workflow wf-…": watched on the Build page
         header["workflow"], header["watch"] = named[0], True
         if named[1] and not e:
             header["trigger"] = named[1]
@@ -359,11 +359,9 @@ def start(request, fresh=False):
     lo = launch_of(request) or {}
     page = lo.get("page", "")
     one = workflow_of_trigger(e)
-    if page in ("inbox", "welcome"):
+    if page == "inbox":
         header.pop("watch", None)
         header["from"] = page
-        if page == "welcome":
-            header["first"] = True   # the first run, from the welcome: its Inbox row opens and points to the Builder
     elif page == "builder" or one:
         wf = lo.get("w") if page == "builder" and lo.get("w") else (named[0] if named else one)
         if wf:
@@ -402,7 +400,7 @@ def note(run, text):
 
 
 def stamp(run, ran_on):
-    """The exact model and thinking level a run was started with, on its trace's header line: the Builder names only
+    """The exact model and thinking level a run was started with, on its trace's header line: the Build page names only
     the family, so this is where a run's version can be looked up."""
     try:
         with open(trace_path(run), encoding="utf-8") as fh:
@@ -437,7 +435,7 @@ def context(run, created, request=""):
         except OSError:
             return head + f"Show the board first (RUN-TRACE.md, Start: board {with_chat(paths.URL)}), then:\n" + b
         m = re.match(r"Plain run of the workflow (.+?) \(trigger", b or "")
-        name = m.group(1) if m else "Your workflow"
+        name = m.group(1) if m else "Your agent"
         if not m and os.path.exists(bf):
             try:
                 with open(bf, encoding="utf-8") as fh:
@@ -446,7 +444,7 @@ def context(run, created, request=""):
             except OSError:
                 pass
         slug = run.replace('-', '_')
-        # a plain run is one workflow: the board opens on its run page (the Builder follows the steps as the runner
+        # a plain run is one workflow: the board opens on its run page (the Build page follows the steps as the runner
         # logs them); the chat shows one line when it starts and one when it ends, no card, no other text
         tm = re.search(r"\(trigger `([^`]+)`", b or "")
         if not tm and os.path.exists(bf):
@@ -457,7 +455,7 @@ def context(run, created, request=""):
                 tm = None
         url = builder_url(run, e={"id": tm.group(1)}) if tm else with_chat(paths.URL)
         import models
-        mo = models.chosen(tm.group(1) if tm else "")   # the model picked for this workflow on the Builder
+        mo = models.chosen(tm.group(1) if tm else "")   # the model picked for this workflow on the Build page
         if created:
             stamp(run, models.words(mo))
         # a session opened before this runner was installed doesn't list it: the plain one, told the model by name
@@ -486,28 +484,25 @@ def context(run, created, request=""):
 
 
 def try_note(run, request):
-    """A try of a new workflow, or a run of one named workflow (a test, run or rerun), is watched on the Builder,
+    """A try of a new workflow, or a run of one named workflow (a test, run or rerun), is watched on the Build page,
     not the Inbox (RUN-TRACE.md, Start)."""
     e = trigger_of(request)
     if is_try(e):
-        return (f"This is a try of a new workflow: show the board tab at {builder_url(run, e)} (the Builder, which "
+        return (f"This is a try of a new workflow: show the board tab at {builder_url(run, e)} (the Build page, which "
                 f"follows the try and each item as it runs) instead of the Inbox, and keep it there. ")
     try:
         with open(trace_path(run), encoding="utf-8") as fh:
             hdr = json.loads(fh.readline() or "{}")
     except (OSError, ValueError):
         hdr = {}
-    if hdr.get("first"):
-        return ("This is the user's first run, started from the welcome: show the board tab at the Inbox "
-                f"({with_chat(paths.URL)}) and keep it there; its row opens by itself and offers to watch it in the Builder. ")
     if not hdr.get("watch"):
         return ""
     named = (hdr.get("workflow"),) if hdr.get("workflow") else workflow_of(request)
     if not named:
         return ""
     url = builder_url(run, wf=named[0])
-    return (f"This run is of one workflow{' and was started from its Builder page' if hdr.get('from') == 'builder' else ''}: "
-            f"show the board tab at {url} (the Builder, which follows the run and its steps as they are logged) instead "
+    return (f"This run is of one workflow{' and was started from its Build page' if hdr.get('from') == 'builder' else ''}: "
+            f"show the board tab at {url} (the Build page, which follows the run and its steps as they are logged) instead "
             f"of the Inbox, and keep it there until the run ends. ")
 
 
@@ -532,7 +527,7 @@ def describe(name, inp):
     inp = inp if isinstance(inp, dict) else {}
     if name == "Skill":
         sk = str(inp.get("skill", "")).split(":")[-1]
-        return {"core-architect": "Architect: working on your workflow", "core-dispatcher": "Starting Delegate",
+        return {"core-architect": "Architect: working on your agent", "core-dispatcher": "Starting Delegate",
                 "core-connections": "Connections manager: checking accounts",
                 "core-memory": "Memory manager: Delegate for Mac"}.get(sk, "Handing over to " + (sk or "a helper"))
     if name == "AskUserQuestion":
@@ -557,12 +552,12 @@ def describe(name, inp):
         cmd = str(inp.get("command", ""))
         if inp.get("description"):   # Claude's own plain-words description of the command says it best
             return str(inp["description"])
-        for key, text in (("new_workflow.py create", "Building the workflow from the draft"),
+        for key, text in (("new_workflow.py create", "Building the agent from the draft"),
                           ("new_workflow.py publish", "Publishing it: names, checks, saving the version"),
                           ("run_item.py", "Writing down what happened"), ("recording.py", "Saving what it read, for its tests"),
                           ("test_mode.py", "Holding back every send (test mode)"), ("connections.py", "Checking the connections"),
                           ("skill_history.py save", "Saving the version"), ("skill_history.py", "Updating the draft's history"),
-                          ("build_workflows", "Updating the Builder"), ("item_id.py", "Checking the done list"),
+                          ("build_workflows", "Updating the Build page"), ("item_id.py", "Checking the done list"),
                           ("/traces/", "Writing down what happened"), ("build_board", "Writing down what happened")):
             if key in cmd:
                 return text

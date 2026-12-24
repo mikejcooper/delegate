@@ -5,7 +5,7 @@
 function stepsOf(r){return r.steps||[]}
 function forks(r){return stepsOf(r).filter(function(s){return/^forked\s*→/.test(s.step||"")})}
 /* a trigger request that ended without running any item (nothing kept, or every item already handled): still a run of
-   its workflow, shown as its own row on the Inbox and in the Builder's Past runs. Not a change made by hand. */
+   its workflow, shown as its own row on the Inbox and in the Build page's Past runs. Not a change made by hand. */
 function checkOnly(r){return!!r&&r.kind==="trigger"&&(r.state==="done"||r.state==="stalled")&&!forks(r).length&&!stepsOf(r).some(function(s){return s.type==="Pulled In"})&&(r.matches||[]).some(function(m){return m.entry})&&!stepsOf(r).some(function(s){return s.hand})&&!/^\s*(skip|mark|delete|turn|answer)\b/i.test(String(r.request||""))}
 /* What a request step that names an item (link_wf) says about it, decided here once for every page:
    "pulled" (pulled in, not run), "seen" (a trigger found it again: Already Done), or null for a change made by
@@ -157,7 +157,7 @@ function richText(s){return String(s||"").replace(/[&<>"']/g,function(c){return{
 function relTime(t){if(!t)return"";var s=Math.max(0,Date.now()/1000-t);if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+"m ago";if(s<86400)return Math.floor(s/3600)+"h ago";if(s<172800)return"yesterday";if(s<604800)return Math.floor(s/86400)+" days ago";
   var d=new Date(t*1000);return d.toLocaleDateString([],{day:"numeric",month:"short"})}
 /* the chat command that takes requests that ran nothing ("Nothing new" rows) off the board, the same on the Inbox
-   and the Builder's Past runs (core-dispatcher, Change items by hand: "delete request dispatch-…") */
+   and the Build page's Past runs (core-dispatcher, Change items by hand: "delete request dispatch-…") */
 function reqDeleteLine(rs){if(!rs.length)return"";if(rs.length===1)return"delete request "+rs[0].id+"  ("+rs[0].name+") from the board";
   return"delete these requests from the board (nothing ran in them):\n"+rs.map(function(r){return"- "+r.id+"  ("+r.name+")"}).join("\n")}
 /* a loop workflow's run (core-architect rule 33): the items that stopped or failed in its loops, as outcome lines

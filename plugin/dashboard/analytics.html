@@ -78,6 +78,9 @@ td .wf{color:var(--ink);font-weight:600}
 <body>
 <header id="topbar" data-page="analytics" data-poll></header>
 <script src="topbar.js"></script>
+<script src="runpath.js"></script>
+<script src="steps.js"></script>
+<script src="inbox-items.js"></script>
 <main class="pg">
   <div class="hd">
     <div><h1>Analytics</h1></div>
@@ -100,14 +103,14 @@ td .wf{color:var(--ink);font-weight:600}
     <p class="note" id="note"></p>
   </section>
   <section class="card">
-    <div class="ch"><h2>Runs by workflow</h2></div>
+    <div class="ch"><h2>Runs by agent</h2></div>
     <div class="scroll" id="runs"></div>
   </section>
 </main>
 <div class="tip" id="tip" role="tooltip"></div>
 <script>
 {
-const ALL=[{k:"run",t:"Running workflows",c:"var(--s1)"},{k:"edit",t:"Building & editing",c:"var(--s2)"},{k:"memory",t:"Memory app",c:"var(--s3)"},{k:"testing",t:"Testing",c:"var(--s4)"}];
+const ALL=[{k:"run",t:"Running agents",c:"var(--s1)"},{k:"edit",t:"Building & editing",c:"var(--s2)"},{k:"memory",t:"Memory app",c:"var(--s3)"},{k:"testing",t:"Testing",c:"var(--s4)"}];
 let SER=ALL;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -117,7 +120,7 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const nice=s=>parse(s).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 const dur=s=>s==null?"–":s<60?s+" s":s<3600?Math.floor(s/60)+" min"+(s%60?" "+(s%60):""):Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min";
-let D=null,period=30,scope="real",showTable=false,sel=new Set(),drag=null; /* sel: the days picked on the chart (dates); as on the Memory tab, each click adds or drops one */
+let D=null,period=30,scope="real",showTable=false,sel=new Set(),drag=null; /* sel: the days picked on the chart (dates); as on the Watch tab, each click adds or drops one */
 try{sel=new Set(JSON.parse(localStorage.getItem("analytics.days")||"[]"))}catch(e){}
 const keep=()=>{try{localStorage.setItem("analytics.days",JSON.stringify([...sel]))}catch(e){}};
 try{const p=localStorage.getItem("analytics.period");if(p!==null)period=+p;scope=localStorage.getItem("analytics.scope")||"real"}catch(e){}
@@ -221,12 +224,12 @@ function dayPanel(ds){
   el.innerHTML='<div class="dh"><h3>'+title+' · <span class="num">'+usd(total(d))+'</span></h3><div class="lg">'+
     SER.filter(c=>d[c.k]>0).map(c=>'<span><i style="background:'+c.c+'"></i>'+c.t+' <b class="num">'+usd(d[c.k])+"</b></span>").join("")+
     '</div><button class="x" type="button" aria-label="Clear the picked days" title="Clear">✕</button></div>'+
-    (rs.length?'<div class="scroll"><table><tr><th>'+(one?"Time":"When")+'</th><th>Workflow</th><th>Ended</th><th class="n">Took</th><th class="n">Cost</th><th></th></tr>'+
+    (rs.length?'<div class="scroll"><table><tr><th>'+(one?"Time":"When")+'</th><th>Agent</th><th>Ended</th><th class="n">Took</th><th class="n">Cost</th><th></th></tr>'+
       rs.map(r=>[r].concat(openL.has(r.run)?(r.items||[]).map(x=>({...x,sub:1})):[])).flat().map(r=>'<tr'+(r.sub?' class="li"':"")+'><td class="num" style="white-space:nowrap">'+(one?"":esc(parse(r.day).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}))+" ")+esc(r.at||"")+'</td><td>'+(r.sub?"":'<span class="wf">'+esc(r.workflow)+"</span>")+((r.items||[]).length?'<button class="lt" type="button" data-loop="'+esc(r.run)+'" aria-expanded="'+openL.has(r.run)+'"><i aria-hidden="true">›</i>'+r.items.length+" item"+(r.items.length===1?"":"s")+"</button>":"")+(r.mode!=="real"&&!r.sub?'<span class="chip">'+(r.mode==="try"?"try":"test")+"</span>":"")+
         (r.label?'<span class="it">'+esc(r.label)+"</span>":"")+"</td><td>"+(ENDED[r.ended]||esc(r.ended))+'</td><td class="n">'+dur(r.secs)+'</td><td class="n">'+(r.usd!=null?usd(r.usd):"–")+
         '</td><td class="n">'+(r.wf?'<a href="workflows.html?item='+encodeURIComponent(r.wf)+'">Open ↗</a>':r.flow?'<a href="workflow-viewer.html?w='+encodeURIComponent(r.flow)+"&run="+encodeURIComponent(r.run)+'">Open ↗</a>':"")+"</td></tr>").join("")+"</table></div>"+
       (rs.some(r=>openL.has(r.run))?'<p class="note">Each item\'s cost is an even share of its run\'s.</p>':"")
-    :'<div class="empty">No workflows ran '+(one?"this day":"on these days")+(scope==="real"&&all.length?" for real: switch to With testing to see the tries and tests":"")+".</div>");
+    :'<div class="empty">No agents ran '+(one?"this day":"on these days")+(scope==="real"&&all.length?" for real: switch to With testing to see the tries and tests":"")+".</div>");
   el.querySelectorAll("[data-loop]").forEach(b=>b.onclick=()=>{const k=b.dataset.loop;openL.has(k)?openL.delete(k):openL.add(k);dayPanel(ds);
     const n=[...el.querySelectorAll("[data-loop]")].find(x=>x.dataset.loop===k);if(n)n.focus()});
   el.querySelector(".x").onclick=()=>{sel.clear();keep();draw()}}
@@ -236,7 +239,7 @@ function table(runs){
     if(r.secs!=null)w.secs.push(r.secs);if(r.usd!=null)w.usd.push(r.usd)});
   const med=a=>{if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
   const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
-  $("runs").innerHTML=rows.length?'<table><tr><th>Workflow</th><th class="n">Runs</th><th class="n">Needed you</th><th class="n">Usual time</th><th class="n">Cost per run</th><th class="n">Cost per item</th></tr>'+
+  $("runs").innerHTML=rows.length?'<table><tr><th>Agent</th><th class="n">Runs</th><th class="n">Needed you</th><th class="n">Usual time</th><th class="n">Cost per run</th><th class="n">Cost per item</th></tr>'+
     rows.map(([k,w])=>'<tr><td><span class="wf">'+esc(k)+'</span></td><td class="n">'+w.n+'</td><td class="n">'+(w.nu||"–")+'</td><td class="n">'+dur(med(w.secs))+'</td><td class="n">'+(w.usd.length?usd(sum(w.usd,x=>x)/w.usd.length)+(w.usd.length<w.n?'<div class="it">'+w.usd.length+" of "+w.n+" priced</div>":""):"–")+'</td><td class="n">'+(w.ic?usd(w.iu/w.ic):"–")+"</td></tr>").join("")+"</table>"
     :'<div class="empty">No runs in this period.</div>'}
 

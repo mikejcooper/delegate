@@ -104,7 +104,7 @@ def brief(request, run):
     except Exception:
         pass
     low = request.lower()
-    if re.search(r"\b(test|try|rerun|run workflow|run trigger|answer|skip|mark|delete|turn|context:|scheduled:|woken:|as a test|for real)\b", low):
+    if re.search(r"\b(test|try|rerun|run workflow|run agent|run trigger|answer|skip|mark|delete|turn|context:|scheduled:|woken:|as a test|for real)\b", low):
         return ""
     e = None
     for x in entries.load():

@@ -11,6 +11,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -80,6 +81,11 @@ def main():
     for text, skill, means in CASES:
         p = commands.parse(text)
         ok(p.get("skill") == skill and p.get("means") == means, f"1 {text!r} → {skill}: {means!r} (got {p.get('skill')!r}: {p.get('means')!r})")
+        said = re.sub(r"^([^:]*?)(?<!\S)workflow(?!\S)", r"\1agent", text)   # the board says "agent": the same request
+        p = commands.parse(said)
+        ok(p.get("skill") == skill and p.get("means") == means, f"1 {said!r} means the same")
+    for text in ('delegate build agent "A b": folder ~/x/', 'delegate draft agent "A b": folder ~/x/'):
+        ok(commands.parse(text).get("means") == text[len("delegate "):], f"1 {text!r} is an agent idea's, not a workflow's")
     forms = [f for _g, f, *_ in commands.TABLE]
     ok(len(forms) == len(set(forms)), "1 every form is listed once")
     ok(all(f.startswith("delegate ") for f in forms), "1 every form starts with delegate")
@@ -136,7 +142,7 @@ def main():
     if not node:
         print("skip 5 (no node)")
     else:
-        olds = ["run workflow manager", "run all triggers", "run workflow wework-invoices on the newest invoice",
+        olds = ["Add an agent: file each invoice", "run workflow manager", "run all triggers", "run workflow wework-invoices on the newest invoice",
                 "rerun workflow wf-1a2b3c4d-a1", "rerun workflow wf-1a2b3c4d for real", "test workflow bbc-article end to end",
                 "test trigger wework", "discard the draft of workflow x", "undo the last change to trigger y",
                 "validate workflow x", "publish workflow x without validating", "publish connection gmail",
@@ -160,6 +166,7 @@ def main():
         ok(len(news) == len(olds), "5 the board's translation runs")
         for o, n in zip(olds, news):
             p = commands.parse(n)
+            ok(not re.search(r"(?<!\S)workflow(?!\S)(?! manager)", n.split(":")[0]), f"5 {n.splitlines()[0]!r} says agent")
             ok(n.startswith("delegate ") and bool(p.get("skill")), f"5 {o.splitlines()[0]!r} → {n.splitlines()[0]!r}")
         r = subprocess.run([node, "-e", js, os.path.join(UI, "topbar.js")],
                            input=json.dumps(["check wework invoices for real", "import it", "change the import: x"]),

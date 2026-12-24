@@ -5,10 +5,10 @@ page, but nothing is held back for it.
   day           the new steps' blocks (review.make_blocks), then their topics and the day's summary in one Haiku call
                 (review.tag_day), and what the day before still had waiting: review.update_day
                                                                       every hour, if there is something new; Update now
-                                                                      (the Memory page) does the same at once
+                                                                      (the Watch page) does the same at once
 
-  suggested agents   agent_ideas.py over the last seven recorded days and what earlier runs found: Mondays and Thursdays from 08:00, the first time you
-                are at the Mac after that, or when asked (Run now on Suggested agents: data/find_agents). A full run is
+  suggested agents   agent_ideas.py over the last seven recorded days and what earlier runs found: first the morning after your third
+                recorded day, then Mondays and Thursdays, from 08:00, the first time you are at the Mac after that, or when asked (Run now on Suggested agents: data/find_agents). A full run is
                 about $2 (finished weeks are read once), so a failed one is tried once more an hour later, then left until the next day it is due.
 
 Runs started by hand (the scripts themselves) count towards the day's total too.
@@ -34,7 +34,7 @@ EVERY = {"day": 3600}
 FIND_NOW = M.DATA_DIR / "find_agents"      # Run now, on the Suggested agents page (dashboard/memory/today.py)
 FIND_DAYS, FIND_HOUR = (0, 3), 8           # Monday and Thursday, from 08:00
 FIND_TRIES, FIND_RETRY_S = 2, 3600
-FIND_MIN_DAYS = 3                          # recorded days before the first automatic run: too little to go on until then
+FIND_MIN_DAYS = 3                          # finished recorded days before the first run, which comes the morning after them: too little to go on until then
 FIND_TIMEOUT_S = 3600
 
 
@@ -73,11 +73,33 @@ def _found():
         return 0
 
 
+def first_look(now):
+    """(the first three recorded days, those still to come taken as the next ones; when the first look is due: 08:00 the
+    morning after the third, as epoch seconds). The page's "first agents" dates."""
+    days, today = M.all_days()[:FIND_MIN_DAYS], dt.datetime.fromtimestamp(now).date()
+    while len(days) < FIND_MIN_DAYS:
+        days.append(max(today, days[-1] + dt.timedelta(days=1)) if days else today)
+    due = dt.datetime.combine(days[-1] + dt.timedelta(days=1), dt.time(FIND_HOUR))
+    return days, due.timestamp()
+
+
+def _slot(now):
+    """The last time a look was due: the first one, when nothing was ever found and it is the later of the two."""
+    slot = _slots(now)[0]
+    if not _found():
+        due = first_look(now)[1]
+        if slot < due <= now:
+            return due
+    return slot
+
+
 def plan_find(x, now):
     """(due, why) for the suggested agents. x: its state."""
     if FIND_NOW.exists():
         return True, "asked for"
-    slot, _ = _slots(now)
+    slot = _slot(now)
+    if not _found() and first_look(now)[1] > now:
+        return False, "too few recorded days"
     if x.get("since", now) >= slot:                        # switched on since: wait for the next day it is due
         return False, "waits for its next day"
     if _found() >= slot - 24 * 3600:                       # a run in the day before counts as this one
@@ -92,13 +114,22 @@ def plan_find(x, now):
 
 
 def find_status(now=None):
-    """For the Suggested agents page: {"state": "asked"|"running"|"failed"|"", "next": epoch seconds}."""
+    """For the Suggested agents page: {"state": "asked"|"running"|"failed"|"", "next": epoch seconds}, and before
+    anything was ever found "plan": the first three days (ISO dates)."""
     now = now or time.time()
     x = _load().get("find") or {}
     note = x.get("note") or ""
     state = ("running" if note == "running" and now - x.get("last", 0) < FIND_TIMEOUT_S + 600 else
              "asked" if FIND_NOW.exists() else "failed" if note.startswith("failed") else "")
-    return {"state": state, "next": _slots(now)[1]}
+    out = {"state": state, "next": _slots(now)[1]}
+    if not _found():
+        days, due = first_look(now)
+        out["plan"] = [d.isoformat() for d in days]
+        if due > now:
+            out["next"] = due
+        elif plan_find(x, now)[0]:                         # due, and starting within a minute of being at the Mac
+            out["next"] = now
+    return out
 
 
 def find_agents(log):
@@ -156,7 +187,7 @@ def tick(log=print):
                 x["note"] = why
             continue
         if s == "find":
-            slot = _slots(now)[0]
+            slot = _slot(now)
             if why == "asked for":
                 FIND_NOW.unlink(missing_ok=True)
             x.update(tries=(x.get("tries", 0) if x.get("slot") == slot else 0) + 1, slot=slot)

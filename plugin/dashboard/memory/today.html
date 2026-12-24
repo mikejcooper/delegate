@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Day Recorder · Memory</title>
+<title>Delegate · Watch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/raw/vendor/steps.css">
 <link rel="stylesheet" href="/raw/vendor/path.css">
 <!--
-  Memory tab (rebuilt 2026-12-01 from the "Memory: this week" design boards). Data: /today-data → today.view().
+  Watch tab (rebuilt 2026-12-01 from the "Memory: this week" design boards). Data: /today-data → today.view().
 
   Pages (one week at a time; ?w=<monday>, ?src=<simulation>):
   The tab has two views, with one switch at the top (viewBar): your activity (the overview) and suggested agents.
@@ -77,9 +77,9 @@ select#srcpick{height:30px;border-radius:8px;border:1px solid var(--line);backgr
 .panel button.it small{display:block;color:var(--mute2);font-size:12px}
 .panel .fine{font-size:12px;color:var(--mute2)}
 .panel code{font-size:11.5px;color:var(--mute);word-break:break-all}
-/* ?embed=1: inside Delegate's Memory tab, whose top bar already names the app and its pages */
+/* ?embed=1: inside Delegate's Watch tab, whose top bar already names the app and its pages */
 body.embed .brand,body.embed .nav,body.embed .instl{display:none}
-/* the board's Memory tab has Private (pause) in its strip and Ask in its top-right button, so the header goes
+/* the board's Watch tab has Private (pause) in its strip and Ask in its top-right button, so the header goes
    (and the data picker with it: open /today on its own for that), and the pipeline sits quietly under the page instead of over it */
 body.embed header{display:none}
 body.embed footer.pipe{position:static;opacity:.75;border-top:0;padding-top:4px}
@@ -177,7 +177,7 @@ tr.go:hover td{background:var(--hover)}
 .tk span{position:absolute;transform:translateX(-50%)}
 .empty{padding:28px;text-align:center;color:var(--mute2)}
 .note{font-size:12.5px;color:var(--mute);line-height:19px}
-footer.pipe{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--line2);font-size:12.5px;background:var(--bg);z-index:5}
+footer.pipe[hidden]{display:none!important}footer.pipe{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--line2);font-size:12.5px;background:var(--bg);z-index:5}
 .pipe .lab{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mute2);margin-right:4px}
 .pp{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--line);color:var(--ink2)}
 .pp i{width:7px;height:7px;border-radius:50%;background:var(--green)}
@@ -185,8 +185,8 @@ footer.pipe{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:cent
 .pp.none i{background:var(--none)}
 .pp small{color:var(--mute2)}
 .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
-/* an agent idea's Steps tab: the map written the way Delegate's Builder shows a workflow (Overview, decisions,
-   steps, outcome), its steps drawn with the Builder's own steps UI (vendor/delegate, via steps_view.js). That UI
+/* an agent idea's Steps tab: the map written the way Delegate's Build page shows a workflow (Overview, decisions,
+   steps, outcome), its steps drawn with the Build page's own steps UI (vendor/delegate, via steps_view.js). That UI
    reads its own tokens, set only inside .sv / .wf so they never touch this page's */
 .sv,.wf,.is,.jn,.agt-f{--bg:#1c1c1a;--card:#262624;--soft:#2c2c29;--fg:#f1efe8;--mut:#b4b2a9;--faint:#8a887f;--bd:#3d3d3a;--bd2:#55554f;--acc:#9db8f5;--selb:#22304f;--need:#fac775;--needb:#5a3405;--ok:#a8d8b6;--okb:#1f4a2f;--skipb:#3a3a37;--rc:#b4b2a9;--green:#a8d8b6}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .sv,:root:not([data-theme=dark]) .wf,:root:not([data-theme=dark]) .is,:root:not([data-theme=dark]) .jn,:root:not([data-theme=dark]) .agt-f{--bg:#f6f6f3;--card:#fff;--soft:#fafaf8;--fg:#1a1a18;--mut:#5c5c56;--faint:#8a8a83;--bd:#e3e3de;--bd2:#d2d2cb;--acc:#2b55c6;--selb:#eef2fc;--need:#8a4100;--needb:#fcebd7;--ok:#1e6b3e;--okb:#dff1e6;--skipb:#ecece8;--rc:#5c5c56;--green:#1e6b3e}}
@@ -610,6 +610,18 @@ button.kr4:hover{background:var(--hover)}
 .pk{position:relative;display:inline-flex}
 /* the tab's two views: one switch on every one of their pages, the dates beside it */
 .vb{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.vb .r{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
+/* Memory's status there: a word and a dot, and what it opens; Share is on the headline (.hl) */
+.mst{position:relative;display:inline-flex;align-items:center;gap:6px;margin-right:4px}.mst:empty{display:none}.mst button{font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--ink)}
+.mlb{display:inline-flex;align-items:center;gap:9px;height:38px;padding:0 10px;border:0;border-radius:9px;background:none}.mlb:hover,.mlb[aria-expanded=true]{background:var(--raise)}.mlb svg{color:var(--mute)}
+.mlb i{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:mbr 3.2s ease-in-out infinite}.mlb i.am{background:var(--amber);animation:none}@keyframes mbr{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.hl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.hl h1{min-width:0}.msh{display:inline-flex;align-items:center;gap:9px;height:40px;box-sizing:border-box;padding:0 15px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none}.msh:hover{background:var(--raise)}#msh:empty{display:none}
+.mpop{position:absolute;left:0;top:46px;z-index:40;width:316px;max-width:calc(100vw - 32px);box-sizing:border-box;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 14px 34px var(--shadow);font-size:14px;line-height:20px;color:var(--mute);text-align:left}
+.mpop.rt{left:auto;right:0}
+.mpop>div{padding:13px 16px;border-top:1px solid var(--line2)}.mpop>div:first-child{border-top:0}.mpop .ln{display:flex;align-items:center;gap:10px}.mpop .ln>div{flex:1;min-width:0}.mpop b{display:block;font-weight:600;color:var(--ink)}
+.mpop button{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:none}.mst .mpop button{font-size:13px;font-weight:500}.mpop button:hover:enabled{background:var(--raise)}.mpop button:disabled{opacity:.55;cursor:default}
+.mpop .ps>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.mpop .lk{display:flex;align-items:center;gap:9px}
+@media (max-width:640px){.vb .r{width:100%;flex-wrap:wrap;justify-content:flex-end}.mst{margin:0 auto 0 0}.mlb{margin-left:-10px}.mpop.rt{left:0;right:auto}}
+@media (prefers-reduced-motion:reduce){.mlb i{animation:none}}
 .vsw{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--track)}
 .vsw button{height:36px;padding:0 18px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:600;color:var(--mute);white-space:nowrap}.vsw button small{font-size:inherit;font-weight:500;opacity:.75;margin-left:4px}
 .vsw button:hover{color:var(--ink)}.vsw button.on{background:var(--card);color:var(--ink)}
@@ -632,7 +644,7 @@ button.kr4:hover{background:var(--hover)}
 .hc .hg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc .hg small{font-size:inherit;color:var(--mute2)}
 /* suggested agents: which ones, and when the finder last looked */
 .agf{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.agf .fb{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;font-weight:600;color:var(--ink2)}.agf .fb small{font-size:inherit;font-weight:400;opacity:.75;margin-left:2px}.agf .fb.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.agf .lk9{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute)}
+.agf .lk9{margin-left:auto;display:inline-flex;align-items:center;gap:11px;font-size:13px;line-height:18px;color:var(--mute)}.agf .lk9 b{font-weight:600;color:var(--purple)}.agf .lk9 .lk-b{flex:none;margin-left:auto}
 .today{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--bluebd);background:var(--bluebg);color:var(--bluefg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;animation:tdin .15s ease-out}
 .today:hover{background:var(--todayhover)}@keyframes tdin{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
 .pk .ctl{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9px;background:var(--deep);border:1px solid var(--line2)}
@@ -1297,6 +1309,31 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
 .xcmp-l{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px}.xcmp-l li{display:grid;gap:1px}
 .xcmp-l .k{font-size:11.5px;font-weight:650;color:var(--blue)}.xcmp-l .w{color:var(--ink)}.xcmp-l .s{font-size:12px;color:var(--mute)}.xcmp-t div{display:flex;gap:6px;flex-wrap:wrap}.xcmp-t .k{font-weight:600;color:var(--ink)}.xcmp-t span:not(.k){color:var(--ink2)}
 .wr8{font-size:12px;margin-left:4px;color:var(--mut)}
+/* the suggested agent on Your activity, under the graph (agentCard): open, or closed to one row */
+.agc{border:1px solid var(--agcbd);border-radius:14px;background:var(--agcbg);padding:14px 20px 18px;min-width:0}
+.agc-h{display:flex;align-items:center;gap:8px;min-height:40px}.agc-h em{font-style:normal;font-weight:400;color:var(--mute)}.agc-h>b{display:inline-flex;align-items:center;gap:9px;margin-right:auto;font-size:14px;font-weight:600;color:var(--purple)}
+.agc button{font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.agc .ob{display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:40px;padding:0 12px;border:1px solid var(--agcbd);border-radius:10px;background:none;color:var(--pfg)}.agc .ob.sq{padding:0}.agc .ob:hover:not(:disabled){background:var(--phover)}.agc .ob:disabled{opacity:.55;cursor:default}
+.agc .cl{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:-10px;border:0;border-radius:10px;background:none;color:var(--mute)}.agc .cl:hover{color:var(--ink)}
+.agc h2{margin:4px 0 0;font-size:22px;line-height:30px;font-weight:700;overflow-wrap:anywhere}.agc p{margin:4px 0 0;font-size:15px;line-height:23px;color:var(--ink2)}
+.agc ul{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0 0;padding:0;list-style:none}.agc ul li{display:flex;gap:9px;font-size:14px;line-height:20px;color:var(--ink2);min-width:0}.agc ul svg{flex:none;margin-top:3px;color:var(--purple4)}
+.agc-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px}.agc-f .sv8{margin-right:auto;font-size:14px;line-height:20px;color:var(--mute)}.agc-f .sv8 b{color:var(--ink);font-weight:600}.agc-f .sv8 em{font-style:normal;font-weight:600;color:var(--purple);margin-left:8px}
+.agc .nn{height:42px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--ink2)}.agc .nn:hover{color:var(--ink)}
+.agc .md{height:42px;padding:0 18px;border:0;border-radius:10px;background:var(--abtnbg);color:var(--abtnfg)}
+.agc-w{display:flex;flex-direction:row;align-items:center;gap:18px;padding:18px 20px}.agc-w>div{flex:1;min-width:0}.agc-w h2{margin:0;font-size:19px;line-height:26px}.agc-w .nt{display:flex;flex-wrap:wrap;gap:0 12px;margin-top:3px;font-size:14px;line-height:21px;color:var(--mute)}.agc-w .nt>b{font-weight:600;color:var(--purple)}.agc-w .cl{align-self:flex-start}
+.rg{--s:56px;--d:8px;position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:var(--s);height:var(--s)}.rg-s{--s:28px;--d:6px}.rg-b{--s:104px;--d:14px}.rg>svg:first-child{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.rg circle{fill:none;stroke-width:4;stroke-linecap:round}.rg .tr{stroke:var(--agcbd)}.rg-s .tr{stroke:var(--pbd)}.rg .on{stroke:var(--purple)}
+/* at work: a dot goes round the ring, and what it noticed comes one after another */
+.rg>i{position:absolute;inset:0;animation:agcgo 7s linear infinite}.rg>i::before{content:"";position:absolute;left:calc(50% - var(--d)/2);top:calc(var(--s)*3/56 - var(--d)/2);width:var(--d);height:var(--d);border-radius:50%;background:var(--pfg)}.rg:not(.rg-s)>i::before{box-shadow:0 0 0 3px var(--agcbg)}.rg>svg:last-child{animation:agcin 3.2s ease-in-out infinite}
+.rg.off>i{display:none}.rg.off>svg:last-child{animation:none;filter:grayscale(1);opacity:.7}.rg.off .tr,.rg.off .on{stroke:var(--mute2)}
+.agc-e{display:flex;flex-direction:column;align-items:center;gap:6px;padding:64px 24px 60px;text-align:center}.agc-e h1{margin:18px 0 0;font-size:24px;line-height:32px}.agc-e .nt{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;line-height:22px;color:var(--mute)}.agc-e .nt>b{font-weight:600;color:var(--purple)}.agc-e .agcs{justify-items:center}.agc-e .lk-b{margin-top:12px}
+.agc .agcs{display:grid;min-width:0}.agc .agcs span{grid-area:1/1;min-width:0;overflow-wrap:anywhere}.agc .agcs b{font-weight:600;color:var(--ink)}.agc .agcs span+span{opacity:0}
+.agcs2 span{animation:agct2 8s ease-in-out infinite}.agcs2 span+span{animation-delay:-4s}.agcs3 span{animation:agct3 12s ease-in-out infinite}.agcs3 span:nth-child(2){animation-delay:-8s}.agcs3 span:nth-child(3){animation-delay:-4s}
+@keyframes agcgo{to{transform:rotate(360deg)}}@keyframes agcin{50%{transform:scale(.78)}}
+@keyframes agct2{0%,39%{opacity:1;transform:none}44%,94%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}@keyframes agct3{0%,26%{opacity:1;transform:none}29.5%,96.5%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rg>i,.rg>svg:last-child,.agc .agcs span{animation:none}}
+.agc-row{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;padding:6px 20px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--mute);font:inherit;font-size:14px;text-align:left;cursor:pointer}.agc-row:hover{border-color:var(--mute2)}.agc-row span{flex:1;min-width:0}.agc-row b{color:var(--ink);font-weight:600;margin-right:8px}
+.first{position:relative;display:flex;align-items:center;justify-content:center;height:170px;background:repeating-linear-gradient(to bottom,var(--line2) 0 1px,transparent 1px 42px)}.first b{padding:4px 14px;background:var(--card);font-size:15px;font-weight:600;text-align:center}.first+.xl{grid-template-columns:repeat(7,minmax(0,1fr))}.first+.xl .sel{color:var(--ink)}
+@media (max-width:640px){.agf .lk9{width:100%;margin:4px 0}.agc-h em{display:none}.agc.agc-e{padding:44px 18px 40px}.agc{padding:12px 16px 16px}.agc ul{flex-direction:column}.agc h2{font-size:19px;line-height:26px}.agc-h{gap:6px}.agc-f .sv8{flex:1 1 100%}.agc-f .nn{margin-left:auto}.agc-w{align-items:flex-start;gap:14px;padding:16px}.agc-w h2{font-size:17px;line-height:23px}}
 </style>
 </head>
 <body>
@@ -1304,8 +1341,8 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
   <span class="brand">Delegate</span>
   <nav class="nav" aria-label="Pages">
     <a href="/workflows.html" target="_top">Inbox</a>
-    <a href="/workflow-viewer.html" target="_top">Builder</a>
-    <button type="button" aria-current="page" data-page="memory">Memory</button>
+    <a href="/workflow-viewer.html" target="_top">Build</a>
+    <button type="button" aria-current="page" data-page="memory">Watch</button>
   </nav>
   <div class="tools" id="tools"></div>
 </header>
@@ -1316,7 +1353,7 @@ button.xck{cursor:pointer}button.xck:hover b{text-decoration:underline}.xck .n{d
 <script src="/raw/steps_view.js"></script>
 <script>
 const SRC = new URLSearchParams(location.search).get('src') || '';
-// ?embed=1: shown inside Delegate's board (its Memory tab). The page then hides its own title and pages,
+// ?embed=1: shown inside Delegate's board (its Watch tab). The page then hides its own title and pages,
 // keeps embed=1 in its links, and tells the board where it is, so the board's address can follow it.
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 if (EMBED) document.body.classList.add('embed');
@@ -1391,8 +1428,55 @@ const nm = (j) => j ? (j.title || j.agent_name || j.name) : '';   // the finder'
 function viewBar(right) {
   const ideas = S.p === 'ideas', n = ideaCards('').top.length;
   return `<div class="vb"><span class="vsw" role="group" aria-label="Memory"><button type="button" class="${ideas ? '' : 'on'}" aria-pressed="${!ideas}" data-go="">Your activity</button><button type="button" class="${ideas ? 'on' : ''}" aria-pressed="${ideas}" data-go="ideas">Suggested agents${n ? `<small>${n}</small>` : ''}</button></span>
-    <span class="r">${EMBED && SRC ? '<span class="pill" title="Made-up test data, not your real work">Simulated</span><a href="/today?embed=1">Back to your data</a>' : ''}${right || ''}</span></div>`;
+    <span class="r">${EMBED && SRC ? '<span class="pill" title="Made-up test data, not your real work">Simulated</span><a href="/today?embed=1">Back to your data</a>' : ''}<span class="mst" id="mst">${memStatus()}</span>${right || ''}</span></div>`;
 }
+// inside the board, Memory's status beside the dates: Learning (or Paused, or what needs a look). Clicked, it says when
+// the day was last sorted, with Update now, and pauses or resumes. The board sends the facts ({delegate: {status: …}}, from its
+// /memory.json); nothing shows until it has.
+const REFRESH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>';
+const SHARE_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>';
+const clockAt = (x) => { const d = new Date(x * 1000), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === new Date().toDateString() ? t : DN[d.getDay()] + ' ' + t; };
+const memPaused = () => !!S.mem && S.mem.view === 'paused', pausedTill = () => S.mem.paused_until ? 'until ' + clockAt(S.mem.paused_until) : 'until you resume';
+const memFresh = () => { const L = (S.mem || {}).live; return !!L && !L.updated_at && L.update !== 'failed'; };   // the first day, before the first update
+// on Your activity's headline, inside the board: what it shares is that activity
+const memShare = () => !EMBED || SRC || !S.mem || memFresh() ? '' : `<a class="msh" href="/share-memory.html" target="_top">${SHARE_IC}Share with a colleague</a>`;
+function memStatus() {
+  const m = S.mem; if (!EMBED || SRC || !m) return '';
+  const L = m.live || {}, paused = m.view === 'paused', fresh = memFresh(), at = clockAt;
+  const busy = !paused && (L.update === 'running' || L.update === 'asked' || !!S.upAsked && L.updated_at === S.upFrom && L.update !== 'failed' && Date.now() - S.upAsked < 90000);
+  const bad = !paused && !busy && L.update === 'failed', late = !paused && L.waiting && L.behind_min >= 30;   // late: steps with no notes yet, well past the 15 minutes a batch waits
+  const until = pausedTill();
+  const word = paused ? 'Paused ' + until : busy ? 'Updating' : bad ? 'Update didn’t finish' : late ? 'Running behind' : 'Learning', amber = paused || bad || late;
+  const next = L.next_at > L.now ? at(L.next_at) : '';
+  const line = (b, sub, btn) => `<div class="ln"><div><b>${b}</b>${sub ? `<span>${sub}</span>` : ''}</div>${btn || ''}</div>`;
+  const menu = !S.memOpen ? '' : `<div class="mpop${fresh ? ' rt' : ''}" role="dialog" aria-label="Memory">${
+    paused ? line('Paused', until, '<button type="button" data-mem="resume">Resume</button>')
+      : (!m.live || fresh ? (L.moments != null ? line(`${Number(L.moments).toLocaleString()} moments today`) : '')
+        : line(busy ? 'Updating' : bad ? 'Update didn’t finish' : L.updated_at ? 'Updated ' + at(L.updated_at) : 'Not updated yet',
+          [bad && next ? 'Tries again ' + next : '', L.moments != null ? `${Number(L.moments).toLocaleString()} moments today` : ''].filter(Boolean).join('<br>'),
+          L.moments ? `<button type="button" data-mem="update"${busy ? ' disabled' : ''}>${REFRESH}Update now</button>` : ''))
+        + (late ? line(`${esc(L.behind_min)} min behind`, L.tick_quiet_min >= 10 ? 'Delegate for Mac may need a restart' : '') : '')
+        + `<div class="ps"><span>Pause for</span><div>${PAUSES.map(([t, n]) => `<button type="button" data-mem="pause" data-min="${n}">${t}</button>`).join('')}</div></div>`}
+    <div class="lk" title="${esc(m.home)}/memory"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Stored only on this computer</div></div>`;
+  return `<button type="button" class="mlb" data-mem="menu" aria-haspopup="dialog" aria-expanded="${!!S.memOpen}"><i class="${amber ? 'am' : ''}"></i>${word}${CHEV}</button>${menu}`;
+}
+function drawStatus() { const e = document.getElementById('mst'), h = memStatus(); if (e && S.memDrawn !== h) { e.innerHTML = h; } S.memDrawn = h; const a = document.getElementById('msh'), t = memShare(); if (a && a.innerHTML !== t && !!a.innerHTML !== !!t) a.innerHTML = t; }
+async function pauseMemory(pause, mins) {   // 0 minutes: until resumed
+  const m = pause ? Math.max(0, Math.min(24 * 60, Math.round(+mins || 0))) : 0;
+  try { await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: pause, minutes: pause && m ? m : null})}); } catch (e) {}
+  if (EMBED && window.parent !== window) window.parent.postMessage({memory: {poll: true}}, '*');
+  load();
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-mem]'), k = b && b.dataset.mem;
+  if (!b) { if (S.memOpen && !ev.target.closest('.mpop')) { S.memOpen = false; drawStatus(); } return; }
+  if (k === 'menu') S.memOpen = !S.memOpen;
+  else if (k === 'update') { S.upAsked = Date.now(); S.upFrom = (S.mem.live || {}).updated_at; fetch('/memory/catchup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).catch(() => {}); }
+  else { S.memOpen = false; pauseMemory(k === 'pause', b.dataset.min); }
+  drawStatus();
+  if (k === 'menu') { const m = document.querySelector('.mlb'); if (m) m.focus(); }
+}, true);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.memOpen) { S.memOpen = false; drawStatus(); const m = document.querySelector('.mlb'); if (m) m.focus(); } });
 function weekNav() {               // ‹ WEEK 23 – 29 Nov ▾ ›, on every page's bar; ‹ DAY Tue 24 Nov ▾ › on a day's page
   const all = Object.keys(D.days).sort(), first = all[0] || D.today, M = isMonth(), L7 = isLast7(), DAY = S.p === 'day' && S.day, open = S.open.pick;
   const seg = `<div class="seg"><button type="button" class="${DAY ? 'on' : ''}" data-range="day">Day</button><button type="button" class="${DAY || !L7 ? '' : 'on'}" data-range="">7 days</button><button type="button" class="${S.range === 'week' && !DAY ? 'on' : ''}" data-range="week">Week</button><button type="button" class="${M && !DAY ? 'on' : ''}" data-range="month">Month</button></div>`;
@@ -1479,9 +1563,83 @@ function mdLite(src) {
 // run went), meters of what happened (Saves, Ran), and Memory's open update as a purple strip at the foot. Opened, the
 // update leads, with Let's fix and Dismiss, then Goal, What it does, You decide, Last run.
 const TICK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+// ---- the suggested agent on Your activity, between the graph and the list. One agent at a time, the biggest saving first;
+// before the first look, when they come and what it has noticed; after a look that found none, the next one. The arrow closes it to one row, and it
+// stays closed until opened again: new agents only change the row's number.
+const AGC_KEY = 'delegate-agent-card';
+const agcShut = () => { if (S.agShut === undefined) { try { S.agShut = localStorage.getItem(AGC_KEY) === 'closed'; } catch (e) { S.agShut = false; } } return S.agShut; };
+const agcFlip = () => { S.agShut = !agcShut(); try { localStorage.setItem(AGC_KEY, S.agShut ? 'closed' : 'open'); } catch (e) {} };
+const chevIc = (d) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const dayName = (d) => { const x = typeof d === 'number' ? new Date(d * 1000) : pd(d); return DN[x.getDay()] + ' ' + x.getDate() + ' ' + MN[x.getMonth()]; };
+const isoOf = (s) => { const x = new Date(s * 1000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+// the finder's state now: "asked" straight after Look now, until it says so itself
+const findState = () => { const F = (D.auto || {}).find; return !F ? '' : S.findAsked && Date.now() - S.findAsked < 90000 && F.state !== 'running' ? 'asked' : F.state; };
+// an area's time a week, over the days the finder looked at
+const areaWeek = (g, I) => I.days ? Object.keys(D.days).filter((d) => d >= I.days[0] && d <= I.days[1]).reduce((t, d) =>
+  t + Object.entries(D.days[d].tper || {}).reduce((n, [tid, m]) => n + (areaOf(tid) === g ? m : 0), 0), 0) * 7 / Math.max(7, I.n_days || 14) : 0;
+// biggest first by the figure the card shows: the deep dive's once it is done ("~1h 20m a week"), else the finder's
+const diveSave = (a) => { const d = a.deep || {}; return d.status === 'done' && d.map ? String((d.suggest || {}).saves || '') : ''; };
+function agcList() {
+  const x = ideaCards(''), mins = (a) => { const s = diveSave(a), h = s.match(/([\d.]+)\s*h/), m = s.match(/(\d+)\s*m/);
+    return /week/.test(s) && (h || m) ? (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0) : x.weekSave(a); };
+  return {...x, top: x.top.map((a, i) => [a, i, mins(a)]).sort((p, q) => q[2] - p[2] || p[1] - q[1]).map((p) => p[0])};
+}
+// the ring: Delegate is looking for agents. Before the first look its three days fill in (plan), after that it is whole; a dot
+// goes round it, and while Memory is paused it stops and greys. size: '' (56px), 's' small, in a line, 'b' big, the empty tab
+function lookRing(size, plan) {
+  const arc = (i, cls, len) => `<circle class="${cls}" cx="28" cy="28" r="25" pathLength="300" stroke-dasharray="${len} 300" stroke-dashoffset="${-(100 * i + 8)}"/>`;
+  const at = plan ? plan.indexOf(D.today) : 0, day = plan ? ` role="img" aria-label="${at >= 0 ? `Day ${at + 1} of 3` : 'Three days done'}"` : ' aria-hidden="true"';
+  return `<span class="rg ${size ? 'rg-' + size : ''}${memPaused() ? ' off' : ''}"${day}><svg viewBox="0 0 56 56" aria-hidden="true">${
+    plan ? plan.map((d, i) => arc(i, 'tr', 84) + (d < D.today ? arc(i, 'on', 84) : d === D.today ? arc(i, 'on', 42) : '')).join('') : '<circle class="tr" cx="28" cy="28" r="25"/>'}</svg><i></i>${SPARK(size === 'b' ? 36 : size ? 11 : 20)}</span>`;
+}
+// before the first look: when they come, and what it has noticed so far (the last day's longest topics, one after another)
+function firstLook() {
+  const F = D.auto.find, when = isoOf(F.next) === D.today ? 'today' : 'around ' + dayName(F.next);
+  const last = Object.keys(D.days).filter((d) => d <= D.today && Object.values(D.days[d].tper || {}).some((m) => m >= 1)).sort().pop();
+  const seen = !last ? [] : Object.entries(D.days[last].tper).filter(([t, m]) => m >= 1 && D.topics[t]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([t, m]) => `<span>Noticed <b>${esc(D.topics[t].name)}</b>, ${fm(m)} ${last === D.today ? 'today' : 'on ' + dayName(last)}</span>`);
+  return {when, line: `<div class="nt"><b>Ready ${when}</b>${memPaused() ? `<span>Paused ${pausedTill()}</span>` : seen.length ? `<span class="agcs agcs${seen.length}">${seen.join('')}</span>` : ''}</div>`};
+}
+function agentCard() {
+  const F = (D.auto || {}).find, {I, top, saves, weekSave} = agcList(), st = findState(), busy = st === 'asked' || st === 'running';
+  const box = (head, right, body, closed) => agcShut()
+    ? `<button type="button" class="agc-row" data-agc="flip" aria-expanded="false">${SPARK(16)}<span>${closed}</span>${CHEV}</button>`
+    : `<section class="agc" aria-label="Suggested agents"><div class="agc-h"><b>${F ? lookRing('s') : SPARK(17)}<span>${head}${F && top.length ? `<em>, ${busy ? 'looking now' : memPaused() ? 'paused' : 'still looking'}</em>` : ''}</span></b>${right}<button type="button" class="cl" data-agc="flip" aria-expanded="true" aria-label="Close the agent card" title="Close">${chevIc('M6 15l6-6 6 6')}</button></div>${body}</section>`;
+  if (top.length) {
+    const n = top.length, i = Math.max(0, top.findIndex((a) => a.name === S.agcAt)), a = top[i], dd = a.deep || {}, done = dd.status === 'done' && dd.map;
+    const g = agArea(a), wk = Math.round(weekSave(a)), of = g ? Math.round(areaWeek(g, I)) : 0, t = impOf(a), u = a.update && (a.update.changes || []).length && !a.made ? a.update : null;
+    const dSave = diveSave(a), does = u ? u.changes.map((c) => c.what) : (a.options || []).map((o) => o.do);
+    const title = u ? u.title : t ? nm(a) : impTitle(a), about = (done && (dd.suggest || {}).short) || a.summary || '';
+    const kind = t ? 'Improves ' + impName(t) : '';
+    return box(`Suggested agent${n > 1 ? ` ${i + 1} of ${n}` : ''}`,
+      n > 1 ? `<button type="button" class="ob" data-go="ideas">See all ${n}</button><button type="button" class="ob sq" data-agc="prev" aria-label="Previous suggestion">${chevIc('M15 6l-6 6 6 6')}</button><button type="button" class="ob sq" data-agc="next" aria-label="Next suggestion">${chevIc('M9 6l6 6-6 6')}</button>` : '',
+      `<h2>${esc(title)}</h2>${about ? `<p>${esc(about)}</p>` : ''}${does.length ? `<ul>${does.slice(0, 3).map((x) => `<li>${TICK}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+      <div class="agc-f"><span class="sv8">${dSave ? `Saves <b>${esc(dSave)}</b>` : wk >= 1 ? `Saves <b>~${fm(wk)} a week</b>${of > wk ? ` of ${fm(of)} on ${esc(capital(g))}` : ''}` : ''}${kind ? `<em>${esc(kind)}</em>` : ''}</span>
+        <button type="button" class="nn" data-nn="${esc(a.name)}">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">${u ? 'See the change' : a.deep || a.built || a.make ? 'Open in the Build page' : 'Look into it'}</button></div>`,
+      `<b>${plural(n, 'suggested agent', 'suggested agents')}</b>${saves >= 1 ? `save${n === 1 ? 's' : ''} ~${fm(saves)} a week` : ''}`);
+  }
+  if (!F) return '';                 // test data, or an app from before the schedule: nothing true to say
+  const next = isoOf(F.next) === D.today ? 'today' : dayName(F.next), look = `<button type="button" class="ob" data-findnow="1">Look now</button>`;
+  const say = (title, line, closed, btn) => box('Suggested agents', '', `<h2>${title}</h2><div class="agc-f" style="margin-top:4px"><p style="margin:0 auto 0 0">${line}</p>${btn || ''}</div>`, `<b>${title}</b>${closed}`);
+  if (busy) return say('Looking for agents', st === 'running' ? 'About 15 minutes' : 'Starting within a minute', st === 'running' ? 'about 15 minutes' : 'starting');
+  if (st === 'failed') return say('The last look for agents didn’t finish', 'Next look ' + next, 'next look ' + next, look);
+  if (I.found) return ideaCards('later').xs.length ? '' : say('No agents to suggest yet', `Looked ${dayName(I.found.slice(0, 10))}. Next look ${next}.`, 'next look ' + next, look);
+  // before the first look: the ring of its three days and the date, in one row
+  const {when, line} = firstLook();
+  if (agcShut()) return box('', '', '', `<b>First agents</b>${when}`);
+  return `<section class="agc agc-w" aria-label="Suggested agents">${lookRing('', F.plan || [])}<div><h2>Finding your first agents</h2>${line}</div>
+    <button type="button" class="cl" data-agc="flip" aria-expanded="true" aria-label="Close the agent card" title="Close">${chevIc('M6 15l6-6 6 6')}</button></section>`;
+}
+// the first day, before anything is sorted: the empty graph says when the first topics come
+function firstDay() {
+  const at = D.first_topics, soon = at && at * 1000 - Date.now() < 60000, t = at ? new Date(at * 1000).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}) : '';
+  return `${viewBar('')}<div class="card"><div class="first"><b>Your first topics appear ${!at ? 'here' : soon ? 'soon' : 'around ' + t}</b></div>
+    <div class="xl">${Array.from({length: 7}, (_, i) => `<span class="${i ? '' : 'sel'}">${esc(dl(add(D.today, i)))}</span>`).join('')}</div></div>${agentCard()}`;
+}
 function pageOverview() {
+  if (!Object.keys(D.days).length) return firstDay();
   const w = weekData();
-  if (!w.days) return viewBar(weekNav()) + `<div class="card empty">Nothing recorded ${esc(perLow())}.</div>`;
+  if (!w.days) return viewBar(weekNav()) + `<div class="card empty">Nothing recorded ${esc(perLow())}.</div>${agentCard()}`;
   const days = picked(w), all = days.length === w.W.filter((d) => D.days[d]).length && !(S.sel || []).length;
   const max = Math.max(60, ...w.W.map((d) => D.days[d] ? D.days[d].active : 0)), top3h = Math.ceil(max / 60);
   const sel = new Set(all ? [] : days);
@@ -1575,9 +1733,10 @@ function pageOverview() {
       <div class="tk" style="margin-bottom:10px">${Array.from({length: span / 60 + 1}, (_, k) => `<span style="left:${100 * k * 60 / span}%">${String((t0 / 60 + k) % 24).padStart(2, '0')}</span>`).join('')}</div>`;
   }
   return `${viewBar(weekNav())}
-  <h1>${fm(total)} <span>active${top ? ', mostly ' + esc(capital(top)) : ''}</span></h1>
+  <div class="hl"><h1>${fm(total)} <span>active${top ? ', mostly ' + esc(capital(top)) : ''}</span></h1><span id="msh">${memShare()}</span></div>
   <div class="card"><div class="chart" ${gcols}><div class="yax">${Array.from({length: top3h + 1}, (_, i) => `<span>${top3h - i ? top3h - i + 'h' : '0'}</span>`).join('')}</div>${cols}</div>
     <div class="xl" ${gcols}>${xl}</div></div>
+  ${agentCard()}
   <div class="card"><div class="wh"><h2>Where it went</h2><span class="by" role="group" aria-label="Group by"><button type="button" aria-pressed="${!byApp}" class="${byApp ? '' : 'on'}" data-g="">By topic</button><button type="button" aria-pressed="${byApp}" class="${byApp ? 'on' : ''}" data-g="apps">By app</button></span></div>
     ${byApp ? appRows || '<div class="note">No app data for these days.</div>'
       : strip + (rows ? rows + '<button type="button" class="allt" data-go="did">Show every topic →</button>' : '<div class="note">Nothing recorded on these days.</div>')}</div>`;
@@ -1725,8 +1884,8 @@ const impTitle = (a) => { const cc = caseOf(a); if (cc && cc.flow === 'handful' 
 // — never run, removed — is in the card's "Now" line, not here)
 const NEW_IC = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const impChip = (a) => impOf(a) ? `<span class="ximp-c">${IMP_IC}${a.made ? 'Made' : 'Improves existing'}</span>` : caseOf(a) ? `<span class="ximp-c new">${CASE_IC}${caseChip(a.case)}</span>` : `<span class="ximp-c new">${NEW_IC}New agent</span>`;
-// the workflow an improvement changes, opened in the Builder (Delegate workflows only)
-const impGo = (t, cls) => t && t.kind === 'workflow' && t.board_id ? `<a class="${cls || 'ximp-go'}" href="/workflow-viewer.html?w=${encodeURIComponent(t.board_id)}" target="_top" title="Open ${esc(impName(t))} in the Builder">Open in the Builder ›</a>` : '';
+// the workflow an improvement changes, opened on the Build page (Delegate workflows only)
+const impGo = (t, cls) => t && t.kind === 'workflow' && t.board_id ? `<a class="${cls || 'ximp-go'}" href="/workflow-viewer.html?w=${encodeURIComponent(t.board_id)}" target="_top" title="Open ${esc(impName(t))} on the Build page">Open in Build ›</a>` : '';
 const impMeta = (t) => {
   const gone = impGone(t);
   const stop = gone ? 'Removed: nothing runs it now.' : t.published === false ? (t.tries ? `Not published yet; tried ${t.tries === 1 ? 'once' : t.tries + ' times'}.` : 'Not published yet.') : t.stopped ? (t.stopped === 'never ran' ? 'It has never run.' : `No run since ${new Date(t.stopped + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})}.`) : '';
@@ -1781,8 +1940,10 @@ const AI_WHY = [['judgement', 'Your call to make', 'Decisions only you can make;
   ['done', 'Already done', 'Finished in these days.', 'Done'], ['nothing', 'Downtime', 'Habits with nothing being worked towards.', 'Downtime'], ['personal', 'Personal', 'Left out on purpose; never shown here.', 'Personal']];
 // the week or month chart on the Agent ideas page: a bar per day by area; click bars to pick days (the agents below
 // narrow to those seen on them), click again to drop one
-function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
-  const I = D.agent_ideas || {}, all = I.agents || [], nd = I.n_days || 14;
+const agentsOn = (later) => ((D.agent_ideas || {}).agents || []).filter((a) => !!a.not_now === !!later);   // Not now: set aside until brought back
+const notNow = (a) => `<button type="button" class="nn" data-nn="${esc(a.name)}"${a.not_now ? ' data-on="0"' : ''}>${a.not_now ? 'Bring back' : 'Not now'}</button>`;
+function ideaCards(kind) {   // kind: 'new', 'improves', 'later' (set aside with Not now) or '' for all
+  const I = D.agent_ideas || {}, all = agentsOn(kind === 'later'), nd = I.n_days || 14;
   // time from the finder's time step: what the agent would save per day, as a week's worth
   const weekSave = (a) => Object.values(a.saved || {}).reduce((t, m) => t + m, 0) * 7 / Math.max(7, nd);
   // what the agent's value is beyond time, from the finder's stakes step, said as what it does for you
@@ -1800,7 +1961,7 @@ function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
   // a card each, but an agent for one kind of case sits in its case tracker's card
   const top = all.filter((a) => !(a.case_type && tracked.has(a.case_type) && !caseOf(a))).map((a, i) => [a, i])
     .sort((p, q) => weekSave(q[0]) - weekSave(p[0]) || p[1] - q[1]).map((p) => p[0]);
-  const isImp = (a) => a.status === 'improves', xs = top.filter((a) => !kind || isImp(a) === (kind === 'improves'));
+  const isImp = (a) => a.status === 'improves', xs = top.filter((a) => !kind || kind === 'later' || isImp(a) === (kind === 'improves'));
   const seen = (n) => n <= 1 ? '1 day' : `${n} of ${nd} days`;
   // a case type: its tracker (keeps every case moving, never solves one), then the kinds of case seen, each with the
   // agent that handles that kind when there is one
@@ -1822,7 +1983,7 @@ function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
       <p class="xsum">${esc(a.summary || '')}</p>
       <div class="xcg-m"><span>${esc(meta)}</span>${wk(a) ? `<span>Saves <b>${wk(a).replace(/^~/, '~')}</b></span>` : ''}</div>
       ${showK ? `<div class="xcks"><b class="xio-h">Kinds of ${esc(c.type.toLowerCase())}</b>${kinds.slice(0, 4).map(row).join('')}${kinds.length > 4 ? `<div class="xck-more">+ ${kinds.slice(4).map((y) => esc(y.k.name)).join(', ')}</div>` : ''}</div>` : ''}
-      <div class="xif"><div class="apps">${[...new Set((a.apps || []).map((x) => AI_APP[x] || x))].map(appIcon).join('')}</div><button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in the Builder ›' : 'Look into it'}</button></div></article>`; };
+      <div class="xif"><div class="apps">${[...new Set((a.apps || []).map((x) => AI_APP[x] || x))].map(appIcon).join('')}</div>${notNow(a)}<button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in Build ›' : 'Look into it'}</button></div></article>`; };
   // an update to a Delegate workflow: the same card as a case type's, with one row per change, who it came from and
   // which of its items it's for; See the change opens its Suggestion page
   const updCard = (a) => { const u = a.update, g = agArea(a), wk = weekSave(a) >= 1 ? `~${fm(Math.round(weekSave(a)))} a week` : '';
@@ -1834,7 +1995,7 @@ function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
       <p class="xsum">${plural(u.changes.length, 'thing', 'things')} you did by hand${u.span ? ', ' + esc(u.span) + ',' : ''} that your agent could do.</p>
       <div class="xcg-m"><span>${esc(meta)}</span>${wk ? `<span>Saves <b>${wk}</b></span>` : ''}</div>
       <div class="xcks"><b class="xio-h">Changes from your hand work</b>${u.changes.map(row).join('')}</div>
-      <div class="xif"><div class="apps">${[...new Set((a.apps || []).map((x) => AI_APP[x] || x))].map(appIcon).join('')}</div><button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">See the change</button></div></article>`; };
+      <div class="xif"><div class="apps">${[...new Set((a.apps || []).map((x) => AI_APP[x] || x))].map(appIcon).join('')}</div>${notNow(a)}<button type="button" class="md" data-ag="${esc(a.name)}">See the change</button></div></article>`; };
   const card = (a, i) => {
     if (a.update && (a.update.changes || []).length && !a.made) return updCard(a);
     if (caseOf(a)) return caseCard(a);
@@ -1859,9 +2020,9 @@ function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
       ${ddone && (dd.suggest || {}).short ? `<p class="xsum">${esc(dd.suggest.short)}</p>` : a.summary ? `<p class="xsum">${esc(a.summary)}</p>` : ''}</div>
       ${caseBlock(a)}<div class="xio">${impOf(a) ? '<b class="xio-h">Changes</b>' : caseOf(a) ? '<b class="xio-h">What it does</b>' : ''}${opts}</div>${more}
       <div class="xsv" title="${esc(a.save_why ? 'It would take over: ' + a.save_why + '. A guess by the finder, from your hands-on time and time waiting at the screen on this work.' : '')}"><span>${dSave ? `Saves <b>${esc(dSave[1])}</b>${esc(dSave[2])}` : weekSave(a) >= 1 ? `Saves <b>~${fm(Math.round(weekSave(a)))}</b> a week` : esc(sub)}</span>${dayBars(a)}${stk(a) ? `<span class="sep"></span>${stk(a)}` : ''}</div>
-      <div class="xif"><div class="apps">${apps.map(appIcon).join('')}</div>${ddChip}<button type="button" class="nn">Not now</button><button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in the Builder ›' : 'Look into it'}</button></div></article>`;
+      <div class="xif"><div class="apps">${apps.map(appIcon).join('')}</div>${ddChip}${notNow(a)}<button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in Build ›' : 'Look into it'}</button></div></article>`;
   };
-  return {I, all, nd, top, nImp: top.filter(isImp).length, saves: Math.round(all.reduce((t, a) => t + weekSave(a), 0)), xs, card, seen};
+  return {I, all, nd, top, weekSave, nImp: top.filter(isImp).length, saves: Math.round(all.reduce((t, a) => t + weekSave(a), 0)), xs, card, seen};
 }
 // the overview's chart for the suggested agents, over the same period and picked days (weekNav, S.sel): how long they would
 // have saved each day, a block per agent in its area's colour. Hovering names every agent seen that day (saved or not);
@@ -1869,7 +2030,7 @@ function ideaCards(kind) {   // kind: 'new', 'improves' or '' for all
 const agSaved = (a, d) => (a.saved || {})[d] || 0;
 const agSeenOn = (a, d) => agSaved(a, d) > 0 || (a.days || []).includes(d);
 function agentDays() {
-  const I = D.agent_ideas || {}, all = I.agents || [], W = weekData().W;
+  const I = D.agent_ideas || {}, all = (I.agents || []).filter((a) => !a.not_now), W = weekData().W;
   if (!I.days || !all.some((a) => Object.values(a.saved || {}).some(Boolean))) return {sel: [], html: ''};
   const sel = (S.sel || []).filter((d) => W.includes(d) && D.days[d]), looked = (d) => D.days[d] && d >= I.days[0] && d <= I.days[1];
   const tot = (d) => looked(d) ? all.reduce((t, a) => t + agSaved(a, d), 0) : 0, max = Math.max(5, ...W.map(tot));
@@ -1891,12 +2052,12 @@ function agentDays() {
     <div class="xl" ${g}><span></span>${xl}</div></div>`};
 }
 function pageAgentIdeas() {
-  const kind = ['new', 'improves'].includes(S.akind) ? S.akind : '';
-  const {I, all, nd, top, saves, xs: xs0, card, seen} = ideaCards(kind);
+  const nLater = agentsOn(true).length, kind = ['new', 'improves'].includes(S.akind) || S.akind === 'later' && nLater ? S.akind : '';
+  const {I, all, nd, xs: xs0, card, seen} = ideaCards(kind), {top, saves} = ideaCards('');
   // days picked on the chart: only the cards of agents seen on them (a case tracker's card also stands for its kinds' agents)
   const DY = agentDays(), onPick = (a) => !DY.sel.length || [a, ...(caseOf(a) ? all.filter((x) => !caseOf(x) && x.case_type === a.case.type) : [])].some((x) => DY.sel.some((d) => agSeenOn(x, d)));
   const xs = xs0.filter(onPick), topOn = top.filter(onPick), nImp = topOn.filter((a) => a.status === 'improves').length;
-  const tabs = [['', 'All', topOn.length], ['new', 'New', topOn.length - nImp], ['improves', 'Improves what you have', nImp]];
+  const tabs = [['', 'All', topOn.length], ['new', 'New', topOn.length - nImp], ['improves', 'Improves what you have', nImp]].concat(nLater ? [['later', 'Not now', nLater]] : []);
   // goals with no agent: one list, each with its reason; personal ones only counted
   const na = (I.no_agent || []), why = (r) => AI_WHY.find(([k]) => String(r.why || '').toLowerCase().includes(k));
   const shown = na.filter((r) => !/personal/i.test(r.why || '')).sort((p, q) => AI_WHY.indexOf(why(p)) - AI_WHY.indexOf(why(q)) || (q.days || []).length - (p.days || []).length);
@@ -1916,24 +2077,32 @@ function pageAgentIdeas() {
   const quietGoal = new Set(na.filter(quiet).map((r) => r.goal));
   const op = (I.other_patterns || []).slice().sort((p, q) => (q.days || []).length - (p.days || []).length);
   const dd = (d) => d ? pd(d).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
-  // the finder runs on Mondays and Thursdays (auto.py), or now
-  const F = (D.auto || {}).find, st = F ? S.findAsked && Date.now() - S.findAsked < 90000 && F.state !== 'running' ? 'asked' : F.state : '', busy = st === 'asked' || st === 'running';
+  // the finder runs once the third day is done, then on Mondays and Thursdays (auto.py), or now
+  const F = (D.auto || {}).find, st = findState(), busy = st === 'asked' || st === 'running';
   const next = F ? new Date(F.next * 1000).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : '';
-  const looked = I.found ? 'Last looked ' + dd(I.found.slice(0, 10)) : '';
-  const runLine = [busy ? '' : looked, !F ? '' : busy ? (st === 'running' ? 'Looking through your last 7 days, about 15 minutes' : 'Starting within a minute') : `${st === 'failed' ? 'the last look failed, next ' : 'next look '}${next}`].filter(Boolean).join(', ');
-  return `${viewBar(DY.html ? weekNav() : '')}
-  <h1>${saves >= 1 ? `${fm(saves)} <span>a week you could hand over</span>` : 'Suggested agents'}</h1>
-  ${DY.html}
-  <div class="agf" role="group" aria-label="Which agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" aria-pressed="${k === kind}" class="fb${k === kind ? ' on' : ''}">${l} <small>${n}</small></button>`).join('')}
-    <span class="lk9"><span title="${I.days ? `Found in your work from ${dd(I.days[0])} to ${dd(I.days[1])}` : ''}">${esc(runLine)}</span>${F ? `<button type="button" class="lk-b" data-findnow="1"${busy ? ' disabled' : ''} title="Looks through your last 7 days again. It runs on its own on Mondays and Thursdays.">${busy ? (st === 'running' ? 'Looking…' : 'Starting…') : 'Look again now'}</button>` : ''}</span></div>
-  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'None yet: Memory needs a few days of your work.'}</div>`}</div>
-  ${(I.left_out || []).length ? `<section class="xin xlo"><h2>Left out as tests</h2><p class="agsub">Real work? Mark it, and the next run counts it.</p>
+  const agRest = () => `${(I.left_out || []).length ? `<section class="xin xlo"><h2>Left out as tests</h2><p class="agsub">Real work? Mark it, and the next run counts it.</p>
     <div class="xnl">${I.left_out.map((x) => `<div class="xnr"><span>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}${x.real ? '<small class="lk-r ag">Marked real: counted from the next run</small>' : ''}</span><span class="d">${esc(x.when || '')}</span><span class="lk"><button type="button" class="lk-b" data-real="${x.real ? '0' : '1'}" data-rwhat="${esc(x.what)}" data-rwhen="${esc(x.when || '')}">${x.real ? 'Undo' : 'It\'s real'}</button></span></div>`).join('')}</div></section>` : ''}
   ${na.length || op.length ? `<button type="button" class="xfold${S.nofold ? ' on' : ''}" data-nofold="1" aria-expanded="${!!S.nofold}"><span>${S.nofold ? '▾' : '▸'}</span><b>${plural(shown.length, 'other goal', 'other goals')} and ${plural(op.length, 'pattern', 'patterns')} with no agent</b></button>` : ''}
   ${S.nofold && na.length ? `<section class="xin"><h2>Goals with no agent</h2><p class="agsub">The last ${nd} days</p>
     ${shown.length ? `<div class="xnl">${shown.map(row).join('')}</div>` : ''}${nPers ? `<p class="xnp">Plus ${plural(nPers, 'personal goal', 'personal goals')}, left out on purpose.</p>` : ''}</section>` : ''}
   ${S.nofold && op.length ? `<section class="xin"><h2>Patterns with no agent</h2>
     <div class="xnl">${op.map((x) => `<div class="xnr xpr"><span>${esc(x.pattern)}${x.doing ? `<small>${esc(x.doing)}</small>` : ''}${lookOut(x.look)}</span><span class="g">${esc(x.goal || '')}</span><span class="d">${seen((x.days || []).length || 1)}</span>${lookBtn('pattern', x.pattern, x.look)}</div>`).join('')}</div></section>` : ''}`;
+  // the ring says it goes on looking, and when; before the first look it has the page to itself
+  const nextIdeas = F && isoOf(F.next) === D.today ? 'today' : next, first = F && !I.found && !all.length;
+  const why9 = [I.found ? 'Last looked ' + dd(I.found.slice(0, 10)) : '', I.days ? `through ${dd(I.days[0])} to ${dd(I.days[1])}` : ''].filter(Boolean).join(', ');
+  const [say, rest] = st === 'running' ? ['Looking now', ', about 15 minutes'] : busy ? ['Looking now', ', starting within a minute'] : st === 'failed' ? ['The last look didn’t finish', `, next look ${nextIdeas}`]
+    : memPaused() ? ['Paused', ` ${pausedTill()}, next look ${nextIdeas}`] : ['Still looking', `, next ideas ${nextIdeas}`];
+  const lookNow = busy ? '' : `<button type="button" class="lk-b" data-findnow="1" title="Looks through your last 7 days again. It runs on its own once your third day is done, then on Mondays and Thursdays.">Look now</button>`;
+  const none = first && !busy && st !== 'failed' ? `<h1>Finding your first agents</h1>${firstLook().line}` : `<h1>${busy ? 'Looking for agents' : st === 'failed' ? say : 'No agents to suggest yet'}</h1><div class="nt"><b>${
+    st === 'running' ? 'About 15 minutes' : busy ? 'Starting within a minute' : 'Next look ' + nextIdeas}</b>${!busy && memPaused() ? `<span>Paused ${pausedTill()}</span>` : ''}</div>${lookNow}`;
+  if (F && !all.length) return `${viewBar(DY.html ? weekNav() : '')}<section class="agc agc-e" aria-label="Suggested agents">${lookRing('b', first && !busy ? F.plan : null)}${none}</section>${agRest()}`;
+  return `${viewBar(DY.html ? weekNav() : '')}
+  <h1>${saves >= 1 ? `${fm(saves)} <span>a week you could hand over</span>` : 'Suggested agents'}</h1>
+  ${DY.html}
+  <div class="agf" role="group" aria-label="Which agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" aria-pressed="${k === kind}" class="fb${k === kind ? ' on' : ''}">${l} <small>${n}</small></button>`).join('')}
+    ${F ? `<span class="lk9">${lookRing('s')}<span title="${esc(why9)}"><b>${say}</b>${esc(rest)}</span>${lookNow}</span>` : ''}</div>
+  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'No agents to suggest yet.'}</div>`}</div>
+  ${agRest()}`;
 }
 // One agent idea from the finder, on its own page, in three stages: Observe (why, and what it could help with: shown
 // only), Deep dive (the goal, which ideas to look into, anything to add, then Start: the chat runs it,
@@ -2055,7 +2224,7 @@ function pageUpdate(a) {
   // two stages, like an agent idea's; What I'd change opens once the deep dive is done, and a stage you clicked
   // holds until make.json's status moves on
   // three stages, like an agent idea's and its Build it: Look into it, What I'd change, then Implement (which
-  // publishes the draft and opens the workflow in the Builder)
+  // publishes the draft and opens the workflow on the Build page)
   const im = (m && m.implement) || null, impl = !!im || live;
   const STG = ['Look into it', "What I'd change", 'Implement'], reach = [true, ms === 'done', impl], nat = impl ? 2 : ms === 'done' ? 1 : 0, pin = (S.stg || {})[a.name];
   const st = pin && pin.at === ms && reach[pin.i] ? pin.i : nat;
@@ -2064,7 +2233,7 @@ function pageUpdate(a) {
   const sv = a.saved || {}, wk = Object.values(sv).reduce((t, x) => t + x, 0) * 7 / Math.max(7, Object.keys(D.days || {}).length || 7);
   const VAL = {money: 'Saves money', risk: 'Reduces risk', 'follow-through': 'Stops things slipping', decisions: 'Better decisions'}, k = a.stakes || {};
   const chip = live ? `<span class="ximp-c up-live">${TKS}${esc(m.published)} live</span>` : impChip(a);
-  const head = `<div class="xdp-h"><div class="xdp-top"><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Memory</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span><span class="xdp-here">${esc(u.title)}</span></nav>
+  const head = `<div class="xdp-h"><div class="xdp-top"><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Watch</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span><span class="xdp-here">${esc(u.title)}</span></nav>
     <div class="xdp-tr">${trail}${m ? '<button type="button" class="xdp-re" data-umreset="1" title="Look into it again; the draft made so far is kept in the folder">↺ Start over</button>' : ''}</div></div>
     <article class="xdp-card"><div class="xic-t1"><i style="background:${colourOf(a.topic || 'Other')}"></i>${esc(a.topic || 'Other')}${chip}</div>
     <div class="xdp-r"><h1>${esc(u.title)}</h1><button type="button" class="jbtn xbtn2" data-copy="${esc(L.chat || '')}" data-chat="1" data-dstart="chat" data-toast="Copied. <b>Paste it into the Claude chat</b>; this page follows along.">${CHAT}Chat about this agent</button></div>
@@ -2114,7 +2283,7 @@ function pageUpdate(a) {
         return `<div class="up-r${rs.length ? ' ch' : ''}"><span class="up-n" aria-hidden="true">${j + 1}</span><div class="up-b"><span class="up-t">${esc(t)}${rs.length ? '<em>Change</em>' : ''}</span>${rs.map(box).join('')}</div></div>`; }).join('')}</div>
       <div class="agt-f"><span style="flex:1">Change a step, or ask why it goes this way</span><button type="button" class="jbtn xbtn2" data-copy="${esc(L.chat || '')}" data-chat="1" data-dstart="chat" data-toast="Copied. <b>Paste it into the Claude chat</b>; this page follows along.">${CHAT}Change in the chat</button></div></section>`;
   }
-  if (st === 2) {   // Implement: the chat takes out what was unticked, validates and publishes, then opens the Builder
+  if (st === 2) {   // Implement: the chat takes out what was unticked, validates and publishes, then opens the Build page
     const plan = (im && im.plan) || [{t: `Published ${ver}`, st: 'done'}], is = live ? 'done' : (im && im.status) || '', nd = plan.filter((p) => p.st === 'done' || live).length;
     const mark = (p) => p.st === 'done' || live ? `<span class="ok">${TKS}</span>` : p.st === 'now' ? '<span class="spin"></span>' : '<i></i>';
     const out = new Set((im && im.off) || []), list = rows.map((r) => `<div class="up-hd"><b${out.has(r.what) ? ' class="up-out"' : ''}>${out.has(r.what) ? '' : '+ '}${esc(r.what)}</b><span>${out.has(r.what) ? 'Left out: you unticked it' : esc(((u.starts[r.start] || {}).name || '') + ' · ' + (r.step || '')) + (made[r.what] && made[r.what].already ? ' · ' + has() : made[r.what] && made[r.what].tried ? ' · ✓ ' + esc(made[r.what].tried) : '')}</span></div>`).join('');
@@ -2150,7 +2319,7 @@ function pageAgentIdea() {
   const trail = AG_STAGES.map((l, i) => { const cur = i === st, done = !cur && (i < st || (i === 0 && d.status === 'done')), can = reach[i] && !cur;
     return `<${can ? 'button type="button" data-stg="' + i + '"' : 'span'} class="xdp-t${cur ? ' cur' : done ? ' done' : ''}">${done ? TICK : '<i></i>'}${l}</${can ? 'button' : 'span'}>`; }).join('<span class="xdp-ts">›</span>');
   const dsv = String((d.suggest || {}).saves || '').match(/^(\S+)(.*)$/);   // the deep dive's figure, once it has one; else the finder's guess
-  const head = `<div class="xdp-h"><div class="xdp-top"><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Memory</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span><span class="xdp-here">${esc(impTitle(a))}</span></nav>
+  const head = `<div class="xdp-h"><div class="xdp-top"><nav class="crumb2" aria-label="Breadcrumb"><button type="button" data-go="">Watch</button><span>/</span><button type="button" data-go="ideas">Agents</button><span>/</span><span class="xdp-here">${esc(impTitle(a))}</span></nav>
     <div class="xdp-tr">${trail}${d.status ? '<button type="button" class="xdp-re" data-dreset="1" title="Begin the deep dive again; this one is kept in the folder">↺ Start over</button>' : ''}</div></div>
     <article class="xdp-card"><div class="xic-t1"><i style="background:${colourOf(a.topic || 'Other')}"></i>${esc(a.topic || 'Other')}${impChip(a)}</div>
     <div class="xdp-r"><h1>${esc(impTitle(a))}</h1>${copyTo(L.chat, CHAT + 'Chat about this agent', 'jbtn xbtn2', 'chat')}</div>
@@ -2294,12 +2463,12 @@ function pageAgentIdea() {
     const n = (j.examples || []).length || 1;
     const need = ((d.suggest || {}).needs || []).map((x) => `<span class="xdp-need">${esc(x.app || '')}<b class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : 'set up'}</b></span>`).join('');
     const nf = (d.found || []).length;
-    const chg = a.change && a.change.skill ? a.change : null;   // an improvement: Build it is a change to that workflow
+    const chg = a.change && a.change.skill ? a.change : null;   // an improvement: Build it is a change to that agent
     const chgLine = chg ? `delegate change workflow ${String(chg.skill).replace(/^workflow-/, '')}: ${(chg.changes || []).join('; ')}.${chg.why ? ' Why: ' + chg.why.replace(/[.!?\s]*$/, '') + '.' : ''} The design, with each new or changed step, is in ${a.folder}deep_dive.json (map).` : '';
-    const build = a.made ? `<span class="xdp-st">Made on ${esc(madeDay(a.made))}: it's in ${esc((chg && (chg.title || chg.skill)) || 'the workflow')}.</span>`
+    const build = a.made ? `<span class="xdp-st">Made on ${esc(madeDay(a.made))}: it's in ${esc((chg && (chg.title || chg.skill)) || 'the agent')}.</span>`
       : chg ? `<button type="button" class="jbtn" data-copy="${esc(chgLine)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: Delegate drafts the change to ${esc(chg.title || chg.skill)} on the board, to try before it's published.">Make the change</button>`
-      : a.built ? `<button type="button" class="jbtn" data-copy="${esc('delegate build agent "' + a.name.replace(/"/g, "'") + '": folder ' + a.folder)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: Delegate builds it in the Builder.">Build it</button>`
-      : L.chat ? `<button type="button" class="jbtn" data-copy="${esc(asks('Build the agent idea').replace(/\(chat\)\.$/, '(chat): build it.'))}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: it writes the build plan and builds the agent in the Builder.">Build it</button>`
+      : a.built ? `<button type="button" class="jbtn" data-copy="${esc('delegate build agent "' + a.name.replace(/"/g, "'") + '": folder ' + a.folder)}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: Delegate builds it on the Build page.">Build it</button>`
+      : L.chat ? `<button type="button" class="jbtn" data-copy="${esc(asks('Build the agent idea').replace(/\(chat\)\.$/, '(chat): build it.'))}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b>: it writes the build plan and builds the agent on the Build page.">Build it</button>`
       : `<span class="xdp-st">To build it, say "build it" in the chat.</span>`;
     if (cc && things.length > 1) {
       // a case tracker is a few small agents, one per kind of case, in one container: tabs at the top of the page,
@@ -2378,7 +2547,7 @@ function pageDay() {
   const d = S.day, x = D.days[d];
   if (!x) return backBar('A day') + '<div class="card empty">Nothing recorded on this day.</div>';
   const IDEA = {};
-  const agentOf = (pid, step) => { const sj = step && IDEA[step]; return sj && sj.label === 'workflow' ? nm(sj) : ''; };   // hatched: a workflow agent's block
+  const agentOf = (pid, step) => { const sj = step && IDEA[step]; return sj && sj.label === 'workflow' ? nm(sj) : ''; };   // hatched: an agent agent's block
   const parts = x.parts || [];
   const sumM = parts.reduce((s, p) => s + p.min, 0), k = sumM > x.active ? x.active / sumM : 1;   // blocks overlap: scale parts to the day's active time
   const t0 = Math.floor((x.span[0] - 5) / 30) * 30, t1 = Math.max(t0 + 60, Math.ceil((x.span[1] + 5) / 30) * 30);   // to the half hour around the day
@@ -2633,6 +2802,7 @@ function renderTools() {
         ${S.copied === 'no' ? '<div class="fine">Couldn’t copy here: the command is selected, press ⌘C.</div>' : ''}</div>` : ''}</span>` : ''}`;
 }
 function renderPipe() {
+  document.getElementById('pipe').hidden = !Object.keys(D.days).length;   // the first day: nothing has run yet
   const r = D.runs, today = D.today, stale = (s) => !s ? 'none' : s.slice(0, 10) === today ? '' : 'stale', A = D.auto;
   // with the automatic runs on (real data), each agent shows its last run and, when it's waiting, why
   const note = (k) => A && A.notes[k] && /^paused/.test(A.notes[k]) ? ' · ' + A.notes[k].replace(/ \(.*\)$/, '') : '';
@@ -2642,7 +2812,7 @@ function renderPipe() {
   document.getElementById('pipe').innerHTML = `<span class="lab">PIPELINE</span>
     <span class="pp"><i></i>Steps <small>live</small></span>
     <span class="pp${paused('day')}" title="${tip('Blocks, topics and the day\'s summary: every hour when there is new activity', 'day')}"><i></i>Blocks, topics + summary <small>${A ? 'every hour' + note('day') : 'evening'}</small></span><span class="sep"></span><span class="lab">AGENTS</span>
-    <span class="pp ${stale((D.agent_ideas || {}).found)}" title="The agent finder (agent_ideas.py): the agents it suggests from your weeks, on Mondays and Thursdays"><i></i>Suggest agents <small>${esc(when((D.agent_ideas || {}).found))}</small></span>
+    <span class="pp ${stale((D.agent_ideas || {}).found)}" title="The agent finder (agent_ideas.py): the agents it suggests from your weeks, once the third day is done, then on Mondays and Thursdays"><i></i>Suggest agents <small>${esc(when((D.agent_ideas || {}).found))}</small></span>
     ${A ? `<span class="pp" title="${esc('AI spend today, by stage: ' + (spentTip || 'nothing yet'))}"><i></i>$${A.spent.toFixed(2)} <small>today</small></span>` : ''}
     <span class="mute" style="margin-left:auto;font-size:12px">${A ? 'runs on its own when there is new activity' : 'amber = run by hand, older than today'}</span>`;
 }
@@ -2652,7 +2822,7 @@ function render() {
   renderTools(); renderPipe();
   const app = document.getElementById('app');
   app.innerHTML = S.p === 'did' ? pageDid() : S.p === 'ideas' ? pageIdeas() : S.p === 'day' && S.day ? pageDay() : S.p === 'agent' && S.ag ? pageAgentIdea() : S.p === 'topic' && S.topic ? pageTopic() : pageOverview();
-  document.title = 'Delegate · ' + ({did: 'What you did', ideas: 'Agents', day: 'A day', agent: S.ag || 'Agent', topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic', thread: ((D.threads.find((x) => x.id === S.thread) || {}).title) || 'Thread'}[S.p] || 'Memory');
+  document.title = 'Delegate · ' + ({did: 'What you did', ideas: 'Agents', day: 'A day', agent: S.ag || 'Agent', topic: S.topic && D.topics[S.topic] ? D.topics[S.topic].name : 'Topic', thread: ((D.threads.find((x) => x.id === S.thread) || {}).title) || 'Thread'}[S.p] || 'Watch');
   tellParent();
 }
 function urlFor() {
@@ -2691,12 +2861,12 @@ document.addEventListener('input', (ev) => {
   }
 });
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest('[data-findnow],[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-area],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-uimpl],[data-umreset],[data-ustg]');
+  const t = ev.target.closest('[data-agc],[data-nn],[data-findnow],[data-real],[data-nofold],[data-look],[data-lookstop],[data-irow],[data-ishut],[data-extog],[data-exi],[data-jtab],[data-jopen],[data-svgaps],[data-svlvl],[data-today],[data-per],[data-topic],[data-pick],[data-go],[data-day],[data-w],[data-tog],[data-tool],[data-copy],[data-idea],[data-g],[data-rank],[data-range],[data-ai],[data-af],[data-ar],[data-area],[data-av],[data-akind],[data-ag],[data-stg],[data-dreset],[data-dskip],[data-dmark],[data-agtab],[data-dch],[data-ddp],[data-upick],[data-utab],[data-uoff],[data-uimpl],[data-umreset],[data-ustg]');
   if (S.open.pick && !ev.target.closest('.pk')) { S.open.pick = false; if (!t) { render(); return; } }
   if (!t) { if (S.toolsOpen && !ev.target.closest('.panel')) { S.toolsOpen = null; renderTools(); } return; }
-  if (t.dataset.ag) {   // every suggested agent, a change to a workflow too, opens in the Builder, one page from Look into it to built
+  if (t.dataset.ag) {   // every suggested agent, a change to an agent too, opens on the Build page, one page from Look into it to built
     const a = ((D.agent_ideas || {}).agents || []).find((x) => x.name === t.dataset.ag);
-    if (a && !(impOf(a) && a.make)) {   // a change already being made keeps its Memory page, which follows the make
+    if (a && !(impOf(a) && a.make)) {   // a change already being made keeps its Watch page, which follows the make
       const slug = String(a.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'agent';
       const url = '/workflow-viewer.html?w=' + encodeURIComponent('idea:' + slug) + '&src=' + encodeURIComponent(SRC || '');
       try { (window.top || window).location.href = url; } catch (e) { location.href = url; }
@@ -2772,6 +2942,20 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.lookstop) {         // Stop: the row goes back to Look into it (its folder is cleared)
     await fetch('/memory/look-start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: t.dataset.lookstop, text: t.dataset.ltext, stop: true, src: SRC || ''})}).catch(() => {});
     load(); return; }
+  if (t.dataset.agc) {              // the agent card: next, previous, close or open
+    const k = t.dataset.agc;
+    if (k === 'flip') agcFlip();
+    else { const xs = agcList().top, i = Math.max(0, xs.findIndex((a) => a.name === S.agcAt)); if (xs.length) S.agcAt = xs[(i + (k === 'next' ? 1 : -1) + xs.length) % xs.length].name; }
+    render(); const b = document.querySelector(`[data-agc="${k}"]`); if (b) b.focus({preventScroll: true}); return; }
+  if (t.dataset.nn != null) {       // Not now: set aside (Suggested agents keeps it under Not now), or brought back
+    const a = ((D.agent_ideas || {}).agents || []).find((x) => x.name === t.dataset.nn), on = t.dataset.on !== '0'; if (!a) return;
+    const xs = agcList().top, i = xs.indexOf(a);
+    if (on && a.name === (S.agcAt || (xs[0] || {}).name)) S.agcAt = (xs[i + 1] || xs[0] || {}).name;
+    a.not_now = on; render();
+    const r = await fetch('/memory/not-now', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: a.name, on, src: SRC || ''})}).catch(() => null);
+    if (!r || !r.ok) { a.not_now = !on; render(); toast('Couldn’t save that. Try again.'); }
+    else if (on) toast(`<b>${esc(impTitle(a))}</b> is under Not now in Suggested agents`);
+    return; }
   if (t.dataset.findnow) {          // Run now: the finder, within a minute (auto.py)
     S.findAsked = Date.now(); render();
     const r = await fetch('/memory/catchup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({what: 'agents'})}).catch(() => null);
@@ -2863,8 +3047,8 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.toolsOpen) { S.toolsOpen = null; renderTools(); } });
 document.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.ar9[role=button],.aer[role=button]')) { ev.preventDefault(); ev.target.click(); } });   // rows act as buttons
 
-// inside the board: its strip pauses and resumes ({delegate: {pause: minutes or 0 for until resumed}} / {delegate: {resume: true}})
-// and its "Build an agent" button opens the agent ideas ({delegate: {go: 'ideas'}}). Only from the board's own window.
+// inside the board: it sends Memory's status ({delegate: {status: …}}), its Paused strip on the other pages resumes ({delegate:
+// {resume: true}}), and its "Build an agent" button opens the agent ideas ({delegate: {go: 'ideas'}}). Only from the board's own window.
 window.addEventListener('message', async (ev) => {
   if (!EMBED || ev.source !== window.parent || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(ev.origin)) return;
   const d = ev.data && ev.data.delegate; if (!d || typeof d !== 'object') return;
@@ -2874,12 +3058,8 @@ window.addEventListener('message', async (ev) => {
       if (l) l.scrollIntoView({block: 'start'}); if (c) c.focus({preventScroll: true, focusVisible: true}); });
     return;
   }
-  if (d.catchup === true) { try { await fetch('/memory/catchup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}); } catch (e) {} return; }
-  if ('pause' in d || d.resume === true) {
-    const pause = !d.resume, m = pause ? Math.max(0, Math.min(24 * 60, Math.round(+d.pause || 0))) : 0;
-    try { await fetch('/memory/pause', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paused: pause, minutes: pause && m ? m : null})}); } catch (e) {}
-    load();
-  }
+  if (d.status && typeof d.status === 'object') { const was = memPaused() && pausedTill(); S.mem = d.status; if (was !== (memPaused() && pausedTill())) render(); drawStatus(); return; }
+  if (d.resume === true) pauseMemory(false);
 });
 // the last copy of the page's data, kept in the browser's cache (Cache API: too big for localStorage), so the page
 // shows at once on opening and the fresh copy replaces it a moment later

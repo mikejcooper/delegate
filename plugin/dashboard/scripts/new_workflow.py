@@ -645,7 +645,7 @@ def cmd_create(stem):
             {"title": "Nothing new", "path": e["simulated"][-1]["label"], "gets": "Nothing in the window",
              "does": ["Finds nothing"], "ok": "Nothing to do; it says so."}]
         defs["results"]["trigger:" + tid] = d.get("trigger_results") or {
-            e["simulated"][0]["label"]: [{"k": "inbox", "t": "Each one gets a workflow ID and its own run"},
+            e["simulated"][0]["label"]: [{"k": "inbox", "t": "Each one gets a run ID and its own run"},
                                          {"k": "next", "t": f"Each one → {draft.get('short', wid)}"},
                                          {"k": "untouched", "t": "The source: nothing is moved, labelled or deleted"}],
             e["simulated"][-1]["label"]: [{"k": "stop", "t": "Says there is nothing new and stops"}]}

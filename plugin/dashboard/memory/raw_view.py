@@ -270,7 +270,7 @@ def _data(name):
 
 
 def topics(src=""):
-    """Every topic (tags.py), newest first, with its minutes a day as the Memory page counts them (today.view)."""
+    """Every topic (tags.py), newest first, with its minutes a day as the Watch page counts them (today.view)."""
     import memory_build
     import today
     tp = _data("topics.json")

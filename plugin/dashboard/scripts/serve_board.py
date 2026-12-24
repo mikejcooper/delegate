@@ -27,7 +27,7 @@ The watchers run from here too: while the board is up (always, with the login it
 when something new arrived (watch.py). The pages still only read: the thread is the server's own clock, not an
 endpoint, and settings.json "watch": false turns it off.
 
-The Memory tab is served here too: its pages from the plugin's dashboard/memory/, and its data and its few actions
+The Watch tab is served here too: its pages from the plugin's dashboard/memory/, and its data and its few actions
 (pause, start an agent, a dev run, Summarise, an agent idea's decision) answered by dashboard/memory/memory_api.py,
 run with the Mac app's own Python (~/.delegate/.venv). Those actions are the one other exception to read-only: they
 change only this Mac's memory, never a workflow.
@@ -59,18 +59,18 @@ JUMP_TO = re.compile(r"/(workflow-viewer|workflows)\.html\?[A-Za-z0-9_=&%.:~-]{1
 OPEN_TO = re.compile(r"/[a-z-]+\.html(\?[\w%&=.,:/+~-]*)?")   # a page /open may open
 
 
-MEMORY = os.path.join(BOARD, "memory")      # the Memory tab: its pages and memory_api.py
+MEMORY = os.path.join(BOARD, "memory")      # the Watch tab: its pages and memory_api.py
 MEMORY_PAGES = {"/today": "today.html", "/today.html": "today.html", "/raw": "raw.html",
                 "/raw/steps_view.js": "steps_view.js"}
 MEMORY_GET = ("/live.json", "/memory-status", "/today-data", "/today/actions", "/memory/agent-file", "/memory/built", "/memory/improving",
               "/memory/ready", "/memory/ideas", "/dev/status")
 MEMORY_GET_PREFIX = ("/raw/",)
 MEMORY_POST = ("/memory/pause", "/memory/deep-start", "/memory/look-start", "/dev/run", "/reveal-memory", "/today/action", "/agents/decision",
-               "/memory/suggestion", "/memory/deep-mark", "/memory/real", "/memory/make-start", "/memory/missed", "/memory/catchup")
+               "/memory/suggestion", "/memory/deep-mark", "/memory/real", "/memory/make-start", "/memory/missed", "/memory/catchup", "/memory/not-now")
 
 
 def memory_page(clean):
-    """A Memory tab page or script this server sends as a file, or None."""
+    """A Watch tab page or script this server sends as a file, or None."""
     if clean.startswith(("/today/area/", "/today/thread/")):          # the dashboard's own page addresses
         return os.path.join(MEMORY, "today.html")
     if clean in MEMORY_PAGES:
@@ -80,7 +80,7 @@ def memory_page(clean):
     return None
 
 
-# an installed app's own icon, for the Memory page's agent cards (/app-icon?n=Slack): drawn once from the app on this
+# an installed app's own icon, for the Watch page's agent cards (/app-icon?n=Slack): drawn once from the app on this
 # Mac with macOS's own tools and kept in the user's cache. None when the app isn't installed (a website, say); the
 # page then shows a letter instead.
 APP_BUNDLES = {"Outlook": "Microsoft Outlook", "Chrome": "Google Chrome", "Claude Code": "Claude", "Excel": "Microsoft Excel",
@@ -231,12 +231,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        """The bare address (what the Claude app's side pane opens from launch.json) is the Inbox, never a file list."""
+        """The bare address (what the Claude app's side pane opens from launch.json) is Build's Overview until something
+        has run here, then the Inbox (paths.home_page), never a file list."""
         clean = self.path.split("?", 1)[0].split("#", 1)[0]
         page = memory_page(clean)
         if page and page.endswith("today.html") and "embed=1" not in self.path.split("?", 1)[-1].split("&"):
-            # the Memory pages are a tab of the board: opened on their own, they open inside it (its top bar with
-            # Inbox and Builder), at the same page
+            # the Watch pages are a tab of the board: opened on their own, they open inside it (its top bar with
+            # Inbox and Build page), at the same page
             from urllib.parse import quote
             self.send_response(302)
             self.send_header("Location", "/memory.html?at=" + quote(self.path, safe=""))
@@ -266,21 +267,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_memory(*memory_call("GET", self.path))
         if self.path.split("?", 1)[0].split("#", 1)[0] in ("", "/", "/index.html"):
             self.send_response(302)
-            self.send_header("Location", "/workflows.html")
+            self.send_header("Location", paths.home_page())
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             return
         if self.path.split("?", 1)[0] == "/views.json" and not os.path.exists(paths.VIEWS):
             return self.reply(200, {"views": []})   # a new folder has no saved views yet: none, not a 404 a second
-        if self.path.split("?", 1)[0] == "/memory.json":   # the Memory tab: the Mac app's status, read fresh (memory_status.py)
+        if self.path.split("?", 1)[0] == "/memory.json":   # the Watch tab: the Mac app's status, read fresh (memory_status.py)
             import memory_status
             got = memory_status.status()
-            if got.get("dashboard"):     # the Memory pages are this server's own now: same origin as the tab
+            if got.get("dashboard"):     # the Watch pages are this server's own now: same origin as the tab
                 host = self.headers.get("Host") or ""
                 if not re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\]):\d{1,5}", host):
                     host = f"127.0.0.1:{PORT}"
                 got["dashboard"] = f"http://{host}/today?embed=1"
             return self.reply(200, got)
-        if clean == "/models.json":      # the Builder's "Runs on": the workflow's model, and what its runs cost on each
+        if clean == "/models.json":      # the Build page's "Runs on": the workflow's model, and what its runs cost on each
             import models
             from urllib.parse import parse_qs
             try:
@@ -311,9 +313,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         board, opened in the Mac's own browser. /jump: a click
         on the Mac app's pop-up, passed on to the board page open beside that run's chat. /model keeps which
         model runs a workflow (models.py). /launch: a copy
-        button notes which page the line was copied on (Builder, Inbox, the welcome), so the run it starts opens
+        button notes which page the line was copied on (Build page, Inbox, the welcome), so the run it starts opens
         there (live.py). It writes only that note, in the board's own live folder, and changes no data."""
-        if self.path.split("?", 1)[0] in MEMORY_POST:   # the Memory tab's own actions on this Mac's memory
+        if self.path.split("?", 1)[0] in MEMORY_POST:   # the Watch tab's own actions on this Mac's memory
             n = min(int(self.headers.get("Content-Length") or 0), 65536)
             return self.send_memory(*memory_call("POST", self.path, self.rfile.read(n)))
         if self.path.split("?", 1)[0] == "/launch":
@@ -328,7 +330,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.reply(200, {"ok": True})
             except (ValueError, OSError) as err:
                 return self.reply(400, {"ok": False, "error": str(err)})
-        if self.path.split("?", 1)[0] == "/model":      # the Builder's "Runs on": which model runs a workflow
+        if self.path.split("?", 1)[0] == "/model":      # the Build page's "Runs on": which model runs a workflow
             # one word from a fixed list, for a workflow that exists; only from the board's own page
             host = self.headers.get("Host") or ""
             if host not in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") \
@@ -466,7 +468,7 @@ def install_agent():
     plist = {"Label": AGENT, "ProgramArguments": [py, "-I", os.path.join(HERE, "serve_board.py")],
              "WorkingDirectory": paths.PROJECT, "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 10,
              "ProcessType": "Standard", "StandardOutPath": log, "StandardErrorPath": log}
-    # Standard, not Background: Background throttles the CPU, and the Memory tab's pages are built by code this
+    # Standard, not Background: Background throttles the CPU, and the Watch tab's pages are built by code this
     # server starts (memory_api.py), which inherits it (a busy day's raw list took minutes instead of seconds)
     os.makedirs(os.path.dirname(AGENT_PLIST), exist_ok=True)
     with open(AGENT_PLIST, "wb") as f:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test of models.py: the model a workflow runs on, from the Builder's button to the run it starts. In a throwaway
+"""Test of models.py: the model a workflow runs on, from the Build page's button to the run it starts. In a throwaway
 folder, with its own server on a free port; no model is called.
 
   1  each model has its runner: the same instructions, the exact model id models.py names

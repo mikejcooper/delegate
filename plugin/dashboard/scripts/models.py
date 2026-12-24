@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which Claude model runs a workflow and how much it thinks: the choice made on the Builder, beside "Workflow steps".
+"""Which Claude model runs a workflow and how much it thinks: the choice made on the Build page, beside "Workflow steps".
 
 A run setting, like a schedule: kept in the data folder (config/models.json, {trigger id: "<model> <effort>"}; a model
 alone, from before thinking levels, is on its own usual level), never in the skill, so changing it makes no draft and
@@ -167,7 +167,7 @@ def _unreal(run):
 
 
 def page(trigger):
-    """What the Builder's picker shows for one workflow (GET /models.json?trigger=…), or None: not a workflow."""
+    """What the Build page's picker shows for one workflow (GET /models.json?trigger=…), or None: not a workflow."""
     trigs = _triggers()
     if trigger not in trigs:
         return None

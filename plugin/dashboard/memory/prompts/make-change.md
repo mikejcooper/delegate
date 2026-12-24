@@ -74,7 +74,7 @@ user has looked at the changes, unticked any they don't want, and pressed it: th
    earlier runs. When it asks for approval (something will no longer happen), ask in this chat as it says.
 3. **Published:** its save, with a note in plain words naming the changes. Then record each change as made in the
    idea's folder (the architect's `made.py`, as it says for a change from an agent idea).
-4. **Opened it in the Builder:** take the board tab to the workflow's page, `<board>/workflow-viewer.html?w=<its
+4. **Opened it on the Build page:** take the board tab to the workflow's page, `<board>/workflow-viewer.html?w=<its
    board_id>`, and show the preview pane.
 
 Then `implement.status` "done", and one line in the chat: "<title> <version> is live."

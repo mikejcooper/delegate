@@ -1,6 +1,6 @@
 """An agent idea's change, made: once Change mode has applied the change an improvement suggested (the agent page's
 "delegate change workflow …" line names the idea's folder), this records it in that folder's made.json. The agent
-page and the Builder then stop offering it (an idea found before it was made), and the agent finder lists it as
+page and the Build page then stop offering it (an idea found before it was made), and the agent finder lists it as
 already done, so the same change isn't suggested again.
 
     python3 -I made.py <idea folder> <workflow skill> --summary "<what the change did, in one line>"

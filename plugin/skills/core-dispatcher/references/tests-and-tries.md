@@ -35,9 +35,9 @@ check never ran") and, before the question below, ask with the question tool how
 | Look further back | real data again, 7 days (then 30) |
 | Leave it for now | go on to the question below; the main path stays a gap |
 
-Its run is one more item of the same try, so the Builder shows it beside the others.
+Its run is one more item of the same try, so the Build page shows it beside the others.
 
-**When a try ends,** the Builder stays on it (the same for a test or a run of one named workflow), on its "Viewing a try" page: the run as a whole. For a workflow
+**When a try ends,** the Build page stays on it (the same for a test or a run of one named workflow), on its "Viewing a try" page: the run as a whole. For a workflow
 with a loop (rule 33, most new ones) that is its batch run (`workflow-viewer.html?w=<workflow id>&run=<the batch run
 ID run_item.py batch gave>`), which shows the workflow's steps with the items in its loop; never one item's run. For
 a workflow that runs once per item, the first item's run (`?w=<workflow id>&run=<wf>-a<n>`). When no item ran, the request on the same workflow page (`?w=<workflow id>&run=<request ID>`), its trigger stage showing what it read. Don't move it to
@@ -121,7 +121,7 @@ On **recorded runs**: Test cases sit in each skill's `tests/` folder; each fake 
 No cases: **Nothing to test on**; never fall back to another source without asking.
 
 1. **Say it is a test,** and which cases will run. Every test, try and run of one named workflow is watched on the
-   Builder (the address the hooks give: RUN-TRACE.md, Start), never the Inbox, and the Builder stays on its last run
+   Build page (the address the hooks give: RUN-TRACE.md, Start), never the Inbox, and the Build page stays on its last run
    when it ends.
 2. **Test mode on:** `python3 -I <paths.py folder>/test_mode.py on --run <run ID> --case <skill>/<case>` (add `--live` only for a case with `live: true`). While it is on, a hook refuses every outside read and write. Turn it on again for each case.
 3. **Each workflow case:** `check direct test:<skill>:<case> --fingerprint`, record it started with `--test --case <skill>/<case> --expect "<its path>"`, and hand the workflow its item: a case with `recording` replays `<skill>/tests/recordings/<recording>.json` (its `item`; its `reads` are the canned answers, by step title), an older case uses its own `item` and `canned`. A case with `start` (a workflow with several starts) runs only that start's steps: record it started with `--entry <its start>` too. Note: *"TEST MODE. Canned answers by step: <the answers>. Use a canned answer instead of reading from outside, logged as type Fake Read. A step that would change the outside world isn't done: log it as type Mocked, saying what would have happened. Both also get "as": the type the real step would have had. A refused call is expected: don't retry it."* Record how it ended with `--test`; follow-ups as in **Follow-up items**.

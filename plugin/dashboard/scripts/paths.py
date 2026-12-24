@@ -155,6 +155,7 @@ WORKFLOWS_JS = os.path.join(GENERATED, "workflows-data.js")
 # a project's board keeps its address through every rename.
 PORT = 8766 + int(hashlib.sha256(LEGACY.encode()).hexdigest()[:6], 16) % 200 if PLUGIN and not SOURCE else 8765
 URL = f"http://127.0.0.1:{PORT}/workflows.html"
+OPEN_URL = f"http://127.0.0.1:{PORT}/"   # where the board opens: Build until something has run here, then the Inbox (home_page)
 ACTIVITY = os.path.join(LIVE, "activity.json")      # what Claude is doing right now, for every request (live.py)
 BUILD_STATUS = os.path.join(LIVE, "build-status.json")   # whether the last board builds worked (build_status.py)
 RELOAD = os.path.join(LIVE, "reload.json")          # whether this session runs an older copy than installed (reload_check.py)
@@ -192,6 +193,16 @@ def as_dict():
             "org_skills": SKILLS, "rules": RULES, "build_board": os.path.join(SCRIPTS, "build_board.py"),
             "views": VIEWS, "drafts": DRAFTS, "tests": TESTS, "fakes": FAKES, "test_mode": TEST_MODE, "connections": CONNECTIONS, "categories": CATEGORIES, "pages": PAGES, "pages_url": PAGES_URL, "work": WORK, "port": PORT, "url": URL,
             "share_page": SHARE_PAGE, "memory_share": MEMORY_SHARE}
+
+
+def home_page():
+    """The page the bare address opens: Build's Overview, with the welcome in front of it, until something has run in
+    this folder; the Inbox from then on."""
+    try:
+        ran = os.path.getsize(DONE_LIST) > 0
+    except OSError:
+        ran = False
+    return "/workflows.html" if ran else "/workflow-viewer.html"
 
 
 if __name__ == "__main__":

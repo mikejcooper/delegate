@@ -1,6 +1,6 @@
 ---
 name: core-memory
-description: Memory manager of Delegate. Installs, sets up, checks, pauses, resumes and removes Delegate for Mac, the menu-bar app that records how the user works and builds their memory, shown on the board's Memory tab. Says what it will install and installs on one yes, then lets the app's own setup window walk the user through each macOS permission while the Memory tab shows the progress. Never ticks a permission or types a password for the user. Use when the user says "delegate set up memory", "delegate check memory", "delegate pause memory" (optionally for a time), "delegate resume memory" or "delegate remove memory", asks to turn memory on or off, or presses Set up memory or Check on the Memory tab.
+description: Memory manager of Delegate. Installs, sets up, checks, pauses, resumes and removes Delegate for Mac, the menu-bar app that records how the user works and builds their memory, shown on the board's Watch tab. Says what it will install and installs on one yes, then lets the app's own setup window walk the user through each macOS permission while the Watch tab shows the progress. Never ticks a permission or types a password for the user. Use when the user says "delegate set up memory", "delegate check memory", "delegate pause memory" (optionally for a time), "delegate resume memory" or "delegate remove memory", asks to turn memory on or off, or presses Set up memory or Check on the Watch tab.
 ---
 
 # Memory manager
@@ -10,7 +10,7 @@ I look after Delegate for Mac, the app in your menu bar that records
 how you work and turns it into your memory. I tell you what I'll
 install, and install it when you say yes. Then the app opens its own
 setup window: you turn on each permission there yourself, and the
-Memory tab shows each one as it goes green. I can also pause it,
+Watch tab shows each one as it goes green. I can also pause it,
 start it again, say how it's doing, or take it off your Mac.
 
 ## How it works
@@ -33,7 +33,7 @@ start it again, say how it's doing, or take it off your Mac.
  ask   window
  once  opens
   |     |
- install, then the Memory tab
+ install, then the Watch tab
  shows each permission go green
 ```
 
@@ -69,7 +69,7 @@ Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next 
    and stop.
 3. **Say what it installs, and ask once.** Run `sh <install> --plan` and show its list in a few lines (the app in
    Applications, its folder `~/.delegate`, opening at login), what leaves the Mac (the text it notes goes to Claude
-   through the user's own Claude Code, with no daily limit: a few dollars of Claude on a typical day, more on a busy one, shown on the Memory tab) and how long screenshots are kept, as its
+   through the user's own Claude Code, with no daily limit: a few dollars of Claude on a typical day, more on a busy one, shown on the Watch tab) and how long screenshots are kept, as its
    plan says, and that it needs Apple's Command Line Tools if its plan says they are missing. Never say it keeps
    everything on the Mac: the text it notes goes to Claude. Ask "Install Delegate for Mac?" and wait. No: stop; nothing changed.
 4. **Install.** On yes, run `sh <install>` (in the background when it may take more than two minutes: building the
@@ -80,7 +80,7 @@ Everything here goes through `python3 -I <paths.py folder>/memory_app.py` (next 
    shows each as it goes green. Never click in System Settings or the setup window for them. When the window isn't
    on screen, run `open`.
 6. **Watch, then report.** Read `status` every half a minute, at most for ten minutes; stop as soon as `view` is
-   `recording` and say it's recording and the Memory tab now shows its dashboard. Still `setting up` after ten
+   `recording` and say it's recording and the Watch tab now shows its dashboard. Still `setting up` after ten
    minutes: say which needed permissions are still off and that "delegate check memory" shows where it stands later.
 
 ## Check
@@ -102,10 +102,10 @@ Pausing and resuming change nothing but recording, so the request is the yes.
 4. Say what was removed and what was kept.
 
 ## Report
-One or two lines: where it stands now and what changed. Point to the board's Memory tab for the rest.
+One or two lines: where it stands now and what changed. Point to the board's Watch tab for the rest.
 
 ## Rules
 - Install and remove only after the user's yes, each time; deleting the recordings needs its own yes.
 - The permissions, passwords and System Settings are the user's: say what to turn on, never do it for them.
-- Only status, never the recordings: what was recorded stays on the Memory tab.
+- Only status, never the recordings: what was recorded stays on the Watch tab.
 - Never run the app's other scripts (`reset-setup.sh`, its pipeline): only the installer and the uninstaller.

@@ -48,7 +48,7 @@ var Steps=(function(){
     return h+"</div>"}
   function band(x){return'<div class="fl-band"><span></span><div class="fl-ln2" style="align-self:stretch"></div><span class="fl-bd fl-bd-'+esc(x.code)+'"><span>'+esc(x.label)+"</span>"+(x.hint?'<span class="fl-h">'+esc(x.hint)+"</span>":"")+"</span></div>"}
   function stageRow(key,n,S,info,open,flag){
-    return'<button class="fl-row fl-stg'+(S&&S.trig?" fl-trg":"")+(S&&S.wf?" fl-wfs":"")+(flag?" st-"+flag:"")+'" type="button" data-stage="'+esc(key)+'" aria-expanded="'+open+'"><div class="fl-rail"></div><div class="fl-ln2"><span class="fl-nn">'+n+'</span></div><div class="fl-body"><span class="fl-stt"><span class="fl-chev" aria-hidden="true">'+(open?"▾":"▸")+"</span>"+(S&&S.trig?'<span class="fl-trgtag">Trigger</span>':"")+(S&&S.wfTag?'<span class="fl-wftag">Workflow</span>':"")+esc(S.title||key)+'<span class="fl-stc">'+(S&&S.note?esc(S.note)+" · ":"")+info.count+" step"+(info.count===1?"":"s")+"</span>"+
+    return'<button class="fl-row fl-stg'+(S&&S.trig?" fl-trg":"")+(S&&S.wf?" fl-wfs":"")+(flag?" st-"+flag:"")+'" type="button" data-stage="'+esc(key)+'" aria-expanded="'+open+'"><div class="fl-rail"></div><div class="fl-ln2"><span class="fl-nn">'+n+'</span></div><div class="fl-body"><span class="fl-stt"><span class="fl-chev" aria-hidden="true">'+(open?"▾":"▸")+"</span>"+(S&&S.trig?'<span class="fl-trgtag">Trigger</span>':"")+(S&&S.wfTag?'<span class="fl-wftag">Agent</span>':"")+esc(S.title||key)+'<span class="fl-stc">'+(S&&S.note?esc(S.note)+" · ":"")+info.count+" step"+(info.count===1?"":"s")+"</span>"+
       (flag==="failed"||flag==="needs_user"?'<span class="fl-flag '+flag+'">'+(flag==="failed"?"Failed":"Needs you")+"</span>":"")+
       "</span></div></button>"}
   /* a step opened under its row: Summary · Raw · Logic in a run, Logic alone outside one.
@@ -384,11 +384,11 @@ var Steps=(function(){
      plain text: worked → what it found; waiting → on whom and for what, first; didn't work → what happened and a possible
      fix. Then anything it created, one row each with a button to open it. From the trace's end line (verdict, next,
      waiting, problems, notes, done; RUN-TRACE.md), else worked out from its steps.
-     o = {kind: "Workflow" | "Trigger" | "Request", chat: the page's name for its chat button, took: a line for the header,
+     o = {kind: "Agent" | "Trigger" | "Request", chat: the page's name for its chat button, took: a line for the header,
           test: a test run (no rerun), details: a link to the full run,
           bare: just what's inside, with no box or header (the Inbox, under the row that already shows the status)} */
   var RSTAT={done:"",ask:"ask",check:"check",stop:"stop",fail:"stop",run:"next"};
-  function outcome(r,o){o=o||{};var quote=(function(){var w=((r&&r.steps)||[]).filter(function(z){return z.status==="needs_user"}).pop();return w&&w.sub&&w.sub!==w.result?w.sub:""})();var st=runStatus(r),e=(r&&r.end)||{},K=o.kind||"Workflow",running=st[2]==="run",steps=(r&&r.steps)||[];
+  function outcome(r,o){o=o||{};var quote=(function(){var w=((r&&r.steps)||[]).filter(function(z){return z.status==="needs_user"}).pop();return w&&w.sub&&w.sub!==w.result?w.sub:""})();var st=runStatus(r),e=(r&&r.end)||{},K=o.kind||"Agent",running=st[2]==="run",steps=(r&&r.steps)||[];
     var nm=function(z){return String(z.title||z.step||"A step").replace(/[?:]+$/,"")},chat=o.chat||"Chat about this";
     var waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"});
     var probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x});
@@ -405,7 +405,7 @@ var Steps=(function(){
         L.push({c:"o-ask",h:"<b>Waiting on you:</b> "+md(end(w))+(quote?'<span class="ofs">'+esc(quote)+"</span>":"")})}
       probs.forEach(function(x,k){if(k===0&&!e.verdict)return;L.push({c:"o-bad",h:"<b>"+md(end(x.what))+"</b>"+(x.why?'<span class="ofs">'+esc(x.why)+"</span>":"")})});
       if(!e.verdict&&probs[0]&&probs[0].why)L.push({c:"o-bad",h:'<span class="ofs" style="margin:0">'+esc(probs[0].why)+"</span>"});
-      var fx=probs.map(function(x){return x.fix}).filter(Boolean)[0],box=K==="Workflow"&&r&&r.wf; /* the buttons below already offer a rerun */
+      var fx=probs.map(function(x){return x.fix}).filter(Boolean)[0],box=K==="Agent"&&r&&r.wf; /* the buttons below already offer a rerun */
       if(probs.length&&(fx&&!/^Run it again, or /.test(fx)||!box))L.push({c:"",h:"<b>Possible fix:</b> "+md(fx||"Run it again later. If it fails again, "+chat+" and Claude can look.")});
       (e.facts||[]).forEach(function(f){if(!f||!f.k)return;L.push({c:"",h:"<b>"+esc(f.k)+":</b> "+md(f.v==null?"":String(f.v))+(f.why?' <span class="ofw">· '+esc(f.why)+"</span>":"")})});
       if(e.next&&(e.attention==="review"||e.attention==="action")&&!e.waiting&&!waits.length)L.push({c:"o-ask",h:"<b>Next:</b> "+md(end(e.next))});
@@ -434,12 +434,12 @@ var Steps=(function(){
     var stc={done:"ok",ask:"need",check:"need",stop:"fail",fail:"fail",run:"run"}[st[2]]||"ok";
     return flowBox({summary:sum,facts:L.map(function(x){return x.h}),nodes:ns,st:stc,stl:st[0],pill:'<span class="opill '+(RSTAT[st[2]]||"")+'">'+esc(st[0])+"</span>"},
       {kind:K,detail:!!o.detail,toggle:!!o.toggle&&!o.bare,took:o.took,bare:o.bare,boxed:o.boxed,acts:acts,details:o.details})}
-  /* The pick pattern (the Builder's picked item and the Inbox's open row, the same parts in the same words):
+  /* The pick pattern (the Build page's picked item and the Inbox's open row, the same parts in the same words):
      brief(r,o) = {st, headline, made:[{t,d,href,lab,pv}], next, acts, hint}. headline: the end line's summary, else
      its verdict or first problem. made: what the run made or sent (its end line's done, else its steps). next: the
      waiting question or the fix (nextOf). parts(r,o) draws them: {headline, turn (the question with its Yes / No),
      out (COMES OUT: what it made, each with its link and its preview), acts (Ask Claude, Run again), hint} */
-  function brief(r,o){o=o||{};var st=runStatus(r),e=(r&&r.end)||{},steps=(r&&r.steps)||[],K=o.kind||"Workflow",running=st[2]==="run";
+  function brief(r,o){o=o||{};var st=runStatus(r),e=(r&&r.end)||{},steps=(r&&r.steps)||[],K=o.kind||"Agent",running=st[2]==="run";
     var nm=function(z){return String(z.title||z.step||"A step").replace(/[?:]+$/,"")};
     var md=function(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")},end=function(s){s=String(s||"").trim();return/[.?!”"]$/.test(s)?s:s+"."};
     var waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"});
@@ -487,7 +487,7 @@ var Steps=(function(){
     var M=b.made;
     /* several: the first one that has no link of its own is the heading for the rest */
     var led=M.length>1&&!M[0].href&&!M[0].copy,rows=led?M.slice(1):M;
-    var txt=led?esc(M[0].t):M.length>2?esc(M[0].t)+" and "+(M.length-1)+" more":M.length?M.map(function(x){return esc(x.t)}).join(" · "):w||b.ask&&b.st[2]==="ask"?"Nothing sent yet: it waits for you":b.st[2]==="fail"||b.st[2]==="stop"?"Stopped before anything came out":"Nothing made or sent";
+    var txt=led?esc(M[0].t):M.length>2?esc(M[0].t)+" and "+(M.length-1)+" more":M.length?M.map(function(x){return esc(x.t)}).join(" · "):w||b.ask&&b.st[2]==="ask"?"Nothing sent yet: it waits for you":b.st[2]==="fail"||b.st[2]==="stop"?"Stopped before anything came out":b.st[2]==="run"?"Nothing yet":"Nothing made or sent";
     var pv=M.length===1?pvHtml(M[0].pv):"";
     h.out='<div class="sv-io sv-out pk-out'+(w||b.ask&&b.st[2]==="ask"?" sx-wait":"")+'"><span class="sv-iok">'+(o.came?"CAME OUT":"COMES OUT")+"</span><b>"+txt+'</b><span class="sv-iow">'+(M.length===1&&madeBtn(M[0])||esc(o.took||""))+"</span><span></span>"+(pv||M.length>1?'<div class="pk-made">'+(M.length>1?madeRows(rows):"")+pv+"</div>":"")+"</div>";
     h.acts=String(b.acts||"").replace(/<span class="ohint">[\s\S]*?<\/span>/,"");h.hint=b.acts&&(b.acts.match(/<span class="ohint">([\s\S]*?)<\/span>/)||[])[1]||"";return h}
@@ -513,7 +513,7 @@ var Steps=(function(){
      requests), so neither page wires them: waiting on you → Copy "yes" / Copy "no"; failed or stopped → Copy rerun /
      Copy for Claude; otherwise Run again / Ask Claude. o.details: a link to the full run (the Inbox's See details). */
   function actsHtml(r,o,K,running,n){
-    if(K!=="Workflow"||!r)return"";var b=function(lab,line,pri){return'<button class="ocb'+(pri?" pri":"")+'" type="button" data-occopy="'+esc(line)+'" title="'+esc(line)+'">'+esc(lab)+"</button>"},h="",hint="";
+    if(K!=="Agent"||!r)return"";var b=function(lab,line,pri){return'<button class="ocb'+(pri?" pri":"")+'" type="button" data-occopy="'+esc(line)+'" title="'+esc(line)+'">'+esc(lab)+"</button>"},h="",hint="";
     var who=(r.label?r.label+", ":"")+"run "+r.id;
     if(n&&n.kind==="ask"){var sk=Object.keys(n.show||{}).slice(0,5);
       if(sk.length)h='<div class="oask">'+sk.map(function(k){return'<span class="oask-r"><span class="oask-k">'+esc(k)+"</span> "+esc(String(n.show[k]).slice(0,160))+"</span>"}).join("")+"</div>";
@@ -581,15 +581,15 @@ var Steps=(function(){
     if(PH)return h+PH+(tl?'<div class="ef'+(d?"":" sm")+'">'+tl+"</div>":"")+(o.acts||"");
     return h+(tl?'<div class="ef'+(d?"":" sm")+'">'+tl+"</div>":"")+(o.acts||"")}
   var BANDI={ok:'<path d="M20 6L9 17l-5-5"/>',need:'<path d="M12 7v6M12 17v.5"/>',fail:'<path d="M6 6l12 12M18 6L6 18"/>',run:'<circle cx="12" cy="12" r="3"/>'};
-  function flowBox(m,o){o=o||{};var K=o.kind||"Workflow";
+  function flowBox(m,o){o=o||{};var K=o.kind||"Agent";
     var seg=o.toggle?'<span class="c-seg" role="group" aria-label="How much to show"><button type="button"'+(o.detail?' data-odet="0"':"")+' aria-pressed="'+!o.detail+'">Simple</button><button type="button"'+(o.detail?"":' data-odet="1"')+' aria-pressed="'+!!o.detail+'">Detail</button></span>':"";
     var head=o.bare?"":'<div class="pbh">'+SECI.out+"<b>"+esc(K)+" outcome</b>"+(o.sub?"<span>"+esc(o.sub)+"</span>":"")+(seg?'<span class="pbt">'+seg+"</span>":"")+"</div>";
     var stIn='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(BANDI[m.st]||BANDI.ok)+"</svg>"+esc(m.stl||"")+(o.took?" · "+esc(String(o.took).replace(/^Took/,"took").replace(/^took/,o.plan?"takes":"Took")):"");
     var band='<div class="oband '+m.st+'">'+stIn+"</div>";
-    /* the Inbox (o.boxed): just the outcome card the Builder shows inside its box (band, summary, steps), with no
-       title or outer box, then the way to the full run as its own button, with the Builder's icon */
+    /* the Inbox (o.boxed): just the outcome card the Build page shows inside its box (band, summary, steps), with no
+       title or outer box, then the way to the full run as its own button, with the Build page's icon */
     var BLD='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-6 6M12 11l6 6"/></svg>';
-    var foot=o.details?'<div class="obld"><a class="obtn" href="'+esc(o.details)+'">'+BLD+"View in Builder ↗</a></div>":"";
+    var foot=o.details?'<div class="obld"><a class="obtn" href="'+esc(o.details)+'">'+BLD+"View in Build ↗</a></div>":"";
     var cls=o.boxed?"ocard ":o.bare?"obare ":"pb outb runout ";
     return'<section class="'+cls+'ptx oflow" aria-label="'+esc(K)+' outcome">'+head+'<div class="obody ores '+m.st+'">'+band+flowBody(m,o)+"</div></section>"+foot}
   /* a run's steps as timeline nodes: what each one did, by its status and its trace type (RUN-TRACE.md) */
@@ -629,7 +629,7 @@ var Steps=(function(){
     window.TopBar.copy(b.getAttribute("data-occopy"),b)},true); /* the one toast and button pulse (topbar.js) */
   /* the outcome's buttons alone (Copy yes / no, Copy rerun, Run again, Ask Claude), for a run drawn on the How it works card */
   function acts(r,o){o=o||{};if(!r)return"";var st=runStatus(r),e=r.end||{},steps=r.steps||[],waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"}),
-    probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x}),nx=o.test||r.try?null:nextOf(r,waits,fails,probs);return actsHtml(r,o,o.kind||"Workflow",st[2]==="run",nx)}
+    probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x}),nx=o.test||r.try?null:nextOf(r,waits,fails,probs);return actsHtml(r,o,o.kind||"Agent",st[2]==="run",nx)}
   return{heed:heed,brief:brief,parts:parts,madeOf:madeOf,madeHtml:madeHtml,madeBtn:madeBtn,acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
 })();
 /* "Copy path" on something a run made on this computer (RUN-TRACE "made" with a file path) */

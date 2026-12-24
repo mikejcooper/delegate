@@ -74,7 +74,7 @@ def main():
         ok("workflows.html?item=wf-3" in json.load(open(os.path.join(out, "wf-3-a1.needs.json"), encoding="utf-8"))["url"], "7b and opens it on the Inbox")
         w = run(tmp, "wf-11-a1", step, {**end, "waiting": "You: yes or no"}, wf="wf-11", **{"try": True})
         tell(over_of(w), w)
-        ok("workflow-viewer.html?w=brief" in json.load(open(os.path.join(out, "wf-11-a1.needs.json"), encoding="utf-8"))["url"], "7c a try opens in the Builder")
+        ok("workflow-viewer.html?w=brief" in json.load(open(os.path.join(out, "wf-11-a1.needs.json"), encoding="utf-8"))["url"], "7c a try opens on the Build page")
         with open(os.path.join(out, "wf-1-a1.started.json"), encoding="utf-8") as fh:
             n = json.load(fh)
         ok(n["steps"] == ["next", "done", "now", "next"], "7d its dots are the steps it really logged")

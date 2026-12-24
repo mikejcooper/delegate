@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Share memory</title>
-<!-- The Share page of the Memory tab, as one sentence: "Share the last 2 weeks of 8 areas with a colleague", each
+<!-- The Share page of the Watch tab, as one sentence: "Share the last 2 weeks of 8 areas with a colleague", each
      underlined part a menu. Or custom: picked topics, saved as a collection to share again. The numbers come from the
      board (/share-memory/history, /topics, /preview: memory_share.py, reads memory, writes nothing). The zip itself,
      and "Ask Claude for everything about …", go through the chat: a button copies a "delegate share memory: …" line,
@@ -110,6 +110,9 @@ body.tb-has-act .go{bottom:48px} /* above the live bar at the bottom (topbar.js)
 <body>
 <header id="topbar" data-page="memory" data-poll></header>
 <script src="topbar.js"></script>
+<script src="runpath.js"></script>
+<script src="steps.js"></script>
+<script src="inbox-items.js"></script>
 <main class="wrap" id="app"><p class="empty">Reading your memory…</p></main>
 <script>
 (function () {

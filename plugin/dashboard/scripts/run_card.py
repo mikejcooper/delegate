@@ -6,8 +6,8 @@
                                     and a link to the run on the board
     run_card.py <run id> --widget   the same card as HTML for the chat's card tool (show_widget), kept simple: the
                                     summary, only the steps that failed or wait on you, what it made with Copy
-                                    link (no View in Builder: the chat's card can't open a page)
-    run_card.py <run id> --url      the run's page on the board (the Builder)
+                                    link (no View in Build: the chat's card can't open a page)
+    run_card.py <run id> --url      the run's page on the board (the Build page)
 
 Everything comes from the run's own record (its trace), the same record the board's
 outcome card is drawn from, so the chat and the board say the same thing. Claude prints it word for word
@@ -256,7 +256,7 @@ def widget(run):
         extra.append(f'<div class="rr"><span>{esc(k)}</span>{esc(text)}{btns}</div>')
     if extra:
         h.append('<div class="rl">' + "".join(extra) + "</div>")
-    # no View in Builder: the chat's card can't open a page (links, window.open and sendPrompt all go nowhere)
+    # no View in Build: the chat's card can't open a page (links, window.open and sendPrompt all go nowhere)
     h.append("</div>" + JS)
     return "".join(h)
 

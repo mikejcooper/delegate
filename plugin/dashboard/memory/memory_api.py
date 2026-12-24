@@ -1,7 +1,7 @@
-"""The Memory tab's requests: its data (today, raw captures, the agent folders, the live strip) and its few actions
+"""The Watch tab's requests: its data (today, raw captures, the agent folders, the live strip) and its few actions
 (pause, start an agent, a dev run, Summarise / Draft a standup, an agent idea's decision). One answer per request.
 
-The board (scripts/serve_board.py) serves the Memory tab's pages itself and sends every other Memory request here,
+The board (scripts/serve_board.py) serves the Watch tab's pages itself and sends every other Memory request here,
 run with the Mac app's own Python (~/.delegate/.venv: the app's code needs Pillow and Apple's frameworks), so the
 board stays the only server the tab talks to. The app's code (plugin/mac) is on the path next to this folder.
 
@@ -52,7 +52,7 @@ def get(path, query):
         except (KeyError, ValueError):
             return 400, "text/plain", b""
         return _json(today.cached_actions(s, e))
-    if path == "/memory/agent-file":                    # the Builder's "Files behind it" (an older agent's folder)
+    if path == "/memory/agent-file":                    # the Build page's "Files behind it" (an older agent's folder)
         import today
         try:
             text = today.agent_file(q.get("src", [""])[0], q["idea"][0], q["f"][0])
@@ -103,13 +103,13 @@ def get(path, query):
         finally:
             ctx.__exit__(None, None, None)
         return 404, "text/plain", b""
-    if path == "/memory/built":                         # the Builder's Versions tab: how a workflow's agent was built
+    if path == "/memory/built":                         # the Build page's Versions tab: how a workflow's agent was built
         import today
         try:
             return _json(today.built_story((q.get("src") or [""])[0], q["agent"][0]) or {})
         except (KeyError, FileNotFoundError):
             return 404, "text/plain", b""
-    if path == "/memory/improving":                     # the Builder's Overview: agent ideas that change this workflow
+    if path == "/memory/improving":                     # the Build page's Overview: agent ideas that change this workflow
         import today
         try:
             src = (q.get("src") or [""])[0]
@@ -117,7 +117,7 @@ def get(path, query):
                           "past": today.past_changes(src, q["skill"][0])})
         except (KeyError, FileNotFoundError):
             return _json({"ideas": []})
-    if path == "/memory/ideas":                         # the Builder's Ideas: each suggested agent's page there
+    if path == "/memory/ideas":                         # the Build page's Ideas: each suggested agent's page there
         import today
         try:
             return _json({"ideas": today.builder_ideas((q.get("src") or [""])[0])})
@@ -129,7 +129,7 @@ def get(path, query):
             return _json({"ideas": today.ready_to_build((q.get("src") or [""])[0])})
         except FileNotFoundError:
             return _json({"ideas": []})
-    if path == "/dev/status":                           # Memory tab dev footer: the running pipeline job
+    if path == "/dev/status":                           # Watch tab dev footer: the running pipeline job
         import devtools
         return _json(devtools.status())
     if path == "/today-data":
@@ -142,7 +142,7 @@ def get(path, query):
 
 
 def post(path, body):
-    """POST routes: the Memory tab's own actions on this Mac's memory. None: not a Memory route."""
+    """POST routes: the Watch tab's own actions on this Mac's memory. None: not a Memory route."""
     try:
         d = json.loads(body or b"{}")
     except ValueError:
@@ -184,6 +184,12 @@ def post(path, body):
                                          bool(d.get("on", True))))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
+    if path == "/memory/not-now":                       # Not now on a suggested agent, or Bring back
+        import today
+        try:
+            return _json(today.set_not_now(d.get("src", ""), str(d["name"])[:200], bool(d.get("on", True))))
+        except (KeyError, ValueError, FileNotFoundError):
+            return 400, "text/plain", b""
     if path == "/memory/missed":                        # You missed this, on a workflow's page: for the next finder run
         import today
         try:
@@ -202,7 +208,7 @@ def post(path, body):
             return _json(today.deep_mark(d.get("src", ""), d["name"], d["kind"], int(d["i"]), bool(d.get("on", True))))
         except (KeyError, ValueError, TypeError, FileNotFoundError):
             return 400, "text/plain", b""
-    if path == "/memory/suggestion":                    # the Builder: dismiss a suggested change, say why, or bring it back
+    if path == "/memory/suggestion":                    # the Build page: dismiss a suggested change, say why, or bring it back
         import today
         try:
             if d.get("skill"):                           # a change the agent finder suggests, by its wording
@@ -212,7 +218,7 @@ def post(path, body):
                                               str(d.get("why") or "")))
         except (KeyError, ValueError, FileNotFoundError):
             return 400, "text/plain", b""
-    if path == "/dev/run":                              # Memory tab dev footer: run one pipeline step on days
+    if path == "/dev/run":                              # Watch tab dev footer: run one pipeline step on days
         import devtools
         try:
             return _json(devtools.start(d["step"], d["days"]))

@@ -61,7 +61,7 @@ $NAME would install:
 
 What it notes is sent as text to Claude, through your own Claude Code, to find
 your topics and routines. There is no daily limit: a few dollars of Claude on a
-typical day, more on a busy one; the Memory tab shows what each day cost. Audio
+typical day, more on a busy one; the Watch tab shows what each day cost. Audio
 is turned into text on this Mac and then deleted.
 
 Then a setup window walks you through Accessibility, Input Monitoring and
@@ -78,7 +78,7 @@ say "Installing $NAME…"
 # ---- 1. code ----------------------------------------------------------------
 mkdir -p "$BASE/app" "$BASE/data" "$BASE/logs" "$APP_DIR" "$HOME/Library/LaunchAgents"
 # Every module the recorder may import (it has grown beyond recorder.py), not a hand-kept list, and the memory guide
-# its folders link to. The Memory tab's pages and their data code are the board's own (the plugin's dashboard/memory/),
+# its folders link to. The Watch tab's pages and their data code are the board's own (the plugin's dashboard/memory/),
 # run from the plugin: an app from before 0.16.1 served them, so its copies and its server's files go.
 cp "$SRC"/*.py "$BASE/app/"
 rm -rf "$BASE/app/memory_template" && cp -R "$SRC/memory_template" "$BASE/app/memory_template"

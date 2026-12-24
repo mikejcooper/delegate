@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The Memory tab's status: is Delegate for Mac (the menu-bar app that records how you work and builds your memory)
+"""The Watch tab's status: is Delegate for Mac (the menu-bar app that records how you work and builds your memory)
 installed, set up and recording. Served by the board as /memory.json, read fresh on every request; it only reads,
-like the rest of the board. The Memory pages themselves are the board's own (dashboard/memory/).
+like the rest of the board. The Watch pages themselves are the board's own (dashboard/memory/).
 
 It reads what the Mac app keeps in ~/.delegate (one per user, not per project; DELEGATE_HOME overrides it for tests):
 
@@ -18,7 +18,7 @@ and returns, for memory.html:
      "dashboard": "/today?embed=1" (the board makes it its own full address) or null, "home": "~/.delegate",
      "live": {moments, apps, last_app, last_at, topics_ready, topics_at, updated_at, next_at, update, now} or null}
 
-"live" is what the strip at the top of the Memory tab shows while it learns (dashboard/memory/live_status.py,
+"live" is what the strip at the top of the Watch tab shows while it learns (dashboard/memory/live_status.py,
 read here from the app's data): counts and app names only.
 
     python3 -I memory_status.py        print it
@@ -28,7 +28,7 @@ import os
 import sys
 
 APP_PATHS = ("/Applications/Delegate.app", "~/Applications/Delegate.app")
-# the permissions the Memory tab lists while setting up, in the app's own setup order: need = needed to record
+# the permissions the Watch tab lists while setting up, in the app's own setup order: need = needed to record
 PERMS = [("accessibility", "Accessibility", True), ("input_monitoring", "Input Monitoring", True),
          ("screen_recording", "Screen & System Audio Recording", True), ("microphone", "Microphone, for calls", False),
          ("opens_at_login", "Opens at login", False)]

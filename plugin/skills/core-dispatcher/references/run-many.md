@@ -26,7 +26,7 @@ watching it. It is **Run your triggers** with the named trigger, with three diff
    `line` to the request trace (`run_item.py line`), so the Inbox shows it as scheduled (and as late when it is).
    The trigger reads from its `since` instead of its usual window ("since <since>" in place of "the last 24 hours"),
    so a run that was due while the app was closed still finds everything that came in.
-   When it also gives `update_task`, the user picked another model for this workflow on the Builder since its schedule
+   When it also gives `update_task`, the user picked another model for this workflow on the Build page since its schedule
    was set. Once the run has ended, call `update_scheduled_task` for each of its `tasks` with only its `model` and
    `effort`, then run its `then` command, so the next scheduled run uses it. Refused or not available: leave it.
 2. **No questions.** Nothing waits for an answer in the chat: a step that needs a yes is answered by the

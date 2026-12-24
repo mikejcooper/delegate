@@ -1,4 +1,4 @@
-"""Run parts of the memory pipeline on chosen days, from the Memory tab's dev footer.
+"""Run parts of the memory pipeline on chosen days, from the Watch tab's dev footer.
 
 One job at a time, in a background thread; the page polls /dev/status for the log. The job's state is kept in
 data/dev_job.json, so whichever process answers /dev/status (each Memory request can be its own) sees it.

@@ -99,9 +99,10 @@ def has_runs():
 def how_to_show():
     if IN_APP:
         return ("Open it in the side pane first thing in your reply, in two steps: preview_start with "
-                "{\"name\": \"delegate-dashboard\"} (its address is " + paths.URL + "), then bring the pane into view with "
+                "{\"name\": \"delegate-dashboard\"} (its address is " + paths.OPEN_URL + "; navigate its tab there if it "
+                "was already open on another page), then bring the pane into view with "
                 "the show-pane tool (mcp__ccd_view__show_pane, pane \"preview\"). Opening alone can leave it hidden.")
-    return f"It is open in their browser at {paths.URL}."
+    return f"It is open in their browser at {paths.OPEN_URL}."
 
 
 def session(again=False):
@@ -150,7 +151,7 @@ def installed():
 def open_board():
     served = ready()
     if not IN_APP and served:
-        browser(paths.URL)
+        browser(paths.OPEN_URL)
     print(f"Delegate: the user asked to see the dashboard. {how_to_show()} Say only that it's open, in one "
           "line (its own first-look screen shows anything new users need); run nothing, start no dispatcher run and "
           "write no trace.")

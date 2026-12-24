@@ -408,7 +408,7 @@ def step_titles(defs, errs):
 
 
 def calm_lines(steps, ws):
-    """How many lines a stage shows open in the Builder's calm layout (rule 23): each decision and each code step
+    """How many lines a stage shows open in the Build page's calm layout (rule 23): each decision and each code step
     one line, each run of plain steps one line, each branch one more for its "if …" (a whole stage on one answer has
     none); a code step's own steps hide behind it."""
     rows = [s for s in steps if not s.get("nest")]
@@ -445,7 +445,7 @@ def calm_lines(steps, ws):
 
 
 def calm_check(defs):
-    """Rule 23's limits and plain words for the calm Builder: WARN only, so a draft is never stopped. A stage that
+    """Rule 23's limits and plain words for the calm Build page: WARN only, so a draft is never stopped. A stage that
     shows more than 7 lines open, a branch of 5 steps or more, a stage with no outcome ("makes"), and a step,
     decision or stage with no tooltip ("tip") or one longer than a sentence."""
     for w in defs["workflows"]:
@@ -721,15 +721,15 @@ def engine_steps(k, e):
     noun = e.get("noun") or "item"
     key = e.get("item_key") or next((x.get("item_key") for x in entries.load() if x.get("id") == k), "") or "own ID in the source"
     ids = {"key": f"{k}-ids", "sk": "core-dispatcher", "lane": "Delegate", "type": "check", "tag": "Check",
-           "title": fit6("Give each {} an ID", noun), "what": f"Gives each {noun} a workflow ID from its {key} and checks the done list",
+           "title": fit6("Give each {} an ID", noun), "what": f"Gives each {noun} a run ID from its {key} and checks the done list",
            "from": "ids", "continues": "all",
            "why": {"file": "core-dispatcher", "label": "Item IDs + Run a trigger · Step 3",
                    "parts": [{"section": "Run a trigger", "pick": ["Step 3: Give each item"]},
                              {"section": "Item IDs", "pick": ["| `action`", "|---", "| `run`", "| `link`"]}],
-                   "sum": f"The same {noun} always maps to the same workflow ID. Done before and Run each item once on: link, don't run."},
+                   "sum": f"The same {noun} always maps to the same run ID. Done before and Run each item once on: link, don't run."},
            "alts": [{"when": "New", "then": "Run it", "k": "next"}, {"when": "Done before", "then": "Link to the earlier run", "k": "info"}]}
     send = {"key": f"{k}-send", "sk": "core-dispatcher", "lane": "Delegate", "type": "act", "tag": "Hand off",
-            "title": fit6("Send each new {} on", noun), "what": f"Sends each new {noun} to its workflow, one at a time",
+            "title": fit6("Send each new {} on", noun), "what": f"Sends each new {noun} to its agent, one at a time",
             "from": "dispatched", "links": list(e.get("feeds") or []),
             "why": {"file": "core-dispatcher", "label": "Run a trigger · Step 4: Dispatch the work",
                     "parts": [{"section": "Run a trigger", "pick": ["Step 4: Dispatch"]}],
@@ -984,7 +984,7 @@ def skill_rules(w):
 def step_playbook(defs):
     """A workflow without case kinds gets a Playbook too (w["playbook"]): its steps, under their stage or loop when it
     has them, each with its own rules ("rules", from the skill's ## Rules) and a choice's answers ("ways"); a rule that
-    names no step comes first, under Whole workflow. A step's "le" is its line in plain words (its short explainer), what
+    names no step comes first, under Whole agent. A step's "le" is its line in plain words (its short explainer), what
     the page shows for a workflow with no saved rules, with the version that added or last changed it, found from the
     history's change lines ('+ Added step "X"', '~ Reworded "X"', renamed to "X"), else its first version; a step the
     open draft adds or changes is "draft". Its source is that change, else "Not recorded"."""
@@ -1050,7 +1050,7 @@ def step_playbook(defs):
             else:
                 loose.append(le)
         if loose:
-            out.insert(0, {"sec": "Whole workflow", "n": "", "title": "Whole workflow", "key": "", "le": None, "rules": loose})
+            out.insert(0, {"sec": "Whole agent", "n": "", "title": "Whole agent", "key": "", "le": None, "rules": loose})
         w["playbook"] = out
 
 
@@ -1071,7 +1071,7 @@ def attach_history(defs):
             try:
                 if os.path.isdir(os.path.join(paths.USER_SKILLS if paths.PLUGIN else paths.SKILLS, sk)) and skill_history.is_draft(sk):
                     w["history"], w["history_skill"], w["edited"] = [], sk, True
-                    w["draft_changes"] = ["Not published yet: no version of this workflow has been saved"]
+                    w["draft_changes"] = ["Not published yet: no version of this agent has been saved"]
                     w["step_marks"] = {st["key"]: "new" for st in w.get("steps", []) if st.get("key")}
                     iteration_info(w, sk)
             except (Exception, SystemExit):
@@ -1371,7 +1371,7 @@ def merge_code(defs):
             cats.setdefault(key, {"name": w["short"], "tone": (cats.get(area) or {}).get("tone", "teal"),
                                   "parent": area, "skill": name})
             w["category"] = key
-            w["from"] = "a workflow that needs it, or you"
+            w["from"] = "an agent that needs it, or you"
         elif (cats.get(area) or {}).get("section") != "workflows":   # e.g. "common" lives under Shared: give it a Workflows folder
             key = area + "-workflows"
             if key not in cats:

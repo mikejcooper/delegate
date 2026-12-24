@@ -291,6 +291,17 @@ def _auto(data_dir, src):
         return None
 
 
+def _first_topics(data_dir, src, days):
+    """Before the first day has any topics: when they are expected (epoch seconds), or None."""
+    if src or days:
+        return None
+    try:
+        import live_status
+        return live_status.live(data_dir=data_dir)["topics_at"]
+    except Exception:
+        return None
+
+
 def _find_status():
     """The suggested agents' schedule (auto.py), or None with an app from before it had one: no Run now then."""
     try:
@@ -358,7 +369,7 @@ def _not_in_blocks(data_dir, day, blocks, until):
 
 
 def view(src=""):
-    """The Memory tab (today.html): one week at a time, built from the memory files as they are laid out now.
+    """The Watch tab (today.html): one week at a time, built from the memory files as they are laid out now.
          memory/days/<date>.md        active time, headline, "Blocks at a glance"
          data/days/<date>/blocks.tsv  where each block happened (to spot calls and meetings)
          data/inferred_threads.json   threads (the look-back agent's), with status, waiting on, now
@@ -467,6 +478,7 @@ def view(src=""):
             "skipped": [{"date": x.get("date", ""), "time": x.get("time", ""), "title": x.get("title", ""), "why": x.get("why", "")} for x in skipped],
             "runs": {"lookback": tj.get("found")},
             "auto": _auto(data_dir, src),
+            "first_topics": _first_topics(data_dir, src, days),
             "memory_dir": "~" + folder[len(home):] if folder.startswith(home) else folder,
             # how to run an agent by hand on this data (the idea page's "Copy the command")
             "run_prefix": "cd " + _tilde(Path(__file__).resolve().parent) + " && DAY_RECORDER_DATA=" + _tilde(data_dir)
@@ -494,7 +506,7 @@ def agent_slug(name):
 
 def agent_dir(mem, aid):
     """An older agent idea's folder (memory/agents/, from the agent finder before agent_ideas.py): the real folder
-    whose agent.json names this id, or None. Read only: kept for the workflows built from one (the Builder's
+    whose agent.json names this id, or None. Read only: kept for the workflows built from one (the Build page's
     "How it was built", under Versions)."""
     root = mem / "agents"
     for d in sorted(root.iterdir()) if root.is_dir() else []:
@@ -521,7 +533,7 @@ def _owner(d):
 
 def _still_built(built):
     """build.json's "built", only while that workflow's skill is still there: a workflow deleted since is ready to
-    build again, not a link to nothing in the Builder."""
+    build again, not a link to nothing on the Build page."""
     if isinstance(built, list):   # an agent that does several things: built while every one of them is
         return built if built and all(_still_built(x) for x in built) else None
     if not built or not built.get("skill"):
@@ -537,7 +549,7 @@ def _still_built(built):
 
 
 def _built_from(aid):
-    """A workflow built from this agent some other way (the Builder's "add workflow … (from agent idea …)", or by
+    """A workflow built from this agent some other way (the Build page's "add workflow … (from agent idea …)", or by
     hand): its board definition names the agent in from_agent. Only while its skill is still there."""
     try:
         import sys
@@ -564,7 +576,7 @@ def _built_from(aid):
 
 
 def built_story(src, aid):
-    """The Builder's Versions tab (How it was built) and suggested updates, for a workflow built from an agent idea (its board definition's from_agent): how it
+    """The Build page's Versions tab (How it was built) and suggested updates, for a workflow built from an agent idea (its board definition's from_agent): how it
     was built, read from the agent's folder (agent.json, investigation.json, build.json), and the updates Memory
     suggests for it (suggestions.json in the folder: {"items": [{"id", "title", "detail", "step", "status"}]}, open
     ones only). None when the folder isn't there."""
@@ -631,7 +643,7 @@ def _built_from_idea(d, a):
 
 
 def improving(src, skill):
-    """The Builder's side of an improvement: the agent finder's ideas that change this workflow (agent_ideas.json,
+    """The Build page's side of an improvement: the agent finder's ideas that change this workflow (agent_ideas.json,
     target kind workflow, name = its skill), each with what it would change and the link to its idea page."""
     data_dir, mem = _roots(src)
     ai = with_deep(_json(data_dir / "agent_ideas.json", {}), mem, None, data_dir)
@@ -765,7 +777,7 @@ def ready_to_build(src=""):
 
 
 def _idea_kinds(m):
-    """A deep dive's kinds, as the Memory page splits them (agThings): the map's first route under its trigger, then
+    """A deep dive's kinds, as the Watch page splits them (agThings): the map's first route under its trigger, then
     each route with a trigger of its own; the other routes are their off-path ways (by "of", else the first)."""
     routes = (m or {}).get("routes") or []
     if not routes:
@@ -787,7 +799,7 @@ def _idea_kinds(m):
 
 
 def _idea_paths(m):
-    """A deep dive's paths, every route of its map as the Builder's idea page shows a job's: when it starts (its own
+    """A deep dive's paths, every route of its map as the Build page's idea page shows a job's: when it starts (its own
     trigger, else the map's for the first route, else the moment it branches), its steps, where it ends and the days
     it was seen on (the times it learned from)."""
     m = m or {}
@@ -806,10 +818,10 @@ def _idea_paths(m):
 
 
 def builder_ideas(src=""):
-    """The Builder's Ideas: every suggested agent (agent_ideas.py) as its page there needs it, before it is built.
+    """The Build page's Ideas: every suggested agent (agent_ideas.py) as its page there needs it, before it is built.
     stage 1 = Look into it (no deep dive yet, or one under way), 2 = What I'd build (the deep dive is done). "listed":
     shown under Ideas in the side bar (a deep dive started); the rest open from Memory's cards. An idea built into a
-    workflow (its skill still there) is left out: the Builder shows the workflow instead, unless the idea now changes a
+    workflow (its skill still there) is left out: the Build page shows the workflow instead, unless the idea now changes a
     workflow (the finder's "improves"): then it is that update's page, kind "change". Reads only."""
     data_dir, mem = _roots(src)
     ai = with_deep(ideas_now(data_dir, mem), mem, None, data_dir)
@@ -820,7 +832,7 @@ def builder_ideas(src=""):
         b = _json(d / "build.json", None)
         imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
         if not imp and ((b and not b.get("change") and _still_built(b.get("built"))) or _built_from(d.name)):
-            continue   # built, and nothing to change: the Builder shows the workflow; an update to it has its own page here
+            continue   # built, and nothing to change: the Build page shows the workflow; an update to it has its own page here
         dd = a.get("deep") or {}
         sug, case, ic = dd.get("suggest") or {}, dd.get("case") or {}, a.get("case") or {}
         stage = 2 if dd.get("status") == "done" else 1
@@ -1046,7 +1058,27 @@ def ideas_now(data_dir, mem):
     real = {str(x.get("what", "")).strip().lower() for x in _json(mem / "agent-ideas" / "real.json", [])}
     for x in ai.get("left_out") or []:
         x["real"] = bool(x.get("real")) or str(x.get("what", "")).strip().lower() in real
+    later = {str(x.get("name", "")) for x in _json(mem / "agent-ideas" / "not-now.json", [])}
+    for a in ai.get("agents") or []:
+        a["not_now"] = a.get("name") in later
     return ai
+
+
+def set_not_now(src, name, on=True):
+    """Not now, on a suggested agent: kept in agent-ideas/not-now.json, so it is set aside on every page and after the next
+    look too. on=False brings it back."""
+    if not name.strip():
+        raise ValueError("no name")
+    _, mem = _roots(src)
+    f = mem / "agent-ideas" / "not-now.json"
+    xs = [x for x in _json(f, []) if x.get("name") != name]
+    if on:
+        xs.append({"name": name, "at": dt.datetime.now().isoformat(timespec="seconds")})
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(xs, indent=1, ensure_ascii=False))
+    tmp.replace(f)
+    return {"ok": True, "not_now": on}
 
 
 def mark_real(src, what, when="", on=True):
@@ -1274,7 +1306,7 @@ def implement_start(src, name, off):
     now = dt.datetime.now().isoformat(timespec="seconds")
     plan = ([{"t": "Took out the ones you unticked", "st": "todo"}] if off else []) + [
         {"t": "Checked it against earlier runs", "st": "todo"}, {"t": f"Published {m.get('version') or 'it'}", "st": "todo"},
-        {"t": "Opened it in the Builder", "st": "todo"}]
+        {"t": "Opened it on the Build page", "st": "todo"}]
     m["implement"] = {"status": "starting", "started": now, "updated": now, "off": [c["what"] for c in m.get("changes", []) if c.get("what") in off],
                       "plan": plan, "now": "Waiting for the chat to start"}
     tmp = f.with_suffix(".tmp")
@@ -1489,7 +1521,7 @@ CATCHUP = DATA_DIR / "catchup"                 # memory's next tick reviews ever
 
 
 def request_catchup():
-    """Catch up now, on the Memory tab when memory is behind: the recorder's next memory tick (within a minute, idle
+    """Catch up now, on the Watch tab when memory is behind: the recorder's next memory tick (within a minute, idle
     or not) sends every step waiting, a last small batch included, instead of waiting for it to be 15 minutes old."""
     CATCHUP.write_text(str(int(dt.datetime.now().timestamp())))
     return {"ok": True}

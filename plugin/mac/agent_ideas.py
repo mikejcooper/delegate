@@ -1146,7 +1146,7 @@ def known_list():
     except (OSError, ValueError):
         missed = []
     try:
-        gone = json.loads((IDEAS_DIR / "dismissed.json").read_text())   # changes the person dismissed (the Builder's Suggested update)
+        gone = json.loads((IDEAS_DIR / "dismissed.json").read_text())   # changes the person dismissed (the Build page's Suggested update)
     except (OSError, ValueError):
         gone = []
     for w in wfs:

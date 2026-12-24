@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test of the suggested agents' schedule (mac/auto.py): Mondays and Thursdays from 08:00, Run now, one retry, and the
+"""Test of the suggested agents' schedule (mac/auto.py): the morning after the third recorded day, then Mondays and Thursdays from 08:00, Run now, one retry, and the
 last agents kept when a run goes wrong. No model is called. Needs the Mac app's Python:
 
     ~/.delegate/.venv/bin/python dashboard/tests/test_find_schedule.py
@@ -33,7 +33,8 @@ ran, result, clock = [], [None], [0.0]
 auto.time.time = lambda: clock[0]
 auto.review.waiting = lambda day: False
 auto.spend.today_total = lambda: 0
-auto.M.all_days = lambda: [1, 2, 3, 4]
+day = dt.date
+auto.M.all_days = lambda: [day(2026, 12, n) for n in (17, 18, 19, 20)]
 
 
 def finder(log):
@@ -81,8 +82,41 @@ today.request_find()
 ok(not auto.FIND_NOW.exists(), "12 Run now while it runs: not run twice")
 at("2027-01-11 08:05")
 ok(auto.find_status()["state"] == "failed", "13 a run cut off by a restart shows as failed")
-auto.M.all_days = lambda: [1]
+auto.M.all_days = lambda: [day(2027, 1, 13)]
 ok(not at("2027-01-14 09:00"), "14 too few recorded days: waits")
+
+# a new install: recording since Wed 23 Dec, nothing found yet
+recorded = []
+auto.M.all_days = lambda: sorted(day(2026, 12, n) for n in recorded)
+
+
+def fresh(*days):
+    (Path(TMP) / "agent_ideas.json").unlink(missing_ok=True)
+    auto.STATE.write_text(json.dumps({"find": {"since": T("2026-12-23 09:00")}}))
+    recorded[:] = days
+
+
+def plan(s):
+    x = auto.find_status(T(s))
+    return [d[-2:] for d in x["plan"]], dt.datetime.fromtimestamp(x["next"]).strftime("%a %d %H:%M")
+
+
+fresh()
+ok(plan("2026-12-23 09:01") == (["23", "24", "25"], "Sat 26 08:00"), "17 nothing recorded yet: today is the first day")
+fresh(23)
+ok(plan("2026-12-24 07:00") == (["23", "24", "25"], "Sat 26 08:00") and not at("2026-12-24 09:00"), "18 day 2 is a Thursday: too soon, no look")
+fresh(23, 24, 28)
+ok(plan("2026-12-28 09:00") == (["23", "24", "28"], "Tue 29 08:00") and not at("2026-12-28 09:00"), "19 days off are not counted, and day 3 must be over, even on a Monday")
+fresh(23, 24, 25)
+ok(not at("2026-12-26 07:59") and at("2026-12-26 08:01") and not at("2026-12-26 08:02") and not at("2026-12-27 12:00"), "20 the morning after day 3: the first look, once")
+ok("plan" not in auto.find_status() and dt.datetime.fromtimestamp(auto.find_status()["next"]).strftime("%a %d") == "Mon 28", "21 then the usual days")
+fresh(23, 24, 25)
+ok(auto.find_status(T("2026-12-26 10:00"))["next"] == T("2026-12-26 10:00"), "22 due and the Mac just opened: today")
+result[0] = "no internet"
+ok(at("2026-12-26 10:00") and not at("2026-12-26 10:30") and at("2026-12-26 11:01") and not at("2026-12-27 12:00") and at("2026-12-28 08:00"),
+   "23 a failed first look is tried once more, then on the next usual day")
+result[0] = None
+at("2026-12-28 09:01")
 
 import agent_ideas as A  # noqa: E402
 A.OUT_JSON.write_text(json.dumps({"agents": [{"name": "Kept"}], "found": "2027-01-11 08:00"}))

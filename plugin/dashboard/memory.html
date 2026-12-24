@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory</title>
+<title>Watch</title>
 <style>
 :root{--bg:#F6F5F2;--card:#FFFFFF;--line:#E4E2DC;--soft:#F1EFEA;--ink:#1C1C1A;--ink2:#3A3935;--mut:#65635D;--faint:#B9B6AD;
   --blue:#1D4ED8;--bluebg:#F5F8FF;--green:#1F6B3A;--greenbg:#E6F4EA;--amber:#8A4B00;--amberbg:#FFF4E0;--red:#9B2C22;--btnbd:#D6D3CB;--pri:#1D4ED8;color-scheme:light dark}
@@ -16,10 +16,9 @@ button{font:inherit}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--btnbd);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;font-size:13px;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
 .pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.pri:hover{border-color:var(--pri);filter:brightness(1.08)}
-/* the strip under the top bar, the one live thing on the page, light or dark like the dashboard under it: Learning (a slow
-   breathing dot, today's moments, and until the day's first topics, when they come) or Paused, and when the day was last
-   sorted, with Update now beside it; on the right Private ▾, which says where it's kept and holds Pause and Resume, then
-   Share. Always one line: as the window narrows the moments go, Update now keeps only its icon, then Share its first word */
+/* Memory's status (Learning or Paused, Update now, Pause) is on the dashboard's own row, beside the dates
+   (memory/today.html memStatus). The pages under it (a topic, an earlier day, an agent) have no such row, so while
+   paused this strip says so there, with Resume */
 :root{--ms-bg:#F5F8FF;--ms-bd:#DCE5FB;--ms-tx:#3A3935;--ms-ink:#1C1C1A;--ms-mut:#65635D;--ms-pill:#FFFFFF;--ms-pilltx:#3A3935;--ms-hov:#E8EEFC;--ms-blue:#1D4ED8;--ms-amber:#B7791F;--ms-green:#1F8A4C;--ms-pbg:#FFF8EC;--ms-pbd:#F0DDB8;--ms-phov:#FBEBD0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ms-bg:#232a37;--ms-bd:#34405a;--ms-tx:#c3c8d4;--ms-ink:#ecebe6;--ms-mut:#a3a8b4;--ms-pill:#1f2430;--ms-pilltx:#d7dbe4;--ms-hov:#2c3546;--ms-blue:#9db8f5;--ms-amber:#fac775;--ms-green:#8fd1a8;--ms-pbg:#2b2720;--ms-pbd:#4a3f2c;--ms-phov:#3a3326}}
 :root[data-theme=dark]{--ms-bg:#232a37;--ms-bd:#34405a;--ms-tx:#c3c8d4;--ms-ink:#ecebe6;--ms-mut:#a3a8b4;--ms-pill:#1f2430;--ms-pilltx:#d7dbe4;--ms-hov:#2c3546;--ms-blue:#9db8f5;--ms-amber:#fac775;--ms-green:#8fd1a8;--ms-pbg:#2b2720;--ms-pbd:#4a3f2c;--ms-phov:#3a3326}
@@ -27,27 +26,11 @@ button{font:inherit}
 .ms .lv{display:flex;align-items:center;gap:10px 14px;min-width:0;overflow:hidden}
 .ms.pause{background:var(--ms-pbg);border-bottom-color:var(--ms-pbd)}
 .ms .dot{width:8px;height:8px;border-radius:50%;background:var(--ms-blue);flex:none}
-.ms .dot.on{animation:breathe 3.2s ease-in-out infinite}.ms .dot.pau{background:var(--ms-amber)}
-@keyframes breathe{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.ms .dot.pau{background:var(--ms-amber)}
 .ms b{font-weight:600;color:var(--ms-ink)}.ms .mut{color:var(--ms-mut)}.ms .num{font-variant-numeric:tabular-nums}
-.ms .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--ms-bd);border-radius:999px;background:var(--ms-pill);color:var(--ms-pilltx)}
-.ms .prog{display:inline-flex;align-items:center;gap:8px}
-.ms .bar{width:110px;height:4px;border-radius:2px;background:var(--ms-bd);overflow:hidden}.ms .bar i{display:block;height:100%;background:var(--ms-blue);transition:width 1.5s}
 .ms .end{margin-left:auto;position:relative;flex:none;display:flex;align-items:center;gap:8px}
 .ms .pv{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font-size:12.5px;cursor:pointer}
 .ms .pv:hover,.ms .pv[aria-expanded=true]{background:var(--ms-hov)}.ms.pause .pv{border-color:var(--ms-pbd)}.ms.pause .pv:hover,.ms.pause .pv[aria-expanded=true]{background:var(--ms-phov)}
-.ms .sh{text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border:0;border-radius:8px;background:#6E4FD6;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
-.ms .sh:hover{background:#5B3FC0}.ms .sh svg{flex:none}
-.ms .pv i{width:7px;height:7px;border-radius:50%;background:var(--ms-green)}.ms.pause .pv i{background:var(--ms-amber)}
-.ms .pp{position:absolute;right:0;top:38px;z-index:10;width:300px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.18);white-space:normal;color:var(--ink2);line-height:1.45;display:flex;flex-direction:column;gap:10px}
-.ms .pp .mut{color:var(--mut);font-size:12.5px}
-.ms .pp .chs{display:flex;flex-wrap:wrap;gap:6px}
-.ms .pp button{min-height:30px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;font-size:12.5px}
-.ms .pp button:hover{background:var(--soft)}
-.ms .pp code{display:block;padding:6px 8px;border-radius:6px;background:var(--soft);color:var(--ink2);font:12px ui-monospace,Menlo,monospace}
-@media (prefers-reduced-motion:reduce){.ms .dot.on{animation:none}}
-@media (max-width:900px){.ms .prog,.ms .ver,.ms .wide{display:none}}
-@media (max-width:680px){.ms .mid{display:none}}
 /* the embedded dashboard fills what's left of the window */
 .mf{display:block;width:100%;height:calc(100vh - 101px);border:0;background:var(--bg)}
 body.tb-has-act .mf{height:calc(100vh - 149px)}
@@ -74,14 +57,14 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
 .perm .opt{font-size:12px;color:var(--mut)}
 .empty{padding:48px;text-align:center;color:var(--mut)}
 @media (max-width:640px){.ms{padding:5px 12px}}
-.ms .pill.warn{background:#fff4d6;color:#5a3d00;border-color:#f0d58a}@media(prefers-color-scheme:dark){.ms .pill.warn{background:#3a2c05;color:#ffe3a1;border-color:#6b5310}}
-.ms .upd{display:inline-flex;align-items:center;gap:10px;flex:none;color:var(--ms-mut);font-size:13px;font-variant-numeric:tabular-nums}.ms .upd.bad{color:var(--ms-amber)}
-.ms .upd .cu{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 9px;border:1px solid var(--ms-bd);border-radius:8px;background:transparent;color:var(--ms-pilltx);font:inherit;cursor:pointer}.ms .upd .cu:hover:enabled{background:var(--ms-hov)}.ms .upd .cu:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
 <header id="topbar" data-page="memory" data-poll></header>
 <script src="topbar.js"></script>
+<script src="runpath.js"></script>
+<script src="steps.js"></script>
+<script src="inbox-items.js"></script>
 <div id="app"><div class="empty">Loading…</div></div>
 <script>
 /* Memory: the dashboard of Delegate for Mac (the menu-bar app that records how you work and builds your memory),
@@ -89,12 +72,10 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
      not installed / unsupported  what it is in a line, and Install (copies the line for the chat); privacy folded under it
      not running                  a card: open the app
      setting up                   a card: the permissions, as the app's own setup window has them
-     paused / recording           the strip (Learning or Paused, with today's moments from the app's data),
-                                  then the Memory pages (memory/today.html, this server's /today?embed=1) in a frame
+     paused / recording           the Watch pages (memory/today.html, this server's /today?embed=1) in a frame
    The pages keep its own pages; when it moves to another page it says so ({memory: {path, title}}) and this
    page keeps that in its address (?at=), so refresh and back stay put. Inside the board the dashboard hides its own
-   header: Private ▾ in the strip pauses it ({delegate: {pause: minutes}} / {delegate: {resume: true}}, sent to the
-   frame, which writes the app's pause file), and the top bar's button is "Build an agent" (the agent ideas, {delegate: {go:
+   header, this page sends it the app's status ({delegate: {status: …}}) for its own row (Learning ▾) and headline (Share), and the top bar's button is "Build an agent" (the agent ideas, {delegate: {go:
    'ideas'}}), with Ask your memory (copies a line for the Claude chat) and Open in a browser (the server's /open) under ▾. */
 (function () {
   var app = document.getElementById('app'), M = null, SIG = '', frame = null, frameBase = '';
@@ -136,41 +117,9 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     }
     return '';
   }
-  var privOpen = false, askedAt = 0, askedFrom = null;   // Update now: pressed when, and the update shown then
-  var PAUSES = [['15 min', 15], ['1 hour', 60], ['4 hours', 240], ['Until I resume', 0]];   // as in the menu-bar app
-  // when the day was last sorted into blocks and topics, when it next will be, and doing it now
-  function updated(L) {
-    var busy = L.update === 'running' || L.update === 'asked' || (askedAt && L.updated_at === askedFrom && L.update !== 'failed' && Date.now() - askedAt < 90000);
-    if (!busy) askedAt = 0;
-    var next = L.next_at > L.now ? 'next ' + clock(L.next_at) : 'next when there’s something new';
-    var bad = L.update === 'failed' && !busy, t = busy ? 'Updating…' : bad ? 'Update didn’t finish' : L.updated_at ? 'Updated ' + clock(L.updated_at) : 'Not updated yet';
-    var tip = busy ? 'Takes a minute or two' : bad ? next.replace('next', 'Tries again') : next.replace('next', 'Next update');
-    return '<span class="upd' + (bad ? ' bad' : '') + '" title="' + esc(tip) + '. Your work is sorted into blocks and topics, and the day summed up, every hour when there’s something new"><span role="status">' + esc(t) + '</span><button type="button" class="cu" data-catchup="1" aria-label="Update now"' + (busy ? ' disabled' : '') + '><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg><span class="wide">Update now</span></button></span>';
-  }
   function strip(m) {
-    var L = m.live || null, h = '', paused = m.view === 'paused';
-    if (paused) {
-      h = '<span class="dot pau"></span><b>Paused</b><span class="mut">' + (m.paused_until ? 'until ' + esc(clock(m.paused_until)) : 'until you resume') + ' · nothing new is noted</span>';
-    } else {
-      var first = L && !L.topics_ready;
-      h = '<span class="dot on"></span><b>' + (first ? 'Learning how you work' : 'Learning') + '</b>';
-      if (L && L.moments != null) h += '<span class="mut num wide">' + esc(Number(L.moments).toLocaleString()) + ' moments today</span>';
-      if (first && L.topics_at) {
-        var left = Math.max(0, L.topics_at - L.now), pct = Math.max(4, Math.min(100, Math.round((1 - left / 1800) * 100)));
-        h += '<span class="prog">First topics ~' + esc(clock(L.topics_at)) + '<span class="bar"><i style="width:' + pct + '%"></i></span></span>';
-      }
-      // memory behind: steps with no notes yet, well past the 15 minutes a batch waits
-      if (L && L.waiting && L.behind_min >= 30) h += '<span class="pill warn" title="What you do is noted in batches, about 15 minutes after it happens">Memory is ' + esc(L.behind_min) + ' min behind' + (L.tick_quiet_min >= 10 ? ' · Delegate for Mac may need a restart' : '') + '</span>';
-      if (!L) h += '<span class="mut ver">· Delegate for Mac' + (m.version ? ' ' + esc(m.version) : '') + ' · kept in ' + esc(m.home) + '</span>';
-    }
-    var up = paused || !L || !L.moments || L.update === undefined ? '' : updated(L), kept = m.home + '/memory', panel = !privOpen ? '' : '<div class="pp" role="dialog" aria-label="Memory">' +
-      (paused ? '<b>' + (m.paused_until ? 'Paused until ' + esc(clock(m.paused_until)) : 'Paused until you resume') + '</b><div><button type="button" data-resume="1">Resume learning</button></div>'
-        : '<b>Memory is on</b><div class="mut">Pause learning for</div><div class="chs">' +
-          PAUSES.map(function (p) { return '<button type="button" data-pause="' + p[1] + '">' + esc(p[0]) + '</button>'; }).join('') + '</div>') +
-      '<div class="mut">Private and local: stored only on this computer.</div><code>' + esc(kept) + '</code></div>';
-    return '<div class="ms' + (paused ? ' pause' : '') + '"><span class="lv" role="status" aria-live="off">' + h + '</span>' + up + '<span class="end"><button type="button" class="pv" data-priv="1" aria-haspopup="dialog" aria-expanded="' + privOpen + '"><i></i>' + (paused ? 'Paused' : 'Private') + ' ▾</button>' +
-      (paused ? '' : '<a class="sh" href="share-memory.html" title="Pick what goes in, then make a zip to pass on: your work steps for event mining, without personal areas, anything heard, screenshots or real names"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2M5 5l3-3 3 3"/><path d="M3 9v4h10V9"/></svg><span>Share<span class="mid"> with a colleague</span></span></a>') +
-      panel + '</span></div>';
+    return '<div class="ms pause"><span class="lv" role="status" aria-live="off"><span class="dot pau"></span><b>Paused</b><span class="mut">' + (m.paused_until ? 'until ' + esc(clock(m.paused_until)) : 'until you resume') +
+      '</span></span><span class="end"><button type="button" class="pv" data-resume="1">Resume</button></span></div>';
   }
   function frameSrc(m) {
     var o = new URL(m.dashboard);
@@ -180,10 +129,10 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
   function render() {
     if (!M) return;
     var live = M.view === 'recording' || M.view === 'paused';
-    var sig = privOpen + '|' + M.view + '|' + M.version + '|' + M.paused_until + '|' + (M.dashboard || '') + '|' + JSON.stringify(M.permissions) + '|' + JSON.stringify(M.live);
+    var sig = M.view + '|' + M.version + '|' + M.paused_until + '|' + (M.dashboard || '') + '|' + JSON.stringify(M.permissions) + '|' + JSON.stringify(M.live);
     if (sig === SIG) return; SIG = sig;
     setActs(live);
-    if (!live) { frame = null; frameBase = ''; privOpen = false; app.innerHTML = cardFor(M); return; }
+    if (!live) { frame = null; frameBase = ''; app.innerHTML = cardFor(M); return; }
     // keep the frame (and where the person is in it) across polls; only the status line is redrawn
     var base = M.dashboard;
     if (!frame || frameBase !== base) {
@@ -192,12 +141,12 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     }
     document.getElementById('ms').outerHTML = strip(M);
     var s = app.querySelector('.ms'); if (s) s.id = 'ms';
-    // the status line belongs to the Memory tab's two views (your activity, suggested agents) and today's page; any other
-    // sub page (a topic, an earlier day, an agent idea) goes without it, unless paused
-    app.classList.toggle('ms-off', M.view !== 'paused' && !onHome());
+    app.classList.toggle('ms-off', M.view !== 'paused' || onHome());
+    sendStatus();
   }
-  function onHome() { try { var q = new URL(at || '/today', 'http://x').searchParams, d = new Date();
-    return !q.get('p') || q.get('p') === 'ideas' || q.get('p') === 'day' && (!q.get('day') || q.get('day') === d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); } catch (e) { return true; } }
+  function sendStatus() { if (M) tell({status: {view: M.view, paused_until: M.paused_until, home: M.home, live: M.live || null}}); }
+  // the tab's two views, your activity and suggested agents
+  function onHome() { try { var p = new URL(at || '/today', 'http://x').searchParams.get('p'); return !p || p === 'ideas'; } catch (e) { return true; } }
   // the top bar's button on this tab, while the dashboard is there: Build an agent; Ask your memory and Open in a browser under ▾
   var ASKS = [['ask', 'Ask anything', 'Copies a line: add your question', 'From my memory'], ['week', 'Summarise my week', 'What you got done, in a few lines', 'Summarise my week from my memory'],
     ['standup', 'Draft my standup', 'Done · Next · Waiting on', 'Draft my standup from my memory']];
@@ -227,9 +176,10 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     if (!frame || ev.source !== frame.contentWindow || !M || !M.dashboard) return;
     if (ev.origin !== new URL(M.dashboard).origin) return;
     var d = ev.data && ev.data.memory; if (!d) return;
+    if (d.poll === true) { setTimeout(poll, 300); setTimeout(poll, 1500); return; }   // it paused or resumed: show it at once
     // a line a button copies for the chat: the known ones with their own note, any other with a general one
     if (typeof d.copy === 'string') {
-      if (/^delegate add workflow: \S/.test(d.copy) && d.copy.length <= 600 && d.copy.indexOf('\n') < 0 && window.TopBar)
+      if (/^delegate add (workflow|agent): \S/.test(d.copy) && d.copy.length <= 600 && d.copy.indexOf('\n') < 0 && window.TopBar)
         TopBar.copy(d.copy);
       // an agent's Build it, once Investigate has written its build.json: only the line naming its own folder
       else if (/^delegate build agent "[^"\n]{1,200}": folder ~\/[\w.\/-]+\/$/.test(d.copy) && window.TopBar)
@@ -250,7 +200,7 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
       else if (/^Make the change from the agent idea "[^"\n]{1,200}"\. Follow ~\/[\w.\/-]+\/prompts\/make-change\.md, folder ~\/[\w.\/-]+\/ \(make the change\)\.$/.test(d.copy) && window.TopBar)
         TopBar.copy(d.copy);
       // an update's Publish: publish the workflow, first taking out any change unticked
-      else if (/(^|\. Then )delegate publish workflow [\w-]+$/.test(d.copy) && window.TopBar)
+      else if (/(^|\. Then )delegate publish (workflow|agent) [\w-]+$/.test(d.copy) && window.TopBar)
         TopBar.copy(d.copy);
       // any other line a button copies for the chat still shows here, so a click always gives the line
       else if (d.copy.length && d.copy.length <= 4000 && window.TopBar)
@@ -261,20 +211,14 @@ body.tb-has-act .mf{height:calc(100vh - 149px)}
     at = d.path;
     var q = new URLSearchParams(location.search); q.set('at', at);
     history.replaceState(null, '', location.pathname + '?' + q.toString());
-    if (M) app.classList.toggle('ms-off', M.view !== 'paused' && !onHome());
-    document.title = 'Memory' + (d.title && !/· Memory$/.test(d.title) ? ' · ' + String(d.title).replace(/^Delegate · /, '') : '');
+    if (M) app.classList.toggle('ms-off', M.view !== 'paused' || onHome());
+    sendStatus();
+    document.title = 'Watch' + (d.title && !/· Watch$/.test(d.title) ? ' · ' + String(d.title).replace(/^Delegate · /, '') : '');
   });
   app.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-copy]'); if (b && window.TopBar) { TopBar.copy(b.getAttribute('data-copy'), b); return; }
-    if (ev.target.closest('[data-priv]')) { privOpen = !privOpen; SIG = ''; render(); return; }
-    var cu = ev.target.closest('[data-catchup]');
-    if (cu) { tell({catchup: true}); askedAt = Date.now(); askedFrom = M && M.live ? M.live.updated_at : null; SIG = ''; render(); return; }
-    var p = ev.target.closest('[data-pause],[data-resume]');
-    if (p) { tell(p.dataset.resume ? {resume: true} : {pause: +p.dataset.pause}); privOpen = false; SIG = ''; render(); setTimeout(poll, 700); setTimeout(poll, 2000); }
+    if (ev.target.closest('[data-resume]')) tell({resume: true});
   });
-  // a click anywhere else closes Private (capture: the top bar redraws itself on a click, which would lose the target)
-  document.addEventListener('click', function (ev) { if (privOpen && !ev.target.closest('.ms .end')) { privOpen = false; SIG = ''; render(); } }, true);
-  document.addEventListener('keydown', function (ev) { if (privOpen && ev.key === 'Escape') { privOpen = false; SIG = ''; render(); var b = app.querySelector('.pv'); if (b) b.focus(); } });
   function poll() {
     fetch('memory.json?ts=' + Date.now(), {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j) { M = j; render(); } })

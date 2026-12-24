@@ -25,7 +25,7 @@ export MIGRATION_NOTE
 # started), so a folder's first edit is a draft the board can show and compare.
 python3 -I "$SCRIPTS/skill_history.py" start --quiet >/dev/null 2>&1
 python3 -I "$SCRIPTS/build_board.py" >/dev/null 2>&1      # rebuild now, so the board is current before it opens
-# refresh the Builder (rule text quoted live from each SKILL.md) in the background: it reads the skill history with
+# refresh the Build page (rule text quoted live from each SKILL.md) in the background: it reads the skill history with
 # hundreds of git calls (~25s), and the app cancels this hook at 30s, which used to kill live.py below before it could
 # start the run's trace and brief. The page picks the new data up when it lands.
 nohup python3 -I "$SCRIPTS/build_workflows.py" >/dev/null 2>&1 &

@@ -314,7 +314,7 @@
       "If: new stories": [
         {
           "k": "inbox",
-          "t": "Each story gets a workflow ID, so it is never summarised twice"
+          "t": "Each story gets a run ID, so it is never summarised twice"
         },
         {
           "k": "next",

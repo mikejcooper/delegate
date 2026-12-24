@@ -790,7 +790,7 @@ def wake(tid, p, sub):
     else:
         what = "%d new" % p["n"] if p["n"] else "a full page"
     by = "the daily sweep" if p.get("sweep") else p["source"]
-    import models   # the model picked for this workflow on the Builder
+    import models   # the model picked for this workflow on the Build page
     mo = models.chosen(tid)
     line = "delegate run triggers %s: (woken: since %s, by %s's watcher, %s)" % (tid, p["since"], by, what)
     os.makedirs(RUNS, exist_ok=True)

@@ -5,7 +5,7 @@
   2  "my guess" anywhere in a source makes the rule a guess; the source itself is kept
   3  a skill's ## Rules are read with their step and source; an older ## Rules without either is not the Playbook's
   4  what new_workflow writes reads back the same, and a rule nobody sourced stays "Not recorded"
-  5  a rule goes under its step; one with no step comes first, under Whole workflow
+  5  a rule goes under its step; one with no step comes first, under Whole agent
   6  changing a workflow: a retitled step's rules follow it, and steps changed with no rule changed says so
   7  a "#channel" in a Definition is text, "# note" is a comment
   8  a kind's rules that name no step it has are not lost
@@ -90,14 +90,14 @@ ok(got == [("Old one.", "Claude chose", "v2"), ("No source.", "Not recorded", "v
 wb = dict(W, path=[{"key": "a", "title": "Pick it", "short": "x"}, {"key": "c", "title": "Last", "short": "x"}],
           steps=[{"key": "a", "title": "Pick it"}, {"key": "b", "title": "In a branch"}, {"key": "c", "title": "Last"}])
 B.step_playbook({"workflows": [wb]})
-ok([x["title"] for x in wb["playbook"]] == ["Whole workflow", "Pick it", "In a branch", "Last"], "5 a step inside a choice gets its own row, in order")
+ok([x["title"] for x in wb["playbook"]] == ["Whole agent", "Pick it", "In a branch", "Last"], "5 a step inside a choice gets its own row, in order")
 skill(f"# X\n\n## Rules\n{body}\n\n## Report\nx\n")
 
 st = lambda k, t: {"key": k, "title": t, "short": "x"}
 w = dict(W, path=[st("a", "Pick it"), st("b", "Write it?")])
 B.step_playbook({"workflows": [w]})
 got = [(x["title"], len(x.get("rules") or [])) for x in w["playbook"]]
-ok(got == [("Whole workflow", 2), ("Pick it", 1), ("Write it?", 1)], f"5 under their steps: {got}")
+ok(got == [("Whole agent", 2), ("Pick it", 1), ("Write it?", 1)], f"5 under their steps: {got}")
 entries.skill_file = real
 
 orig = {"rules": body, "steps": {"a": ["Pick it", "old"], "b": ["Write it?", "t"]}}

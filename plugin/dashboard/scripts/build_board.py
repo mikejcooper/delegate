@@ -160,10 +160,9 @@ def load_run(path, now, open_id=None):
         "try_real": bool(header.get("try_real")),  # a try for real: every step ran, sends and saves included
         "sample": bool(header.get("sample")),      # a try on a sample from the workflow's own examples: nothing real read
         "named": header.get("trigger", ""),        # the trigger the request's phrase names (known before its match line)            # a try of a new workflow: real reads, every send held back
-        "workflow": header.get("workflow", ""),    # the board workflow a request names ("test workflow …"): the Builder follows it
+        "workflow": header.get("workflow", ""),    # the board workflow a request names ("test workflow …"): the Build page follows it
         "watch": bool(header.get("watch")),
         "from": header.get("from", ""),            # where its line was copied on the board: builder, inbox, welcome
-        "first": bool(header.get("first")),        # the first run, from the welcome: its Inbox row opens by itself        # a run of one workflow (a try, a test, run or rerun): watched on the Builder
         "wf": header.get("wf", ""),                # repeatable workflow ID (wf-xxxxxxxx), when the dispatcher gave one
         "item": header.get("item", ""),
         "attempt": header.get("attempt"),

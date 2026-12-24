@@ -1,6 +1,6 @@
 """Reviews over memory as you work, plus the evening catch-up.
 
-  EVERY HOUR there is something new (auto.py), or when asked (Update now, on the Memory page): update_day, for today
+  EVERY HOUR there is something new (auto.py), or when asked (Update now, on the Watch page): update_day, for today
   and whatever the last recorded day before it still had waiting:
       make_blocks (Sonnet, Haiku): the steps since the last block become blocks with explainers
       tag_day (Haiku): the new blocks' topics and the day's summary, in one call
@@ -226,7 +226,10 @@ def seed_types(log=print):
     if M.TYPES.exists():
         return
     days = A.days_in_memory()[-7:]
-    text, _, _, c = claude("sonnet", SEED_PROMPT, "\n\n".join(M.day_blocks_text(d) for d in days))
+    log_text = "\n\n".join(filter(None, (M.day_blocks_text(d).strip() for d in days)))
+    if not log_text:                                       # the first day, before any block: nothing to read yet
+        return
+    text, _, _, c = claude("sonnet", SEED_PROMPT, log_text)
     t = reply_json(text)
     today = dt.date.today().isoformat()
     for kind in ("areas", "activities"):
@@ -581,7 +584,7 @@ def _update_state(**k):
 
 def update_day(day, log=print):
     """The hourly update: blocks, then their topics and the day's summary, for the day before's leftovers and the day.
-    The Memory page shows when it last finished (live_status.py)."""
+    The Watch page shows when it last finished (live_status.py)."""
     now = time.time()
     _update_state(running=now)
     try:
@@ -592,7 +595,9 @@ def update_day(day, log=print):
     except BaseException:
         _update_state(running=None, failed=time.time())
         raise
-    _update_state(running=None, failed=None, last=time.time())
+    # a new install with no block yet has had no update: "last" would hide when the first topics come, and hold them an hour
+    done = any(blocks_path(d).exists() for d in M.all_days())
+    _update_state(running=None, failed=None, **({"last": time.time()} if done else {}))
     return cost
 
 

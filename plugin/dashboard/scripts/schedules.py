@@ -11,7 +11,7 @@ scheduled-task calls; the dispatcher asks `window` at the start of a scheduled r
     schedules.py pause|resume|remove <workflow>
                          prints the task ids to pause, resume or delete
     schedules.py synced <workflow>
-                         its scheduled tasks are now on the model and effort picked on the Builder (models.py)
+                         its scheduled tasks are now on the model and effort picked on the Build page (models.py)
     schedules.py list    every schedule, with its next run
     schedules.py window <trigger> [--now ISO]
                          for a scheduled run: when it was due, whether it is late, and how far back to look
@@ -283,7 +283,7 @@ def cmd_window(a):
     fmt = lambda t: t.astimezone().strftime("%a %H:%M") if t else ""
     import models
     mo, on = models.chosen(a.trigger), (cur or {}).get("runs_on", "")
-    # the user picked another model on the Builder since the task was set: this run is still on the old one, the next
+    # the user picked another model on the Build page since the task was set: this run is still on the old one, the next
     # won't be. With no pick of theirs the task is left alone
     task = {} if not cur or on == models.words(mo) or not models.picked(a.trigger) else {"update_task": {
         "tasks": cur.get("tasks", []), "model": mo["id"], "effort": mo["effort"],

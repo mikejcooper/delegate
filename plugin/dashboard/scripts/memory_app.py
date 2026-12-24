@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""What the memory manager (core-memory) does to Delegate for Mac, the menu-bar app behind the Memory tab. Each
+"""What the memory manager (core-memory) does to Delegate for Mac, the menu-bar app behind the Watch tab. Each
 command either only reads or changes one thing; the installer itself is run by the skill, after the user's yes.
 
-    memory_app.py status             the Memory tab's status (memory_status.py), as JSON
+    memory_app.py status             the Watch tab's status (memory_status.py), as JSON
     memory_app.py source             where the app's installer is: {"found", "folder", "install", "uninstall", "from"}
     memory_app.py source <folder>    remembers that folder as the installer's (settings.json "memory_source")
     memory_app.py pause [<minutes>]  pauses recording, for that long or until resumed (the pause file the app watches)

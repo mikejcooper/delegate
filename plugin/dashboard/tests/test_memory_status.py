@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Test of memory_status.py (the Memory tab's /memory.json) on a throwaway ~/.delegate. Nothing real is touched.
+"""Test of memory_status.py (the Watch tab's /memory.json) on a throwaway ~/.delegate. Nothing real is touched.
 
 Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac keeps, and checks the view:
   1  nothing there: not installed
   2  state.json says recording, but names no running app: not running
   3  state.json's pid has gone (the app has quit): not running
-  4  recording, the app running: recording, and the Memory pages' address (the board's own); an app from before
+  4  recording, the app running: recording, and the Watch pages' address (the board's own); an app from before
      0.16.1 (its server's pid in dashboard.json) still counts
   5  paused until a time: paused, with that time
   6  needs setup: setting up, with each permission in the app's setup order, required ones first
@@ -14,7 +14,7 @@ Writes, in a temp folder pointed to by DELEGATE_HOME, the files Delegate for Mac
   9  the server answers /memory.json with it
  10  memory_app.py finds the installer: the plugin's own code (mac/) with nothing set; DELEGATE_MAC_SOURCE first
  11  pause, pause for a time and resume write the pause file as the app's menu does; not running: nothing written
- 12  the board opens on the Memory tab for core-memory
+ 12  the board opens on the Watch tab for core-memory
  13  the strip's live numbers come from the app's data: today's moments and apps, the last app, nothing else
  14  and how far memory is behind: steps not reviewed yet, and since when
 
@@ -78,7 +78,7 @@ def main():
     write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True, "pid": me})
     s = ms.status()
     ok(s["view"] == "recording" and s["dashboard"] == "/today?embed=1" and s["version"] == "2.0.1",
-       "4 recording, the app running: the Memory pages' address and version")
+       "4 recording, the app running: the Watch pages' address and version")
     write(tmp, "state.json", {"version": "2.0.1", "state": "recording", "setup_done": True})
     write(tmp, "dashboard.json", {"port": 8971, "pid": me, "started": 1})
     ok(ms.status()["view"] == "recording", "4 an older app (its server's pid in dashboard.json): running")
@@ -118,7 +118,7 @@ def main():
         with urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/memory.json?ts=1", timeout=5) as r:
             got = json.loads(r.read())
         ok(got["view"] == "recording" and got["dashboard"] == f"http://127.0.0.1:{srv.server_address[1]}/today?embed=1",
-           "9 the server answers /memory.json, the Memory pages at its own address")
+           "9 the server answers /memory.json, the Watch pages at its own address")
     finally:
         srv.shutdown()
 
@@ -181,7 +181,7 @@ def main():
     # 12
     import board_section
     ok(board_section.section("delegate:core-memory", "set up memory").endswith("/memory.html"),
-       "12 core-memory opens the board's Memory tab")
+       "12 core-memory opens the board's Watch tab")
 
     print()
     print("all passed" if not FAILS else f"{len(FAILS)} failed")

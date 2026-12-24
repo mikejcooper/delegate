@@ -535,7 +535,7 @@ def _build_one(folder, B, agent_id, draft_only=False, stem=None, pre=None, sched
                     + draft["draft"]["trigger"]["starts_on"][0]), None
     nm = draft["draft"]["naming"]
     pub = N.cmd_publish(types.SimpleNamespace(workflow=stem, category=None, category_name=None, category_meaning=None,
-                                              short=None, skill=None, message=f"New workflow, built from the agent idea \"{B.get('agent', '')}\""))
+                                              short=None, skill=None, message=f"New agent, built from the agent idea \"{B.get('agent', '')}\""))
     out.update(published=pub["published"], version=pub["version"], page=pub["page"],
                saved_connections=pub.get("saved_connections", []))
     when = B["trigger"].get("when") if B["trigger"].get("kind") == "schedule" else None

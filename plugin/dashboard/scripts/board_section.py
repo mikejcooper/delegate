@@ -4,13 +4,13 @@
     board_section.py <skill> [<the words it was called with>]
 
 Prints one URL, or nothing for a skill that has no board page of its own (the dispatcher's page is on_skill_start.sh's).
-  core-architect      the Builder on the workflow its words name (by skill name, id or short name); a new
+  core-architect      the Build page on the workflow its words name (by skill name, id or short name); a new
                       workflow or an import: the new-workflow page; a connection: the Connections page; else Home
   core-connections    the Connections page
-  core-renamer        the Builder on the workflow its words name; a connection: the Connections page; else Home
-  core-sharer         the Builder on the workflow its words name (its Share tab when sharing); a debugging copy
+  core-renamer        the Build page on the workflow its words name; a connection: the Connections page; else Home
+  core-sharer         the Build page on the workflow its words name (its Share tab when sharing); a debugging copy
                       ("debug <slug>"): its page; else Home
-  core-memory         the Memory tab
+  core-memory         the Watch tab
 Changes nothing.
 """
 import os
@@ -71,7 +71,7 @@ def section(skill, words):
             return viewer + wid
         if re.search(r"\bconnection\b", low):
             return viewer + "connections"
-        if re.search(r"\b(add a workflow|new workflow|when:|trigger:|import)\b", low):
+        if re.search(r"\b(add (a )?(workflow|agent)|new (workflow|agent)|when:|trigger:|import)\b", low):
             return viewer + "new"
         return viewer + "home"
     return ""

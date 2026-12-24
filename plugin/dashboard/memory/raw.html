@@ -536,7 +536,7 @@ async function goBlock(day, first){     // open a block on any day: at once from
   await loadDay(true);
   if (curB === first && $("#day").value === day) { const y = $("#detail").scrollTop; openB(first); $("#detail").scrollTop = y; }
 }
-// topics (topics.json): one per block, with the minutes the Memory page counts
+// topics (topics.json): one per block, with the minutes the Watch page counts
 const topicById = id => topicData.topics.find(t => t.id === id);
 const AREA_PALETTE = ["#2D6FB3", "#D9480F", "#0F766E", "#7C3AED", "#65A30D", "#DB2777", "#CA8A04", "#0891B2",
                       "#B91C1C", "#4338CA", "#15803D", "#A16207", "#475569", "#9333EA"];
@@ -666,7 +666,7 @@ const CALLDOC = {
     in: [["AREAS, TOPICS", "Every area, and each topic seen in the last two weeks, with what it covers"], ["NEW BLOCKS", "Each new block's number, ID, title and steps"], ["THE DAY SO FAR", "One line per block for the whole day: part of the day, time, area, what was done, minutes"]],
     sep: "\t", out: [["Block", "Its number"], ["ID", "Its first capture. Both must match, or the block is asked for again"], ["Topic", "Name and code. A new one adds its area and what it covers"]],
     more: [["SUMMARY", "Then the summary: a headline, 1 to 4 bullets for each part of the day, and the main thing done in each area"]],
-    next: ["time", "Topics fill the Topics tab and the Memory page, and give each agent's time. The summary is only for you to read."]},
+    next: ["time", "Topics fill the Topics tab and the Watch page, and give each agent's time. The summary is only for you to read."]},
   pick: {name: "Pick agents", model: "Sonnet", when: "Mondays and Thursdays, over the last 7 recorded days", from: "WHAT ALREADY EXISTS:\n",
     why: "Discover's main call. It reads the last 7 days of blocks, lists what you were trying to achieve, then works out which agents are worth building. It can't see older days, so each earlier agent is sent along with its open cases, amounts and dates.",
     in: [["WHAT ALREADY EXISTS", "Each earlier agent with its details as last known, your workflows, and other automations. Agents with no work for 4 weeks and no open case are only named"], ["ACTIVITY LOG", "One line per block: ID, day, time, what you did, what it was about, which app"]],
