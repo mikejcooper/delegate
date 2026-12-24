@@ -225,10 +225,10 @@ def snapshot_at(commit, skill):
             key = f"board/{skill}.json"
         else:
             continue
-        env = dict(os.environ, GIT_DIR=h.GIT_DIR, GIT_WORK_TREE=paths.PROJECT)
-        r = subprocess.run(["git", "show", f"{commit}:{n}"], cwd=paths.PROJECT, env=env, capture_output=True)
-        if r.returncode == 0:
-            snap[key] = r.stdout
+        try:
+            snap[key] = h.git("show", f"{commit}:{n}", text=False)
+        except SystemExit:
+            pass
     return snap
 
 

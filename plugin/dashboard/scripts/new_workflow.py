@@ -64,6 +64,7 @@ start too. It is still one workflow: one skill, one board row, one Publish, one 
 trigger of its own on the board (its phrase, its schedule, its own runs), drawn as a tab on the workflow's page.
 """
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -645,11 +646,20 @@ def cmd_create(stem):
                                          {"k": "untouched", "t": "The source: nothing is moved, labelled or deleted"}],
             e["simulated"][-1]["label"]: [{"k": "stop", "t": "Says there is nothing new and stops"}]}
     board_store.save_all(defs)
-    progress(dpath, parts, "Check")
-    os.remove(dpath)   # the page follows to the workflow's own page once its draft file is gone
     import cards
-    card = cards.write([skill])   # the words on its GOES IN and COMES OUT cards; a failure never stops the build
-    run(os.path.join(HERE, "skill_history.py"), "checkpoint", skill, "--note", "built from your description", "--fresh")
+    with concurrent.futures.ThreadPoolExecutor(1) as ex:   # a model writes the cards: the board is built meanwhile
+        shown = ex.submit(progress, dpath, parts, "Check")
+        card = cards.write([skill])   # the words on its GOES IN and COMES OUT cards; a failure never stops the build
+        shown.result()
+    os.remove(dpath)   # the page follows to the workflow's own page once its draft file is gone
+    # after the cards, which an undo puts back too; its own background build would only race the one below
+    later = os.environ.get("DELEGATE_BUILD_LATER")
+    os.environ["DELEGATE_BUILD_LATER"] = "1"
+    try:
+        run(os.path.join(HERE, "skill_history.py"), "checkpoint", skill, "--note", "built from your description", "--fresh")
+    finally:
+        if later is None:
+            del os.environ["DELEGATE_BUILD_LATER"]
     ok, errs = build()
     return {"created": skill, "workflow": wid, "trigger": tid, "page": f"workflow-viewer.html?w={wid}",
             "build": "clean" if ok else "errors", "errors": errs,
@@ -740,9 +750,10 @@ def cmd_publish(a):
     if not re.match(rf"^workflow-{re.escape(cat)}-[a-z0-9-]+$", new) or len(new) > 64:
         raise Stop(f"{new!r} must read workflow-{cat}-<description> (rule 10), 64 characters at most")
     # earlier real runs of it mean an impact review first (Publish mode step 3): stop and say so
-    code, so, _ = run(os.path.join(HERE, "skill_history.py"), "prepare", old)
+    # (the runs alone: `prepare` would build the whole board for them, and it is built below)
+    code, so, _ = run(os.path.join(HERE, "skill_history.py"), "runs", old)
     try:   # the runs to check against: its own tries, as a test or for real, are what it is published from, not earlier runs
-        found = sum(1 for r in json.loads(so).get("runs", {}).get("runs") or [] if not r.get("try")
+        found = sum(1 for r in json.loads(so).get("runs") or [] if not r.get("try")
                     and "draft" not in str(r.get("version") or ""))   # tests of this same draft aren't earlier runs
     except ValueError:
         found = 0

@@ -43,6 +43,7 @@ Publishing a draft (core-architect, Publish):
     save picks up a current pending review on its own when --review isn't given, and drops it once saved.
 """
 import argparse
+import atexit
 import difflib
 import glob
 import hashlib
@@ -77,6 +78,21 @@ VIA = {"architect": "via the architect", "outside": "edited outside the architec
 
 
 def git(*args, check=True, text=True):
+    if MEMO is not None and args[0] in ("show", "ls-tree", "rev-parse", "log"):   # reads, during a pass that writes nothing
+        k = ("git", text, args)
+        if k not in MEMO:
+            blob = _blob(args[1]) if args[0] == "show" and len(args) == 2 and ":" in args[1] else None
+            if blob is None:   # not a file git has there: git itself says what is wrong, or that it is a folder
+                got = _git(*args, check=check, text=text)
+                if check or got:   # an empty answer may be a failure a later caller asks to be told about
+                    MEMO[k] = got
+                return got
+            MEMO[k] = blob.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n") if text else blob
+        return MEMO[k]
+    return _git(*args, check=check, text=text)
+
+
+def _git(*args, check=True, text=True):
     env = dict(os.environ, GIT_DIR=GIT_DIR, GIT_WORK_TREE=PROJECT, GIT_TERMINAL_PROMPT="0")
     r = subprocess.run(["git", *args], cwd=PROJECT, env=env, capture_output=True, text=text)
     if check and r.returncode != 0:
@@ -86,6 +102,41 @@ def git(*args, check=True, text=True):
 
 # ---------- a read-only pass (a board build) ----------
 MEMO = None   # a dict while a read-only pass is on: status and the HEAD reads are worked out once, not once per skill
+
+
+BATCH = None   # one `git cat-file --batch` for the whole pass: a board build reads some 250 old files, a process each
+
+
+def _blob(at):
+    """A file's bytes at "<commit>:<path>", or None when there is no such file (or git can't be asked this way)."""
+    global BATCH
+    if "\n" in at:
+        return None
+    try:
+        if BATCH is None or BATCH.poll() is not None:
+            env = dict(os.environ, GIT_DIR=GIT_DIR, GIT_WORK_TREE=PROJECT, GIT_TERMINAL_PROMPT="0")
+            BATCH = subprocess.Popen(["git", "cat-file", "--batch"], cwd=PROJECT, env=env, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            atexit.register(_batch_end, BATCH)
+        BATCH.stdin.write(at.encode("utf-8") + b"\n")
+        BATCH.stdin.flush()
+        head = BATCH.stdout.readline().decode("utf-8", "replace").rstrip("\n")
+        m = re.search(r"^[0-9a-f]{40,64} (\w+) (\d+)$", head)
+        if not m:
+            return None
+        data = BATCH.stdout.read(int(m.group(2)) + 1)[:-1]
+        return data if m.group(1) == "blob" else None
+    except OSError:
+        return None
+
+
+def _batch_end(p):
+    try:
+        p.stdin.close()
+        p.stdout.close()
+        p.wait(timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        p.kill()
 
 
 def memo_on():
@@ -129,6 +180,7 @@ def has_head():
     return git("rev-parse", "-q", "--verify", "HEAD", check=False).strip() != ""
 
 
+@_memo
 def stage():
     present = [p for p in TRACKED if os.path.exists(os.path.join(PROJECT, p))]
     if present:
@@ -139,6 +191,7 @@ def stage():
         git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *gone)
 
 
+@_memo
 def changed_paths():
     stage()
     if not has_head():
@@ -312,7 +365,7 @@ def move_cases(skills):
         cf = skill_kinds.case_file(sk)
         if not cf or not os.path.exists(cf):
             continue
-        vs = _versions(sk).get(sk) or []
+        vs = versions(sk).get(sk) or []   # numbered as the board numbers them
         if not vs:
             continue
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "case_file.py"), "move", cf, "--skill", sk,
@@ -951,8 +1004,8 @@ VERSIONS_CACHE = os.path.join(os.path.dirname(GIT_DIR), "versions-cache.json")
 
 def versions(only=None):
     """{skill: [{v, commit, t, via, text, changes, files}, ...]} oldest first. Saved versions never change, so the
-    answer is cached against the newest commit: a board build reads it once instead of walking the history again
-    (that walk was hundreds of git calls, most of every build's time)."""
+    answer is cached against the newest commit, and after a save only the new commits are read: reading them all again
+    on every save took most of a minute on a history of 89."""
     head = git("rev-parse", "-q", "--verify", "HEAD", check=False).strip() if has_head() else ""
     try:
         with open(VERSIONS_CACHE, encoding="utf-8") as fh:
@@ -960,7 +1013,7 @@ def versions(only=None):
     except (OSError, ValueError):
         cache = {}
     if not head or cache.get("head") != head or cache.get("fmt") != 2:
-        cache = {"head": head, "fmt": 2, "out": _versions()}
+        cache = {"head": head, "fmt": 2, "out": _versions(cache if cache.get("fmt") == 2 else None)}
         try:
             tmp = VERSIONS_CACHE + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
@@ -1028,17 +1081,47 @@ def _with_renames(out):
     return out
 
 
-def _versions(only=None):
+def _versions(cache=None):
+    """Every skill's versions, walked commit by commit; from `cache` ({"head", "out"}) on, when its head is still one of
+    the commits."""
+    global MEMO
+    mine = MEMO is None
+    if mine:   # commits never change, so the walk may keep what it reads; off again after, as a save changes the rest
+        MEMO = {}
+    try:
+        return _walk(cache)
+    finally:
+        if mine:
+            MEMO = None
+
+
+def _trees(commit):
+    """{skill: its folder's id} at a commit."""
+    out = {}
+    for line in git("ls-tree", "-z", f"{commit}:{SKILLS_REL}", check=False).split("\0"):
+        info, _, name = line.partition("\t")
+        if name:
+            out[name] = info.split()[2]
+    return out
+
+
+def _walk(cache):
     out, last_tree, last_board = {}, {}, {}
-    prev = None
-    for c in commits():
+    prev, cs = None, commits()
+    at = next((i for i, c in enumerate(cs) if cache and cache.get("out") and c["commit"] == cache.get("head")), None)
+    if at is not None:   # where the cached walk ended: every skill it saw, as it was at that commit
+        prev, out = cs[at]["commit"], cache["out"]
+        trees, boards = _trees(prev), board_entries(prev)
+        for sk in out:
+            last_tree[sk] = trees.get(sk)
+            last_board[sk] = json.dumps(boards[sk], sort_keys=True) if boards.get(sk) is not None else None
+        cs = cs[at + 1:]
+    for c in cs:
         h = c["commit"]
-        names = set(git("ls-tree", "--name-only", f"{h}:{SKILLS_REL}", check=False).split())
+        trees = _trees(h)
         boards = board_entries(h)
-        for sk in sorted(names | set(boards) | set(last_tree)):
-            if only and sk != only:
-                continue
-            tree = tree_of(h, f"{SKILLS_REL}/{sk}") if sk in names else None
+        for sk in sorted(set(trees) | set(boards) | set(last_tree)):
+            tree = trees.get(sk)
             board = boards.get(sk)
             bkey = json.dumps(board, sort_keys=True) if board is not None else None
             if sk in last_tree and tree == last_tree[sk] and bkey == last_board.get(sk):

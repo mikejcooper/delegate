@@ -174,7 +174,8 @@ def ask(message, prompt=PROMPT, schema=SCHEMA):
         return None, 0, "the claude command isn't installed"
     with open(prompt, encoding="utf-8") as fh:
         system = fh.read()
-    cmd = [exe, "-p", "--model", MODEL, "--output-format", "json", "--json-schema", json.dumps(schema),
+    # low: filling in blanks, checked and asked again when wrong. Left to itself it thought for a minute over 8 steps
+    cmd = [exe, "-p", "--model", MODEL, "--effort", "low", "--output-format", "json", "--json-schema", json.dumps(schema),
            "--system-prompt", system, "--tools", "", "--setting-sources", "", "--strict-mcp-config",
            "--no-session-persistence", "--disable-slash-commands", "--", message]
     try:   # nothing of this project is needed or loaded: it runs in the temp folder with no tools
