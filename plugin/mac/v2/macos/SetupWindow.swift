@@ -420,12 +420,12 @@ final class SetupController: NSObject, NSWindowDelegate {
         bodyLabel.attributedStringValue = out
     }
 
-    /// The welcome page: where the data lives and who controls it. All true of this app: it stores
-    /// everything under ~/.delegate and has no network code.
+    /// The welcome page: where the data lives, what leaves the Mac and who controls it. Recordings stay under ~/.delegate;
+    /// the text goes to Claude through the user's own Claude Code. Never say nothing is sent. Same facts as memory.html's privacy().
     func privacyPoints() -> NSAttributedString {
         let points: [(String, String, String)] = [
-            ("lock.fill", "Stays on this Mac", "Everything \(appName) notes is stored locally."),
-            ("hand.raised.fill", "Not shared", "Nothing is uploaded or sent anywhere."),
+            ("lock.fill", "Recordings kept on this Mac", "Audio is deleted once it’s turned into text."),
+            ("text.bubble.fill", "Text goes to Claude", "Through your own Claude Code, to find your routines."),
             ("slider.horizontal.3", "You’re in control", "Pause it or change any setting from the menu bar."),
         ]
         let out = NSMutableAttributedString()
@@ -562,7 +562,7 @@ final class SetupController: NSObject, NSWindowDelegate {
             a.bounds = NSRect(x: 0, y: -2, width: img.size.width, height: img.size.height)
             out.append(NSAttributedString(attachment: a))
         }
-        out.append(NSAttributedString(string: "  Everything is stored only on this Mac, in:\n", attributes: [
+        out.append(NSAttributedString(string: "  Your recordings are kept on this Mac, in:\n", attributes: [
             .font: NSFont.systemFont(ofSize: 13.5, weight: .semibold), .foregroundColor: NSColor.labelColor]))
         out.append(NSAttributedString(string: path, attributes: [
             .font: NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular), .foregroundColor: NSColor.secondaryLabelColor]))

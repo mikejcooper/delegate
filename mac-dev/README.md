@@ -52,7 +52,8 @@ simulated memory are searched the same way. A typical question takes 2-4 steps, 
 
 - Menu-bar icon: ● recording, ⏸ paused, ⚠ needs permissions.
 - **Pause…** any time, for 15 minutes up to "until I resume" (1 hour by default). It also pauses after 2 minutes away.
-- Nothing is sent anywhere by the app: screenshots are only read as text on this Mac.
+- Screenshots are read as text on this Mac. That text goes to Claude, through your own Claude Code; the screenshots
+  themselves only if you turn on Describe screens.
 - End of day:
   ```bash
   ~/.delegate/digest            # builds data/digest-YYYY-MM-DD.md: read it
