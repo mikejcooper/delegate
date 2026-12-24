@@ -90,7 +90,7 @@ function build(){
     var st=r.state==="stalled"?"stopped":(r.steps||[]).some(function(x){return x.status==="failed"})?"failed":e.attention==="action"?"needs":e.attention==="review"?"check":"nothing";
     out.push({key:"req:"+id,isReq:true,req:r,wf:"",name:vd,label2:vd,nameTags:[],attempts:[],events:[{t:t,group:id,kind:"check"}],ledger:[],entry:ek,skill:en.workflow||"",input:null,
       run:null,time:t,first:t,group:id,st:st,wfName:nm.name,path:"",route:"",area:nm.area,trigger:entryLabel(ek),from:tp.length>1?tp.slice(1).join(" · "):entryLabel(ek),
-      category:nm.area||(tp.length>1?tp[0]:"")||"Other",tone:cat?cat.tone:"none",isTry:!!r.try,isTest:!!r.try||/^\s*test\b/i.test(q),testSrc:r.try?"real data":"recorded",testRes:"",expect:"",seenN:seen,isNew:false})});
+      category:nm.area||(tp.length>1?tp[0]:"")||"Other",tone:cat?cat.tone:"none",isTry:!!r.try,tryReal:!!(r.try&&r.try_real),isTest:!!(r.try&&!r.try_real)||/^\s*test\b/i.test(q),testSrc:r.try?"real data":"recorded",testRes:"",expect:"",seenN:seen,isNew:false})});
   Object.keys(bkey).forEach(function(k){var b=bkey[k],e=b.end||{},def=W?wfOf(b):null,nm=wfNames(def,b.skill),ek=b.entry||"",t=b.started||0;
     var tp=String(entryLabel(ek)).split(" · "),cat=W&&W.categories?Object.keys(W.categories).map(function(c){return W.categories[c]}).filter(function(c){return c.name===(nm.area||tp[0])&&!c.parent})[0]:null;
     var st=b.state==="running"||b.state==="scanning"?"running":b.state==="waiting"?"needs":b.state==="stalled"?"stopped":(b.steps||[]).some(function(x){return x.status==="failed"})?"failed":e.attention==="action"?"needs":e.attention==="review"?"check":"done";
@@ -98,7 +98,7 @@ function build(){
     var subs=B.runs.filter(function(x){return x.batch===b.id&&x.wf}).map(function(x){return{wf:x.wf,name:x.label||x.wf}}); /* its items' IDs: ticking the run ticks them */
     out.push({key:"run:"+b.id,isBatch:true,subs:subs,run:b,wf:"",name:b.label||nm.name,label2:(vd||b.label||"")+(its&&!vd?" · "+its+" items":""),nameTags:[],attempts:[b],events:[{t:t,group:b.group,kind:"run"}],ledger:[],entry:ek,skill:b.skill||"",input:null,
       time:b.last||t,first:t,group:b.group,st:st,wfName:nm.name,path:"",route:"",area:nm.area,trigger:entryLabel(ek),from:tp.length>1?tp.slice(1).join(" · "):entryLabel(ek),
-      category:nm.area||(tp.length>1?tp[0]:"")||"Other",tone:cat?cat.tone:"none",isTry:!!b.try,isTest:!!(b.try||b.test),testSrc:b.try?"real data":"recorded",testRes:"",expect:"",isNew:false})});
+      category:nm.area||(tp.length>1?tp[0]:"")||"Other",tone:cat?cat.tone:"none",isTry:!!b.try,tryReal:!!(b.try&&b.try_real),isTest:!!(b.test||b.try&&!b.try_real),testSrc:b.try?"real data":"recorded",testRes:"",expect:"",isNew:false})});
   /* a request that stopped before it ran anything (a system to set up) needs nobody once its trigger has run since */
   out.forEach(function(i){if(i.isReq&&i.st==="needs"&&out.some(function(x){return x!==i&&x.entry===i.entry&&x.time>i.time&&!x.isTest&&/^(done|nothing|check)$/.test(x.st)}))i.st="stopped"});
   /* automatic runs that never happened (watch.py failures): one row per workflow, until it next runs */

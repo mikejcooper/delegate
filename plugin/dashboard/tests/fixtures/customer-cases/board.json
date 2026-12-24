@@ -1,0 +1,1245 @@
+{
+  "workflows": [
+    {
+      "id": "customer-cases",
+      "category": "support",
+      "short": "customer-cases",
+      "name": "customer-cases",
+      "from": "Support · Case news",
+      "desc": "Keeps every open Kestrel case in one list, by order number. Opens a case when a customer writes, works out its kind, drafts the next move for your yes, and chases the customer, Jamie, Laura or ParcelRun each morning.",
+      "match": {
+        "skill": "workflow-support-customer-cases",
+        "default": true
+      },
+      "entries": [
+        "case-news",
+        "case-morning-list",
+        "case-weekly-numbers"
+      ],
+      "steps": [
+        {
+          "key": "find",
+          "type": "read",
+          "tag": "Read",
+          "title": "Find the case",
+          "what": "Find the case in `work`/agent-customer-cases/cases.json by its order number, or a new one",
+          "tip": "Find the case in `work`/agent-customer-cases/cases.json by its order number, or a new one",
+          "makes": "the case, or none",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 1",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 1: Find the case",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 1: Find the case"
+                ]
+              }
+            ],
+            "sum": "Find the case in `work`/agent-customer-cases/cases.json by its order number, or a new one"
+          },
+          "from": {
+            "key": "find"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "dec",
+          "tag": "Decide",
+          "title": "Which kind is it?",
+          "what": "Match the case to one kind's spot rule",
+          "tip": "Match the case to one kind's spot rule",
+          "alts": [
+            {
+              "when": "Fits one kind",
+              "then": "Carries on with that kind's route",
+              "k": "next"
+            },
+            {
+              "when": "Fits no kind, or two",
+              "then": "Asks you which kind, in one line",
+              "k": "ask"
+            },
+            {
+              "when": "A new case",
+              "then": "Opens it in the case file with its kind and first step",
+              "k": "open"
+            }
+          ],
+          "continues": "all",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 2",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 2: Which kind is it?",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 2: Which kind is it?"
+                ]
+              }
+            ],
+            "sum": "Match the case to one kind's spot rule"
+          },
+          "from": {
+            "key": "kind"
+          }
+        },
+        {
+          "key": "where",
+          "type": "check",
+          "tag": "Check",
+          "title": "Where is it now?",
+          "what": "The step of its kind's route it has reached, and who owes what",
+          "tip": "The step of its kind's route it has reached, and who owes what",
+          "makes": "its step and open items",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 3",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 3: Where is it now?",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 3: Where is it now?"
+                ]
+              }
+            ],
+            "sum": "The step of its kind's route it has reached, and who owes what"
+          },
+          "from": {
+            "key": "where"
+          }
+        },
+        {
+          "key": "isnew",
+          "type": "dec",
+          "tag": "Decide",
+          "title": "Is this new to me?",
+          "what": "Whether the tracker has seen a case like this before",
+          "tip": "Whether the tracker has seen a case like this before",
+          "alts": [
+            {
+              "when": "Seen before",
+              "then": "Goes ahead and tells you in the morning list",
+              "k": "go"
+            },
+            {
+              "when": "Something new, or a step that always asks",
+              "then": "Asks you in Slack, saying in one line what is new",
+              "k": "ask"
+            }
+          ],
+          "continues": "all",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 4",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 4: Is this new to me?",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 4: Is this new to me?"
+                ]
+              }
+            ],
+            "sum": "Whether the tracker has seen a case like this before"
+          },
+          "from": {
+            "key": "isnew"
+          }
+        },
+        {
+          "key": "draft",
+          "type": "act",
+          "tag": "Draft",
+          "title": "Draft the next move",
+          "what": "The reply, chase or claim its route's step makes; a known batch fault is replaced with no photo",
+          "tip": "The reply, chase or claim its route's step makes, from that step's template",
+          "makes": "a draft",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 5",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 5: Draft the next move",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 5: Draft the next move"
+                ]
+              }
+            ],
+            "sum": "The reply, chase or claim its route's step makes; a known batch fault is replaced with no photo"
+          },
+          "from": {
+            "key": "draft"
+          }
+        },
+        {
+          "key": "updcf",
+          "type": "act",
+          "tag": "Update",
+          "title": "Update the case file",
+          "what": "Write the case back with what was drafted and what waits on you",
+          "tip": "Write the case back with what was drafted and what waits on you",
+          "makes": "its answer",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 6",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 6: Update the case file",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 6: Update the case file"
+                ]
+              }
+            ],
+            "sum": "Write the case back with what was drafted and what waits on you"
+          },
+          "from": {
+            "key": "updcf"
+          }
+        },
+        {
+          "key": "sumup",
+          "type": "act",
+          "tag": "Combine",
+          "title": "Sum up the case updates",
+          "what": "What happened to each case update, listing any that stopped",
+          "tip": "One line per case update: what it found.",
+          "makes": "a summary",
+          "combines": "each",
+          "start": "case-news",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 7",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 7: Sum up the case updates",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 7: Sum up the case updates"
+                ]
+              }
+            ],
+            "sum": "What happened to each case update, listing any that stopped"
+          },
+          "from": {
+            "key": "sumup"
+          }
+        },
+        {
+          "key": "morning-readcf",
+          "type": "read",
+          "tag": "Read",
+          "title": "Read the case file",
+          "what": "Every open case from `work`/agent-customer-cases/cases.json",
+          "tip": "Every open case from `work`/agent-customer-cases/cases.json",
+          "makes": "the open cases",
+          "start": "case-morning-list",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 8",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 8: Read the case file",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 8: Read the case file"
+                ]
+              }
+            ],
+            "sum": "Every open case from `work`/agent-customer-cases/cases.json"
+          },
+          "from": {
+            "key": "morning-readcf"
+          }
+        },
+        {
+          "key": "morning-due",
+          "type": "check",
+          "tag": "Check",
+          "title": "What's due and late",
+          "what": "Cases owed something past its usual wait, and promises due today",
+          "tip": "Cases owed something past its usual wait, and promises due today",
+          "makes": "the list",
+          "start": "case-morning-list",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 9",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 9: What's due and late",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 9: What's due and late"
+                ]
+              }
+            ],
+            "sum": "Cases owed something past its usual wait, and promises due today"
+          },
+          "from": {
+            "key": "morning-due"
+          }
+        },
+        {
+          "key": "morning-chase",
+          "type": "act",
+          "tag": "Draft",
+          "title": "Chases, one per person",
+          "what": "One chase per person owed, across all their cases",
+          "tip": "One chase per person owed, across all their cases",
+          "makes": "the chases",
+          "start": "case-morning-list",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 10",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 10: Chases, one per person",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 10: Chases, one per person"
+                ]
+              }
+            ],
+            "sum": "One chase per person owed, across all their cases"
+          },
+          "from": {
+            "key": "morning-chase"
+          }
+        },
+        {
+          "key": "morning-send",
+          "type": "send",
+          "tag": "Send",
+          "title": "Send me the list",
+          "what": "One Slack message to you",
+          "tip": "One Slack message to you",
+          "makes": "your list",
+          "start": "case-morning-list",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 11",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 11: Send me the list",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 11: Send me the list"
+                ]
+              }
+            ],
+            "sum": "One Slack message to you"
+          },
+          "from": {
+            "key": "morning-send"
+          }
+        },
+        {
+          "key": "morning-updcf",
+          "type": "act",
+          "tag": "Update",
+          "title": "Note the chases",
+          "what": "Record the chases drafted",
+          "tip": "Record the chases drafted",
+          "makes": "its answer",
+          "start": "case-morning-list",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 12",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 12: Note the chases",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 12: Note the chases"
+                ]
+              }
+            ],
+            "sum": "Record the chases drafted"
+          },
+          "from": {
+            "key": "morning-updcf"
+          }
+        },
+        {
+          "key": "weekly-readcf",
+          "type": "read",
+          "tag": "Read",
+          "title": "Read the week's cases",
+          "what": "Every case from `work`/agent-customer-cases/cases.json",
+          "tip": "Every case from `work`/agent-customer-cases/cases.json",
+          "makes": "the cases",
+          "start": "case-weekly-numbers",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 13",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 13: Read the week's cases",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 13: Read the week's cases"
+                ]
+              }
+            ],
+            "sum": "Every case from `work`/agent-customer-cases/cases.json"
+          },
+          "from": {
+            "key": "weekly-readcf"
+          }
+        },
+        {
+          "key": "weekly-count",
+          "type": "check",
+          "tag": "Check",
+          "title": "Count the week",
+          "what": "New, closed, open and courier claims open",
+          "tip": "New, closed, open and courier claims open",
+          "makes": "the counts",
+          "start": "case-weekly-numbers",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 14",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 14: Count the week",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 14: Count the week"
+                ]
+              }
+            ],
+            "sum": "New, closed, open and courier claims open"
+          },
+          "from": {
+            "key": "weekly-count"
+          }
+        },
+        {
+          "key": "weekly-send",
+          "type": "send",
+          "tag": "Send",
+          "title": "Send me the draft",
+          "what": "The message for Laura, sent to you to forward",
+          "tip": "The message for Laura, sent to you to forward",
+          "makes": "a draft",
+          "start": "case-weekly-numbers",
+          "sk": "workflow-support-customer-cases",
+          "lane": "Step 15",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Step 15: Send me the draft",
+            "parts": [
+              {
+                "section": "Steps",
+                "pick": [
+                  "Step 15: Send me the draft"
+                ]
+              }
+            ],
+            "sum": "The message for Laura, sent to you to forward"
+          },
+          "from": {
+            "key": "weekly-send"
+          }
+        }
+      ],
+      "simulated": [
+        {
+          "label": "If: a known case moves",
+          "res": {
+            "find": "the case, or none",
+            "kind": "",
+            "where": "its step and open items",
+            "isnew": "",
+            "draft": "a draft",
+            "updcf": "its answer",
+            "sumup": "a summary"
+          },
+          "taken": {
+            "kind": [
+              0
+            ],
+            "isnew": [
+              0
+            ]
+          },
+          "out": [
+            "done",
+            "The case file updated and the next move drafted for the morning list"
+          ],
+          "start": "case-news"
+        },
+        {
+          "label": "If: something new",
+          "res": {
+            "find": "the case, or none",
+            "kind": "",
+            "where": "its step and open items",
+            "isnew": "",
+            "draft": "a draft",
+            "updcf": "its answer",
+            "sumup": "a summary"
+          },
+          "taken": {
+            "kind": [
+              0
+            ],
+            "isnew": [
+              1
+            ]
+          },
+          "out": [
+            "done",
+            "One line to you saying what is new, with the draft waiting on your yes"
+          ],
+          "start": "case-news"
+        },
+        {
+          "label": "If: a new case of a known kind",
+          "res": {
+            "find": "the case, or none",
+            "kind": "",
+            "where": "its step and open items",
+            "isnew": "",
+            "draft": "a draft",
+            "updcf": "its answer",
+            "sumup": "a summary"
+          },
+          "taken": {
+            "kind": [
+              2
+            ],
+            "isnew": [
+              0
+            ]
+          },
+          "out": [
+            "done",
+            "The new case opened and moved on its route, told to you in the morning list"
+          ],
+          "start": "case-news"
+        },
+        {
+          "label": "If: a new case, kind still thin",
+          "res": {
+            "find": "the case, or none",
+            "kind": "",
+            "where": "its step and open items",
+            "isnew": "",
+            "draft": "a draft",
+            "updcf": "its answer",
+            "sumup": "a summary"
+          },
+          "taken": {
+            "kind": [
+              2
+            ],
+            "isnew": [
+              1
+            ]
+          },
+          "out": [
+            "done",
+            "The new case opened and put to you, its kind learned from too few cases"
+          ],
+          "start": "case-news"
+        },
+        {
+          "label": "If: no kind, or two",
+          "res": {
+            "find": "the case, or none",
+            "kind": "",
+            "where": "its step and open items",
+            "isnew": "",
+            "draft": "a draft",
+            "updcf": "its answer",
+            "sumup": "a summary"
+          },
+          "taken": {
+            "kind": [
+              1
+            ],
+            "isnew": [
+              1
+            ]
+          },
+          "out": [
+            "done",
+            "One line to you asking which kind; nothing drafted"
+          ],
+          "start": "case-news"
+        },
+        {
+          "label": "If: something's due",
+          "res": {
+            "morning-readcf": "the open cases",
+            "morning-due": "the list",
+            "morning-chase": "the chases",
+            "morning-send": "your list",
+            "morning-updcf": "its answer"
+          },
+          "taken": {},
+          "out": [
+            "done",
+            "Your list with the chases drafted"
+          ],
+          "start": "case-morning-list"
+        },
+        {
+          "label": "If: nothing due",
+          "res": {
+            "morning-readcf": "the open cases",
+            "morning-due": "the list",
+            "morning-chase": "the chases",
+            "morning-send": "your list",
+            "morning-updcf": "its answer"
+          },
+          "taken": {},
+          "out": [
+            "done",
+            "A one-line list: nothing due or late"
+          ],
+          "start": "case-morning-list"
+        },
+        {
+          "label": "If: a normal week",
+          "res": {
+            "weekly-readcf": "the cases",
+            "weekly-count": "the counts",
+            "weekly-send": "a draft"
+          },
+          "taken": {},
+          "out": [
+            "done",
+            "The numbers for Laura, ready to forward"
+          ],
+          "start": "case-weekly-numbers"
+        }
+      ],
+      "loops": [
+        {
+          "key": "each",
+          "each": "case update",
+          "title": "For each case update",
+          "over": "trigger",
+          "steps": [
+            "find",
+            "kind",
+            "where",
+            "isnew",
+            "draft",
+            "updcf"
+          ]
+        }
+      ],
+      "starts": [
+        "case-news",
+        "case-morning-list",
+        "case-weekly-numbers"
+      ],
+      "from_agent": "customer-cases",
+      "case_kinds": [
+        {
+          "label": "Warranty faults",
+          "found": []
+        },
+        {
+          "label": "Delivery problems",
+          "found": [
+            {
+              "text": "ParcelRun rejected a tent claim for thin packaging; you told Jamie to double-box tents.",
+              "source": "memory: 11 Dec",
+              "step": "Close the claim"
+            },
+            {
+              "text": "Two courier claims are still open on 15 Dec, nobody chasing them between Mondays.",
+              "source": "memory: 14 Dec backlog",
+              "step": "Answer ParcelRun"
+            }
+          ]
+        },
+        {
+          "label": "Returns and refunds",
+          "found": [
+            {
+              "text": "Laura's OK is asked in Slack for refunds over £150, goodwill above 15%, and a second fault on one order.",
+              "source": "memory: Slack DM with Laura Kent",
+              "step": "Laura's OK"
+            }
+          ]
+        },
+        {
+          "label": "Order changes",
+          "found": [
+            {
+              "text": "The finder missed three open-and-shut cases: an address change, a cancellation after picking, and a double charge.",
+              "source": "memory: 2-3 Dec",
+              "step": "Make the change"
+            }
+          ]
+        },
+        {
+          "label": "Chargebacks",
+          "found": []
+        }
+      ]
+    }
+  ],
+  "entries": {
+    "case-news": {
+      "name": "Case news",
+      "icon": "C",
+      "category": "Support",
+      "desc": "Picks up each new email about a Kestrel order from the support inbox.",
+      "when": "each new customer, ParcelRun or Fellpole email about a KO- order since the last run",
+      "noun": "case update",
+      "feeds": [
+        "customer-cases"
+      ],
+      "steps": [
+        {
+          "key": "get",
+          "title": "Read new emails in the Kestrel…",
+          "tip": "Search the Outlook inbox for emails since the last run (default the last…",
+          "what": "Search the Outlook inbox for emails since the last run (default the last 24 hours) whose subject or text names a Kestrel order (KO- and five digits), or that come from ParcelRun or Fellpole. Read each one's full text.",
+          "sk": "connection-outlook",
+          "alts": [
+            {
+              "when": "Found some",
+              "then": "Carries on",
+              "k": "next"
+            },
+            {
+              "when": "None, or can't read",
+              "then": "Says so and stops",
+              "k": "stop",
+              "ends": true
+            }
+          ],
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Case news trigger · Step 1: Read new emails in the Kestrel…",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Search the Outlook inbox for emails since the last run (default the last 24 hours) whose subject or text names a Kestrel order (KO- and five digits), or that come from ParcelRun or Fellpole. Read each one's full text."
+          },
+          "from": {
+            "type_any": [
+              "Email Read"
+            ],
+            "step_any": [
+              "case-news get"
+            ]
+          }
+        },
+        {
+          "key": "keep",
+          "title": "Keep each new customer, ParcelRun…",
+          "tip": "each new customer, ParcelRun or Fellpole email about a KO- order since the…",
+          "what": "Keep each email from a customer, ParcelRun or Fellpole about an order. Leave trade orders (Summit Outfitters, Basecamp Store, Rob), product questions with no order, newsletters and anything marked TEST.",
+          "sk": "core-dispatcher",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Case news trigger · Step 2: Keep each new customer, ParcelRun…",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Keep each email from a customer, ParcelRun or Fellpole about an order. Leave trade orders (Summit Outfitters, Basecamp Store, Rob), product questions with no order, newsletters and anything marked TEST."
+          },
+          "from": {
+            "type_any": [
+              "Sorted"
+            ],
+            "step_any": [
+              "case-news keep"
+            ]
+          }
+        }
+      ],
+      "simulated": [
+        {
+          "label": "If: a new case update",
+          "res": {
+            "get": "Search the Outlook inbox for emails since the last run (default the last 24 hours) whose subject or text names a Kestrel order (KO- and five digits), or that come from ParcelRun or Fellpole. Read each one's full text.",
+            "keep": "Keep each email from a customer, ParcelRun or Fellpole about an order. Leave trade orders (Summit Outfitters, Basecamp Store, Rob), product questions with no order, newsletters and anything marked TEST."
+          },
+          "taken": {
+            "get": [
+              0
+            ]
+          },
+          "out": [
+            "next",
+            "Sends each case update on to customer-cases"
+          ]
+        },
+        {
+          "label": "If: nothing new",
+          "res": {
+            "get": "Nothing found"
+          },
+          "taken": {
+            "get": [
+              1
+            ]
+          },
+          "out": [
+            "stop",
+            "Says there is nothing and stops"
+          ]
+        }
+      ]
+    },
+    "case-morning-list": {
+      "name": "Morning list",
+      "icon": "M",
+      "category": "Support",
+      "desc": "Each weekday morning, the list of open cases with the chases drafted.",
+      "when": "every weekday 08:30",
+      "noun": "morning list",
+      "feeds": [
+        "customer-cases"
+      ],
+      "steps": [
+        {
+          "key": "get",
+          "title": "Read the case file",
+          "tip": "Today's date.",
+          "what": "Today's date.",
+          "sk": "workflow-new-customer-cases",
+          "alts": [
+            {
+              "when": "Found some",
+              "then": "Carries on",
+              "k": "next"
+            },
+            {
+              "when": "None, or can't read",
+              "then": "Says so and stops",
+              "k": "stop",
+              "ends": true
+            }
+          ],
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Morning list trigger · Step 1: Read the case file",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Today's date."
+          },
+          "from": {
+            "type_any": [
+              "Email Read"
+            ],
+            "step_any": [
+              "case-morning-list get"
+            ]
+          }
+        },
+        {
+          "key": "keep",
+          "title": "Keep one list a day",
+          "tip": "one list a day",
+          "what": "Always one.",
+          "sk": "core-dispatcher",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Morning list trigger · Step 2: Keep one list a day",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Always one."
+          },
+          "from": {
+            "type_any": [
+              "Sorted"
+            ],
+            "step_any": [
+              "case-morning-list keep"
+            ]
+          }
+        }
+      ],
+      "simulated": [
+        {
+          "label": "If: a new morning list",
+          "res": {
+            "get": "Today's date.",
+            "keep": "Always one."
+          },
+          "taken": {
+            "get": [
+              0
+            ]
+          },
+          "out": [
+            "next",
+            "Sends each morning list on to customer-cases"
+          ]
+        },
+        {
+          "label": "If: nothing new",
+          "res": {
+            "get": "Nothing found"
+          },
+          "taken": {
+            "get": [
+              1
+            ]
+          },
+          "out": [
+            "stop",
+            "Says there is nothing and stops"
+          ]
+        }
+      ],
+      "start_of": "customer-cases"
+    },
+    "case-weekly-numbers": {
+      "name": "Monday numbers",
+      "icon": "M",
+      "category": "Support",
+      "desc": "The week's new, closed and open cases for Laura.",
+      "when": "every Monday 08:30",
+      "noun": "weekly count",
+      "feeds": [
+        "customer-cases"
+      ],
+      "steps": [
+        {
+          "key": "get",
+          "title": "Read the case file",
+          "tip": "Last week's dates.",
+          "what": "Last week's dates.",
+          "sk": "workflow-new-customer-cases",
+          "alts": [
+            {
+              "when": "Found some",
+              "then": "Carries on",
+              "k": "next"
+            },
+            {
+              "when": "None, or can't read",
+              "then": "Says so and stops",
+              "k": "stop",
+              "ends": true
+            }
+          ],
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Monday numbers trigger · Step 1: Read the case file",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Last week's dates."
+          },
+          "from": {
+            "type_any": [
+              "Email Read"
+            ],
+            "step_any": [
+              "case-weekly-numbers get"
+            ]
+          }
+        },
+        {
+          "key": "keep",
+          "title": "Keep one a week",
+          "tip": "one a week",
+          "what": "Always one.",
+          "sk": "core-dispatcher",
+          "why": {
+            "file": "workflow-support-customer-cases",
+            "label": "Monday numbers trigger · Step 2: Keep one a week",
+            "parts": [
+              {
+                "section": "Trigger",
+                "pick": []
+              }
+            ],
+            "sum": "Always one."
+          },
+          "from": {
+            "type_any": [
+              "Sorted"
+            ],
+            "step_any": [
+              "case-weekly-numbers keep"
+            ]
+          }
+        }
+      ],
+      "simulated": [
+        {
+          "label": "If: a new weekly count",
+          "res": {
+            "get": "Last week's dates.",
+            "keep": "Always one."
+          },
+          "taken": {
+            "get": [
+              0
+            ]
+          },
+          "out": [
+            "next",
+            "Sends each weekly count on to customer-cases"
+          ]
+        },
+        {
+          "label": "If: nothing new",
+          "res": {
+            "get": "Nothing found"
+          },
+          "taken": {
+            "get": [
+              1
+            ]
+          },
+          "out": [
+            "stop",
+            "Says there is nothing and stops"
+          ]
+        }
+      ],
+      "start_of": "customer-cases"
+    }
+  },
+  "skills": {
+    "workflow-new-customer-cases": {
+      "alias_of": "workflow-support-customer-cases"
+    },
+    "workflow-support-customer-cases": {
+      "short": "customer-cases",
+      "code": "c"
+    }
+  },
+  "categories": {
+    "support": {
+      "name": "Support",
+      "tone": "amber",
+      "section": "workflows"
+    }
+  },
+  "summaries": {
+    "workflow:customer-cases": "Keeps every open Kestrel case in one list, by order number. Opens a case when a customer writes, works out its kind, drafts the next move for your yes, and chases the customer, Jamie, Laura or ParcelRun each morning.",
+    "trigger:case-news": "Picks up each new email about a Kestrel order from the support inbox.",
+    "trigger:case-morning-list": "Each weekday morning, the list of open cases with the chases drafted.",
+    "trigger:case-weekly-numbers": "The week's new, closed and open cases for Laura."
+  },
+  "examples": {
+    "workflow:customer-cases": [
+      {
+        "title": "Lucy's claim paid",
+        "path": "If: a known case moves",
+        "gets": "ParcelRun's email: claim PR-78011 approved",
+        "ok": "KO-11760 moves to Close the claim: marked paid, nothing to ask.",
+        "does": [
+          "Find the case",
+          "Draft the next move",
+          "Update the case file"
+        ],
+        "start": "case-news"
+      },
+      {
+        "title": "A cracked stove",
+        "path": "If: something new",
+        "gets": "A customer's email: burner cracked, order KO-11812",
+        "ok": "A new Warranty fault: the photo request drafted; the answer waits on your yes.",
+        "does": [
+          "Find the case",
+          "Draft the next move",
+          "Update the case file"
+        ],
+        "start": "case-news"
+      },
+      {
+        "title": "Which kind?",
+        "path": "If: no kind, or two",
+        "gets": "An email that's half return, half fault",
+        "ok": "One line to you asking which kind; nothing drafted.",
+        "does": [
+          "Find the case",
+          "Draft the next move",
+          "Update the case file"
+        ],
+        "start": "case-news"
+      },
+      {
+        "title": "Tuesday 16 Dec",
+        "path": "If: something's due",
+        "gets": "Tuesday 16 Dec",
+        "ok": "KO-11702 (Fellpole owes an answer on the repeat fault), two ParcelRun claims a week old: one chase to ParcelRun for both.",
+        "does": [
+          "Read the case file",
+          "What's due and late",
+          "Chases, one per person"
+        ],
+        "start": "case-morning-list"
+      },
+      {
+        "title": "A quiet day",
+        "path": "If: nothing due",
+        "gets": "A day with nothing due",
+        "ok": "One line: nothing due or late.",
+        "does": [
+          "Read the case file",
+          "What's due and late",
+          "Chases, one per person"
+        ],
+        "start": "case-morning-list"
+      },
+      {
+        "title": "Week of 8 Dec",
+        "path": "If: a normal week",
+        "gets": "8-14 Dec",
+        "ok": "9 new, 8 closed, 4 open, 2 courier claims open.",
+        "does": [
+          "Read the case file",
+          "Count the week",
+          "Send me the draft"
+        ],
+        "start": "case-weekly-numbers"
+      }
+    ],
+    "trigger:case-news": [
+      {
+        "title": "New case updates found",
+        "path": "If: a new case update",
+        "gets": "Picks up each new email about a Kestrel order from the support inbox.",
+        "does": [
+          "Keeps each new customer, ParcelRun or Fellpole email about a",
+          "Sends each to Customer cases"
+        ],
+        "ok": "Each case update gets its own run in the Inbox."
+      },
+      {
+        "title": "Nothing new",
+        "path": "If: nothing new",
+        "gets": "Nothing in the window",
+        "does": [
+          "Finds nothing"
+        ],
+        "ok": "Nothing to do; it says so."
+      }
+    ]
+  },
+  "results": {
+    "workflow:customer-cases": {
+      "If: a known case moves": [
+        {
+          "k": "shown",
+          "t": "The case file updated and the next move drafted for the morning list"
+        }
+      ],
+      "If: something new": [
+        {
+          "k": "shown",
+          "t": "One line to you saying what is new, with the draft waiting on your yes"
+        }
+      ],
+      "If: a new case of a known kind": [
+        {
+          "k": "shown",
+          "t": "The new case opened and moved on its route, told to you in the morning list"
+        }
+      ],
+      "If: a new case, kind still thin": [
+        {
+          "k": "shown",
+          "t": "The new case opened and put to you, its kind learned from too few cases"
+        }
+      ],
+      "If: no kind, or two": [
+        {
+          "k": "shown",
+          "t": "One line to you asking which kind; nothing drafted"
+        }
+      ],
+      "If: something's due": [
+        {
+          "k": "shown",
+          "t": "Your list with the chases drafted"
+        }
+      ],
+      "If: nothing due": [
+        {
+          "k": "shown",
+          "t": "A one-line list: nothing due or late"
+        }
+      ],
+      "If: a normal week": [
+        {
+          "k": "shown",
+          "t": "The numbers for Laura, ready to forward"
+        }
+      ]
+    },
+    "trigger:case-news": {
+      "If: a new case update": [
+        {
+          "k": "inbox",
+          "t": "Each one gets a workflow ID and its own run"
+        },
+        {
+          "k": "next",
+          "t": "Each one → Customer cases"
+        },
+        {
+          "k": "untouched",
+          "t": "The source: nothing is moved, labelled or deleted"
+        }
+      ],
+      "If: nothing new": [
+        {
+          "k": "stop",
+          "t": "Says there is nothing new and stops"
+        }
+      ]
+    }
+  },
+  "format": 2,
+  "data_version": "0.17.0"
+}

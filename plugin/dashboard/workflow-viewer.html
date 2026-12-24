@@ -1666,7 +1666,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 }
 
 /* an agent idea, before it is built (memory's suggested agents: /memory/ideas): its page here, stage 1 Look into it, 2 What I'd build */
-.id-pg{display:flex;flex-direction:column;gap:16px}
+.id-pg{display:flex;flex-direction:column;gap:16px}.id-sk i{display:block;border-radius:14px;background:var(--bd);opacity:.5;animation:idsk 1.2s ease-in-out infinite alternate}@keyframes idsk{to{opacity:.22}}@media (prefers-reduced-motion:reduce){.id-sk i{animation:none}}
 .dd-bar .nbln{flex:1}
 .ov2 .ovsum+.ovsum{margin-top:10px}.ov2 .ovtop .id-uses{margin-top:12px}
 .hd2 .id-btn.dd-big,.dd-cta .id-btn.dd-big{padding:9px 18px;font-size:14px}
@@ -1730,7 +1730,7 @@ html body.tb-has-act{padding-bottom:0}body.tb-has-act main#app{padding-bottom:88
 .id-cs .more{display:block;padding:9px 4px;border-top:1px solid var(--bd,#ece9e2);color:var(--mut,#8a8a84);font-size:13px}
 .id-seen>div{padding:10px 0;border-top:1px solid var(--bd,#ece9e2)}.id-seen>div:first-child{border-top:0}.id-seen p{margin:4px 0 0}.id-seen p.s{color:var(--mut,#8a8a84)}
 .id-foot{color:var(--mut,#8a8a84);font-size:13px}.id-foot a{color:#7c66e0}
-.nk.nidea{text-decoration:none;color:inherit}.nk.nidea.sel{background:var(--soft,#f1efe8);border-radius:8px}
+.nk.nidea{text-decoration:none;color:inherit}.nk.nidea>.chv{justify-content:center}.nk.nidea.sel{background:var(--soft,#f1efe8);border-radius:8px}
 .nb .ndr-idea{border:1px dashed color-mix(in srgb,#d9a441 70%,transparent);color:#b7791f;background:none}
 @media (prefers-color-scheme:dark){.id-tag .i,.id-how .gs,.id-ex>b,.id-ex span,.id-uses em,.id-st .av.y,.id-cs .w,.nb .ndr-idea{color:#e9b96a}.id-in>b:first-child,.id-foot a{color:#b9a8f7}.id-uses i{color:#86d3a0}}
 .id-seen{display:block;margin-top:4px}.id-seen i{display:block;font-style:normal;color:var(--mute);font-size:13px;line-height:1.45;padding-left:10px;border-left:2px solid var(--line,#e3e3e3);margin-top:3px}.id-seen small{opacity:.8}
@@ -2328,24 +2328,24 @@ function askBox(key,prefix,ph,hint){var t=(UI.ask||{})[key]||"";
 document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.v4ask==null)return;(UI.ask||(UI.ask={}))[t.dataset.v4ask]=t.value;
   var b=t.parentNode.querySelector("[data-ck]");if(b){b.hidden=!t.value.trim();b.setAttribute("data-copy",t.dataset.pre+t.value.trim())}});
 /* the connection the bar's button is for: one being set up first, then the first that isn't connected */
-function barConn(v){var t=usesOf(v).filter(function(x){var c=connOf(x.name);return!x.builtin&&!(c&&c.status==="ok"&&!c.setup_now)});
+function barConn(v){var t=usesOf(v).filter(function(x){var c=connOf(x.name);return!x.builtin&&!(c&&c.status==="ok"&&!c.setup_now&&!x.cant)});
   var su=t.filter(function(x){return(connOf(x.name)||{}).setup_now})[0]||t[0];return su?su.name:""}
 /* a new draft's bar: the accounts it uses, one quiet line under the bar's own ("Uses X · connected, Slack · not set up") */
 function connLine(v){var u=usesOf(v).filter(function(x){return!x.builtin});if(!u.length)return"";
-  return'<div class="nbcn"><span>Uses</span>'+u.map(function(x){var c=connOf(x.name)||{system:x.name},st=connSt(c);return'<span class="nbcc"><b>'+esc(cLab(c))+'</b><span class="cnc '+st[1]+'">'+st[0]+"</span></span>"}).join("")+"</div>"}
+  return'<div class="nbcn"><span>Uses</span>'+u.map(function(x){var c=connOf(x.name)||{system:x.name},st=x.cant&&c.status==="ok"?["can\u2019t "+cantTx(x)+" yet","warn"]:connSt(c);return'<span class="nbcc"><b>'+esc(cLab(c))+'</b><span class="cnc '+st[1]+'">'+st[0]+"</span></span>"}).join("")+"</div>"}
 /* the bar's pointer to the Connections tab: one line per connection that isn't ready */
 function connPanel(v){var u=usesOf(v).filter(function(x){return!x.builtin});if(!u.length)return"";
   return'<div class="cnp"><b>Connections</b>'+u.map(function(x){var c=connOf(x.name)||{system:x.name},st=connSt(c);return'<div class="cnr"><span class="cns">'+esc(cLab(c))+'</span><span class="cnc '+st[1]+'">'+st[0]+"</span>"+(c.status!=="ok"&&c.setup?'<span class="cnw">'+esc(c.setup)+"</span>":"")+"</div>"}).join("")+(UI.tabsHtml?'<button class="lnk" type="button" data-ptab="connections">Open the Connections tab →</button>':"")+"</div>"}
-function willBe(v){var n=v.naming;return n?"Will be "+(n.category_name||n.category)+" › "+(n.short||shortOf(v))+".":""}
+function willBe(v){var n=v.naming;return n?"Will be "+(n.category_name||((W.categories||{})[n.category]||{}).name||n.category)+" › "+(n.short||shortOf(v))+".":""}
 /* a new workflow being drafted in the chat (core-architect Create mode): its bar. While Claude creates it, a
    checklist of what is being made; once nothing is open, Connect creates it and reads real data once */
 function newBar(v){var d=v.draft||{},open=(v.steps||[]).filter(function(s){return s.mark==="ask"}).length,busy=d.status==="drafting",nm=v.short||String(v.id).replace(/^draft-/,"");
   var CR=crLabels(v),o=CR.off,i=CR.idea,carry=i&&i.lines&&i.lines.build?i.lines.build:"create the new workflow "+nm;
   if(d.building&&d.building.length){var now=d.building.filter(function(x){return x.s==="now"})[0];
-    return nbar(o+1,"Building it",now?now.t+"…":"About 1 to 2 minutes.",'',null,true,'<div class="cnp bld">'+d.building.map(function(x){return'<div class="cnr"><span class="bk '+esc(x.s)+'">'+(x.s==="done"?"✓":x.s==="now"?"●":"○")+'</span><span class="cns">'+esc(x.t)+"</span></div>"}).join("")+"</div>",CR.L,{open:true})}
+    return nbar(o+1,"Building it",now?now.t+"…":"About 2 minutes.",'',null,true,'<div class="cnp bld">'+d.building.map(function(x){return'<div class="cnr"><span class="bk '+esc(x.s)+'">'+(x.s==="done"?"✓":x.s==="now"?"●":"○")+'</span><span class="cns">'+esc(x.t)+"</span></div>"}).join("")+"</div>",CR.L,{open:true})}
   var more=[{t:"Discard",s:"Remove this draft",cmd:"discard the draft "+nm,ck:"nbmore:disc"}];
   var n=(v.steps||[]).filter(function(s){return!s.on&&s.type!=="dec"}).length,chg=(v.steps||[]).filter(function(s){return s.mark==="chg"}).length;
-  var line=(i?"Research is done. ":"")+"Change anything below. Carry on builds it, in 1 to 2 minutes."+(chg?" "+chg+" step"+(chg>1?"s":"")+" updated since the last plan.":"");
+  var line=(i?"Research is done. ":"")+"Change anything below. Carry on builds it, in about 2 minutes."+(chg?" "+chg+" step"+(chg>1?"s":"")+" updated since the last plan.":"");
   var bar=busy?nbar(o,"Claude is drafting it","The steps appear here as it writes them.","",null,true,"",CR.L):
     open?nbar(o,"Draft · "+open+" open question"+(open>1?"s":""),"In orange below: answer in the chat.",'<span class="stb off">Carry on: connect</span>',more,false,"",CR.L):
     nbar(o,{html:esc(v.short||nm)+' <span class="dver">· the plan</span>'},line,stCopy("Carry on: connect ›",carry,"newcreate",true),more,false,connLine(v),CR.L,{open:!!i,detKey:"plan:"+v.id});
@@ -2368,7 +2368,9 @@ function draftBar(v){var cur=curVer(v),pr=v.pending_review,n=cmdName(v),N=nounOf
     if(ns>=2&&v.recordings){more.push({t:"Try it again for real",s:"Another try on real data: every step runs, saves and sends included",cmd:tryCmd+": for real",ck:"nbmore:tryreal"});
       more.push({t:"Try it again as a test",s:"Another try on real data: nothing saved or sent, more examples recorded",cmd:tryCmd+": as a test",ck:"nbmore:try"})}
     more.push({t:"Discard",s:"Remove it and its skills",cmd:"discard the draft of workflow "+n,ck:"nbmore:disc"});
-    var gaps=(v.test_gaps||[]).length,rec=recTests(v).length,todo=usesOf(v).filter(function(x){if(x.builtin)return false;var c=connOf(x.name);return!c||c.status!=="ok"});
+    var gaps=(v.test_gaps||[]).length,rec=recTests(v).length,todo=usesOf(v).filter(function(x){if(x.builtin)return false;var c=connOf(x.name);return!c||c.status!=="ok"||x.cant});
+    var gp=todo.filter(function(x){return x.cant&&(connOf(x.name)||{}).status==="ok"}),onlyGap=ns===1&&gp.length&&gp.length===todo.length;
+    if(onlyGap)return nbar(o+1,(cLab(connOf(gp[0].name))||gp[0].name)+" can\u2019t "+cantTx(gp[0])+" yet",gp.map(function(x){return(cLab(connOf(x.name))||x.name)+" is signed in, but can\u2019t "+cantTx(x)+", and this agent needs that."}).join(" "),cantBtn(v,gp[0]),more,false,"",CR.L);
     if(ns===1){var sys=function(x){return(connOf(x.name)||{}).system||x.name},fst=barConn(v),fc=connOf(fst)||{system:fst,status:"unknown"},rest=todo.filter(function(x){return x.name!==fst}).map(sys),
         tn=todo.map(function(x){return x.name}),okn=usesOf(v).filter(function(x){return!x.builtin&&tn.indexOf(x.name)<0}).map(sys);
       return nbar(o+1,todo.length>1?"Connect "+todo.length+" accounts":"Connect "+(cLab(fc)||fst),(okn.length?okn.join(" and ")+(okn.length>1?" are":" is")+" connected. ":"")+
@@ -2719,7 +2721,7 @@ function knowTab(v){if(v.kinds_from==="skill")return cxKnowTab(v);var K=v.knowle
     where=function(a){return(a||[]).map(function(x){return'<span class="kchip">'+esc(x.kind)+(x.step?" · "+esc(x.step):"")+"</span>"}).join("")};
   var h='<div class="know"><p class="hsub">What a run suggests waits here until you add it to the draft.</p>';
   if(N.length)h+='<section class="kgrp" aria-label="New from runs"><h3>New from runs · '+N.length+'</h3><div class="hgrid">'+N.map(function(x){var cs=(x.evidence||[]).map(function(e){return e.case}).filter(Boolean);
-    return'<article class="hcard knewc"><div class="ht">'+esc(x.text)+'</div><div>'+where([{kind:x.kind,step:x.step}])+'</div><p class="kev">From '+(cs.length?esc(cs.join(", ")):"a run")+(x.evidence&&x.evidence[0]&&x.evidence[0].version?" · on "+esc(x.evidence[0].version):"")+'</p><div class="kbtn">'+cp("Add to draft",D+"add knowledge "+x.id+" to workflow "+n,"kadd:"+x.id,1)+cp("Dismiss",D+"dismiss knowledge "+x.id+" of workflow "+n,"kdis:"+x.id)+"</div></article>"}).join("")+"</div></section>";
+    return'<article class="hcard knewc"><div class="ht">'+esc(x.text)+'</div><div>'+where([{kind:x.kind,step:x.step}])+'</div><p class="kev">From '+(cs.length?esc(cs.join(", ")):"a run")+(x.evidence&&x.evidence[0]&&x.evidence[0].version?" · on "+esc(x.evidence[0].version):"")+'</p><div class="kbtn">'+cp("Make this change",D+"add knowledge "+x.id+" to workflow "+n,"kadd:"+x.id,1)+cp("Dismiss",D+"dismiss knowledge "+x.id+" of workflow "+n,"kdis:"+x.id)+"</div></article>"}).join("")+"</div></section>";
   h+='<section class="kgrp" aria-label="In use"><h3>In use · '+K.length+'</h3>'+(K.length?'<div class="hgrid">'+K.map(function(x){
     return'<article class="hcard"><div class="ht">'+esc(x.title)+(x.since?' <span class="hbdg">since '+esc(x.since)+"</span>":"")+'</div><div>'+where(x.applies)+"</div><p>"+esc(x.text)+'</p>'+((x.evidence||[]).length?'<p class="kev">Evidence: '+esc(x.evidence.join("; "))+"</p>":"")+"</article>"}).join("")+"</div>":'<p class="hsub">Nothing learned yet.</p>')+"</section>";
   if(CK.length)h+='<section class="kgrp" aria-label="Kinds"><h3>Kinds · '+CK.length+'</h3><div class="hgrid">'+CK.map(function(k,i){var al=(k.steps||[]).filter(function(st){return st.asks==="always"}).map(function(st){return st.label}),kn=K.filter(function(x){return(x.applies||[]).some(function(a){return a.kind===k.label})}).length;
@@ -2763,7 +2765,7 @@ function headHtml(v){
 /* ---------- connections (rule 19): the external accounts a workflow or trigger reaches ----------
    A workflow's own uses plus its trigger's; each connection's status comes from its last check (connections.py) */
 function usesOf(v){if(!v)return[];var ek=dEntry(v.id);if(ek)return((W.entries||{})[ek]||{}).uses||[];
-  if(v.draft&&v.draft.uses)return v.draft.uses.map(function(u){return Object.assign({builtin:u.name==="web"||u.name==="browser"},u)});
+  if(v.draft&&v.draft.uses)return v.draft.uses.map(function(u){var w=(v.uses||[]).filter(function(x){return x.name===u.name&&x.cant})[0];return Object.assign({builtin:u.name==="web"||u.name==="browser"},u,w?{cant:w.cant}:{})});
   var out=(v.uses||[]).map(function(u){return Object.assign({},u)}),have={};out.forEach(function(u){have[u.name]=1});
   (v.entries||[]).forEach(function(k){var e=(W.entries||{})[k];((e&&e.uses)||[]).forEach(function(u){if(!have[u.name]){have[u.name]=1;out.push(Object.assign({via_trigger:e.name},u))}})});
   return out}
@@ -2775,7 +2777,11 @@ function connSt(c){return CST[c&&c.status]||CST.unknown}
 function connBadge(v){var u=usesOf(v).filter(function(x){return!x.builtin}),st=function(x){var c=connOf(x.name);return c?c.status:"unknown"};
   var bad=u.filter(function(x){return st(x)==="setup"||st(x)==="broken"}).length,unk=u.filter(function(x){var t=st(x);return t!=="ok"&&t!=="setup"&&t!=="broken"}).length;
   return bad?bad+" to set up":unk?unk+" to check":u.length}
-function connsOk(v){var u=usesOf(v).filter(function(x){return!x.builtin});return u.every(function(x){var c=connOf(x.name);return c&&c.status==="ok"})}
+function connsOk(v){var u=usesOf(v).filter(function(x){return!x.builtin});return u.every(function(x){var c=connOf(x.name);return c&&c.status==="ok"&&!x.cant})}
+/* signed in isn't enough: what this agent needs to do through the account that its connection doesn't allow yet
+   (connections.py gaps), said in words, and the line that has Claude widen that connection, after your yes */
+function cantTx(x){var a=(x.cant||[]).slice();return a.length>1?a.slice(0,-1).join(", ")+" or "+a[a.length-1]:a[0]||""}
+function cantBtn(v,x){return stCopy("Allow it","change connection "+x.name+": also let it "+(x.cant||[]).join(" and ")+", after my yes each time. The agent "+cmdName(v)+" needs it to "+String(x.what||"").replace(/\.$/,""),"cant:"+x.name,true)}
 var MLAB={connector:"Connector (MCP)",chrome:"Your Chrome",browser:"Claude's browser",api:"API"};
 /* one connection as a row: a letter tile, its name and status in one word, one line of context and one button.
    A setup in progress adds its progress bar and the step it is on; the rest (way in, what it may do, the check,
@@ -2970,11 +2976,11 @@ function connPage(k){var c=(W.connections||{})[k];
 function connMore(n,c){var key="cmore:"+n,open=UI.menu===key,used=(c.used_by||[]).length;
   var body=renameOpts("connection",n,null,key)+xopt({t:"Delete",s:used?"Used by "+used+(used===1?" agent":" agents")+": asks first":"Asks you before removing anything",cmd:"delete connection "+n,ck:key+":del",cls:"xdanger"});
   return'<span class="xm"><button class="crx crm" type="button" data-menu="'+esc(key)+'" aria-expanded="'+open+'" aria-haspopup="true" aria-label="'+esc("More actions for "+(c.system||n))+'">⋯</button>'+(open?'<div class="xmenu" role="menu">'+body+"</div>":"")+"</span>"}
-function connCard(n,c,o){o=o||{};c=c||{system:n,status:"unknown"};var su=c.setup_now,st=crState(c),open=!!UI.cdet[n],who=(c.used_by||[]).filter(function(b){return b.view!==o.self});
+function connCard(n,c,o){o=o||{};c=c||{system:n,status:"unknown"};var su=c.setup_now,gap=!su&&c.status==="ok"&&o.cant,st=gap?["Can\u2019t "+cantTx(o.x)+" yet","need"]:crState(c),open=!!UI.cdet[n],who=(c.used_by||[]).filter(function(b){return b.view!==o.self});
   var h='<div class="crw'+(su||c.status==="setup"||c.status==="broken"?" need":"")+(o.hl?" hl":"")+'"><div class="crh">'+crTile(n,c)+
     '<div class="crt"><div class="crn"><button class="crnm" type="button" data-view="conn:'+esc(n)+'">'+esc(cLab(c)||n)+'</button>'+crVer(c)+'<span class="crs '+st[1]+'"><i></i>'+st[0]+"</span></div>"+
     '<span class="crl">'+esc(crLine(c,o))+"</span></div>"+
-    (su?'<span class="crsn">Step '+(crStep(su).i+1)+" of "+(su.steps||[]).length+"</span>":"")+(o.noAct&&su?"":crBtn(n,c))+connMore(n,c)+
+    (su?'<span class="crsn">Step '+(crStep(su).i+1)+" of "+(su.steps||[]).length+"</span>":"")+(gap?cantBtn(o.v,o.x):o.noAct&&su?"":crBtn(n,c))+connMore(n,c)+
     '<button class="crx" type="button" data-cdet=""'+esc(n)+'" aria-expanded="'+open+'" aria-label="'+esc((c.system||n)+" details")+'">'+XI.chev+"</button></div>";
   if(su)h+=crSetup(su);
   if(open){var rd=crKinds(c.reads),wr=crKinds(c.writes);
@@ -2987,9 +2993,9 @@ function connCard(n,c,o){o=o||{};c=c||{system:n,status:"unknown"};var su=c.setup
       crVersions(n,c)+((c.log||[]).length?'<div class="crh2">Checks</div>'+c.log.map(function(l){var s=(CRS[l.status]||CRS.unknown);return'<div class="crlog"><span class="crs '+s[1]+'"><i></i></span><span class="m">'+esc(clock(ts(l.t)))+"</span><span>"+esc(s[0])+(l.why?' <span class="m">· '+esc(l.why)+"</span>":"")+"</span></div>"}).join(""):"")+"</div>"}
   return h+"</div>"}
 function connTab(v){var u=usesOf(v),ext=u.filter(function(x){return!x.builtin}),bi=u.filter(function(x){return x.builtin});
-  var ok=ext.filter(function(x){var c=connOf(x.name);return c&&c.status==="ok"&&!c.setup_now}).length,bar=newStep(v)===1?barConn(v):"";
+  var ok=ext.filter(function(x){var c=connOf(x.name);return c&&c.status==="ok"&&!c.setup_now&&!x.cant}).length,bar=newStep(v)===1?barConn(v):"";
   var h='<section class="cnt"><div class="crhd"><h2>'+(ok===ext.length?"All "+ext.length+" connected":ok+" of "+ext.length+" connected")+"</h2></div>";
-  h+='<div class="crlist">'+ext.map(function(x){return connCard(x.name,connOf(x.name),{self:v.id,what:x.what,via_trigger:x.via_trigger,noAct:x.name===bar})}).join("")+"</div>";
+  h+='<div class="crlist">'+ext.map(function(x){return connCard(x.name,connOf(x.name),{self:v.id,what:x.what,via_trigger:x.via_trigger,noAct:x.name===bar,cant:x.cant,v:v,x:x})}).join("")+"</div>";
   if(bi.length)h+='<p class="cnbi m">'+XI.globe+"Also uses "+bi.map(function(x){return esc(x.what)}).join("; ")+".</p>";
   return h+"</section>"}
 /* the Connections overview (?w=connections): the ones that need you first, as rows; the connected ones as tiles */
@@ -3214,9 +3220,9 @@ function newHead(v){var d=v.draft||{},t=d.trigger||{},id=v.id,n=d.needs||{},req=
     (uses.length?hrow(id+":uses","uses","Uses",uses,uses.length,"more","inline"):"");
   var busy=d.status==="drafting",nm=d.naming||{};
   return headBox({cat:"Unpublished",tone:cat(catKey(v)).tone,kind:"workflow",title:shortOf(v),
-    ver:'<span class="vlink drf">'+(busy?"Drafting":"Draft")+(nm.short?" · will be "+esc(nm.category_name||nm.category||"")+" \u203a "+esc(nm.short):"")+"</span>",
+    ver:'<span class="vlink drf">'+(busy?"Drafting":"Draft")+(nm.short?" · will be "+esc(nm.category_name||((W.categories||{})[nm.category]||{}).name||nm.category||"")+" \u203a "+esc(nm.short):"")+"</span>",
     summary:busy?(d.request?"\u201c"+String(d.request).trim()+"\u201d":"Claude is drafting it from your message."):summaryOf(v),desc:v.desc,rows:busy?"":rows,
-    examples:!busy&&UI.exCtx?exBlock(v,UI.exCtx,(v.simulated||[]).map(function(x){return Object.assign({kind:"inf"},x)})):""})}
+    examples:!busy&&UI.exCtx&&!txBar(v,null)?exBlock(v,UI.exCtx,(v.simulated||[]).map(function(x){return Object.assign({kind:"inf"},x)})):""})}
 function oldHead(v){return'<div class="hd">'+(!isD(UI.view)?'<div class="eyebrow"><span class="cdot cat-'+esc(cat(catKey(v)).tone)+'"></span>'+catPath(catKey(v)).map(function(k){return esc(cat(k).name)}).join(" › ")+"</div>":"")+"<h2>"+esc(isD(UI.view)?v.name:shortOf(v))+"</h2>"+(v.skill?'<div class="skn"><code>'+esc(v.skill)+"</code></div>":"")+'<p class="desc">'+esc(v.desc||(v.draft&&v.draft.request?"From your message: “"+v.draft.request+"”":""))+"</p>"+contractLine(v)+(v.draft?(v.draft.kind==="new"?"":draftHtml(v)):dEntry(UI.view)?'<p style="margin-top:6px"><button class="lnk" data-view="disp">← All triggers</button></p>':"")+"</div>"}
 /* a workflow built from an agent idea ("from_agent" on its board definition): its steps drawn as the Agents page draws
    "The agent" (memory/today.html ideaSteps), so the two read alike: GOES IN, the numbered steps on a rail (Summary: its
@@ -3308,8 +3314,8 @@ function cxKnowTab(v){var K=v.knowledge||[],N=v.knowledge_new||[],CK=v.case_kind
   var cp=function(l,cmd,ck,cls){return'<button class="'+(cls||"cx-kbt")+'" type="button" data-copy="'+esc(cmd)+'" data-ck="'+esc(ck)+'" title="Copies a line for the chat with Claude">'+(UI.copied===ck?"Copied":esc(l))+"</button>"};
   var shapes=function(a){return(a||[]).length?'<span class="cx-shp"><i>shapes</i>'+a.map(function(x){return'<span class="cx-kp">'+esc(x.kind?ckShort(x.kind):"every kind")+(x.step?" · "+esc(x.step):"")+"</span>"}).join("")+"</span>":""};
   var h='<div class="cx-know">';
-  if(N.length)h+='<section class="cx-sg"><h3>Suggested from runs · '+N.length+'<span>things its runs noticed; nothing changes unless you add them</span></h3>'+N.map(function(x){var cs=(x.evidence||[]).map(function(e){return e.case}).filter(Boolean);
-    return'<div class="cx-sgr"><span class="cx-ic">✦</span><div><b>'+esc(x.text)+"</b><span>seen in "+(cs.length?cs.map(function(k){return'<button type="button" class="lnk" data-casepg="'+esc(k)+'">'+esc(k)+"</button>"}).join(", "):"a run")+(x.evidence&&x.evidence[0]&&x.evidence[0].version?" · on "+esc(x.evidence[0].version):"")+"</span><em>would add a rule to "+esc(ckShort(x.kind||""))+(x.step?" · "+esc(x.step):"")+"</em></div>"+cp("Add",D+"add knowledge "+x.id+" to workflow "+n,"kadd:"+x.id,"cx-kbt p")+cp("Dismiss",D+"dismiss knowledge "+x.id+" of workflow "+n,"kdis:"+x.id)+"</div>"}).join("")+"</section>";
+  if(N.length)h+='<section class="cx-sg"><h3>Suggested from runs · '+N.length+'</h3>'+N.map(function(x){var cs=(x.evidence||[]).map(function(e){return e.case}).filter(Boolean);
+    return'<div class="cx-sgr"><span class="cx-ic">✦</span><div><b>'+esc(x.text)+"</b><span>seen in "+(cs.length?cs.map(function(k){return'<button type="button" class="lnk" data-casepg="'+esc(k)+'">'+esc(k)+"</button>"}).join(", "):"a run")+(x.evidence&&x.evidence[0]&&x.evidence[0].version?" · on "+esc(x.evidence[0].version):"")+"</span><em>"+(x.now?"Now: "+esc(x.now)+" · ":"")+esc(ckShort(x.kind||""))+(x.step?" · "+esc(x.step):"")+"</em></div>"+cp("Make this change",D+"add knowledge "+x.id+" to workflow "+n,"kadd:"+x.id,"cx-kbt p")+cp("Dismiss",D+"dismiss knowledge "+x.id+" of workflow "+n,"kdis:"+x.id)+"</div>"}).join("")+"</section>";
   return h+pbHtml(v)+"</div>"}
 /* the Playbook (the Knowledge tab), one page: where its data comes from (each account it reads, and whether it's
    connected), then the rules it follows by step, each with one label: where the rule came from and the version that
@@ -3364,6 +3370,9 @@ function pbMarkdown(v){var S=pbSources(v),md="# "+(v.name||cmdName(v))+": the pl
     r.ways.map(function(a){return"- **"+a.when+"**"+(a.then?" \u2192 "+a.then:"")+((a.via||[]).length?" ("+a.via.join(" \u00b7 ")+")":"")+"\n"}).join("")});
   return md}
 function cap1(t){t=String(t||"");return t.charAt(0).toUpperCase()+t.slice(1)}
+/* the run that waits for your yes on this case, or null: only then is there something to approve (waiting.py has already
+   taken out the ones answered or replaced) */
+function cxWaitRun(v,c){var sk=(v.match||{}).skill;return B.runs.filter(function(r){return r.kind==="run"&&r.skill===sk&&!r.test&&(!r.try||r.try_real)&&!r.settled&&(r.end||{}).attention==="action"&&r.end.waiting&&r.end.case&&r.end.case.key===c.key})[0]||null}
 function cxNeedsYou(c){var st=caseState(c);return st==="you"}
 /* Cases ▾ (design 4.2): only for finding cases. The kind's open ones (needs you first), then its closed ones, those its
    path was learned from marked "example" */
@@ -3444,17 +3453,17 @@ function cxPathCase(v,c,k,line,cp,H,you,when){
       ((call.used||[]).length?'<span class="pa-s">used: '+esc(call.used.join("; "))+"</span>":"")+'<button type="button" class="pa-call-x" data-cxcall="'+esc(c.key)+'" aria-expanded="'+op+'">'+(op?"▾ Hide the changes":"▸ See all "+CH.length+" change"+(CH.length===1?"":"s"))+"</button></div>"+
       (op?'<div class="pa-call-c">'+CH.map(function(x){var st=Path.find(P,x.step);return"<div><i>"+esc(st?st.n:"+")+"</i><em>"+esc(CX_CHG[x.what]||x.what)+"</em><span>"+esc(x.step)+": "+(x.was?'<s class="pa-was">'+esc(x.was)+"</s> → ":"")+'<span class="pa-now">'+esc(x.now||(x.what==="skipped"?"not done":""))+"</span></span></div>"}).join("")+
         cp("Undo this call: back to the usual path","undo its call","cxundo:"+c.key,"pa-call-u")+"</div>":"")+"</div>"};
-  var last=H[H.length-1]||null;
+  var last=H[H.length-1]||null,foot="",WR=closed?null:cxWaitRun(v,c);
   var under=function(st){if(closed||String(st.n)!==at)return"";
     var why=last?'<div class="cx-now"><b>WHY NOW</b><span>'+esc(String(last.text||last.step||"").replace(/^\d{1,2} [A-Z][a-z]{2}:\s*/,""))+"<em>"+esc(ckDay(last.at))+"</em></span>"+(last.run&&last.run!=="publish"?'<button type="button" class="lnk" data-pickmoment="'+esc(last.run)+'">Open the moment ›</button>':"")+"</div>":"";
     var dd=!D.length&&(c.drafted||[]).length?'<div class="pa-dr"><div class="pa-drh"><span><b>Drafted</b></span></div>'+[].concat(c.drafted).map(function(t){return"<div>"+esc(t)+"</div>"}).join("")+"</div>":"";
-    return drafts+dd+callLine()};  /* no WHY NOW: the row itself says what to do, What's happened has the history */
+    return(foot?"":drafts+dd)+callLine()};  /* no WHY NOW: the row itself says what to do, What's happened has the history */
   var right=function(st){var s=String(st.n);if(s===at&&!you&&!closed&&!live)return'<span class="pa-st w">'+(c.waiting_on?"Waiting on "+esc(c.waiting_on):"Now")+(c.due?" \u00b7 due "+esc(ckDay(c.due)):"")+"</span>";
     if(at&&!closed&&Path.before(s,at)&&s.indexOf(".")<0&&at.indexOf(s+".")!==0){var w=when({label:st.key});return w?'<span class="cx-dt">'+esc(w)+"</span>":null}return null};
   var live=!you&&at.indexOf(".")>0&&!closed?at:"";
   /* what happened at each step (Core steps UI 13): the run's trail lines for it, else its history lines there */
   var trail=function(st){return cxTrail(c,st)};
-  var tag=function(st){return(st._own?'<span class="pa-tag n">+ new</span>':"")+(String(st.n)===at&&edited.length&&!closed?'<span class="pa-tag">Edited</span>':"")};
+  var tag=function(st){return(st._own?'<span class="pa-tag n">+ new</span>':st._way?'<span class="pa-tag n">'+esc(st._way)+"</span>":"")+(String(st.n)===at&&edited.length&&!closed?'<span class="pa-tag">Edited</span>':"")};
   /* the face follows the switch: ✦ Claude on your own step makes it Claude's; You takes Claude's part (the badge) away */
   var faceSw=function(st){if(closed||!st.face||String(st.n)!==at&&!(at&&Path.before(at,String(st.n))))return null;var w=who(st),f=st.face;
     if(w==="claude"&&f.k==="you")return{k:"ag",t:"✦",name:"Claude"};
@@ -3466,28 +3475,29 @@ function cxPathCase(v,c,k,line,cp,H,you,when){
     for(var si=0;si<seq.length;si++){if(who(seq[si])!=="claude"){stopSt=seq[si];break}RUN[seq[si].n]=1}}
   var runCls=function(st){return RUN[st.n]?"pa-appr"+(String(st.n)===at?" pa-appr1":""):stopSt&&st===stopSt&&Object.keys(RUN).length?"pa-stop":""};
   var tagRun=function(st){return tag(st)+(stopSt&&st===stopSt&&Object.keys(RUN).length?'<span class="pa-tag stop">stops here for you</span>':"")};
-  var list=Path.list(P,{id:"c:"+c.key,at:at,closed:closed,you:you&&!closed,cls:runCls,live:live,sw:sw,swNow:you&&!closed,face:faceSw,ask:mode,mark:markAdd,after:after,under:under,right:right,know:true,trail:trail,stepOf:cxStepOf,before:cxBefore(c),noTrail:cxNoTrail(c),tag:tagRun,doneWord:true,brief:true,
-    nowLine:you&&!closed&&c.owed?c.owed.charAt(0).toUpperCase()+c.owed.slice(1).replace(/\.?$/,"."):""});
   /* the hand-over row (Proposal C): one button that approves the step waiting on you and hands Claude every step still to
      come set to ✦ Claude, and one "+ Add a note" for any of them (Claude works out where each part applies). The page
      saves nothing: the button copies the lines for the chat */
-  var foot="";if(!closed&&you){var later=[];P.forEach(function(x){[x].concat(x.kids||[]).forEach(function(y){var n=String(y.n);if(n!==at&&Path.before(at,n)&&at.indexOf(n+".")!==0&&!(y.kids||[]).length)later.push(y)})});
+  if(WR){var later=[];P.forEach(function(x){[x].concat(x.kids||[]).forEach(function(y){var n=String(y.n);if(n!==at&&Path.before(at,n)&&at.indexOf(n+".")!==0&&!(y.kids||[]).length)later.push(y)})});
     var R=seq.filter(function(y){return RUN[y.n]}),mine=R.length,flips=Object.keys(PEND).filter(function(k2){var y=Path.find(P,k2);return y&&y!==here&&PEND[k2]!==whoSet(y)});
     var NT=(UI.cxNote||(UI.cxNote={}))[c.key]||{},note=String(NT.text||"").trim();
     var inc=[edited.length?edited.length+" edit"+(edited.length>1?"s":""):"",flips.length?flips.length+" change"+(flips.length>1?"s":"")+" to who does what":"",note?"your note":""].filter(Boolean);
     var lab=!mine?"":mine===1?"Approve step "+R[0].n:"Approve steps "+R[0].n+"–"+R[mine-1].n;
     /* what you approve: the steps it runs, what Claude does at each, and where it stops for you */
-    var what=function(y){var t=y===here&&c.owed?c.owed:y.face&&y.face.help||y.line||"";t=String(t).replace(/\*\*/g,"");return t.charAt(0).toLowerCase()+t.slice(1)};
-    var hl=R.map(function(y){return'<li><span class="cx-hln">'+esc(y.n)+'</span><b>'+esc(y.title)+"</b><span>Claude "+(y===here&&c.owed?"will ":"")+esc(what(y).replace(/^claude\s+/i,""))+"</span></li>"}).join("")+
+    var what=function(y){var t=y===here?(D.length?"sends "+(D.length>1?"these messages":"this message"):y.face&&y.face.help||y.line||c.owed||""):y.face&&y.face.help||y.line||"";t=String(t).replace(/\*\*/g,"");return t.charAt(0).toLowerCase()+t.slice(1)};
+    var hl=R.map(function(y){return'<li><span class="cx-hln">'+esc(y.n)+'</span><b>'+esc(y.title)+"</b><span>Claude "+esc(what(y).replace(/^claude\s+/i,""))+"</span></li>"}).join("")+
       (stopSt&&mine?'<li class="cx-hls"><span class="cx-hln">'+esc(stopSt.n)+'</span><b>'+esc(stopSt.title)+"</b><span>stops here: yours</span></li>":"");
     var hlist=mine?'<div class="cx-hl"><span class="cx-hlh">Approving runs '+(mine===1?"step "+R[0].n:"steps "+R[0].n+"–"+R[mine-1].n)+'</span><ul>'+hl+"</ul></div>":
       '<span class="cx-hle">You’ll do step '+esc(at)+' yourself, so nothing runs yet. Set it to ✦ Claude to approve it.</span>';
     var nb=NT.open?'<div class="cx-hn"><span class="cx-hnh">A note for Claude, for any of these steps. It works out where each part applies.</span><textarea class="cx-hnt" data-cxnotetxt="'+esc(c.key)+'" rows="2" placeholder="e.g. Jo is off on Mondays, so ask Sam if she hasn’t replied by 3pm">'+esc(NT.text||"")+"</textarea></div>":
       note?'<div class="cx-hy"><span><b>YOUR NOTE</b>'+esc(note)+'</span><button type="button" class="lnk" data-cxnote="'+esc(c.key)+'" data-act="edit">Edit</button><button type="button" class="cx-hx" data-cxnote="'+esc(c.key)+'" data-act="drop" aria-label="Remove the note">✕</button></div>':"";
-    foot='<div class="cx-ho">'+hlist+nb+'<div class="cx-hob">'+(mine||note||flips.length?'<button type="button" class="cx-apg cx-apgo" data-cxhand="'+esc(c.key)+'">'+esc(UI.copied==="cxh:"+c.key?"Copied: paste it in the chat":mine?lab:"Save your changes")+"</button>":"")+
+    foot='<div class="cx-ho">'+(drafts?"":'<b class="cx-hq">'+esc((Steps.waitsOf(WR).slice(-1)[0]||{ask:{}}).ask&&(Steps.waitsOf(WR).slice(-1)[0]||{ask:{}}).ask.q||String(WR.end.waiting).replace(/^you:\s*/i,""))+"</b>")+drafts+hlist+nb+'<div class="cx-hob">'+(mine||note||flips.length?'<button type="button" class="cx-apg cx-apgo" data-cxhand="'+esc(c.key)+'">'+esc(UI.copied==="cxh:"+c.key?"Copied: paste it in the chat":mine?lab:"Save your changes")+"</button>":"")+
+      '<button type="button" class="cx-han" data-copy="'+esc("answer "+WR.wf+": no")+'" data-ck="cxno:'+esc(c.key)+'">'+(UI.copied==="cxno:"+c.key?"Copied: paste it in the chat":"Don’t send")+"</button>"+
       (NT.open?'<button type="button" class="lnk cx-hr" data-cxnote="'+esc(c.key)+'" data-act="drop">Remove note</button>':note?"":'<button type="button" class="cx-han" data-cxnote="'+esc(c.key)+'" data-act="open">+ Add a note</button>')+
       '<span class="cx-hoi">'+esc(inc.length?"Includes "+inc.join(", ").replace(/, ([^,]*)$/," and $1"):"")+"</span></div></div>"}
-  return{list:'<div class="is-l pa-case">'+list+"</div>",foot:foot}}
+  var list=Path.list(P,{id:"c:"+c.key,at:at,closed:closed,you:you&&!closed,cls:runCls,live:live,sw:sw,swNow:you&&!closed,face:faceSw,ask:mode,mark:markAdd,after:after,under:under,right:right,know:true,trail:trail,stepOf:cxStepOf,before:cxBefore(c),noTrail:cxNoTrail(c),tag:tagRun,doneWord:true,brief:true,
+    nowLine:you&&!closed&&c.owed?c.owed.charAt(0).toUpperCase()+c.owed.slice(1).replace(/\.?$/,"."):""});
+  return{list:'<div class="is-l pa-case">'+list+"</div>",foot:"",top:foot}}
 document.addEventListener("input",function(ev){var t=ev.target;if(!t.dataset||t.dataset.cxdraft==null)return;var E=UI.cxEdit||(UI.cxEdit={});E[t.dataset.cxdraft]=t.innerText.replace(/\n$/,"");
   var key=t.dataset.cxdraft.split(":")[0],b=document.querySelector('[data-ck="cxa:'+key+'"]');if(!b)return;
   var parts=[].slice.call(document.querySelectorAll('[data-cxdraft^="'+key+':"]')).map(function(d){var e=E[d.dataset.cxdraft];return e!=null&&e!==d.dataset.orig?"the draft as written: «"+e+"»":""}).filter(Boolean);
@@ -3531,7 +3541,10 @@ function cxCaseSteps(v,c,k,o){o=o||{};var n=shortOf(v),noun=cN(v),names=(k.steps
     var sub=st==="done"?esc(cap1(did(x)||"done")):st==="now"?(you?'<span class="cx-nx">next \u00b7 needs your OK</span>':'<span class="cx-nx w">now'+(c.waiting_on?" \u00b7 waiting on "+esc(c.waiting_on):"")+(c.owed?", for "+esc(c.owed):"")+"</span>"):esc(cxSub(x));
     return'<div class="is-g cx-g sx-g'+st+(tint?" cx-y":"")+(st==="now"?" open":"")+'"><div class="is-r cx-r"><span class="is-n cx-num">'+(j+1)+"</span>"+cxWhoH(x,st)+'<span class="is-t"><b>'+esc(x.label)+'</b><span class="is-s">'+sub+" \u00b7 "+cxWhyBtn(key)+'</span></span><span class="is-o">'+(st==="done"?'<span class="cx-dt">'+esc(when(x))+"</span>":modes(x,j)||cxMode(x))+"</span><span></span></div>"+(st==="now"?nowBody(x,j):wo?'<div class="is-b">'+cxWhyH(v,k,x)+"</div>":"")+"</div>"};
   /* a step of its own (off the kind's path) sits on the same Path, after the step it branched from, marked + new */
-  var kp=k;if(own&&k.path){var mi2=names.indexOf(ckMatch(k,c.step)),pp=k.path.slice(),pos=mi2>=0?mi2+1:0;
+  var wy=(k.ways||[]).filter(function(w){return w.path&&w.path.some(function(x){return x.key===c.step})})[0];
+  var kp=k;if(own&&k.path&&wy){ /* on one of its kind's other ways: its steps follow the step it left from */
+    var wi=names.indexOf(wy.from),wp=wi>=0?wi+1:0;kp=Object.assign({},k,{path:k.path.slice(0,wp).concat(wy.path.map(function(x,j){return Object.assign({},x,{n:wp+".9"+(j+1),shown:"\u21b3",kids:null,_way:wy.label})}),wy.rejoins?k.path.slice(Math.max(wp,names.indexOf(wy.rejoins))):[])})}
+  else if(own&&k.path){var mi2=names.indexOf(ckMatch(k,c.step)),pp=k.path.slice(),pos=mi2>=0?mi2+1:0;
     pp.splice(pos,0,{n:pos+".99",shown:"\u21b3",key:c.step,title:c.step,face:{k:"ag",t:"\u2726"},_own:true,
       line:c.owed&&c.waiting_on?"waits for "+c.waiting_on+" to "+c.owed:"its own step, off the usual path",out:""});kp=Object.assign({},k,{path:pp})}
   var PC=kp.path?cxPathCase(v,c,kp,line,cp,H,you,when):null;
@@ -3551,12 +3564,12 @@ function cxCaseSteps(v,c,k,o){o=o||{};var n=shortOf(v),noun=cN(v),names=(k.steps
   var kc='<span class="cx-kc"><button type="button" class="cx-kb" data-cxkind="'+esc(c.key)+'" aria-expanded="'+ko+'"'+(closed?" disabled":"")+">"+esc(k.label)+(closed?"":" \u25be")+"</button>"+kmenu+"</span>";
   if(o.head)return'<section class="agw cx-case cx-inl" aria-label="'+esc(c.key)+'"><div class="agw-h pt-h">'+o.head+"</div>"+
     cxPkBar(v,c,k,kc,last,you,closed)+
-    (c.clash?'<p class="kp-ver"><span class="kclash" role="status"><b>Needs you:</b> '+esc(c.clash)+". It stays where it was until you move it.</span></p>":"")+
+    (c.clash?'<p class="kp-ver"><span class="kclash" role="status"><b>Needs you:</b> '+esc(c.clash)+". It stays where it was until you move it.</span></p>":"")+(PC?PC.top:"")+
     '<div class="sv-io sv-in"><span class="sv-iok">GOES IN</span><b>'+esc(gin)+'</b><span class="sv-iow">'+esc(gwhen)+'</span></div>'+(PC?PC.list:'<div class="is-l">'+L.join("")+"</div>")+
-    (k.ends?'<div class="sv-io sv-out"><span class="sv-iok">COMES OUT</span><b>'+esc(k.ends)+'</b><span class="sv-iow"></span><span></span>'+cxMade(c)+"</div>":cxMade(c,1))+foot+"</section>";
+    (k.ends?'<div class="sv-io sv-out'+(closed?"":" sx-wait")+'"><span class="sv-iok">COMES OUT</span><b>'+esc(k.ends)+'</b><span class="sv-iow"></span><span></span>'+cxMade(c)+"</div>":cxMade(c,1))+foot+"</section>";
   return'<section class="agw cx-case" aria-label="How it goes"><div class="agw-h"><h2>'+(closed?"How it went":"How it goes")+'</h2><span class="cx-kc"><button type="button" class="cx-kb" data-cxkind="'+esc(c.key)+'" aria-expanded="'+ko+'"'+(closed?" disabled":"")+">"+esc(k.label)+(closed?"":" \u25be")+"</button>"+kmenu+'</span><span class="agw-l">'+(closed?"closed "+esc(ckDay(c.closed||c.updated)):c.version?"on "+esc(c.version):"")+'</span></div>'+
     '<div class="sv-io sv-in"><span class="sv-iok">GOES IN</span><b>'+esc(gin)+'</b><span class="sv-iow">'+esc(gwhen)+'</span></div>'+(PC?PC.list:'<div class="is-l">'+L.join("")+"</div>")+
-    (k.ends?'<div class="sv-io sv-out"><span class="sv-iok">COMES OUT</span><b>'+esc(k.ends)+'</b><span class="sv-iow"></span><span></span>'+cxMade(c)+"</div>":cxMade(c,1))+foot+"</section>"}
+    (k.ends?'<div class="sv-io sv-out'+(closed?"":" sx-wait")+'"><span class="sv-iok">COMES OUT</span><b>'+esc(k.ends)+'</b><span class="sv-iow"></span><span></span>'+cxMade(c)+"</div>":cxMade(c,1))+foot+"</section>"}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cxwhy],[data-cxdd],[data-vmenu],[data-cxact],[data-cxap],[data-cxkind],[data-cxkf],[data-knowf],[data-cxclose]");
   if(!b){if((UI.cxDD||UI.vmenu||UI.cxKind||UI.cxKF)&&!(ev.target.closest&&ev.target.closest(".cx-ddm,.cx-vmm,.cx-km,.cx-kfm"))){UI.cxDD=false;UI.vmenu=false;UI.cxKind=null;UI.cxKF=false;render()}return}
   ev.preventDefault();ev.stopPropagation();
@@ -3944,13 +3957,13 @@ function pkTry(r){return r&&r.try?(r.try_real?"A try for real, on your real data
 /* Simple | Details over a picked item's or run's steps: the plan's own switch */
 function wfSw(v){return(v.path||[]).length?Path.sw():""}
 function wfPickedHead(v,ek){wfPickNorm();var cx=wfCx(v),r=B.runs.filter(function(z){return z.id===(UI.pickKind==="thing"?UI.pick:UI.pick)})[0]||{id:UI.pick},h="";
-  if(UI.pickKind==="thing"&&!cx){var T=wfThingsOf(v,ek),ids=T.map(function(t){return t.wf}),i=ids.indexOf(UI.pickThing),t=T[i]||{runs:[r]},m=wfMomOf(r),bt=batchOf(r),P=Steps.parts(r,{});
+  if(UI.pickKind==="thing"&&!cx){var T=wfThingsOf(v,ek),ids=T.map(function(t){return t.wf}),i=ids.indexOf(UI.pickThing),t=T[i]||{runs:[r]},m=wfMomOf(r),bt=batchOf(r),P=Steps.parts(r,{kids:wfKids(r)});
     var also=t.runs.filter(function(x){return x.id!==r.id}).slice(-3).reverse().map(function(x){return'<button type="button" class="wf-mchip" data-pickrun="'+esc(x.id)+'">'+esc(cxAgo(ts(x.started)))+"</button>"}).join("");
     h=pkBar({kind:wfNoun(v,ek),nav:pkNav("thing",ids,i),title:wfLab(r),pill:wfPill(wfState(r)),i:i,n:ids.length,back:pkBack(v,ek),headline:P.headline,
       ctx:[(bt?"Ran in the run of ":"Ran ")+esc(cxAgo(ts(r.started)))+" · "+esc(wfWhy(m)[1].replace(/^./,function(c){return c.toLowerCase()}))+(Steps.took(r)?" · "+esc(Steps.took(r).replace(/^Took /,"")):"")+(wfOn(r)?" · "+esc(wfOn(r)):""),
         m.id!==r.id?'<button type="button" class="lnk pk-l" data-pickmoment="'+esc(m.id)+'">Open that run ›</button>':"",pkTry(r),also?"Also ran "+also:""]});
     return'<div class="wf-tbin">'+wfTabs(v,ek,"how")+wfSw(v)+'</div><div class="wf-pin">'+h+P.turn+"</div>"}
-  if(UI.wfCard){var M0=wfMomentsOf(v,ek),ids0=M0.map(function(m){return m.id}),i0=ids0.indexOf(r.id),tc=wfTouched(v,r),rn=pkRunOf(r),P=Steps.parts(rn,{}),none=!tc.length;
+  if(UI.wfCard){var M0=wfMomentsOf(v,ek),ids0=M0.map(function(m){return m.id}),i0=ids0.indexOf(r.id),tc=wfTouched(v,r),rn=pkRunOf(r),P=Steps.parts(rn,{kids:wfKids(rn)}),none=!tc.length;
     var bar=pkBar({kind:"Run",nav:pkNav("moment",ids0,i0),title:cxAgo(ts(r.started)),pill:none&&wfState(r)[0]==="done"?wfPill(["none","Nothing new"]):wfPill(wfState(r)),i:i0,n:ids0.length,back:pkBack(v,ek),headline:P.headline,
       ctx:[[pkTry(rn)&&/^a (try|test)\b/i.test(wfWhy(r)[1])?"":esc(wfWhy(r)[1]),Steps.took(rn)?esc(Steps.took(rn).replace(/^Took /,"")):"",esc(wfOn(r))].filter(Boolean).join(" · "),pkTry(rn),
         (cx?"Cases: ":wfCap(wfNoun(v,ek,tc.length!==1))+": ")+(none?"none":tc.slice(0,3).join("")+(tc.length>3?'<span class="pk-more">+'+(tc.length-3)+" more</span>":""))]});
@@ -4090,7 +4103,9 @@ function memIdeaHref(n){return"/memory.html?at="+encodeURIComponent("/today?p=ag
 function memSugs(v){
   var mb=memBuilt(v),mine=((mb&&mb.suggestions)||[]).map(function(s){return{from:"work",s:s}});
   var imp=memImp(v).map(function(a){return{from:"idea",u:a.update,mk:a.make,line:a.line,s:{title:a.summary||a.name,detail:(a.changes||[]).join(" · "),name:a.name}}});
-  return imp.concat(mine)}
+  /* what its own runs suggested (skill_kinds.py suggest): the same list, so there is one place to say yes or no */
+  var ran=(v.knowledge_new||[]).map(function(x){return{from:"run",x:x}});
+  return imp.concat(mine,ran)}
 function memDay(t){if(!t)return"";var d=new Date(/T/.test(t)?t:t+"T12:00");return isNaN(d)?"":d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]}
 /* a suggested update from Memory (the agent finder): one row per change, with the step it changes and how often you
    did it by hand; See the change opens its Suggestion page, where each is ticked or crossed */
@@ -4165,8 +4180,13 @@ function sugRows(L){var R=[];
       u.changes.forEach(function(c){var g=(u.starts||[])[c.start]||{},S=c.seen||[],last=S[S.length-1],kd=String(c["for"]||"").replace(/^all\s+/i,"");
         var where=c["new"]?"New step"+(c.n?" after "+c.n:"")+(c.step?" \u00b7 "+c.step.replace(/^new after\s*/i,""):""):c.start<0||!c.n?c.step||"":(c.start>0&&g.name?g.name+", step ":"Step ")+c.n+(c.step?" \u00b7 "+c.step:"");
         R.push({what:c.what||"",meta:[kd?kd.charAt(0).toUpperCase()+kd.slice(1):"",c["new"]?"New step":c.n?"Step "+c.n:""],
-          lines:[["Where",[where,c["for"]?"for "+c["for"]:""].filter(Boolean).join(" \u00b7 ")],["Why",last?(last.did?"You "+last.did.charAt(0).toLowerCase()+last.did.slice(1):"")+(last.at?" ("+last.at+")":"")+(S.length>1?", and "+(S.length-1)+" more like it":""):"",last&&last["case"]]],
+          lines:[["Now",c.now||""],["Change",c.now?c.what:""],["Where",[where,c["for"]?"for "+c["for"]:""].filter(Boolean).join(" \u00b7 ")],["Why",last?(last.did?"You "+last.did.charAt(0).toLowerCase()+last.did.slice(1):"")+(last.at?" ("+last.at+")":"")+(S.length>1?", and "+(S.length-1)+" more like it":""):"",last&&last["case"]]],
           extra:c.read?readLine(c):"",ask:(c.what||"")+(where?" (at "+where+")":"")+(c.read?" (words that would wake it: "+c.read+")":""),placed:!!(c.n||c["new"]),idea:{name:s.name,i:c.i,line:x.line||""}})});return}
+    if(x.from==="run"){var q=x.x,cs=(q.evidence||[]).map(function(e){return e["case"]}).filter(Boolean),r0=R.filter(function(r){return!r.run&&sugSame(r.what,q.text)})[0],
+      seen=["Seen",q.saw||"",cs.join(", ")];
+      if(r0){r0.lines.push(["Its runs saw",q.saw||"",cs.join(", ")]);return}
+      R.push({what:q.text||"",meta:[q.kind||"",q.step||""],lines:[["Now",q.now||""],["Change",q.now?q.text:""],["Where",[q.kind,q.step].filter(Boolean).join(" \u00b7 ")],seen],extra:"",run:q.id,placed:true,
+        ask:(q.text||"")+" (at "+[q.kind,q.step].filter(Boolean).join(", ")+"; its runs' suggestion "+q.id+")"});return}
     var fix=s.fix&&!/^nothing to change/i.test(s.fix)?s.fix.replace(/\.\s*$/,""):"",row={what:s.title||"",meta:[s.step||""],lines:[["What changes",fix],["Why",s.detail||""]],
       extra:x.from==="idea"?'<p><a href="'+esc(updHref(s.name))+'" target="_top">See the change \u203a</a></p>':"",ask:(s.title||"")+(s.detail?" ("+s.detail+")":""),id:s.id};
     var was=x.from==="work"?R.filter(function(r){return r.idea&&!r.also&&sugSame(r.what,row.what)})[0]:null;
@@ -4414,7 +4434,7 @@ function ideaStage(i){return i.stage===2?["What I'd build","2 of 3"]:i.deep&&i.d
    opens from there (or from + Build), and while one is open this row is the one marked */
 function ideasNav(hit){var I=UI.ideas||[];if(!I.length||!hit("ideas suggested agents memory"))return"";var on=String(UI.view).indexOf("idea:")===0,
     ready=I.filter(function(i){return i.stage===2}).length,href="/memory.html?at="+encodeURIComponent("/today?p=ideas&embed=1"+msq());
-  return'<div class="t1g nsec"><a class="nk sx nidea'+(on?" sel":"")+'" href="'+href+'" title="Agents Memory suggests from how you work'+(ready?" ("+ready+" ready to build)":"")+'"'+(on?' aria-current="page"':"")+'><span class="chv" aria-hidden="true">◷</span><span>Ideas</span><span class="gc">'+I.length+" ›</span></a></div>"}
+  return'<div class="t1g nsec"><a class="nk sx nidea'+(on?" sel":"")+'" href="'+href+'" title="Agents Memory suggests from how you work'+(ready?" ("+ready+" ready to build)":"")+'"'+(on?' aria-current="page"':"")+'><span class="chv" aria-hidden="true">'+ico('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>',null,16)+'</span><span>Ideas</span><span class="gc">'+I.length+" ›</span></a></div>"}
 function idBold(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
 function idWho(by,who){var b=String(by||"").trim();if(/^you\b/i.test(b)||(!b&&who==="you"))return'<span class="av y">You</span>';if(!b&&who==="claude")return'<span class="av">C</span>';return'<span class="av">'+esc((b.replace(/^the\s+/i,"")[0]||"·").toUpperCase())+"</span>"}
 function idDay(d){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||"");return m?(+m[3])+" "+"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2]-1]:d}
@@ -4430,12 +4450,12 @@ function wfRestartBtn(i,at){var w=W.workflows.filter(function(x){return x.id===i
   if(at==="build")return'<button class="stb" type="button" data-copy="'+esc("delegate change workflow "+cn+": start it again from its plan: redraft it from the research in folder "+f+" (deep_dive.json and build.json), as when it was first built"+keep)+'" data-chat="1" title="Copies one line for the chat: the draft is made again from this plan. Nothing changes until you publish">Start again from here</button>';
   if(!dl)return"";
   var line=dl.replace(", then draft its plan."," again.").replace("(research, then plan)","(deep dive)")+" Then: delegate change agent "+cn+": redraft it from that new research in folder "+f+keep;
-  return'<button class="stb" type="button" data-copy="'+esc(line)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(i.slug)+'" title="Copies one line for the chat: research again'+(at==="seen"?" with the goal and note on this page":"")+' (about 20 minutes, reads only), then a new draft of the agent. The last research is kept">Start again from here</button>'}
+  return'<button class="stb" type="button" data-copy="'+esc(line)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(i.slug)+'" title="Copies one line for the chat: research again'+(at==="seen"?" with the goal and note on this page":"")+' (5 to 10 minutes, reads only), then a new draft of the agent. The last research is kept">Start again from here</button>'}
 function ideaPage(slug){var i=ideaOf(slug);
   /* an idea that now suggests a change to its workflow: the workflow's Seen, Research and Draft open the research it
      was built from (i.orig), not the change */
   if(i&&i.orig&&/^(seen|research|build)$/.test((UI.ideaAt||{})[slug]||""))i=Object.assign({},i,i.orig,{_wf:(i.target||{}).board_id||""});
-  if(UI.ideas==null){ideasLoad();return'<div class="id-pg"><p class="id-sub">Reading your memory…</p></div>'}
+  if(UI.ideas==null){ideasLoad();return'<div class="id-pg id-sk" role="status" aria-label="Opening"><i style="height:92px"></i><i style="height:38px;width:46%"></i><i style="height:150px"></i><i style="height:220px"></i></div>'}
   if(!i)return'<div class="id-pg"><h1>Not an idea any more</h1><p class="id-sub">It was built, or it is no longer among your suggested agents. <a href="memory.html">Open the Watch tab</a></p></div>';
   /* back: step 1 (Look into it) looked at again after the deep dive, from the step bar's ‹ */
   var at=(UI.ideaAt||{})[slug]||"",back=i.stage===2&&(!!(UI.ideaBack||{})[slug]||at==="seen"),viewR=i.stage===2&&at==="research",dr=ideaDraft(i);
@@ -4443,8 +4463,10 @@ function ideaPage(slug){var i=ideaOf(slug);
   var isCh=K==="change"&&T&&T.kind==="workflow",tab=(UI.ideaTab||{})[slug]||"ov";
   var P=i.paths||[],KS=i.kinds||[],useP=K!=="case"&&P.length,items=useP?P:KS,ki=Math.min(items.length-1,Math.max(0,((UI.ideaKind||{})[slug])||0));
   var goal=((UI.ideaGoal||{})[slug]!=null?UI.ideaGoal[slug]:i.goal)||"",note=((UI.ideaNote||{})[slug]!=null?UI.ideaNote[slug]:i.note)||"";
+  var own=goal&&goal!==i.first_goal; /* the goal as Delegate worded it isn't yours until you change it */
   var bline=isCh?i.lines.change:(i.lines.plan||i.lines.build),bword=isCh?"Make the change":i.lines.plan?"Make the plan":"Build it";
-  var startBtn='<button class="stb pub" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: research (about 20 minutes, reads only), then the plan on the board">Start research \u203a</button>';
+  var startBtn='<button class="stb pub" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="deep" data-idea="'+esc(slug)+'" title="Copies one line for the chat: research (5 to 10 minutes, reads only), then the plan on the board">Start research \u203a</button>';
+  if((UI.ideaCp||{})[slug])startBtn='<span class="stcp">\u2713 Copied. Paste it into the chat with Claude.</span>'+startBtn.replace('stb pub','stb').replace('Start research \u203a','Copy again');   /* it says so until the research starts, not for four seconds */
   var fwd='<button class="id-btn" type="button" data-ideaback="0" data-idea="'+esc(slug)+'">'+(isCh?"What I\u2019d change":"What I\u2019d build")+" \u203a</button>";
   /* on step 1 after a deep dive: run it again, with the goal and note as they are now (the last one is kept in earlier/) */
   var again='<button class="id-btn q" type="button" data-copy="'+esc(i.lines.deep)+'" data-chat="1" data-ideastart="again" data-idea="'+esc(slug)+'" title="Copies the line for the chat. Paste it there to run it again with the goal and note above; the last one is kept">Copy the line to run it again</button>';
@@ -4459,7 +4481,7 @@ function ideaPage(slug){var i=ideaOf(slug);
   var toDraft=dr?'<a class="stb" href="?w='+encodeURIComponent(dr.id)+'" data-v4back="'+esc(slug)+'">Back to the draft \u203a</a>':"";
   var CRL=isCh?[{t:"Idea"},{t:"Draft",go:tw&&(W.workflows.filter(function(w){return w.id===tw})[0]||{}).edited?{"data-v4wf":tw,"data-v4tab":"overview"}:null},{t:"Check"},{t:"Publish",go:tw?{"data-v4wf":tw,"data-v4tab":"versions"}:null}]:[{t:"Idea",go:s2?{"data-v4idea":slug,"data-v4at":"research"}:null},{t:"Draft",go:dr?{"data-v4back":slug,"data-v4to":dr.id}:null},"Connect","Check","Publish"];
   var hAt=isCh?0:back||viewR||s2&&!run?1:0,hView=isCh?null:back||viewR?0:null;
-  var hTitle=isCh?(s2?"What I\u2019d change":"Suggested update"):back?"What your memory saw":viewR?"Research":run?"Researching \u00b7 about 20 minutes":s2?"What I\u2019d build":esc(i.name);
+  var hTitle=isCh?(s2?"What I\u2019d change":"Suggested update"):back?"What your memory saw":viewR?"Research":run?"Researching \u00b7 5 to 10 minutes":s2?"What I\u2019d build":esc(i.name);
   var hMain=back?again.replace("Copy the line to run it again","Research again")+(toDraft||fwd):viewR?again.replace("Copy the line to run it again","Run research again")+(toDraft||fwd):run?btn:s2?(dr?toDraft:btn):startBtn;
   var hSub=run?(PL0.length?pd+" of "+PL0.length+" done. ":"")+(i.deep_now||"Reading your memory.")+" You can leave this page.":tx;
   if(i._wf)CRL=[{t:"Idea",go:{"data-v4idea":slug,"data-v4at":"research"}},{t:"Draft",go:{"data-v4idea":slug,"data-v4at":"build"}},{t:"Connect",go:{"data-v4wf":i._wf,"data-v4tab":"connections"}},{t:"Check",go:{"data-v4wf":i._wf,"data-v4tab":"overview"}},"Publish"],hAt=3,hView=at==="build"?1:0;
@@ -4488,7 +4510,7 @@ function ideaPage(slug){var i=ideaOf(slug);
   var FD=i.found||[],PL=i.plan||[],DC=i.decided||[],cw=K==="case"?"case":K==="job"?"time you did it":"change";
   function foundHtml(t){return'<div class="id-card id-seen"><h3>'+t+"<span>"+FD.length+"</span></h3>"+FD.map(function(x){return"<div><p>"+esc(x.text)+"</p>"+(x.source?'<p class="s">'+esc(x.source)+"</p>":"")+"</div>"}).join("")+"</div>"}
   function when(t){var m=/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)/.exec(t||"");if(!m)return"";var td=new Date().toISOString().slice(0,10);return(m[1]===td?"":idDay(m[1])+" ")+m[2]}
-  if(viewR&&tab==="ov"){var dirv=(goal||note)?'<div class="id-card"><h3>Your direction</h3><p>'+esc(goal)+"</p>"+(note?'<p class="id-sub">'+esc(note).replace(/\n/g,"<br>")+"</p>":"")+"</div>":"";
+  if(viewR&&tab==="ov"){var dirv=(own||note)?'<div class="id-card"><h3>Your direction</h3>'+(own?"<p>"+esc(goal)+"</p>":"")+(note?'<p class="id-sub">'+esc(note).replace(/\n/g,"<br>")+"</p>":"")+"</div>":"";
     var pv=PL.length?'<div class="id-how"><h3 style="margin:0;font-size:15px">What research did</h3><div class="id-st">'+PL.map(function(p,j){return'<div><span class="n">'+(j+1)+'</span><span class="av dd-ok">✓</span><span class="t"><b>'+esc(p.t)+"</b><span>"+esc(p.d||"")+"</span></span></div>"}).join("")+"</div></div>":"";
     var dv=DC.length?'<div class="id-card id-seen"><h3>What it settled<span>'+DC.length+"</span></h3>"+DC.map(function(d){return"<div><p>"+esc(d.text)+"</p>"+(d.tag||d.step?'<p class="s">'+esc([d.basis==="mine"?"my call":"from your work",d.step?"at "+d.step:""].filter(Boolean).join(" · "))+"</p>":"")+"</div>"}).join("")+"</div>":"";
     return'<div class="id-pg">'+h+dirv+pv+(FD.length?foundHtml("What research found"):"")+dv+"</div>"}
@@ -4496,13 +4518,13 @@ function ideaPage(slug){var i=ideaOf(slug);
   if(run&&tab==="ov"){var nowI=-1;PL.forEach(function(p,j){if(nowI<0&&p.st==="now")nowI=j});
     if(nowI>=0)h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">Step '+(nowI+1)+" of "+PL.length+": "+esc(PL[nowI].t.charAt(0).toLowerCase()+PL[nowI].t.slice(1))+". This page fills in as it goes.</span>");
     var ic=function(st){return st==="done"?'<span class="av dd-ok">✓</span>':st==="now"?'<span class="av dd-now"><i></i></span>':st==="blocked"?'<span class="av dd-bl">!</span>':'<span class="av dd-todo"></span>'};
-    var dirc=(goal||note)?'<div class="id-card"><h3>Your direction</h3><p>'+esc(goal)+"</p>"+(note?'<p class="id-sub">'+esc(note).replace(/\n/g,"<br>")+"</p>":"")+"</div>":"";
+    var dirc=(own||note)?'<div class="id-card"><h3>Your direction</h3>'+(own?"<p>"+esc(goal)+"</p>":"")+(note?'<p class="id-sub">'+esc(note).replace(/\n/g,"<br>")+"</p>":"")+"</div>":"";
     var prog=PL.length?'<div class="v4prog" title="'+pd+' of '+PL.length+' done"><i style="width:'+Math.round(100*pd/PL.length)+'%"></i></div>':"";
     var g=dirc+'<div class="id-how dd-live"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">The deep dive</h3><span class="id-sub">'+[i.started?"started "+when(i.started):"","reads only, sends nothing","you can leave this page"].filter(Boolean).join(" · ")+"</span></div>"+prog+
       (PL.length?'<div class="id-st">'+PL.map(function(p,j){return'<div class="'+(p.st==="todo"||!p.st?"dd-dim":"")+'"><span class="n">'+(j+1)+"</span>"+ic(p.st)+'<span class="t"><b>'+esc(p.t)+(p.st==="now"?'<em class="dd-on">working on this</em>':"")+"</b><span>"+esc(p.d||"")+"</span></span></div>"}).join("")+"</div>":'<p class="id-sub">'+esc(i.deep_now||"Reading your memory…")+"</p>")+
       '<div class="id-ways">Next: <b>the plan</b> lands on the board as a draft, for you to change before anything is built. Nothing to answer on the way.</div></div>';
     if(FD.length)g+=foundHtml("Found so far");
-    if(K==="case"&&i.cases.length)g+='<div class="id-card"><h3>'+(K==="case"?"Cases checked":"")+"<span>"+i.cases.length+"</span></h3>"+casesHtml(true)+"</div>";
+    if(K==="case"&&i.cases.length)g+='<div class="id-card"><h3>'+(PL.some(function(p){return/case|stand/i.test(p.t)&&p.st==="done"})?"Cases checked":"Cases to check")+"<span>"+i.cases.length+"</span></h3>"+casesHtml(true)+"</div>";
     return'<div class="id-pg">'+h+g+"</div>"}
   if((!s2||back)&&!run&&tab==="ov"){h=h.replace(/<span class="tx">[^<]*<\/span>/,'<span class="tx">What your memory noticed so far.</span>');
     var f1='<div class="id-card"><h3>What we\'ve found so far<span>a first look, from your memory: not checked yet</span></h3><p>'+esc(i.summary||i.short||"")+"</p>"+
@@ -4514,7 +4536,7 @@ function ideaPage(slug){var i=ideaOf(slug);
     if(K==="change")Q=WO;else Q=[[K==="case"?"Where each case stands":"How it usually goes",K==="case"?"who owes what, by when, and what you promised":"its paths"+(exN?", from the "+exN+" times it happened":i.seen_days>1?", from the "+i.seen_days+" days it was seen":i.seen_days?", from the day it was seen":"")]].concat(Q).concat([["When it should run","from how often this comes up in your work"],["What waits for your yes","anything it would send, save or change"]]);
     var chips=["Leave out ","Only for ","Ask me before ","Never contact "];
     var bot=back?again.replace("Copy the line to run it again","Research again").replace('class="id-btn q"','class="stb pub"'):startBtn;
-    var f2='<div class="id-how dd-next"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Research will work out</h3><span class="id-sub">about 20 minutes · reads only, sends nothing · you can leave this page</span></div>'+
+    var f2='<div class="id-how dd-next"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0;font-size:15px">Research will work out</h3><span class="id-sub">5 to 10 minutes · reads only, sends nothing · you can leave this page</span></div>'+
       '<div class="id-st">'+Q.map(function(w,j){return'<div><span class="n">'+(j+1)+'</span><span class="t"><b>'+esc(w[0])+"</b>"+(w[1]?"<span>"+esc(w[1])+"</span>":"")+"</span></div>"}).join("")+"</div>"+
       '<h3>Your direction<span>optional · research reads it first</span></h3><textarea class="id-ta" rows="2" data-ideagoal="'+esc(slug)+'">'+esc(goal)+'</textarea><textarea class="id-ta" rows="2" data-ideanote="'+esc(slug)+'" placeholder="What to leave out, who it should never contact, what matters most">'+esc(note)+"</textarea>"+
       '<div class="v4chips">'+chips.map(function(c){return'<button type="button" class="cx-pl d" data-ideachip="'+esc(c)+'" data-idea="'+esc(slug)+'">'+esc(c.trim())+" …</button>"}).join("")+"</div>"+
@@ -5328,7 +5350,7 @@ document.addEventListener("click",function(ev){
      memory first (/memory/deep-start, as the Watch page did) so the copied line is enough */
   if(t.dataset.ideatab){(UI.ideaTab||(UI.ideaTab={}))[t.dataset.idea]=t.dataset.ideatab;render();return}
   if(t.dataset.ideakind!=null){var IK=UI.ideaKind||(UI.ideaKind={}),io=ideaOf(t.dataset.idea);IK[t.dataset.idea]=io&&io.kind==="case"&&io.stage===2&&IK[t.dataset.idea]===+t.dataset.ideakind?-1:+t.dataset.ideakind;render();return}
-  if(t.dataset.ideastart){var ii=ideaOf(t.dataset.idea);if(ii){var sl=ii.slug,gl=((UI.ideaGoal||{})[sl]!=null?UI.ideaGoal[sl]:ii.goal)||"",nt=((UI.ideaNote||{})[sl]!=null?UI.ideaNote[sl]:ii.note)||"";
+  if(t.dataset.ideastart){var ii=ideaOf(t.dataset.idea);if(ii){var sl=ii.slug;if(t.dataset.ideastart==="deep"){(UI.ideaCp||(UI.ideaCp={}))[sl]=1;setTimeout(render,0)}var gl=((UI.ideaGoal||{})[sl]!=null?UI.ideaGoal[sl]:ii.goal)||"",nt=((UI.ideaNote||{})[sl]!=null?UI.ideaNote[sl]:ii.note)||"";
     (t.dataset.ideastart==="change"?fetch("/memory/make-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ii.name,implement:true,off:[],src:MSRC})}):(t.dataset.ideastart==="again"?ideaDeep(ii,"deep",gl,nt,true):ideaDeep(ii,t.dataset.ideastart,gl,nt))).then(function(){ideasLoad(true)}).catch(function(){})}}
   if(t.dataset.copy!=null&&t.dataset.ck==="chg")UI.editWait=UI.view;
   if(t.dataset.copy!=null){TopBar.copy(t.dataset.copy,t);return} /* every copy: the one toast and a pulse on the button (topbar.js) */
@@ -5421,6 +5443,8 @@ function poll(){load("board-data.js",function(ok){B=window.BOARD||B;if(B&&B.runs
   setTimeout(poll,ok?1000:2000)})}
 /* a part written as code (a @flow in a workflow's own folder, used by that workflow alone) is that workflow's step,
    not a workflow: its steps are drawn under the step that runs it ("nest"), and it has no page or sidebar row */
+/* a plan's starts (build_workflows.py plan_parts): looked up like any other start, never listed as one */
+function planEntries(W0){(W0.workflows||[]).forEach(function(w){Object.keys(w.plan_entries||{}).forEach(function(k){W0.entries=W0.entries||{};if(!W0.entries[k])Object.defineProperty(W0.entries,k,{value:w.plan_entries[k],enumerable:false})})})}
 function foldParts(D){var kids=(D.workflows||[]).filter(function(w){return w.parent&&w.code});if(!kids.length)return D;
   kids.forEach(function(k){var p=(D.workflows||[]).filter(function(w){return w.id===k.parent})[0];if(!p)return;
     var i=p.steps.findIndex(function(s){return s.sub===k.id});if(i<0)return;var host=p.steps[i];
@@ -5429,7 +5453,7 @@ function foldParts(D){var kids=(D.workflows||[]).filter(function(w){return w.par
     var ins=k.steps.map(function(s){var c=Object.assign({},s,{nest:host.key,stage:host.stage});if(have[c.key])c.key=k.id+":"+c.key;return c});
     p.steps.splice.apply(p.steps,[i+1,0].concat(ins))});
   D.workflows=D.workflows.filter(function(w){return!(w.parent&&w.code)});return D}
-function pollDefs(){load("workflows-data.js",function(ok){if(ok&&window.WFDEF&&(!W||window.WFDEF.built!==W.built)){W=foldParts(window.WFDEF);render()}
+function pollDefs(){load("workflows-data.js",function(ok){if(ok&&window.WFDEF&&(!W||window.WFDEF.built!==W.built)){planEntries(window.WFDEF);W=foldParts(window.WFDEF);render()}
   if(!ok&&!W)document.getElementById("app").innerHTML='<div class="card empty">Couldn\'t load the agents. Run scripts/build_workflows.py.</div>';
   var reading=UI.view==="new"||(W&&W.workflows.some(function(w){return w.draft&&(w.draft.status==="reading"||w.draft.kind==="new")})); /* an import being read, or a new workflow being drafted: follow it closely */
   setTimeout(pollDefs,reading?1500:2500)})} /* always: the page follows what Claude does without a reload */

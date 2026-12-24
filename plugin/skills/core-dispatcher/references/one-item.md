@@ -32,7 +32,9 @@ A list of lines in one request (the board's Inbox page copies these), each "run 
 followed by a reason ("answer wf-…: no, a reduction needs the contract checked first"). The user
 sending that line in the chat is the yes for that one run's waiting action, and nothing more.
 1. `item_id.py lookup <wf>`: its last attempt must have ended `needs_user`. Not waiting (already answered, never
-   asked, or a try): say so and stop for that line.
+   asked, or a try as a test; a try for real is answered like any run): say so and stop for that line. A newer run on
+   the same case may have replaced it (`run_item.py line` then refuses the yes with "REPLACED: …"): say which run now
+   holds the question, and send nothing.
 2. Read that attempt's trace (`<runs folder>/<wf>-a<n>.jsonl`): its `needs_user` step's `ask` and `io.out` are the
    action and everything it needs. Anything missing there: say so and stop for that line; never rebuild the
    message from scratch.
@@ -45,6 +47,10 @@ sending that line in the chat is the yes for that one run's waiting action, and 
    itself, through its connection), logging each as usual; earlier steps are not run again. **No:** do nothing
    more. End the attempt with how it went and `--path` the path it took.
 5. Several lines: one at a time, one line each at the end (what was sent, or not).
+
+**"answer run-…: yes" or "no"** answers a loop workflow's own waiting step (one yes for the whole run). There is no new
+attempt: on that same run, log the answer (`run_item.py line <run ID>`, the `Asked You` line of step 3), on yes run the
+steps after it from its `io.out`, then `run_item.py end <run ID>` again with how it ended.
 
 ## Recording one item at a time
 **Recording.** Every attempt goes through `run_item.py` (next to `paths.py`), which writes the done-list line, the trace lines with real timestamps and the board rebuild in one call each: `run_item.py start <request ID> --wf <wf> --attempt <n> --entry <entry> --item <item key> --label "<short name>" --skill <workflow skill> --input '<the details handed over, as JSON>' --found "<one plain line>"` before handing it off (prints the run ID, `<wf>-a<n>`; `--label` is the item's own name, never a time or the kind of run (RUN-TRACE.md, Run names); `--found` is what the trigger found for this item, written for a person: who sent it or where it came from, and what it is about, e.g. "Found a Savills email about a Stratford bid deadline", never the trigger's name; the run page shows it as the first row of the steps); `run_item.py line <run ID> '<step JSON>'` for each step the moment it finishes, never saved up and written together at the end (the board times each step, and the whole run, from these lines: a run whose lines all land in the same second shows no times on its page or the Inbox); `run_item.py end <run ID> --status done|review|action|needs_user '<end JSON>' --path "<the path it took>"` when it finishes. The input holds only the short details handed over: no full emails, passwords or personal ID numbers. (`item_id.py record` stays for skipped and by-hand lines.)

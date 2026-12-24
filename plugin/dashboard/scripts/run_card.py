@@ -27,7 +27,8 @@ import path_check  # noqa: E402
 
 BASE = paths.URL.rsplit("/", 1)[0] + "/"
 MADE = re.compile(r"(Created|Drafted|Changed|Saved|Made)$", re.I)
-SENT = re.compile(r"(Sent|Posted|Reply|Updated)$", re.I)
+SENT = re.compile(r"(Sent|Posted|Reply)$", re.I)
+CHANGED = re.compile(r"Updated$", re.I)          # a row or record it changed: said as that, never as sent
 ITEM_SENT = re.compile(r"(Sent|Posted|Reply)$", re.I)   # in a loop's items: what went out, not records kept
 NOT_YES = re.compile(r"no yes|sent nothing|not sent|said no|didn.t say yes", re.I)
 
@@ -124,6 +125,7 @@ def card(run):
             t2 = trace(os.path.basename(p)[:-6])
             if next((x for x in t2 if x.get("header")), {}).get("batch") == run:
                 its.append(t2)
+    changed = []
     scan = [(s, "") for s in steps]
     for t2 in its:
         lab = str(next((x for x in t2 if x.get("header")), {}).get("label") or "").split(" · ")[0]
@@ -139,12 +141,14 @@ def card(run):
         if m.get("name"):
             u = link(m.get("href"))
             t = f"[{m['name']} ↗]({u})" if u else md(m["name"])
-            (sent if SENT.search(ty or "") else made).append(t)
+            (sent if SENT.search(ty or "") else changed if CHANGED.search(ty or "") else made).append(t)
             seen.add(m["name"])
             hrefs.add(str(m.get("href") or ""))
         elif SENT.search(ty or "") and not NOT_YES.search(str(s.get("result", ""))) \
                 and not (lab and not ITEM_SENT.search(ty or "")):   # an item's own record update is not a send
             sent.append(md(s.get("title") or s.get("step")) + (f" ({md(lab)})" if lab else ""))
+        elif CHANGED.search(ty or "") and not lab and not NOT_YES.search(str(s.get("result", ""))):
+            changed.append(md(s.get("title") or s.get("step")))
     for x in (end or {}).get("done") or []:
         if isinstance(x, dict) and x.get("t") and x["t"] not in seen and x.get("k") in ("mail", "file") \
                 and not (x.get("href") and str(x["href"]) in hrefs):   # the same thing under another name: once
@@ -158,7 +162,9 @@ def card(run):
         rows.append(("Sent", " · ".join(sent)))
     elif not_yes:
         rows.append(("Sent", "Not sent: you didn’t say yes"))
-    elif end and not made and not waits and not held:
+    if changed:
+        rows.append(("Changed", " · ".join(changed)))
+    elif end and not made and not sent and not not_yes and not waits and not held:
         rows.append(("Made", "Nothing made or sent" if hdr.get("kind") != "trigger" else "Nothing new to run"))
     if held:
         rows.append(("Not sent", f"{held} send{'s' if held > 1 else ''} or write{'s' if held > 1 else ''}: a try sends nothing"))

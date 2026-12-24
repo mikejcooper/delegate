@@ -375,6 +375,7 @@ var Steps=(function(){
   /* a run's status, in the Inbox's words, so both pages say the same thing: [word, class, kind] */
   function runStatus(r){r=r||{};var e=r.end||{};
     if(r.state==="running"||r.state==="scanning")return["Running","e-run","run"];
+    if(r.settled)return[r.settled.why==="replaced"?"Replaced":r.settled.why==="answered"?"Answered":"Done","e-done","done"];
     if(r.state==="stalled")return["Stopped","e-stop","stop"];
     if((r.steps||[]).some(function(x){return x.status==="failed"}))return["Failed","e-fail","fail"];
     if(e.attention==="action")return["Needs you","e-ask","ask"];
@@ -427,7 +428,7 @@ var Steps=(function(){
     made.forEach(function(x){var op=OPN(x),hit=ns.filter(function(n){return(n.k==="made"||n.k==="changed"||n.k==="next")&&(x.step&&n.key===x.step||n.t===x.t||n.d===x.d||n.d===x.t||op[0]&&n.href===op[0])})[0];
       if(hit){if(op[0]&&!hit.href){hit.href=op[0];hit.lab=op[1]}if(x.pv&&!hit.pv)hit.pv=x.pv}else ns.push({k:x.k==="next"?"next":"made",t:x.t,d:x.d,href:op[0],lab:op[1],pv:x.pv})});
     if(!running&&o.loopNodes&&o.loopNodes.length){var q0=ns.length&&ns[0].k==="quiet"?1:0;Array.prototype.splice.apply(ns,[q0,0].concat(o.loopNodes.filter(function(x){return!(x.k==="ask"&&ns.some(function(n){return n.k==="ask"}))}).map(function(x){var y={};for(var k in x)y[k]=x[k];if(!x.cnt)y.lp=1;return y})))} /* a loop's stopped or failed items (RunPath.loopNodes) */
-    var nx=o.test||(r&&r.try)?null:nextOf(r,waits,fails,probs),acts=actsHtml(r,o,K,running,nx),holder=nx?ns.filter(function(n){return nx.kind==="ask"?n.k==="ask":n.k==="error"})[0]:null;
+    var nx=o.test||heldBack(r)?null:nextOf(r,waits,fails,probs),acts=actsHtml(r,o,K,running,nx),holder=nx?ns.filter(function(n){return nx.kind==="ask"?n.k==="ask":n.k==="error"})[0]:null;
     if(holder){holder.acts=acts;acts=""}
     var fs=(e.facts||[]).filter(function(f){return f&&f.k}).slice(0,2).map(function(f){return esc(f.k)+": "+md(f.v==null?"":String(f.v))});
     var sum=running?hl:e.summary?md(end(e.summary)):hl+(hl&&fs.length?" "+fs.join("; ")+".":"");
@@ -439,16 +440,42 @@ var Steps=(function(){
      its verdict or first problem. made: what the run made or sent (its end line's done, else its steps). next: the
      waiting question or the fix (nextOf). parts(r,o) draws them: {headline, turn (the question with its Yes / No),
      out (COMES OUT: what it made, each with its link and its preview), acts (Ask Claude, Run again), hint} */
+  /* a run whose sends were held back (a test, a try as a test): there is nothing to answer. A try for real is answered
+     like any run */
+  function heldBack(r){return!!(r&&(r.test||r.try&&!r.try_real))}
+  /* the steps still waiting for your yes: none once the run was answered or replaced (r.settled, waiting.py), and a
+     question its own later line closed no longer waits */
+  function waitsOf(r){if(!r||r.settled)return[];var S=r.steps||[];return S.filter(function(z,i){return z.status==="needs_user"&&!S.slice(i+1).some(function(x){return x.status!=="needs_user"&&(x.wstep&&x.wstep===z.wstep||x.step===z.step)})})}
+  /* the message that would go out, word for word: the waiting step's own, else the case's drafts */
+  function draftOf(r,w){var o=(w&&w.io&&w.io.out)||{},sh=(w&&w.ask&&w.ask.show)||{},t=["body","text","message","post"].map(function(k){return o[k]}).filter(function(x){return typeof x==="string"&&x.trim()})[0];
+    var c=r&&r.end&&r.end.case,all=((c&&c.drafts)||[]).filter(function(d){return d&&d.text}).map(function(d){return{to:d.to||"",subject:d.via||"",text:d.text}});
+    if(!t)return all;
+    /* the yes sends the rest too ("Send both"): the case's other drafts, and a Slack post the step carries itself */
+    var key=function(x){return String(x||"").replace(/\W+/g," ").trim().toLowerCase()},out=[{to:sh.to||o.recipient||o.to||o.channel||"",subject:o.subject||sh.subject||"",text:t}];
+    all.concat(typeof o.slack_text==="string"&&o.slack_text.trim()?[{to:"",subject:"Slack",text:o.slack_text}]:[]).forEach(function(d){
+      if(!out.some(function(x){return key(x.text)===key(d.text)}))out.push(d)});
+    return out}
+  /* one question that waits: what it asks, every message it would send, what to know first, and its two answers */
+  function askBox(r,n,w,who){var D=draftOf(r,w),sk=D.length?[]:Object.keys(n.show||{}).slice(0,5);
+    return'<div class="pk-turn"><span class="pk-tk">Your turn'+(who?" · "+esc(who):w&&w.sub?" · "+esc(w.sub):"")+"</span><b>"+esc(n.q)+"</b>"+
+      D.map(function(d){return'<div class="pk-dr"><span>'+[d.to?"To "+esc(d.to):"",esc(d.subject)].filter(Boolean).join(" · ")+"</span><p>"+esc(d.text)+"</p></div>"}).join("")+
+      (D.length&&n.show&&typeof n.show["new"]==="string"&&n.show["new"].trim()?'<p class="pk-nb">'+esc(n.show["new"])+"</p>":"")+
+      (sk.length?'<div class="oask">'+sk.map(function(k){return'<span class="oask-r"><span class="oask-k">'+esc(k)+"</span> "+esc(String(n.show[k]).slice(0,160))+"</span>"}).join("")+"</div>":"")+
+      '<div class="pk-tb"><button class="ocb pri" type="button" data-occopy="'+esc(n.lines[0][0])+'" title="'+esc(n.lines[0][0])+'">'+esc(n.yes?"Yes: "+n.yes:"Yes")+"</button>"+
+      '<button class="ocb" type="button" data-occopy="'+esc(n.lines[1][0])+'" title="'+esc(n.lines[1][0])+'">'+esc(n.no?"No: "+n.no:"No")+"</button></div></div>"}
+  /* a loop workflow's run waits through its items: each one's question, with its own answers */
+  function kidAsks(kids){return(kids||[]).filter(function(x){return!heldBack(x)&&!x.settled&&(x.end||{}).attention==="action"}).map(function(x){var W=waitsOf(x),n=nextOf(x,W,[],[]);return n&&n.kind==="ask"?{r:x,n:n,w:W[W.length-1]||{}}:null}).filter(Boolean)}
   function brief(r,o){o=o||{};var st=runStatus(r),e=(r&&r.end)||{},steps=(r&&r.steps)||[],K=o.kind||"Agent",running=st[2]==="run";
     var nm=function(z){return String(z.title||z.step||"A step").replace(/[?:]+$/,"")};
     var md=function(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")},end=function(s){s=String(s||"").trim();return/[.?!”"]$/.test(s)?s:s+"."};
-    var waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"});
+    var waits=waitsOf(r),fails=steps.filter(function(z){return z.status==="failed"});
     var probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x});
     fails.forEach(function(z){probs.push({what:nm(z)+" didn’t work"+(z.result?": "+z.result:"")})});
     if(r&&r.state==="stalled")probs.push({what:"It stopped before finishing"});
-    var hl=running?"Still running: "+esc((steps[steps.length-1]&&nm(steps[steps.length-1]))||"just started"):e.summary?md(end(e.summary)):e.verdict?md(end(e.verdict)):probs.length?esc(end(probs[0].what)):"";
+    var sd=r&&r.settled;
+    var hl=sd&&sd.verdict?md(end((sd.why==="replaced"?"A newer run replaced this: ":"")+sd.verdict)):running?"Still running: "+esc((steps[steps.length-1]&&nm(steps[steps.length-1]))||"just started"):e.summary?md(end(e.summary)):e.verdict?md(end(e.verdict)):probs.length?esc(end(probs[0].what)):"";
     var made=madeOf(r,o.kids);
-    var nx=o.test||(r&&r.try)?null:nextOf(r,waits,fails,probs);
+    var nx=o.test||heldBack(r)?null:nextOf(r,waits,fails,probs);
     var ax=actsHtml(r,o,K,running,nx&&nx.kind==="stop"?nx:null);
     var q=e.waiting||(waits.length?waits[waits.length-1].result||nm(waits[waits.length-1]):e.attention==="action"?e.next||"":"");q=typeof q==="string"?q:(q&&q.t)||"";
     return{st:st,headline:hl,made:made,next:nx,waits:waits,ask:q,acts:ax,who:(r&&r.label?r.label+", ":"")+"run "+(r&&r.id)}}
@@ -478,16 +505,15 @@ var Steps=(function(){
   function madeHtml(M){M=M.filter(function(x){return x.href||x.copy});return M.length?'<div class="pk-made">'+madeRows(M)+"</div>":""}
   function parts(r,o){o=o||{};var b=brief(r,o),h={headline:b.headline,st:b.st};
     var w=b.next&&b.next.kind==="ask"?b.next:null,ws=b.waits[b.waits.length-1]||{};
-    h.turn=w?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+'</span><b>'+esc(w.q)+'</b><div class="pk-tb">'+
-      '<button class="ocb pri" type="button" data-occopy="'+esc(w.lines[0][0])+'" title="'+esc(w.lines[0][0])+'">'+esc(w.yes?"Yes: "+w.yes:"Yes")+"</button>"+
-      '<button class="ocb" type="button" data-occopy="'+esc(w.lines[1][0])+'" title="'+esc(w.lines[1][0])+'">'+esc(w.no?"No: "+w.no:"No")+"</button></div>"+
-      "</div>"
-      /* a try or a test that stopped for you: nothing to answer, so the question and a way to talk it over */
+    var K=kidAsks(o.kids);
+    h.turn=K.length?K.map(function(x){return askBox(x.r,x.n,x.w,x.r.label)}).join(""):w?askBox(r,w,ws,"")
+      /* a test that stopped for you: nothing to answer, so the question and a way to talk it over */
       :b.ask&&b.st[2]==="ask"?'<div class="pk-turn"><span class="pk-tk">Your turn'+(ws.sub?" · "+esc(ws.sub):"")+"</span><b>"+esc(String(b.ask).replace(/^you:\s*/i,"").replace(/^./,function(c){return c.toUpperCase()}))+'</b><div class="pk-tb"><button class="ocb" type="button" data-occopy="'+esc("Let’s talk about "+b.who+": ")+'">Talk about it</button></div></div>':"";
+    var CS=[r].concat(o.kids||[]).map(function(x){var c=x&&x.end&&x.end.case;return c&&c.key}).filter(function(k,i,A){return k&&A.indexOf(k)===i});
     var M=b.made;
     /* several: the first one that has no link of its own is the heading for the rest */
     var led=M.length>1&&!M[0].href&&!M[0].copy,rows=led?M.slice(1):M;
-    var txt=led?esc(M[0].t):M.length>2?esc(M[0].t)+" and "+(M.length-1)+" more":M.length?M.map(function(x){return esc(x.t)}).join(" · "):w||b.ask&&b.st[2]==="ask"?"Nothing sent yet: it waits for you":b.st[2]==="fail"||b.st[2]==="stop"?"Stopped before anything came out":b.st[2]==="run"?"Nothing yet":"Nothing made or sent";
+    var txt=led?esc(M[0].t):M.length>2?esc(M[0].t)+" and "+(M.length-1)+" more":M.length?M.map(function(x){return esc(x.t)}).join(" · "):w||K.length||b.ask&&b.st[2]==="ask"?"Nothing sent yet: it waits for you":b.st[2]==="fail"||b.st[2]==="stop"?"Stopped before anything came out":b.st[2]==="run"?"Nothing yet":CS.length?"Nothing sent · updated "+esc(CS.slice(0,3).join(", ")+(CS.length>3?" and "+(CS.length-3)+" more":"")):"Nothing made or sent";
     var pv=M.length===1?pvHtml(M[0].pv):"";
     h.out='<div class="sv-io sv-out pk-out'+(w||b.ask&&b.st[2]==="ask"?" sx-wait":"")+'"><span class="sv-iok">'+(o.came?"CAME OUT":"COMES OUT")+"</span><b>"+txt+'</b><span class="sv-iow">'+(M.length===1&&madeBtn(M[0])||esc(o.took||""))+"</span><span></span>"+(pv||M.length>1?'<div class="pk-made">'+(M.length>1?madeRows(rows):"")+pv+"</div>":"")+"</div>";
     h.acts=String(b.acts||"").replace(/<span class="ohint">[\s\S]*?<\/span>/,"");h.hint=b.acts&&(b.acts.match(/<span class="ohint">([\s\S]*?)<\/span>/)||[])[1]||"";return h}
@@ -496,7 +522,8 @@ var Steps=(function(){
      and a note for Claude to find out why. Only for a real workflow run with a workflow ID (never a test or a try: o.test). */
   /* the lines to paste for a run that waits on you or failed: {kind:"ask"|"stop", title, note, lines:[[text, button, main]]} or null */
   function nextOf(r,waits,fails,probs){
-    if(!r||!r.wf)return null;var e=r.end||{},wf=r.wf;
+    if(!r||!r.wf&&r.kind!=="batch"||r.settled)return null;var e=r.end||{},wf=r.wf||r.id;
+    if(!r.wf&&!waits.length&&e.waiting)return null; /* a loop's run waits through its items: they are answered (kidAsks) */
     var nm=function(z){return String(z.title||z.step||"a step").replace(/[?:]+$/,"")};
     var q=e.waiting||(waits.length?waits[waits.length-1].result||nm(waits[waits.length-1]):"");q=typeof q==="string"?q:(q&&q.t)||"";
     if(q){var qs=q.replace(/\s+/g," ").trim();if(qs.length>90)qs=qs.slice(0,87)+"…";
@@ -505,7 +532,7 @@ var Steps=(function(){
       var w=waits.length?waits[waits.length-1]:{},ask=w.ask||{},show=ask.show||(w.io&&w.io.out)||{};
       return{kind:"ask",q:ask.q||q,show:show,yes:ask.yes,no:ask.no,title:"Next step: answer in the chat",note:"Paste one into the Claude chat: the run carries on from the step that waits.",
         lines:[["answer "+wf+": yes","Copy",1],["answer "+wf+": no","Copy",0]]}}
-    if(probs.length||r.state==="stalled"){var f=fails[0],what=f?"“"+nm(f)+"” failed"+(f.result?": "+f.result:""):probs[0]?probs[0].what:"it stopped before finishing";
+    if(r.wf&&(probs.length||r.state==="stalled")){var f=fails[0],what=f?"“"+nm(f)+"” failed"+(f.result?": "+f.result:""):probs[0]?probs[0].what:"it stopped before finishing";
       return{kind:"stop",what:what,title:"To fix",note:"Paste the first to try again. If it fails again, paste the second.",
         lines:[["rerun workflow "+wf,"Copy",1],[(r.label?"The run "+r.id+" ("+r.label+")":"The run "+r.id)+": "+what+". Look at its trace, say why it happened, and suggest a fix.","Copy for Claude",0]]}}
     return null}
@@ -521,7 +548,7 @@ var Steps=(function(){
     else if(n&&n.kind==="stop"){h=b("Copy rerun",n.lines[0][0],1)+b("Copy for Claude",n.lines[1][0]);hint="If a rerun fails too, paste the second one."}
     else if(!running){h=b("Ask Claude","Let’s talk about "+who+": ");if(r.wf&&!o.test&&!r.try)h+=b("Run again","rerun workflow "+r.wf)}
     /* o.details is drawn by flowBox as its own footer row, the same under every outcome */
-    if(o.test||(r&&r.try))hint=(hint?hint+" ":"")+(r&&r.sample?"A test run on a sample: nothing was saved or sent.":r&&r.try&&r.try_real?"A try for real: every step ran on your real data, saves and sends included.":r&&r.try?"A test run on your real data: nothing was saved or sent.":"A test on recorded data: nothing real was read or sent.");
+    if(o.test||heldBack(r)||r&&r.try)hint=(hint?hint+" ":"")+(r&&r.sample?"A test run on a sample: nothing was saved or sent.":r&&r.try&&r.try_real?"A try for real, on your real data.":r&&r.try?"A test run on your real data: nothing was saved or sent.":"A test on recorded data: nothing real was read or sent.");
     if(!h&&!hint)return"";
     return'<div class="oacts">'+h+"</div>"+(hint?'<span class="ohint">'+esc(hint)+"</span>":"")}
   /* The outcome as a short timeline: what was done (one or two sentences), then only the steps that mattered, in order
@@ -630,7 +657,7 @@ var Steps=(function(){
   /* the outcome's buttons alone (Copy yes / no, Copy rerun, Run again, Ask Claude), for a run drawn on the How it works card */
   function acts(r,o){o=o||{};if(!r)return"";var st=runStatus(r),e=r.end||{},steps=r.steps||[],waits=steps.filter(function(z){return z.status==="needs_user"}),fails=steps.filter(function(z){return z.status==="failed"}),
     probs=(e.problems||[]).map(function(x){return typeof x==="string"?{what:x}:x}),nx=o.test||r.try?null:nextOf(r,waits,fails,probs);return actsHtml(r,o,o.kind||"Agent",st[2]==="run",nx)}
-  return{heed:heed,brief:brief,parts:parts,madeOf:madeOf,madeHtml:madeHtml,madeBtn:madeBtn,acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
+  return{heed:heed,waitsOf:waitsOf,brief:brief,parts:parts,madeOf:madeOf,madeHtml:madeHtml,madeBtn:madeBtn,acts:acts,dur:dur,took:took,runStatus:runStatus,outcome:outcome,flowBox:flowBox,SECI:SECI,kindOf:kindOf,kindIcon:kindIcon,KW:KW,inspector:inspector,esc:esc,card:card,foot:foot,layout:layout,calm:calm,tipHtml:tipHtml,allOpen:allOpen,click:click,loadDetail:loadDetail,loadOutDetail:loadOutDetail,saveDetail:saveDetail,switchHtml:switchHtml}
 })();
 /* "Copy path" on something a run made on this computer (RUN-TRACE "made" with a file path) */
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-copy-path]");if(!b)return;ev.preventDefault();ev.stopPropagation();

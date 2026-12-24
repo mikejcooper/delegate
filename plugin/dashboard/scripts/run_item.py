@@ -161,11 +161,66 @@ def _run_folder(hdr):
         return skill, None, ""
 
 
+def board_runs():
+    """Every item run as the board reads it, for waiting.py."""
+    import build_board
+    now_ = datetime.now().timestamp()
+    out = []
+    try:
+        names = sorted(os.listdir(paths.RUNS))
+    except OSError:
+        return out
+    for n in names:
+        if n.startswith("wf-") and n.endswith(".jsonl"):
+            try:
+                out.append(build_board.load_run(os.path.join(paths.RUNS, n), now_))
+            except (OSError, ValueError):
+                continue
+    return out
+
+
+def waiting_draft(tl, case):
+    """The message a waiting step holds (its io.out), as the case's draft; None when it sends no message."""
+    w = next((x for x in reversed(tl) if x.get("status") == "needs_user"), None) or {}
+    o = (w.get("io") or {}).get("out") or {}
+    text = next((o[k] for k in ("body", "text", "message", "post") if isinstance(o.get(k), str) and o[k].strip()), "")
+    to = o.get("recipient") or o.get("to") or o.get("channel") or ((w.get("ask") or {}).get("show") or {}).get("to") or ""
+    return {"to": str(to), "via": str(o.get("via") or ""), "step": case.get("step") or "", "text": text} if text else None
+
+
+def still_waiting(skill, key, wf):
+    """The runs of other items that wait for a yes on this case."""
+    import waiting
+    rows = board_runs()
+    done = waiting.settle(rows)
+    return [r for r in rows if r.get("skill") == skill and r["wf"] != wf and waiting.real(r) and waiting.asks(r)
+            and waiting.case_of(r) == key and r["id"] not in done] if key else []
+
+
+def replaced_answer(run, obj):
+    """A yes to a question a later run made out of date: refused, whatever the chat was sent. The reason, or None."""
+    if obj.get("type") != "Asked You" or not str(obj.get("result") or "").lower().startswith("you said yes"):
+        return None
+    hdr = next((x for x in lines(run) if x.get("header")), None) or {}
+    m = str(hdr.get("rerun_of") or "").split("#")
+    if len(m) != 2:
+        return None
+    import waiting
+    rows = [r for r in board_runs() if r["wf"] != m[0] or str(r.get("attempt")) == m[1]]
+    s = waiting.settle(rows).get(f"{m[0]}-a{m[1]}")
+    if s and s["why"] == "replaced":
+        return f"REPLACED: {s['by']} moved this case on since, so what {m[0]} drafted is out of date and nothing is sent"
+    return None
+
+
 def guard(run, obj):
     """The runner's own check that "always asks" holds (decision 8): an approval line for something the skill always
     asks for is refused, whatever Approve automatically says; so is one at a step you set a case to ask you, and any
     write at a step you turned off or kept for yourself on that case (case_file.py set). Returns the reason, or None."""
     t = str(obj.get("type") or "")
+    old = replaced_answer(run, obj)
+    if old:
+        return old
     if t != "Approved Automatically" and not (obj.get("case") and obj.get("case_step")):
         return None
     hdr = next((x for x in lines(run) if x.get("header")), None)
@@ -352,10 +407,21 @@ def cmd_end(a):
         except Exception:
             cases = False
         if cases and "case" in end:
+            if a.status == "needs_user" and isinstance(end["case"], dict) and not end["case"].get("drafts"):
+                draft = waiting_draft(tl, end["case"])   # what you approve has to be readable, word for word
+                if draft:
+                    end["case"]["drafts"] = [draft]
             errs = skill_kinds.check_case(skill, end["case"], folder)
             if errs:
                 fail("the report-back's case doesn't fit the kind files: " + "; ".join(errs))
             end["case"]["version"] = ver
+            left = [] if hdr.get("test") or a.status == "needs_user" or end["case"].get("replaces") else \
+                still_waiting(skill, end["case"].get("key"), hdr["wf"])
+            if left:
+                fail(f"{left[0]['id']} still waits for a yes on this case ({(left[0].get('end') or {}).get('waiting') or 'its draft'})"
+                     ". Ending this run replaces it: either carry what is still right over into this run (its draft in "
+                     "`case.drafts`, end --status needs_user), or add `case.replaces`: \"<one line: why that draft is no "
+                     "longer needed>\"")
             if not hdr.get("test"):
                 kept = skill_kinds.suggest(skill, a.run, end["case"].get("key"), end["case"].get("suggest"), ver)
                 if not hdr.get("try") or hdr.get("try_real"):   # the board's Core steps UI reads these from the case file
@@ -451,6 +517,8 @@ def main(argv):
     if a.cmd == "line":
         obj = parse(a.json)
         why = guard(a.run, obj)
+        if why and why.startswith("REPLACED: "):
+            fail(why[10:] + ". Log the answer as \"Not Sent\", end this attempt --status done saying so, and tell the user")
         if why:
             fail(f"{why}: it waits for your yes on the Inbox whatever Approve automatically says. Log it as "
                  "\"Asked You\" with \"status\":\"needs_user\" and end the item --status needs_user instead")

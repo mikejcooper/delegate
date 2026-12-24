@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A workflow is a readable skill folder (core-architect rule 35), end to end, on a throwaway folder. Nothing real is
-touched: the pilot case workflow (customer-cases) is copied into a temp project, with its board file and case file.
+touched: the made-up case workflow in fixtures/customer-cases is copied into a temp project, with its board file and case file.
 
   1  the kind files read back the same, knowledge.md and always-asks parse, the build takes the kinds from the folder
      (keeping each kind's evidence from the board file)
@@ -24,7 +24,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
 ITEM_ID = os.path.join(os.path.dirname(os.path.dirname(HERE)), "skills", "core-dispatcher", "item_id.py")
-REAL = os.path.realpath(os.path.join(HERE, "..", "..", "..", ".."))   # the project this plugin sits in
+FIX = os.path.join(HERE, "fixtures", "customer-cases")   # its own made-up workflow: what is installed here never matters
 SK = "workflow-support-customer-cases"
 FAILS = []
 
@@ -54,16 +54,13 @@ def py(proj, code):
 
 
 def main():
-    src = os.path.join(REAL, ".claude", "skills", SK)
-    if not os.path.isdir(os.path.join(src, "kinds")):
-        print("skip: the pilot workflow isn't in this folder")
-        return 0
+    src = os.path.join(FIX, "skill")
     proj = os.path.realpath(tempfile.mkdtemp(prefix="dl-folder-"))
     home = os.path.join(proj, ".delegate-data")
     dst = os.path.join(proj, ".claude", "skills", SK)
     shutil.copytree(src, dst)
     os.makedirs(os.path.join(home, "config", "board"))
-    shutil.copy(os.path.join(REAL, ".delegate-data", "config", "board", SK + ".json"),
+    shutil.copy(os.path.join(FIX, "board.json"),
                 os.path.join(home, "config", "board", SK + ".json"))
     cf = os.path.join(home, "history", "work", "agent-customer-cases", "cases.json")
     os.makedirs(os.path.dirname(cf))
@@ -136,8 +133,9 @@ def main():
         ok(bad2.returncode != 0, "an automatic approval of a refund is refused (## Always asks)", bad2.stdout)
         good = run(proj, "run_item.py", "line", item, json.dumps({
             "type": "Approved Automatically", "step": "Draft the next move", "status": "done", "kind": "Order changes",
-            "case_step": "Pull it if picked", "result": "Approved automatically: ask Jamie to pull it"}))
-        ok("wrote" in good, "an automatic approval of an if-new step is written", good)
+            "case_step": "Pull it if picked", "result": "Approved automatically: ask Jamie to pull it"}), raw=True)
+        ok(good.returncode != 0 and "waits for your yes on the Inbox" in good.stdout + good.stderr,
+           "a case agent's own question at an if-new step is never answered for you", good.stdout)
         # 5 ---------------------------------------------------------------- the report-back
         wrong = run(proj, "run_item.py", "end", item, "--status", "done", json.dumps({
             "summary": "x", "verdict": "x", "attention": "none",
@@ -168,8 +166,9 @@ def main():
            "an automatic approval at a step you set to ask is refused, for that case", again.stdout + again.stderr)
         other = run(proj, "run_item.py", "line", item, json.dumps({
             "type": "Approved Automatically", "step": "Draft the next move", "status": "done", "kind": "Order changes",
-            "case": "KO-2", "case_step": "Pull it if picked", "result": "Approved automatically: ask Jamie"}))
-        ok("wrote" in other, "the same approval for another case is still written", other)
+            "case": "KO-2", "case_step": "Pull it if picked", "result": "Approved automatically: ask Jamie"}), raw=True)
+        ok(other.returncode != 0 and "ask you first" not in other.stdout + other.stderr,
+           "your choice for one case is not another case's reason", other.stdout)
         run(proj, "case_file.py", "set", "--skill", SK, "--key", "KO-1", "--step", "Pull it if picked", "--mode", "mine")
         sent = run(proj, "run_item.py", "line", item, json.dumps({
             "type": "Slack Message Sent", "step": "Draft the next move", "status": "done", "case": "KO-1",
@@ -193,7 +192,7 @@ def main():
         ok(nt.get("notes") == 1 and c1["history"][0].get("by") == "you" and c1["notes"][0]["text"] == "use the courier's form",
            "a note is kept on the case, with a line by you in its history", c1.get("history", [])[:2])
         wt = run(proj, "case_file.py", "waiting", "--skill", SK, "--key", "KO-1")
-        ok(wt.get("wf") is None and "isn't waiting" in str(wt.get("why")), "approve finds no run waiting on a case that isn't", wt)
+        ok(wt.get("wf") is None and "no run waits on you" in str(wt.get("why")), "approve finds no run waiting on a case that isn't", wt)
         cmd = run(proj, "commands.py", "parse", 'delegate case KO-1 of workflow support-customer-cases: at "Pull it if picked": ask me first')
         ok(cmd.get("skill") == "core-dispatcher", "the board's case line is a dispatcher command", cmd)
         run(proj, "case_file.py", "set", "--skill", SK, "--key", "KO-1", "--step", "Pull it if picked", "--mode", "own")

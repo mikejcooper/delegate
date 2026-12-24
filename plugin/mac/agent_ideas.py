@@ -599,6 +599,14 @@ def real_note():
     return REAL_NOTE + "\n".join(f"- {x['what']}" + (f" ({x['when']})" if x.get("when") else "") for x in xs) + "\n" if xs else ""
 
 
+def real_hands():
+    """The same marks for the steps after the set, which read the log again: an app or assistant doing the typing doesn't
+    make that work a test, or not theirs."""
+    xs = real_marks()
+    return ("\n\nTHEIR OWN WORK, THEY SAID SO (count it as done by the person, by hand, even where the log says Claude or another "
+            "app typed it for them):\n" + "\n".join(f"- {x['what']}" + (f" ({x['when']})" if x.get("when") else "") for x in xs)) if xs else ""
+
+
 def _week_key(model, days, body):
     """What a week's list was read from: the model, the instructions, its blocks, and what was marked real in it (a mark
     with no day in it counts for every week). Any of them changing means the week is read again."""
@@ -800,7 +808,16 @@ def finish(model, known, parts, tag_days, out, kn, cost, t0, log, read=None):
     if read:
         join_twins(agents)
         keep_details(agents, kn, known)
-    cost += assign(agents, model, log)
+    cost += assign(agents, model, log, parts)
+    place_by_case(agents, kn_now, log)   # after the time step, which writes each update's changes again
+    cost += check_changes(agents, kn_now, recent()[1], model, log)
+    for a in [a for a in agents if a.get("checked") and not a["changes"]]:   # nothing left to change: no update to
+        agents.remove(a)                                                     # offer, its goals are the workflow's
+        for r_ in cov:
+            if r_.get("agent") == a["name"]:
+                r_["agent"], r_["why"] = "", f"already built: {a['target'].get('title') or a['target']['name']}"
+        out["dropped"] = (out.get("dropped") or []) + [{"name": a["name"], "why": ALREADY}]
+        log(f"  {a['name']}: nothing left to change")
     ct, c_ = case_topics(agents, model, log)
     cost += c_
     carry(agents, kn, log, out.get("dropped") if read else None, known if read else None)
@@ -874,7 +891,10 @@ CHANGES_PROMPT = """
 This agent changes something already built (IT CHANGES, above). Also list every fix the person
 made by hand around it in the timeline: each time they said no to what it drafted, redid or
 corrected what it made, did by hand something it missed or never picked up, or added a step to
-its work. One entry per fix, never several fixes in one, the biggest first. The changes the
+its work. Go through every line of the timeline to its end, the newest day too: one line can hold
+replies to several people, so take each one that is this agent's job. An answer of their own sent
+where the agent would have sent another ("in place of the refusal", "before booking anyone") is a
+fix. One entry per fix, never several fixes in one, the biggest first. The changes the
 weekly lists already found are under SO FAR: keep each one that the timeline shows, with its own
 moment, and add the ones they missed. Add to the JSON:
 "changes": [{"touches": "<'the tracker' for its own work (finding and filing, chasing, the
@@ -973,8 +993,8 @@ def _mins(b):
     return max(1, e - s) if s is not None and e is not None else 1
 
 
-def _timeline(mine, by_day):
-    """The agent's blocks day by day, each gap between them with what filled it."""
+def _timeline(mine, by_day, wide=180):
+    """The agent's blocks day by day, each gap between them with what filled it. `wide`: how much of each note it shows."""
     out = []
     for d in sorted({b["_day"] for b in mine}):
         ids = {id(b) for b in mine}
@@ -994,16 +1014,29 @@ def _timeline(mine, by_day):
                 elif gap > 1:
                     out.append(f"   … {gap} min: nothing recorded")
             out.append(f"{b.get('start')}–{b.get('end')} ({_mins(b)}m) · {(b.get('where') or '-')[:40]} · "
-                       f"{(b.get('explainer') or b.get('title') or '')[:180]}")
+                       f"{(b.get('explainer') or b.get('title') or '')[:wide]}")
             prev, between = b, []
     return "\n".join(out)
 
 
-def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
+def cited(parts):
+    """{tag, and the goal's name in lower case: the numbers of the blocks its Evidence line names}, over the lists."""
+    out = {}
+    for m in re.finditer(r"\[(W\d+ #?P?\d+)\] (?:\*\*Pattern:\*\* )?([^\n]*)\n(.*?)(?=\n\n|\Z)", "\n\n".join(parts or []), re.S):
+        ev = re.search(r"\*\*Evidence:\*\*([^\n]*)", m.group(3))
+        ids = set(re.findall(r"\bb(\d+)", ev.group(1))) if ev else set()
+        for k in (m.group(1), m.group(2).strip().lower()):
+            out.setdefault(k, set()).update(ids)
+    return out
+
+
+def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True), parts=None):
     """Each agent's time saved per day, in two steps. One call matches the work's topics to the agents; then one call
     per agent (in parallel) reads its blocks as a timeline, gaps included, and estimates per day the hands-on time,
     the time waiting at the screen, and what the agent would save. Sets a["minutes"] (the matched blocks' time),
-    a["hands"], a["wait"], a["saved"] (each {date: min}) and a["save_why"]. -> the calls' cost."""
+    a["hands"], a["wait"], a["saved"] (each {date: min}) and a["save_why"]. -> the calls' cost.
+    A block has one topic, but two minutes of replies can be two agents' work: with `parts` (the lists of goals), each
+    agent also reads the blocks its goals cite. They add no time of their own: that stays with the topic."""
     bl = [b for _, x in weeks() for b in x]
     by, by_day = {}, {}
     for b in bl:
@@ -1033,6 +1066,15 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
                 mine[id(a)].append(b)
                 a["minutes"][b["_day"]] = a["minutes"].get(b["_day"], 0) + _mins(b)
 
+    ev, num = cited(parts), {str(b["first"]): b for b in bl if b.get("first")}
+    for a in agents:
+        keys = [t for c in a.get("covers") or [] for t in _tags(c.get("tags"))] + [str(g).strip().lower() for g in a.get("goals") or []]
+        have = {id(b) for b in mine[id(a)]}
+        for i in sorted(set().union(*[ev.get(k, set()) for k in keys]) if keys else (), key=int):
+            if i in num and id(num[i]) not in have:
+                mine[id(a)].append(num[i])
+        mine[id(a)].sort(key=lambda b: (b["_day"], b.get("start", "")))
+
     kinds_of, made_of, built_of, steps_of, gone_of = {}, {}, {}, {}, {}
     if any(a.get("status") == "improves" for a in agents):
         kw = [w for w in known_list().get("workflows") or [] if w.get("skill")]
@@ -1044,11 +1086,11 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
     def one(a):
         if not mine[id(a)]:
             return 0.0
+        imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
         brief = (f"AGENT: {a['name']}\nWHAT IT WOULD DO: " + "; ".join(o.get("do", "") for o in a.get("options") or [])
                  + f"\nABOUT: {a.get('topic', '')}; {', '.join(a.get('keywords') or [])}"
                  + (f"\nIT CHANGES: {a['target']['name']}, which already does: {a.get('already', '')}" if a.get("status") == "improves" and a.get("target") else "")
-                 + "\n\nTIMELINE:" + _timeline(mine[id(a)], by_day))
-        imp = a.get("status") == "improves" and (a.get("target") or {}).get("kind") == "workflow"
+                 + (real_hands() if imp else "") + "\n\nTIMELINE:" + _timeline(mine[id(a)], by_day, 700 if imp else 180))   # a fix is often late in a note
         if imp:
             w = kinds_of.get(a["target"]["name"]) or []
             st = steps_of.get(a["target"]["name"]) or []
@@ -1059,7 +1101,11 @@ def assign(agents, model=MODEL, log=lambda *a: print(*a, flush=True)):
         text, _, _, c = claude(model, SYSTEM, SAVE_PROMPT + (CHANGES_PROMPT if imp else "") + "\n" + brief, effort="medium" if imp else "low", call="time")
         out = reply_json(text) or {}
         if imp and _changes(out.get("changes")):
+            reads = [c for c in a.get("changes") or [] if c.get("read")]   # the words it was tested with stay with it
             a["changes"] = after_built(_changes(out.get("changes")), built_of.get(a["target"]["name"]) or "")
+            for ch in a["changes"]:   # never "c": that is this call's cost, returned below
+                if reads and re.match(r"(what it reads|the tracker)$", ch["touches"], re.I) and re.search(r"pick up|read", ch["what"], re.I):
+                    ch.update({k: reads[0][k] for k in ("read", "read_check") if reads[0].get(k)})
             if str(out.get("summary", "")).strip():
                 a["summary"] = str(out["summary"]).strip()
         for d, v in (out.get("days") or {}).items():
@@ -1537,6 +1583,180 @@ def check_reads(agents, kn, log=print):
                 c["read"] = ""   # catches nothing it doesn't already: the words are wrong, the change still stands
 
 
+CHECK_PROMPT = """Someone built a workflow. Below is what it really does, as written, and changes suggested to it from
+work they did by hand. Check each change against the text and the log. For each give:
+- verdict: "keep" when the log shows the person doing it by hand AND the workflow's text doesn't already say to do it;
+  "already" when its steps, kinds or rules already do it (also when it does it but asks first: doing a step's own job
+  while the workflow waits is not a change); "not shown" only when log lines were given and contradict what "seen"
+  claims, or show something else entirely at that time: a line that fits it in general terms (an email sent to a
+  candidate) is enough, and no lines given is "keep";
+  "not its job" when the item belongs to another workflow listed; "same" when it is part of another change in this
+  list, from the same moment (word that one to cover both), or when ITS OWN RUNS ALREADY SUGGESTED it: the same
+  moment, or the same change in other words.
+- why: under 15 words.
+- now: for "keep", what the workflow does today at that point, under 14 words, from its text, starting with a verb
+  ("Offers a trial shift").
+- what: for "keep", the change as an instruction to the workflow, under 14 words, starting with a verb and naming the
+  situation it applies to ("Offer a phone call first when an applicant lacks one requirement"), never a description of
+  what was seen. Say only what the hand work shows.
+- did: for "keep", what the person did, corrected to what the log says, under 18 words, starting with a verb. Never add
+  a thing, a person or a document the log lines don't have.
+
+Reply with ONLY JSON: {"changes": [{"n": 1, "verdict": "", "why": "", "now": "", "what": "", "did": ""}]}"""
+
+
+def _case_keys(kn):
+    """{skill: the keys of the cases it keeps}, from each case workflow's own case file."""
+    import glob
+    out = {}
+    for w in kn["workflows"]:
+        own = str(w.get("from_agent") or "")
+        for f in glob.glob(os.path.join(w.get("project") or "", ".delegate-data", "history", "work", "agent-*", "cases.json")) if own else []:
+            if os.path.basename(os.path.dirname(f)) not in (f"agent-{own}", f"agent-{w.get('board_id')}"):
+                continue
+            try:
+                d = json.loads(open(f, encoding="utf-8").read())
+            except (OSError, ValueError):
+                continue
+            cs = d.get("cases") if isinstance(d, dict) else d
+            cs = list(cs.values()) if isinstance(cs, dict) else cs or []
+            out.setdefault(w["skill"], set()).update(str(c.get("key")).strip().lower() for c in cs if isinstance(c, dict) and c.get("key"))
+    return out
+
+
+def _names(text, key):
+    """Whether the text names the case: its whole key, or the name before the key's first comma ("Amara Bello, …")."""
+    return any(re.search(r"(?<!\w)" + re.escape(k) + r"(?!\w)", text) for k in (key, key.split(",")[0].strip()) if len(k) >= 5)
+
+
+def place_by_case(agents, kn, log=print):
+    """A moment of hand work belongs to the workflow whose case file holds its case, whatever the set filed it under
+    (a courier's note read for a customer's case is that case's, not a repair job's). Moves each such change to that
+    workflow's update, or drops it when that workflow has none this run."""
+    keys, mine = _case_keys(kn), {}
+    for a in agents:
+        if (a.get("target") or {}).get("kind") == "workflow":
+            mine.setdefault(a["target"]["name"], a)
+    for sk, a in list(mine.items()):
+        stay = []
+        for c in a.get("changes") or []:
+            text = " ".join([str(x.get(k, "")) for x in c.get("seen") or [] for k in ("case", "did")]).lower()
+            if any(_names(text, k) for k in keys.get(sk, ())):
+                stay.append(c)
+                continue
+            other = next((o for o, ks in keys.items() if o != sk and any(_names(text, k) for k in ks)), None)
+            if not other:
+                stay.append(c)
+            elif other in mine:
+                mine[other]["changes"] = (mine[other].get("changes") or []) + [dict(c, touches="the tracker", step="", moved=True)]
+                log(f"  moved to {other}: {c['what'][:70]}")
+            else:
+                log(f"  not {sk}'s case ({other}'s): {c['what'][:70]}")
+        a["changes"] = stay
+
+
+def _near(c, blocks, span=20, each=8):
+    """The log's lines around each moment of a change, the closest in time first chosen: at most `each` a moment, in the
+    log's own order. A moment with a day but no time gets that day's lines that share its words."""
+    out = []
+    for x in c.get("seen") or []:
+        w = _when(x.get("at") or x.get("did", ""), int((blocks[-1]["_day"] if blocks else str(dt.date.today()))[:4]))
+        if not w:
+            continue
+        day, t = str(w[0].date()), w[0].hour * 60 + w[0].minute
+        mine = [b for b in blocks if b["_day"] == day]
+        if not mine:   # an older day than the finder read: its blocks are still kept
+            try:
+                mine = [dict(b, _day=day) for b in review.read_blocks(w[0].date()) if b.get("first")]
+            except (OSError, ValueError):
+                mine = []
+        words = {k for k in re.findall(r"[a-z0-9-]{4,}", (x.get("case", "") + " " + x.get("did", "")).lower())} - _COMMON
+        def far(b):
+            s, e = _hm(b.get("start")), _hm(b.get("end"))
+            if s is None or not w[1]:
+                return 0
+            e = s if e is None else e
+            return 0 if s <= t <= e else min(abs(s - t), abs(e - t))
+        hit = lambda b: sum(k in _line(b, {}).lower() for k in words)
+        near = [b for b in mine if far(b) <= span] if w[1] else [b for b in mine if hit(b) >= 2]
+        pick = sorted(near, key=lambda b: (far(b) > 1, -hit(b), far(b)))[:each]
+        out += [_line(b, {})[:900] for b in sorted(pick, key=lambda b: str(b.get("start")))]
+    return list(dict.fromkeys(out))
+
+
+def own_suggestions(w):
+    """What the workflow's own runs already suggest and nobody has answered: the board lists them beside these."""
+    f = os.path.join(w.get("project") or "", ".delegate-data", "history", "knowledge-suggestions", f"{w['skill']}.json")
+    try:
+        d = json.loads(open(f, encoding="utf-8").read())
+    except (OSError, ValueError):
+        return []
+    xs = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), []) if isinstance(d, dict) else []
+    return [f"{x['text']}" + (f" (seen: {x['saw']})" if x.get("saw") else "") + "".join(f" · {e['case']}" for e in x.get("evidence") or [] if e.get("case"))
+            for x in xs if isinstance(x, dict) and x.get("text") and x.get("status") == "new"]
+
+
+def check_changes(agents, kn, blocks, model=MODEL, log=print):
+    """Each suggested change, checked once more on its own: one call per workflow with its text as written and the log
+    around each moment. The set reads a week and thirty listings at once, and offered what a workflow already does, or a
+    note nobody wrote. Keeps what holds, with what the workflow does now beside it. A check that fails keeps the
+    changes as they were. -> the calls' cost."""
+    by_skill = {w["skill"]: w for w in kn["workflows"]}
+    todo = [(a, by_skill[a["target"]["name"]]) for a in agents if a.get("changes") and (a.get("target") or {}).get("kind") == "workflow"
+            and a["target"].get("name") in by_skill]
+    others = lambda w: "\n".join(f"- {o.get('title') or o['skill']}: {str(o.get('about') or '')[:160]}" for o in kn["workflows"]
+                                 if o is not w and o.get("project") == w.get("project"))
+
+    def one(aw):
+        a, w = aw
+        steps = _wf_steps(w, 40000)
+        if not steps:
+            return 0.0
+        rows = []
+        for n, c in enumerate(a["changes"], 1):
+            rows.append(f"{n}. {c['what']}" + (f" (at: {c['step']})" if c.get("step") else "") + "\n   seen: "
+                        + "; ".join(" · ".join(str(x.get(k)) for k in ("case", "did", "at") if x.get(k)) for x in c.get("seen") or [])
+                        + "\n   the log then:\n" + ("\n".join("     " + ln for ln in _near(c, blocks)) or "     (nothing in the days read)"))
+        try:
+            text, _, _, cost = claude(model, SYSTEM, CHECK_PROMPT + f"\n\nTHE WORKFLOW: {w.get('title') or w['skill']}\n{steps}"
+                                      + real_hands() + f"\n\nTHE OTHER WORKFLOWS HERE:\n{others(w) or '- none'}\n\nITS OWN RUNS ALREADY SUGGESTED:\n"
+                                      + ("\n".join("- " + x for x in own_suggestions(w)) or "- nothing") + "\n\nTHE CHANGES:\n" + "\n".join(rows),
+                                      effort="medium", call="check changes")
+        except Exception as e:  # noqa: BLE001
+            log(f"  check of {w['skill']} failed, kept as they were: {str(e)[:90]}")
+            return 0.0
+        try:
+            v = {int(x["n"]): x for x in reply_json(text).get("changes") or [] if str(x.get("n", "")).isdigit()}
+        except (ValueError, AttributeError, TypeError):
+            return cost
+        apply_check(a, v, log)
+        return cost
+    with ThreadPoolExecutor(4) as ex:
+        return sum(ex.map(one, todo))
+
+
+def apply_check(agent, verdicts, log=print):
+    """The verdicts on an agent's changes ({n: {verdict, now, what, did}}): the ones that hold, worded as an instruction."""
+    keep = []
+    for n, c in enumerate(agent["changes"], 1):
+        x = verdicts.get(n)
+        verdict = str((x or {}).get("verdict", "keep")).strip().lower()
+        # words that wake it for more ("read") were tested on the emails seen, so only "already" drops such a change
+        if verdict in ("already", "not shown", "not its job", "same"):
+            log(f"  dropped ({verdict}): {c['what'][:60]} · {str(x.get('why', ''))[:80]}")
+            continue
+        if x:
+            c = dict(c, now=str(x.get("now") or "").strip(), what=str(x.get("what") or c["what"]).strip())
+            if x.get("did") and len(c.get("seen") or []) == 1:
+                c["seen"] = [dict(c["seen"][0], did=str(x["did"]).strip())]
+        keep.append(c)
+    if len(keep) < len(agent["changes"]) or any(c.get("now") for c in keep):
+        agent["options"] = [{"do": c["what"]} for c in keep]
+        agent["missing"] = "; ".join(c["what"].rstrip(".") for c in keep)
+        agent["summary"] = keep[0]["what"] if keep else ""
+    agent["changes"], agent["checked"] = keep, True
+
+
 def settle(agents, kn):
     """After the set: each agent's status, an earlier idea's name kept exactly, what it improves, and whether that has
     stopped running. -> {name as the set wrote it, lower case: the name kept}."""
@@ -1627,7 +1847,8 @@ def _changes(v):
             for x in (sn if isinstance(sn, list) else []) if isinstance(x, dict) and str(x.get("did", "")).strip()]
         out.append({"touches": str(c.get("touches", "")).strip(), "adds": c.get("adds") is True,
                     "what": str(c["what"]).strip(), "step": str(c.get("step", "")).strip(),
-                    "for": str(c.get("for", "")).strip(), "seen": sn})
+                    "for": str(c.get("for", "")).strip(), "seen": sn,
+                    **{k: c[k] for k in ("read", "read_check", "now") if c.get(k)}})
     return out[:8]
 
 
@@ -1692,14 +1913,19 @@ def fold_built_into(agents, inside, renamed):
         agents.remove(h)
 
 
+ALREADY = "already does it"   # an agent whose every change was dropped (finish)
+
+
 def carry(agents, kn, log, dropped=None, window=None):
     """Step 2b: an idea someone has worked on (a deep dive) that this run left out comes back as it was, marked. Picking
     from the log (`window`: the days the page counts), so does any earlier idea left out without a word: `dropped` is
-    what the set named, with why. One gone quiet doesn't."""
+    what the set named, with why. One gone quiet doesn't, nor one whose changes were all dropped because its workflow
+    already does them: that is built, not an idea to build."""
     have = {a["name"].lower() for a in agents} | {x.strip().lower() for a in agents for x in a.get("absorbs") or []}
     said = {str(x.get("name", "")).strip().lower() for x in dropped or [] if isinstance(x, dict) and str(x.get("why", "")).strip()}
+    built = {str(x.get("name", "")).strip().lower() for x in dropped or [] if isinstance(x, dict) and x.get("why") == ALREADY}
     on_page = lambda i: window is not None and i.get("now") and not i.get("built_into") and i["name"].lower() not in said
-    back = [i for i in kn["ideas"] if (i["deep"] or on_page(i)) and i["name"].lower() not in have and i["idea"]
+    back = [i for i in kn["ideas"] if (i["deep"] or on_page(i)) and i["name"].lower() not in have | built and i["idea"]
             and not (window is not None and i.get("quiet"))]
     notes = old_notes(kn) if window is not None else {}
     for i in back:

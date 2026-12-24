@@ -301,6 +301,20 @@ def meant_trigger(request):
     return (e or {}).get("id") or ""
 
 
+def triggers_in(request):
+    """The trigger ids a request names in words ("run triggers a, b:", "run workflow manager with these triggers: a, b"):
+    a woken or scheduled run hands the dispatcher the same request worded another way."""
+    head = re.sub(r"\([^)]*\)?", " ", str(request or ""))
+    if not re.search(r"\btriggers?\b", head, re.I):
+        return set()
+    try:
+        import entries
+        ids = {e["id"] for e in entries.load()}
+    except Exception:
+        return set()
+    return ids & set(re.findall(r"[A-Za-z0-9][\w.-]*[\w]", head))
+
+
 def same_request(run, request):
     """Whether the dispatcher's call (the user's words, or the trigger's phrase) is the request this trace was made
     for: the same words, or the same trigger."""
@@ -313,6 +327,9 @@ def same_request(run, request):
             hdr = json.loads(fh.readline() or "{}")
     except (OSError, ValueError):
         return False
+    a, b = triggers_in(request), triggers_in(hdr.get("request") or "")
+    if a and b and (a == b or len(str(hdr.get("request") or "")) >= 60 and b <= a):   # the header keeps 60 characters
+        return True
     want = meant_trigger(clean(request))
     return bool(want) and want == (hdr.get("trigger") or meant_trigger(str(hdr.get("request") or "")))
 
@@ -627,8 +644,9 @@ def main():
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
                                                  "additionalContext": ctx}}))
     elif mode == "skill":
-        words = " ".join(" ".join(sys.argv[2:]).split())[:60]   # the dispatcher's call, e.g. "test workflow …"
-        run, created = start(words or "dispatcher request")
+        said = " ".join(" ".join(sys.argv[2:]).split())   # the dispatcher's call, e.g. "test workflow …"
+        words = said[:60]
+        run, created = start(said or "dispatcher request")   # all of it: the trigger may be named past the 60th letter
         print(run)
         print("created" if created else "existing")
         print(try_note(run, words))

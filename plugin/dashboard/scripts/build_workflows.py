@@ -210,7 +210,7 @@ def check(defs):
         if section_of(w.get("category")) == "workflows" and not ents and not w.get("direct"):
             errs.append(f"{w['id']}: list the triggers that start it in \"entries\"")
         for k in ents:
-            if k not in defs.get("entries", {}):
+            if k not in defs.get("entries", {}) and k not in (w.get("plan_entries") or {}):
                 errs.append(f"{w['id']}: entry {k!r} is not in the top-level \"entries\" (name and icon)")
     flows = [dict(defs["dispatcher"], id="dispatcher")] + defs["workflows"]
     for w in flows:
@@ -643,8 +643,36 @@ def merge_drafts(defs, errs):
         if isinstance(w["draft"].get("needs"), dict):
             w["needs"] = {k: [bool(v.get("required")), v.get("example", "")] if isinstance(v, dict) else v
                           for k, v in w["draft"]["needs"].items()}
+        if new:
+            plan_parts(w)
         defs["workflows"].append(w)
         have.add(w["id"])
+
+
+def plan_parts(w):
+    """A plan's starts and kinds of case, in the places a built workflow keeps them, so its page draws them the same way
+    before it is built: every start (the news and the daily list) and a page per kind. "plan_entries" holds what the
+    page needs of each start; it is never a trigger (nothing starts from a plan)."""
+    d = w["draft"]
+    trs = [t for t in [d.get("trigger")] + (d.get("starts") or []) if t and t.get("id")]
+    pe = {}
+    for t in trs:
+        sched = t.get("when") if t is not trs[0] else None
+        pe[t["id"]] = {"name": t.get("name") or t["id"], "desc": t.get("summary", ""), "summary": t.get("summary", ""),
+                       "noun": t.get("noun", ""), "reads": t.get("reads", ""), "takes": t.get("takes", ""),
+                       "item_key": t.get("item_key", ""), "how_soon": t.get("how_soon", ""), "plan": True,
+                       **({"schedule": {"text": sched}} if sched else {})}
+    if pe:
+        w["plan_entries"], w["entries"] = pe, list(pe)
+    if len(trs) > 1:
+        w["starts"] = [t["id"] for t in trs]
+    if d.get("from_agent"):
+        w["from_agent"] = d["from_agent"]
+    kinds = d.get("case_kinds") or []
+    if kinds:
+        import path_model
+        w["kinds_from"], w["case_noun"] = "skill", d.get("case_noun")
+        w["case_kinds"] = [dict(k, path=path_model.from_kind(k, [], None)) for k in kinds]
 
 
 def new_category(defs):
@@ -700,7 +728,8 @@ def connections_info(defs, errs):
             if name in BUILT_IN:
                 out.append({"name": name, "what": what or BUILT_IN[name], "builtin": True})
             elif name in conns:
-                out.append({"name": name, "what": what})
+                gap = cn.gaps(what, conns[name]["writes"])
+                out.append({"name": name, "what": what, **({"cant": gap} if gap else {})})
                 conns[name]["used_by"].append({"view": view, "label": label})
             else:
                 errs.append(f"{skill}: uses {name!r}, but there is no connection-{name} skill (rule 19)")

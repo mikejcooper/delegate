@@ -173,6 +173,23 @@ def main():
            "7 the run is marked as a sweep, and its last time moves")
         ok("property-bid-deadline" not in st.get("delivered", {}), "7 a sweep doesn't count as the workflow's daily run")
 
+        # 7b what the run that was going already read
+        now_sub = {"outlook": source(sub("customer-case-news", ["bw-"], "as soon as it arrives"))}
+        for ledger, keys, want, why in (
+                ([("started", "M1")], ["M1"], 1, "a run that never finished doesn't count"),
+                ([("started", "M1"), ("needs_user", None)], ["M1"], 0, "already run by the run that was going: no second run"),
+                ([("started", "M1"), ("done", None)], ["M1", "M2"], 1, "one of two still new: it runs")):
+            with open(paths.DONE_LIST, "w") as fh:
+                for stt, k in ledger:
+                    fh.write(json.dumps(dict({"t": watch.iso(now), "wf": "wf-z", "item": "BW-1 12:20", "entry": "customer-case-news",
+                                              "status": stt}, **({"input": {"message_link": k}} if k else {}))) + "\n")
+            st = {"sources": {}, "pending": {"customer-case-news": {"since": watch.iso(now), "n": len(keys), "first": "x",
+                                                                    "source": "Outlook", "keys": keys}}}
+            n0 = len(started)
+            watch.deliver(now_sub, st, now)
+            ok(len(started) - n0 == want and "customer-case-news" not in st["pending"], "7 " + why)
+        os.remove(paths.DONE_LIST)
+
         # 8 a sweep that has ended
         t0 = now - dt.timedelta(minutes=5)
         st = {"pending": {}, "matched": {"property-broker": ["K1"]}, "sources": {"outlook": {"items": {

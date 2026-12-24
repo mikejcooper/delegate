@@ -583,7 +583,7 @@ function ibPick(r,it,o){o=o||{};var P=Steps.parts(r,{test:it.isTest,kids:r.kind=
   if(r.kind==="batch"){var kids=B.runs.filter(function(x){return x.batch===r.id});if(kids.length){var ks=function(v){return kids.some(function(x){return(x.steps||[]).some(function(z){return z.status===v})})};
     steps=[{status:ks("needs_user")?"needs_user":ks("failed")?"failed":"done"}].concat(steps)}}
   var tk=Steps.took(r);
-  var ctx=['<span title="'+esc(wokeWhy(q))+'">'+esc(r.try?(r.try_real?"A try for real: saves and sends ran":"A test on your real data: nothing saved or sent"):ibWhy(q))+(tk?" · "+esc(tk.replace(/^Took /,"")):"")+"</span>"].filter(Boolean).join("");
+  var ctx=['<span title="'+esc(wokeWhy(q))+'">'+esc(r.try?(r.try_real?"A try for real, on your real data":"A test on your real data: nothing saved or sent"):ibWhy(q))+(tk?" · "+esc(tk.replace(/^Took /,"")):"")+"</span>"].filter(Boolean).join("");
   var dot=function(z){return"<i"+(z.status==="needs_user"?' class="y"':z.status==="failed"?' class="f"':z.status==="done"?"":' class="o"')+"></i>"};
   var st=o.req?'<div class="ib-st"><span class="ib-k">STEPS</span><span>No '+esc(noun)+' reached the steps</span>'+(o.href?'<a href="'+esc(o.href)+'">See the plan ›</a>':"")+"</div>"
     :'<div class="ib-st"><span class="ib-k">STEPS</span><span class="ib-dots">'+steps.slice(0,14).map(dot).join("")+"</span><span>"+steps.length+" step"+(steps.length===1?"":"s")+" ran</span>"+(o.href?'<a href="'+esc(o.href)+'">See the steps ›</a>':"")+"</div>";

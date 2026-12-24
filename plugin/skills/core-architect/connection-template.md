@@ -50,6 +50,7 @@ writes:
   <name>: <what it changes>   # whether it asks first is the workflow's call (rule 5), never the connection's
 watch:                # rule 36: the cheapest "what's new since <time>" read, one per way in it supports
   connector: <full tool name> <its JSON arguments, with {since} or {since_day}> · items <key field> · from <field> · subject <field> · page <its page size>
+  connector: <a tool that answers in plain text> <its arguments> · keys <regex, one group: the item key> · page <n> · body yes · skip <words that mark Claude's own posts>   # body: the text after a key is what the item says, for watch filters
   chrome: <the page that lists new items> · keys <regex over its links, one group: the item key> · first <n>
 ```
 

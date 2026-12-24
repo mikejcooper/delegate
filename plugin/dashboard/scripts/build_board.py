@@ -295,6 +295,64 @@ def plugin_version():
         return ""
 
 
+ASKS = re.compile(r"[\s,:;\u2013-]*\b(?:(?:is |are )?ready,? |both |all |still |now )*(?:(?:wait(?:s|ing)?|needs?) (?:for |on )?(?:your|a) "
+                  r"(?:yes|ok|answer|approval)|your yes needed|waits?(?=\**(?:[.;]|$)))\b", re.I)
+SETTLED_AS = {"answered": "answered", "replaced": "replaced by a newer one", "by hand": "closed by you"}
+
+
+def said_after(verdict, why):
+    """A settled run's headline without its old question: "3 replies wait for your yes" reads "3 replies: answered"."""
+    v = str(verdict or "")
+    m = ASKS.search(v)
+    if not m and ASKS.search(v.replace("**", "")):   # the question itself is in bold: "**your yes** needed"
+        v = v.replace("**", "")
+        m = ASKS.search(v)
+    if not m:
+        return v
+    head = re.sub(r"\s+(?:is|are)?(?:\s*\*\*)?$", "", v[:m.start()].rstrip()).rstrip(" :,;")
+    if head.count("**") % 2:   # the bold opened before the question and closes after it
+        head = "".join(head.rsplit("**", 1))
+    tail = re.sub(r"^ (?:to|on|for|before)\b[^.;*]*", "", v[m.end():])
+    if tail.count("**") % 2 and head.count("**") % 2 == 0:
+        tail = tail.replace("**", "", 1)
+    return f"{head}: {SETTLED_AS.get(why, 'answered')}{tail}" if head.strip("* ") else v
+
+
+def settle_runs(runs, ledger):
+    """A run that asked and no longer waits (waiting.py) stops saying so everywhere: "settled" says why and by which
+    run, and its end line asks nothing any more."""
+    import waiting
+    byid = {r["id"]: r for r in runs}
+    for rid, s in waiting.settle(runs, [dict(x, _t=parse_time(x.get("t")) or 0) for x in ledger
+                                        if x.get("manual")]).items():
+        r = byid[rid]
+        by = byid.get(s["by"]) or {}
+        r["settled"] = {**s, "label": by.get("label") or "", "verdict": (by.get("end") or {}).get("verdict") or ""}
+        if r.get("end"):
+            r["end"] = {k: v for k, v in r["end"].items() if k not in ("waiting", "next")}
+            r["end"]["attention"] = "none"
+            if r["end"].get("verdict"):
+                r["end"]["verdict"] = said_after(r["end"]["verdict"], s["why"])
+
+
+def time_alone(runs):
+    """How long a run took is its end minus its start, but a request that ran one item often logs that item only once
+    its reading is done: the item's own clock then says "6s" for a two-minute run. When a request ran just one item (or
+    one loop run of one), that run took the request's time: from the moment it was asked, waiting on you left out."""
+    groups = {}
+    for r in runs:
+        groups.setdefault(r["group"], []).append(r)
+    for g in groups.values():
+        req = next((r for r in g if r.get("kind") == "trigger" and r.get("started")), None)
+        items = [r for r in g if r is not req and r.get("wf")]
+        if not req or len(items) != 1:
+            continue
+        for r in [x for x in g if x is not req and (x is items[0] or x["id"] == items[0].get("batch"))]:
+            e = parse_time((r.get("end") or {}).get("t"))
+            if e and e > req["started"] and (r.get("took") or 0) < e - req["started"] < 3 * 3600:
+                r["took"] = round(e - req["started"])
+
+
 def _build():
     now = time.time()
     open_id = open_run()
@@ -316,9 +374,12 @@ def _build():
     for r in runs:
         if r.get("kind") == "run" and r["id"] in via:
             r["via"] = via[r["id"]]
+    ledger = load_ledger()
+    settle_runs(runs, ledger)
+    time_alone(runs)
     runs.sort(key=lambda r: -(r["last"] or 0))
     data = {"built": now, "version": plugin_version(), "entries": load_entries(), "runs": runs,
-            "settings": load_settings(), "ledger": load_ledger(), "views_file": paths.rel(paths.VIEWS),
+            "settings": load_settings(), "ledger": ledger, "views_file": paths.rel(paths.VIEWS),
             "demo": load_demo(), "pages": load_pages(), "cases": load_cases()}
     tmp = f"{OUT}.{os.getpid()}.tmp"   # one per process: two watchers never trip over each other's file
     with open(tmp, "w", encoding="utf-8") as fh:

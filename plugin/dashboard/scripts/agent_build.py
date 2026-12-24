@@ -158,6 +158,11 @@ def draft_of(B, stem, agent_id):
         for st in steps:
             if st.get("combines"):
                 st["stage"] = last
+        for sg in stages:   # what a stage makes is what its last step makes, when the plan doesn't say (rule 23)
+            if not sg.get("makes"):
+                mk = [st["makes"] for st in steps if st.get("stage") == sg["key"] and st.get("makes")]
+                if mk:
+                    sg["makes"] = mk[-1]
     elif len(steps) > 7:
         raise N.Stop(f"{len(steps)} steps" + (" with the Sum up the loop adds" if loops else "")
                      + ': over 7, give "stages" (3 to 7: key, title, tip) and each step\'s "stage"')
@@ -310,7 +315,7 @@ def bundle_of(B, agent_id):
                     "description": sk.get("description") or (f"{B.get('agent') or stem}: " + "; ".join(does) + ". Use when the user says "
                                                               + ", ".join(f'\"{p}\"' for p in phrases) + "."),
                     "report": sk.get("report") or D["skill"]["report"]},
-             naming={"category": cat, "short": title, "skills": {"workflow": f"workflow-{cat}-{stem}"}})
+             naming={"category": cat, "short": title, **{k: nm[k] for k in ("category_name", "category_meaning", "category_new") if nm.get(k)}, "skills": {"workflow": f"workflow-{cat}-{stem}"}})
     if not D["asks_first"]:
         D.pop("asks_first")
     return stem, out, stored

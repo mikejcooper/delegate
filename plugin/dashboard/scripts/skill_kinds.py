@@ -148,25 +148,10 @@ def short_repeats(st):
 
 
 # ---------- one kind ----------
-def parse_kind(txt):
-    head, body = _front(txt)
-    sec = _sections(body)
-    intro = sec.get("", "")
-    lines = [x for x in intro.splitlines() if x.strip() and not x.startswith("# ")]
-    lab = _labelled(intro)
-    what = next((x.strip() for x in lines if not re.match(r"^\s*[A-Za-z][A-Za-z ]{0,24}:\s", x)), "")
-    k = {"label": head.get("kind") or (re.search(r"^# +(.+)$", intro, re.M) or [None, ""])[1].strip(),
-         "what": what.rstrip("."),
-         "where": lab.get("where", ""),
-         "takes": head.get("takes", ""),
-         "handled_by": head.get("handled by", ""),
-         "ends": lab.get("ends", "")}
-    spot = sec.get("spot it", "")
-    sl = _labelled(spot)
-    k["spot"] = {"arrives": sl.get("arrives", ""), "signs": _bullets(spot), "not": sl.get("not this kind", "")}
-    k["from_cases"] = _split_list(lab.get("learned from", ""))
-    k["steps"] = []
-    for block in re.split(r"^(?=\d+\.\s)", sec.get("path", ""), flags=re.M):
+def _steps_of(text):
+    """The numbered steps of a `## Path`, or of one way under `## Other ways`."""
+    steps = []
+    for block in re.split(r"^(?=\d+\.\s)", text, flags=re.M):
         m = re.match(r"^(\d+)\.\s+\*\*(.+?)\*\*(.*)$", block.strip().splitlines()[0]) if block.strip() else None
         if not m:
             continue
@@ -185,8 +170,34 @@ def parse_kind(txt):
         st = _step(m.group(2), m.group(3), "\n".join(own))
         if kids:
             st["kids"] = [_step(t, h, "\n".join(b)) for t, h, b in kids]
-        k["steps"].append(st)
+        steps.append(st)
+    return steps
+
+
+def parse_kind(txt):
+    head, body = _front(txt)
+    sec = _sections(body)
+    intro = sec.get("", "")
+    lines = [x for x in intro.splitlines() if x.strip() and not x.startswith("# ")]
+    lab = _labelled(intro)
+    what = next((x.strip() for x in lines if not re.match(r"^\s*[A-Za-z][A-Za-z ]{0,24}:\s", x)), "")
+    k = {"label": head.get("kind") or (re.search(r"^# +(.+)$", intro, re.M) or [None, ""])[1].strip(),
+         "what": what.rstrip("."),
+         "where": lab.get("where", ""),
+         "takes": head.get("takes", ""),
+         "handled_by": head.get("handled by", ""),
+         "ends": lab.get("ends", "")}
+    spot = sec.get("spot it", "")
+    sl = _labelled(spot)
+    k["spot"] = {"arrives": sl.get("arrives", ""), "signs": _bullets(spot), "not": sl.get("not this kind", "")}
+    k["from_cases"] = _split_list(lab.get("learned from", ""))
+    k["steps"] = _steps_of(sec.get("path", ""))
     k["ways"] = []
+    parts = re.split(r"^### +(.+)$", sec.get("other ways", ""), flags=re.M)
+    for title, wb in zip(parts[1::2], parts[2::2]):
+        wl = _labelled(re.split(r"^\d+\.\s", wb, maxsplit=1, flags=re.M)[0])
+        k["ways"].append({"label": title.strip(), "when": wl.get("when", ""), "from": wl.get("from", ""),
+                          "rejoins": wl.get("back to", ""), "ends": wl.get("ends", ""), "steps": _steps_of(wb)})
     k["decisions"] = []
     for b in _bullets(sec.get("decisions", "")):
         m = re.match(r"^At \*\*(.+?)\*\*:\s*(.*)$", b)
@@ -242,6 +253,15 @@ def render_kind(k):
         out += _render_step(f"{i}.", st, "   ")
         for j, kid in enumerate(st.get("kids") or [], 1):
             out += _render_step(f"   {i}.{j}", kid, "       ")
+    if k.get("ways"):
+        out += ["", "## Other ways", "Routes that leave the path at a step. The case's \"step\" is then the way's own step."]
+        for w in k["ways"]:
+            out += ["", f"### {w.get('label', '')}", f"From: {w.get('from', '')}", f"When: {w.get('when', '')}"]
+            for key, field in (("Back to", "rejoins"), ("Ends", "ends")):
+                if w.get(field):
+                    out.append(f"{key}: {w[field]}")
+            for i, st in enumerate(w.get("steps") or [], 1):
+                out += _render_step(f"{i}.", st, "   ")
     if k.get("decisions"):
         out += ["", "## Decisions"] + [f"- At **{d.get('at')}**: {d.get('question')}" for d in k["decisions"]]
     if k.get("assumed"):
@@ -297,6 +317,12 @@ def knowledge(skill=None, folder=None):
     return out
 
 
+def all_steps(k):
+    """Every step a case of this kind can be on: its path's, their sub-steps, and its other ways'."""
+    own = [x for st in k.get("steps") or [] for x in [st] + (st.get("kids") or [])]
+    return own + [st for w in k.get("ways") or [] for st in w.get("steps") or []]
+
+
 def always_asks(skill=None, folder=None):
     """What always waits for the user's yes, whatever Approve automatically says: SKILL.md's `## Always asks`
     bullets (actions, in plain words) and every kind step marked `asks: always`."""
@@ -305,7 +331,7 @@ def always_asks(skill=None, folder=None):
     actions = [b for b in _bullets(sec.get("always asks", "")) if "`" not in b]   # a kind step's mode: steps below
     steps = {}
     for k in kinds(folder=folder):
-        for st in k.get("steps") or []:
+        for st in all_steps(k):
             steps.setdefault(k["label"], {})[st["label"]] = st.get("asks") or "no"
     return {"actions": actions, "steps": steps}
 
@@ -316,24 +342,33 @@ def _words(s):
 
 
 def needs_yes(skill, line, folder=None):
-    """Whether an approval line is for something that always asks: the reason, or None. The line names a case step
-    with "kind" and "case_step" (matched exactly), or else is matched on its words against the always-asks actions
-    (each action's own words all appear in the step, its result or the question)."""
+    """Whether an approval line is for something that waits for the user's own yes: the reason, or None.
+    A case workflow (it has kinds/) asks only where its kind files say so: always, or when the case is new to it.
+    That is its own rule, so Approve automatically never answers for it; only "On its own", set by the user on that
+    case's step, does. Any other workflow: its always-asks actions, matched on their words (each action's own words
+    all appear in the step, its result or the question)."""
     a = always_asks(skill, folder)
     kind, cstep = line.get("kind"), line.get("case_step")
     own = case_mode(skill, line.get("case"), cstep)
-    if kind and cstep and own != "own":   # switched to Handle it for this case: the kind's "always" no longer holds
-        mode = (a["steps"].get(kind) or {}).get(cstep)
-        if mode == "always":
-            return f"{kind}: {cstep!r} always asks"
+    if own == "own":
+        return None if not _action(a["actions"], line) else f"{_action(a['actions'], line)!r} always asks"
     if own in ("ask", "mine", "off"):
         return f"case {line.get('case')}: at {cstep!r} you set it to {CASE_MODES[own]}"
+    if a["steps"]:
+        if (a["steps"].get(kind) or {}).get(cstep) == "always":
+            return f"{kind}: {cstep!r} always asks"
+        return "this agent asks you itself when a case is new to it"
+    act = _action(a["actions"], line)
+    return f"{act!r} always asks" if act else None
+
+
+def _action(actions, line):
     said = _words(" ".join(str(line.get(k) or "") for k in ("step", "result", "case_step")) + " "
                   + str((line.get("ask") or {}).get("q") or ""))
-    for act in a["actions"]:
+    for act in actions:
         w = _words(re.split(r"[:(]", act)[0])
         if w and w <= said:
-            return f"{act!r} always asks"
+            return act
     return None
 
 
@@ -367,9 +402,14 @@ def held_back(skill, line):
 
 
 def case_file(skill=None, folder=None):
-    """The skill's case file (its `## Kept data` names it as `work`/<folder>/cases.json), or None."""
-    m = re.search(r"`work`/([A-Za-z0-9_./-]*cases\.json)", _read(os.path.join(skill_dir(skill, folder), "SKILL.md")))
-    return os.path.join(paths.WORK, m.group(1)) if m else None
+    """The skill's case file, or None. Its `## Kept data` names it, as "`work`/<folder>/cases.json" or, as the
+    builder writes it, "`cases.json` (in `paths.py` `work`/<folder>)"."""
+    txt = _read(os.path.join(skill_dir(skill, folder), "SKILL.md"))
+    m = re.search(r"`work`/([A-Za-z0-9_./-]*cases\.json)", txt)
+    if m:
+        return os.path.join(paths.WORK, m.group(1))
+    m = re.search(r"`cases\.json`[^\n]{0,40}?`work`/([A-Za-z0-9_./-]*[A-Za-z0-9_-])", txt)
+    return os.path.join(paths.WORK, m.group(1), "cases.json") if m else None
 
 
 def run_files(skill=None, folder=None):
@@ -405,7 +445,7 @@ def _save_sugg(skill, items):
 
 
 def suggest(skill, run, case, items, version=""):
-    """Keep a run's suggestions (each {kind, step, text}), with the case and run as their evidence. The same text
+    """Keep a run's suggestions (each {kind, step, text, now, saw}), with the case and run as their evidence. The same text
     for the same kind and step again adds this case to its evidence instead of a second entry."""
     have = suggestions(skill)
     added = 0
@@ -420,7 +460,8 @@ def suggest(skill, run, case, items, version=""):
                 same["evidence"].append(ev)
             continue
         have.append({"id": f"ks-{len(have) + 1}", "kind": it.get("kind") or "", "step": it.get("step") or "",
-                     "text": it["text"].strip(), "evidence": [ev], "status": "new"})
+                     "text": it["text"].strip(), "evidence": [ev], "status": "new",
+                     **{k: str(it[k]).strip() for k in ("now", "saw") if str(it.get(k) or "").strip()}})
         added += 1
     _save_sugg(skill, have)
     return added
@@ -442,8 +483,7 @@ def check_case(skill, case, folder=None):
     if not isinstance(case, dict):
         return ["`case` must be an object with key, kind and step"]
     errs = [f"`case` needs {f!r}" for f in ("key", "kind", "step") if not case.get(f)]
-    ks = {k["label"]: [x["label"] for st in k.get("steps") or [] for x in [st] + (st.get("kids") or [])]
-          for k in kinds(skill, folder)}
+    ks = {k["label"]: [x["label"] for x in all_steps(k)] for k in kinds(skill, folder)}
     if case.get("kind") and ks and case["kind"] not in ks:
         errs.append(f"kind {case['kind']!r} is none of the kind files: {sorted(ks)}")
     elif case.get("step") and case.get("kind") in ks and case["step"] not in ks[case["kind"]]:
@@ -504,6 +544,8 @@ def attach(defs):
         for k in w["case_kinds"]:
             full = dict(k, known_cases=known)      # so a rule's source can name the cases it came from
             k["path"] = path_model.from_kind(full, w["knowledge"], w.get("kind_told"))
+            for way in k.get("ways") or []:
+                way["path"] = path_model.from_kind(dict(full, steps=way.get("steps") or []), w["knowledge"], None)
             k["loose"] = path_model.loose_rules(full)
         w.pop("kind_told", None)
         w["knowledge_new"] = [x for x in suggestions(sk) if x.get("status") == "new"]
@@ -551,12 +593,16 @@ def main(argv):
             written.append(paths.rel(p))
         out = {"written": written}
     elif cmd == "check":
-        bad, long_, no_short, repeats = [], [], [], []
+        bad, long_, no_short, repeats, ways_off = [], [], [], [], []
+        no_file = bool(kind_files(skill_dir(skill, folder))) and not case_file(skill, folder)
         for f in kind_files(skill_dir(skill, folder)):
             t = _read(f)
             k = parse_kind(t)
             if render_kind(k) != t:
                 bad.append(os.path.basename(f))
+            for w in k.get("ways") or []:
+                if w.get("from") not in [x["label"] for x in k.get("steps") or []]:
+                    ways_off.append(f"{os.path.basename(f)}: {w.get('label')} leaves from {w.get('from')!r}, no step of its path")
             if len(k.get("steps") or []) > path_model.MAX_TOP:
                 long_.append(f"{os.path.basename(f)}: {len(k['steps'])} steps (at most {path_model.MAX_TOP} at the top; "
                              "nest the rest as sub-steps under the step they make)")
@@ -569,7 +615,11 @@ def main(argv):
                     if r:
                         repeats.append(f"{where}: repeats its {r}")
         # warnings, not failures: a step with no In short shows its What; one that repeats its row says it twice
-        out = {"ok": not bad and not long_, "differ": bad, "too_long": long_, "no_short": no_short, "repeats": repeats}
+        # and a path longer than MAX_TOP reads long on the board but runs the same
+        out = {"ok": not bad and not ways_off and not no_file, "differ": bad, "ways": ways_off, "too_long": long_,
+               "no_short": no_short, "repeats": repeats,
+               **({"case_file": "its ## Kept data names no case file (`cases.json`): approvals and drafts can't reach the case"}
+                  if no_file else {})}
         print(json.dumps(out, indent=1, ensure_ascii=False))
         sys.exit(0 if out["ok"] else 1)
     else:

@@ -209,17 +209,19 @@ def sources():
         # a workflow that reads several systems ("Outlook · …; Kestrel Slack · …") is watched on each: whichever finds
         # something new first wakes it, and the woken run reads its whole trigger, every system, from that time
         systems = systems_of(e.get("reads"))
-        got, why = [], None
+        # one that can't be watched never stops the others: it is named in the row ("not_watched") and read by each run
+        got, why = [], []
         for system in systems:
             r = source_of(system, defn)
             if isinstance(r, str):
-                why = r
-                break
-            got.append(r)
-        if why or not got:
-            skipped.append(dict(row, why_not=(why or "it reads nothing a watcher can check") +
-                                (" (it reads %s: each has to be watchable)" % " and ".join(systems) if len(systems) > 1 and why else "")))
+                why.append(r)
+            else:
+                got.append(r)
+        if not got:
+            skipped.append(dict(row, why_not="; ".join(why) or "it reads nothing a watcher can check"))
             continue
+        if why:
+            row["not_watched"] = why
         row["connection"] = got[0][1].get("connection")
         row["sources"] = [src["label"] for _, src in got]
         for key, src in got:
@@ -343,10 +345,25 @@ def uniq(xs):
 
 
 def keys_by_regex(text, opts):
+    """The keys a regex finds in a plain text or a page. With a `body` option (a connector that answers in plain text, like
+    Slack's), the text after each key up to the next one is what the item says, so a watch filter has words to match;
+    `skip` leaves out items that say it (what Claude posted itself never wakes a run)."""
     rx = re.compile(opts.get("keys") or r"(.+)")
-    found = [m.group(1) if m.groups() else m.group(0) for m in rx.finditer(text)]
-    n = int(opts.get("first") or 0)
-    return [{"key": k} for k in (uniq(found)[:n] if n else uniq(found))]
+    hits = [(m.group(1) if m.groups() else m.group(0), m) for m in rx.finditer(text)]
+    out, seen, n = [], set(), int(opts.get("first") or 0)
+    for j, (k, m) in enumerate(hits):
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        item = {"key": k}
+        if "body" in opts:
+            says = text[m.end():hits[j + 1][1].start() if j + 1 < len(hits) else len(text)]
+            says = re.sub(r"\s+", " ", " ".join(x.lstrip("> ") for x in says.splitlines() if not x.startswith("==="))).strip()
+            if opts.get("skip") and opts["skip"].lower() in says.lower():
+                continue
+            item["subject"] = says[:400]
+        out.append(item)
+    return out[:n] if n else out
 
 
 def plugin_servers(tools):
@@ -469,6 +486,11 @@ def text_of(content):
     return str(content or "")
 
 
+def plain(raw):
+    """A connector's text with its line breaks: some wrap it in JSON, where they are written \\n."""
+    return raw.replace("\\n", "\n").replace('\\"', '"')
+
+
 def blocks(content):
     """A tool result's content blocks, each parsed as JSON where it is (a connector may return one block per record)."""
     out = []
@@ -521,7 +543,7 @@ def read_connectors(group, since):
             errs[s["key"]] = err or "the read didn't run"
             continue
         raw = text_of(got[0])
-        its = keys_by_regex(raw.replace("\\n", "\n"), s["opts"]) if s["opts"].get("keys") else items_in(got[0], s["opts"])
+        its = keys_by_regex(plain(raw), s["opts"]) if s["opts"].get("keys") else items_in(got[0], s["opts"])
         if not its and re.search(r"error|unauthori[sz]ed|not connected", raw[:300], re.I):
             errs[s["key"]] = raw[:160]
             continue
@@ -579,7 +601,12 @@ def rule_of(sub, item):
     if not sub["filter"]:
         return "any"
     text = (item.get("from", "") + " " + item.get("subject", "")).lower()
+    for g in sub["filter"]:      # "-application": never for one that says it, whatever else matches
+        if g.startswith("-") and g[1:].strip() and g[1:].strip() in text:
+            return None
     for g in sub["filter"]:
+        if g.startswith("-"):
+            continue
         words = [w.strip() for w in g.split("+") if w.strip()]
         if words and all(w in text for w in words):
             return " + ".join(words)
@@ -655,6 +682,7 @@ def check(srcs, st, now, only=None, force=False):
                 if src["label"] not in p["source"].split(" + "):
                     p["source"] += " + " + src["label"]
                 p["n"] += len(mine)
+                p["keys"] = uniq(p.get("keys", []) + [i["key"] for i, _ in mine])
                 if mine and not p["first"]:
                     p["first"] = (mine[0][0].get("subject") or mine[0][0]["key"])[:80]
                     p["rule"] = mine[0][1]
@@ -678,6 +706,33 @@ def running(st):
         except (OSError, KeyError, TypeError):
             st["running"] = None
     return None
+
+
+def already_run(tid, p):
+    """Every new item of this wake is on the done list since: the run that was going when it came read it too. An item
+    is matched by its own ID in the source, as the item's key or among the details it was handed over with (a case
+    workflow's key is its case). Not sure of one (a full page, a sweep, no IDs kept): the wake stands."""
+    keys = p.get("keys") or []
+    if not keys or len(keys) < p["n"] or p.get("full") or p.get("sweep") or not load(paths.SETTINGS, {}).get("skip_done", True):
+        return False
+    ran, ended = {}, set()
+    try:
+        with open(paths.DONE_LIST, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if e.get("entry") != tid:
+                    continue
+                vals = [str(e.get("item") or "").split(tid + ":", 1)[-1]]
+                vals += [v for v in (e.get("input") or {}).values() if isinstance(v, str)] if isinstance(e.get("input"), dict) else []
+                ran.setdefault(e.get("wf"), set()).update(vals)
+                (ended.discard if e.get("status") in ("queued", "started") else ended.add)(e.get("wf"))
+    except OSError:
+        return False
+    done = set().union(*[ran[w] for w in ended if w in ran]) if ended else set()
+    return all(k in done for k in keys)
 
 
 def deliver(srcs, st, now):
@@ -706,6 +761,9 @@ def deliver(srcs, st, now):
             continue
         if running(st):
             p["waits"] = "after the run that's going"
+            continue
+        if already_run(tid, p):
+            st["pending"].pop(tid)      # the run that was going read them too
             continue
         day = st.setdefault("runs_by_day", {})
         if day.get(today, 0) >= c["max_runs_a_day"]:
@@ -796,7 +854,9 @@ def wake(tid, p, sub):
     os.makedirs(RUNS, exist_ok=True)
     log = os.path.join(RUNS, "%s-%s.log" % (time.strftime("%Y%m%d-%H%M%S"), tid))
     cmd = [exe, "-p", line, "--model", mo["id"], "--effort", mo["effort"], "--permission-mode", "auto", "--output-format", "text",
-           "--append-system-prompt", 'This run is on %s. Put "ran_on": "%s" on its Woken line.' % ((models.words(mo),) * 2)]
+           "--append-system-prompt", 'This run is on %s. Put "ran_on": "%s" on its Woken line. '
+           "Name only what this workflow is about: an unrelated message you come across is never described, in the chat, a "
+           "step or a summary." % ((models.words(mo),) * 2)]
     deny = signed_out_twins()
     if deny:
         cmd += ["--settings", json.dumps({"deniedMcpServers": [{"serverName": n} for n in deny]})]

@@ -30,6 +30,29 @@ def _path(name):
     return os.path.join(paths.CONNECTIONS, name.replace("connection-", "") + ".json")
 
 
+# posting in a channel is not covered by a DM or a thread reply: the connection has to name a post or a channel
+ACTS = (("send", r"\b(send|email|dm|message)s?\b", r"send|sent|email|message|reply|dm"),
+        ("reply", r"\brepl(y|ies)\b", r"repl(y|ies)"),
+        ("post", r"\bposts?\b(?= (?:a|an|the|it|them|to|in|on|your|each|one|messages?|updates?)\b)", r"\bpost|channel|#\w"),
+        ("add or change", r"\b(add|update|create|edit|change|write)s?\b", r"add|updat|creat|edit|chang|writ|draft|row|page|record"))
+
+
+def gaps(what, writes):
+    """What a workflow needs to do through a connection ("read emails, and reply in the thread") that the connection's
+    `writes` don't allow: ["reply"]. Being signed in is not enough: a connection only does what it lists."""
+    import re
+    text = str(what or "").lower()
+    can = " ".join(f"{k} {v}" for k, v in writes.items()) if isinstance(writes, dict) else str(writes or "")
+    can = can.lower().replace("_", " ")
+    out = []
+    for word, asks, has in ACTS:
+        for part in re.split(r",|;|\band\b", text):
+            if re.search(asks, part) and not re.match(r"\s*(the |new |your )?(read|find|search|look|get|check|open)", part):
+                if not re.search(has, can) and word not in out:
+                    out.append(word)
+    return out
+
+
 def get(name):
     try:
         with open(_path(name), encoding="utf-8") as fh:

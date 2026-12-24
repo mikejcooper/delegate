@@ -59,8 +59,11 @@ stopped.
 ## A case workflow's report-back
 A workflow whose skill folder has `kinds/` (one file per kind of case) reports each case back on its item's end line,
 as `"case"`: `{"key": "<the case key>", "kind": "<a kind file's kind: name>", "step": "<the step of its ## Path it is
-on now>", "new_to_me": true|false, "drafted": ["<each draft, a few words>"], "suggest": [{"kind", "step", "text": "<what
-the folder could learn from this case>"}]}`. `run_item.py end` checks the kind and step against the kind files the run
+on now>", "new_to_me": true|false, "drafted": ["<each draft, a few words>"], "suggest": [{"kind", "step", "text": "<the
+change to the agent, as an instruction, under 16 words: "Offer a free spare part when a costly item is just past
+warranty">", "now": "<what it does there today, under 12 words: "Declines with the BREW10 code">", "saw": "<what
+happened on this case that shows it, under 20 words>"}]}`. Suggest only what the skill's files don't already say, never
+an observation on its own. `run_item.py end` checks the kind and step against the kind files the run
 read (refused when they don't fit), stamps the version, and keeps each suggestion for the workflow's Knowledge tab:
 the run never edits the skill. The board's case page (Core steps UI) also reads, when there are any:
 - `"sub"`: the sub-step of that step it is on (`2.1`'s name exactly as the kind file writes it);
@@ -82,6 +85,11 @@ the run never edits the skill. The board's case page (Core steps UI) also reads,
   opening to its details and this run.
 `run_item.py end` puts `sub`, `drafts`, `call`, `new_to_me` and the `trail` lines on the case in the case file (a run that no longer waits on
 you clears its drafts). A run that waits for your yes (`--status needs_user`) reports its case too, with its drafts.
+**One question at a time for a case.** When an earlier run still waits for your yes on this case, `run_item.py end`
+refuses to end this one as done, since that would lose the waiting draft. Either carry it over (end `needs_user` with
+the draft, changed for what is new) or, when it no longer applies, add `"replaces": "<why, a few words>"` to the case.
+Either way the earlier run then shows as Replaced and can't be answered yes.
+A step on one of the kind's `## Other ways` is a step like any other: `"step"` names it.
 
 ## One item per workflow
 When a trigger finds a list of items (e.g. emails):

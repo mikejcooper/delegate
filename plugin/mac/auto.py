@@ -171,7 +171,8 @@ def run_stage(s, why, log):
             review.update_day(day, log)
 
 
-def tick(log=print):
+def tick(log=print, idle=False):
+    """One tick. idle: nobody at the Mac, so the agent finder isn't started."""
     now, st = time.time(), _load()
     spent = spend.today_total()
     st["check"] = {"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "spent": spent}
@@ -180,7 +181,18 @@ def tick(log=print):
     if f.get("note") == "running":                         # one tick at a time: that run was cut off (a restart)
         f["note"] = "failed: stopped before it finished"
     _save(st)
-    for s, due, why in plan(now):
+    todo = plan(now)
+    if idle:
+        todo = [t for t in todo if t[0] != "find"]
+    elif any(s == "find" and due for s, due, _ in todo) and review.waiting(dt.date.today()):
+        # the finder takes several minutes and reads the day as last updated: bring that up to date first, so it sees
+        # the newest work and the page isn't an hour and more behind while it runs. A failure here never stops it.
+        try:
+            run_stage("day", "before the agents", log)
+            st.setdefault("day", {}).update(last=time.time(), note="ok", at=dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
+        except Exception as e:  # noqa: BLE001
+            log(f"auto day failed: {e}")
+    for s, due, why in todo:
         x = st.setdefault(s, {})
         if not due:
             if s != "find":                                # its note stays how the last run went

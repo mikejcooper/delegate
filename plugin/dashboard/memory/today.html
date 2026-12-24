@@ -1621,7 +1621,7 @@ function agentCard() {
   if (!F) return '';                 // test data, or an app from before the schedule: nothing true to say
   const next = isoOf(F.next) === D.today ? 'today' : dayName(F.next), look = `<button type="button" class="ob" data-findnow="1">Look now</button>`;
   const say = (title, line, closed, btn) => box('Suggested agents', '', `<h2>${title}</h2><div class="agc-f" style="margin-top:4px"><p style="margin:0 auto 0 0">${line}</p>${btn || ''}</div>`, `<b>${title}</b>${closed}`);
-  if (busy) return say('Looking for agents', st === 'running' ? 'About 15 minutes' : 'Starting within a minute', st === 'running' ? 'about 15 minutes' : 'starting');
+  if (busy) return say('Looking for agents', st === 'running' ? 'About 7 minutes' : 'Starting within a minute', st === 'running' ? 'about 7 minutes' : 'starting');
   if (st === 'failed') return say('The last look for agents didn’t finish', 'Next look ' + next, 'next look ' + next, look);
   if (I.found) return ideaCards('later').xs.length ? '' : say('No agents to suggest yet', `Looked ${dayName(I.found.slice(0, 10))}. Next look ${next}.`, 'next look ' + next, look);
   // before the first look: the ring of its three days and the date, in one row
@@ -1948,6 +1948,8 @@ function ideaCards(kind) {   // kind: 'new', 'improves', 'later' (set aside with
   const weekSave = (a) => Object.values(a.saved || {}).reduce((t, m) => t + m, 0) * 7 / Math.max(7, nd);
   // what the agent's value is beyond time, from the finder's stakes step, said as what it does for you
   const VAL = {money: 'Saves money', risk: 'Reduces risk', 'follow-through': 'Stops things slipping', decisions: 'Better decisions'};
+  // a few minutes a week beside something at stake undersells it: what it protects is said instead
+  const small = (a) => { const k = a.stakes || {}, w = weekSave(a); return w >= 1 && w < 20 && /^(high|medium)$/.test(k.level || '') && VAL[k.kind] ? (k.why ? VAL[k.kind] + ': ' + k.why.charAt(0).toLowerCase() + k.why.slice(1).replace(/\.$/, '') : VAL[k.kind]) : ''; };
   const stk = (a) => { const k = a.stakes || {}; return VAL[k.kind] ? `<span class="xvo${k.level === 'high' ? ' xhi' : ''}" title="${esc((k.why || '') + ' (a guess by the finder)')}">${VAL[k.kind]}</span>` : ''; };
   // a bar per recorded day for the time the agent would have saved that day; a flat mark on days it came up but saved
   // nothing
@@ -1988,7 +1990,7 @@ function ideaCards(kind) {   // kind: 'new', 'improves', 'later' (set aside with
   // which of its items it's for; See the change opens its Suggestion page
   const updCard = (a) => { const u = a.update, g = agArea(a), wk = weekSave(a) >= 1 ? `~${fm(Math.round(weekSave(a)))} a week` : '';
     const who = (r) => [...new Set(r.seen.map((m) => String(m.case || '').replace(/\s+KO-\S+$/, '')).filter(Boolean))].join(', ');
-    const row = (r) => `<div class="xck"><span class="n">${esc(r.what)}${who(r) ? `<small>${esc(who(r))}</small>` : ''}</span><span class="s">${esc(r.for || '')}</span></div>`;
+    const row = (r) => `<div class="xck"><span class="n">${esc(r.what)}${who(r) ? `<small>${esc(who(r))}</small>` : ''}${r.now ? `<small>Now: ${esc(r.now)}</small>` : ''}</span><span class="s">${esc(r.for || '')}</span></div>`;
     const meta = [plural(u.times, 'time', 'times'), u.people ? plural(u.people, 'customer', 'customers') : '', caseOf(a) ? a.case.type + ' case tracker' : ''].filter(Boolean).join(' · ');
     return `<article class="xic xcg wide"><div class="hd"><div class="t1"><i style="background:${g ? colourOf(g) : NONE}"></i>${esc(a.business || g || a.topic || 'Other')}<span class="ximp-c">${IMP_IC}Update${u.version ? ' to ' + esc(u.version) : ''}</span></div>
       <div class="t2"><h2 data-ag="${esc(a.name)}" role="link" tabindex="0">${esc(u.title)}</h2></div></div>
@@ -2019,7 +2021,7 @@ function ideaCards(kind) {   // kind: 'new', 'improves', 'later' (set aside with
       <div class="t2"><h2 data-ag="${esc(a.name)}" role="link" tabindex="0">${esc(impTitle(a))}</h2><span class="sz" title="Size, from the days it came up">${szBars(z)}${SZ_WORD[z]}</span></div>
       ${ddone && (dd.suggest || {}).short ? `<p class="xsum">${esc(dd.suggest.short)}</p>` : a.summary ? `<p class="xsum">${esc(a.summary)}</p>` : ''}</div>
       ${caseBlock(a)}<div class="xio">${impOf(a) ? '<b class="xio-h">Changes</b>' : caseOf(a) ? '<b class="xio-h">What it does</b>' : ''}${opts}</div>${more}
-      <div class="xsv" title="${esc(a.save_why ? 'It would take over: ' + a.save_why + '. A guess by the finder, from your hands-on time and time waiting at the screen on this work.' : '')}"><span>${dSave ? `Saves <b>${esc(dSave[1])}</b>${esc(dSave[2])}` : weekSave(a) >= 1 ? `Saves <b>~${fm(Math.round(weekSave(a)))}</b> a week` : esc(sub)}</span>${dayBars(a)}${stk(a) ? `<span class="sep"></span>${stk(a)}` : ''}</div>
+      <div class="xsv" title="${esc(a.save_why ? 'It would take over: ' + a.save_why + '. A guess by the finder, from your hands-on time and time waiting at the screen on this work.' : '')}"><span>${small(a) ? `<b>${esc(small(a))}</b>` : dSave ? `Saves <b>${esc(dSave[1])}</b>${esc(dSave[2])}` : weekSave(a) >= 1 ? `Saves <b>~${fm(Math.round(weekSave(a)))}</b> a week` : esc(sub)}</span>${dayBars(a)}${stk(a) && !small(a) ? `<span class="sep"></span>${stk(a)}` : ''}</div>
       <div class="xif"><div class="apps">${apps.map(appIcon).join('')}</div>${ddChip}${notNow(a)}<button type="button" class="md" data-ag="${esc(a.name)}">${a.deep || a.built || a.make ? 'Open in Build ›' : 'Look into it'}</button></div></article>`;
   };
   return {I, all, nd, top, weekSave, nImp: top.filter(isImp).length, saves: Math.round(all.reduce((t, a) => t + weekSave(a), 0)), xs, card, seen};
@@ -2074,14 +2076,16 @@ function pageAgentIdeas() {
     if (lk.status === 'looking') return `<span class="lk"><span class="lk-on"><i></i>Under way</span><button type="button" class="lk-x" data-lookstop="${kind}" data-ltext="${esc(text)}" title="Stop looking into this">Stop</button></span>`;
     return `<span class="lk"><button type="button" class="lk-b" data-look="${kind}" data-ltext="${esc(text)}" data-copy="${esc((lk.line) || '')}" data-chat="1" data-toast="Copied. <b>Paste it into the Claude chat</b> to look into it.">Look into it</button></span>`; };
   const row = (r) => { const w = why(r); return `<div class="xnr"><span>${esc(r.goal)}${lookOut(r.look)}</span><span class="w" title="${esc(w ? w[2] : r.why || '')}"><i style="background:${WC[w && w[0]] || 'var(--line)'}"></i>${esc(w ? w[3] : r.why || 'Other')}</span><span class="d">${seen((r.days || []).length || 1)}</span>${lookBtn('goal', r.goal, r.look)}</div>`; };
+  const LO = I.left_out || [], tests = S.akind === 'tests' && LO.length;
   const quietGoal = new Set(na.filter(quiet).map((r) => r.goal));
   const op = (I.other_patterns || []).slice().sort((p, q) => (q.days || []).length - (p.days || []).length);
   const dd = (d) => d ? pd(d).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
   // the finder runs once the third day is done, then on Mondays and Thursdays (auto.py), or now
   const F = (D.auto || {}).find, st = findState(), busy = st === 'asked' || st === 'running';
   const next = F ? new Date(F.next * 1000).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : '';
-  const agRest = () => `${(I.left_out || []).length ? `<section class="xin xlo"><h2>Left out as tests</h2><p class="agsub">Real work? Mark it, and the next run counts it.</p>
-    <div class="xnl">${I.left_out.map((x) => `<div class="xnr"><span>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}${x.real ? '<small class="lk-r ag">Marked real: counted from the next run</small>' : ''}</span><span class="d">${esc(x.when || '')}</span><span class="lk"><button type="button" class="lk-b" data-real="${x.real ? '0' : '1'}" data-rwhat="${esc(x.what)}" data-rwhen="${esc(x.when || '')}">${x.real ? 'Undo' : 'It\'s real'}</button></span></div>`).join('')}</div></section>` : ''}
+  const leftOut = (bare) => `${LO.length ? `<section class="xin xlo"${bare ? ' style="border:0;margin-top:0;padding-top:0"' : ''}>${bare ? '' : '<h2>Left out as tests</h2>'}
+    <div class="xnl">${LO.map((x) => `<div class="xnr"><span>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}${x.real ? '<small class="lk-r ag">Marked real: counted from the next run</small>' : ''}</span><span class="d">${esc(x.when || '')}</span><span class="lk"><button type="button" class="lk-b" data-real="${x.real ? '0' : '1'}" data-rwhat="${esc(x.what)}" data-rwhen="${esc(x.when || '')}">${x.real ? 'Undo' : 'It\'s real'}</button></span></div>`).join('')}</div></section>` : ''}`;
+  const agRest = () => `
   ${na.length || op.length ? `<button type="button" class="xfold${S.nofold ? ' on' : ''}" data-nofold="1" aria-expanded="${!!S.nofold}"><span>${S.nofold ? '▾' : '▸'}</span><b>${plural(shown.length, 'other goal', 'other goals')} and ${plural(op.length, 'pattern', 'patterns')} with no agent</b></button>` : ''}
   ${S.nofold && na.length ? `<section class="xin"><h2>Goals with no agent</h2><p class="agsub">The last ${nd} days</p>
     ${shown.length ? `<div class="xnl">${shown.map(row).join('')}</div>` : ''}${nPers ? `<p class="xnp">Plus ${plural(nPers, 'personal goal', 'personal goals')}, left out on purpose.</p>` : ''}</section>` : ''}
@@ -2090,19 +2094,19 @@ function pageAgentIdeas() {
   // the ring says it goes on looking, and when; before the first look it has the page to itself
   const nextIdeas = F && isoOf(F.next) === D.today ? 'today' : next, first = F && !I.found && !all.length;
   const why9 = [I.found ? 'Last looked ' + dd(I.found.slice(0, 10)) : '', I.days ? `through ${dd(I.days[0])} to ${dd(I.days[1])}` : ''].filter(Boolean).join(', ');
-  const [say, rest] = st === 'running' ? ['Looking now', ', about 15 minutes'] : busy ? ['Looking now', ', starting within a minute'] : st === 'failed' ? ['The last look didn’t finish', `, next look ${nextIdeas}`]
-    : memPaused() ? ['Paused', ` ${pausedTill()}, next look ${nextIdeas}`] : ['Still looking', `, next ideas ${nextIdeas}`];
+  const [say, rest] = st === 'running' ? ['Looking now', ', about 7 minutes'] : busy ? ['Looking now', ', starting within a minute'] : st === 'failed' ? ['The last look didn’t finish', `, next look ${nextIdeas}`]
+    : memPaused() ? ['Paused', ` ${pausedTill()}, next look ${nextIdeas}`] : ['Next look', ` ${nextIdeas}`];
   const lookNow = busy ? '' : `<button type="button" class="lk-b" data-findnow="1" title="Looks through your last 7 days again. It runs on its own once your third day is done, then on Mondays and Thursdays.">Look now</button>`;
   const none = first && !busy && st !== 'failed' ? `<h1>Finding your first agents</h1>${firstLook().line}` : `<h1>${busy ? 'Looking for agents' : st === 'failed' ? say : 'No agents to suggest yet'}</h1><div class="nt"><b>${
-    st === 'running' ? 'About 15 minutes' : busy ? 'Starting within a minute' : 'Next look ' + nextIdeas}</b>${!busy && memPaused() ? `<span>Paused ${pausedTill()}</span>` : ''}</div>${lookNow}`;
-  if (F && !all.length) return `${viewBar(DY.html ? weekNav() : '')}<section class="agc agc-e" aria-label="Suggested agents">${lookRing('b', first && !busy ? F.plan : null)}${none}</section>${agRest()}`;
+    st === 'running' ? 'About 7 minutes' : busy ? 'Starting within a minute' : 'Next look ' + nextIdeas}</b>${!busy && memPaused() ? `<span>Paused ${pausedTill()}</span>` : ''}</div>${lookNow}`;
+  if (F && !all.length) return `${viewBar(DY.html ? weekNav() : '')}<section class="agc agc-e" aria-label="Suggested agents">${lookRing('b', first && !busy ? F.plan : null)}${none}</section>${leftOut()}${agRest()}`;
   return `${viewBar(DY.html ? weekNav() : '')}
   <h1>${saves >= 1 ? `${fm(saves)} <span>a week you could hand over</span>` : 'Suggested agents'}</h1>
   ${DY.html}
-  <div class="agf" role="group" aria-label="Which agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" aria-pressed="${k === kind}" class="fb${k === kind ? ' on' : ''}">${l} <small>${n}</small></button>`).join('')}
+  <div class="agf" role="group" aria-label="Which agents">${tabs.map(([k, l, n]) => `<button type="button" data-akind="${k}" aria-pressed="${!tests && k === kind}" class="fb${!tests && k === kind ? ' on' : ''}">${l} <small>${n}</small></button>`).join('')}${LO.length ? `<button type="button" data-akind="tests" aria-pressed="${!!tests}" class="fb${tests ? ' on' : ''}">Left out as tests <small>${LO.length}</small></button>` : ''}
     ${F ? `<span class="lk9">${lookRing('s')}<span title="${esc(why9)}"><b>${say}</b>${esc(rest)}</span>${lookNow}</span>` : ''}</div>
-  <div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'No agents to suggest yet.'}</div>`}</div>
-  ${agRest()}`;
+  ${tests ? leftOut(true) : `<div class="xig">${xs.length ? xs.map(card).join('') : `<div class="note">${DY.sel.length ? 'No agents seen then.' : all.length ? 'None of these.' : 'No agents to suggest yet.'}</div>`}</div>
+  ${agRest()}`}`;
 }
 // One agent idea from the finder, on its own page, in three stages: Observe (why, and what it could help with: shown
 // only), Deep dive (the goal, which ideas to look into, anything to add, then Start: the chat runs it,
@@ -3073,6 +3077,7 @@ async function keepCopy(text) {
 async function showLastCopy() {
   const x = await lastCopy();
   if (!x || D) return;
+  if (!((x.agent_ideas || {}).agents || []).length) return;   // a copy from before the first agents: "Finding your first agents" may be long out of date
   D = x; seedColours(); readUrl(); S.urlRead = D.today; render();
 }
 async function load() {

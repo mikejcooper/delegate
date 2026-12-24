@@ -959,8 +959,8 @@ def versions(only=None):
             cache = json.load(fh)
     except (OSError, ValueError):
         cache = {}
-    if not head or cache.get("head") != head:
-        cache = {"head": head, "out": _versions()}
+    if not head or cache.get("head") != head or cache.get("fmt") != 2:
+        cache = {"head": head, "fmt": 2, "out": _versions()}
         try:
             tmp = VERSIONS_CACHE + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
@@ -968,8 +968,16 @@ def versions(only=None):
             os.replace(tmp, VERSIONS_CACHE)
         except OSError:
             pass
-    out = _with_renames(cache["out"])
+    out = {sk: _since_deleted(vs) for sk, vs in _with_renames(cache["out"]).items()}
     return {only: out[only]} if only and only in out else ({} if only else out)
+
+
+def _since_deleted(vs):
+    """A new workflow under the name of one deleted earlier starts at v1: the deleted one's versions are not its own.
+    (A rename also removes a folder, but _with_renames keeps that commit as the new name's.) A workflow that is deleted
+    now keeps its versions, so it can still be restored."""
+    cut = max((i for i, x in enumerate(vs) if x.get("gone") and i + 1 < len(vs)), default=-1)
+    return [dict(x, v=f"v{n}") for n, x in enumerate(vs[cut + 1:], 1)] if cut >= 0 else vs
 
 
 def aliases():
@@ -1044,12 +1052,14 @@ def _versions(only=None):
                          git("diff", "--name-only", prev, h, "--", f"{SKILLS_REL}/{sk}").splitlines()]
             vs = out.setdefault(sk, [])
             changes = board_changes(old_board, board) if (sk in last_tree or board is not None) and bkey != last_board.get(sk) else []
-            if tree is None and sk in last_tree and last_tree[sk] is not None:
+            gone = tree is None and sk in last_tree and last_tree[sk] is not None
+            if gone:
                 changes = ["Skill removed"] + changes
             vs.append({"v": f"v{len(vs) + 1}", "commit": h[:12], "t": c["t"], "via": c["via"],
                        "via_text": VIA.get(c["via"], c["via"]),
                        "text": c["notes"].get(sk) or c["subject"], "changes": changes if vs else [],
-                       "files": files, "review": (c.get("review") or {}).get(sk), "delegate": c.get("delegate")})
+                       "files": files, "review": (c.get("review") or {}).get(sk), "delegate": c.get("delegate"),
+                       **({"gone": True} if gone else {})})
             last_tree[sk], last_board[sk] = tree, bkey
         prev = h
     return out

@@ -44,6 +44,7 @@ import datetime as dt
 import fcntl
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -140,14 +141,20 @@ def cmd_update(a):
         d = load(path)
         merge(d, top)
         by = {c.get("key"): c for c in d.setdefault("cases", []) if isinstance(c, dict)}
-        added, changed = [], []
+        added, changed, dated = [], [], []
         ver = run_version(a.run)
         for c in cases:
             c = dict(c, last_run=a.run, updated=now, **({"version": ver} if ver else {}))
             c.pop("history", None)  # history is only ever added to, here
             did = c.pop("did", None) or []   # what each step it saw happen did: one line each, under that step
             old = by.get(c["key"])
+            now_ = dict(old or {}, **c)
+            if str(now_.get("status") or "open").lower() != "closed" and now_.get("waiting_on") and not now_.get("due"):
+                c["due"] = after_days(3)   # someone owes something and no date was given: the list chases it then
+                dated.append({"key": c["key"], "due": c["due"]})
             line = {"at": now, "run": a.run, "text": history_text(old, c)}
+            if old and old.get("last_event") and not c.get("last_event"):
+                c["last_event"] = line["text"]   # never the last run's words ("waiting for your yes") after it moved on
             if c.get("step"):
                 line["step"] = c["step"]
             lines = [{"at": str(x.get("at") or now), "run": a.run, "text": str(x["text"]).strip(), "step": str(x["step"])}
@@ -169,7 +176,17 @@ def cmd_update(a):
     finally:
         fcntl.flock(lk, fcntl.LOCK_UN)
         lk.close()
-    out({"file": paths.rel(path), "changed": changed, "added": added, "cases": len(d["cases"])})
+    out({"file": paths.rel(path), "changed": changed, "added": added, "cases": len(d["cases"]),
+         **({"due_set": dated} if dated else {})})
+
+
+def after_days(n, day=None):
+    """The date n working days from today, as the case file writes dates."""
+    d = day or dt.date.today()
+    while n:
+        d += dt.timedelta(days=1)
+        n -= d.weekday() < 5
+    return d.isoformat()
 
 
 CARRIED = ("drafts", "call", "sub", "new_to_me")
@@ -198,7 +215,8 @@ def carry(path, key, case, run, waiting):
                for x in case.get("trail") or [] if isinstance(x, dict) and x.get("step") and x.get("text")]
         if new:   # what happened at each step, oldest first, kept across runs (a rerun's lines replace its own)
             c["trail"] = ([x for x in c.get("trail") or [] if x.get("run") != run] + new)[-TRAIL_MAX:]
-        if not waiting and "drafts" not in put:
+        if (not waiting or case.get("replaces")) and "drafts" not in put:   # "replaces": the old draft is off, even when
+            # this run waits on you for something else (closing the job)
             put["drafts"] = []
         put.setdefault("sub", None)
         for k, v in put.items():
@@ -206,6 +224,11 @@ def carry(path, key, case, run, waiting):
                 c.pop(k, None)
             else:
                 c[k] = v
+        if not waiting and str(c.get("waiting_on") or "").strip().lower() == "you" and re.search(
+                r"\byes\b", str(c.get("owed") or ""), re.I):
+            c["owed"] = "what to do next"   # the yes or no it asked for was given (a "no" moves nothing on)
+            if new:
+                c["last_event"] = str(new[-1]["text"])
         c["last_run"] = run
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -364,47 +387,19 @@ def cmd_set(a):
          "modes": c.get("modes") or {}, "notes": len(c.get("notes") or [])})
 
 
-def _done_rows(wf):
-    try:
-        with open(paths.DONE_LIST, encoding="utf-8") as fh:
-            return [r for r in (json.loads(x) for x in fh if x.strip()) if r.get("wf") == wf]
-    except (OSError, ValueError):
-        return []
-
-
-def _waiting_line(run):
-    """What a run that ended needs_user waits for: its end line's "waiting"."""
-    try:
-        with open(os.path.join(paths.RUNS, run + ".jsonl"), encoding="utf-8") as fh:
-            rows = [json.loads(x) for x in fh if x.strip()]
-    except (OSError, ValueError):
-        return ""
-    e = next((r for r in reversed(rows) if r.get("end")), {})
-    return e.get("waiting") or ""
-
-
 def cmd_waiting(a):
-    import re
+    """The run that waits for a yes on this case, by the same rule the board uses (waiting.py)."""
+    import run_item
+    import waiting
     path = _file_for(a)
     c = next((x for x in load(path).get("cases") or [] if isinstance(x, dict) and x.get("key") == a.key), None)
     if c is None:
         out({"error": f"no case {a.key!r} in {paths.rel(path)}"}, 1)
-    seen = set()
-    for h in c.get("history") or []:   # newest first
-        m = re.match(r"^(wf-[0-9a-f]{8})-a\d+$", str(h.get("run") or ""))
-        if not m or m.group(1) in seen:
-            continue
-        wf = m.group(1)
-        seen.add(wf)
-        rows = [r for r in _done_rows(wf) if not r.get("test")]
-        if not rows:
-            continue
-        last = rows[-1]   # its newest line: answered or rerun since means it no longer waits
-        if last.get("status") == "needs_user":
-            n = last.get("attempt") or 1
-            out({"key": a.key, "wf": wf, "attempt": n, "run": f"{wf}-a{n}", "waiting": _waiting_line(f"{wf}-a{n}")})
-        out({"key": a.key, "wf": None, "why": f"its newest run ({wf}) isn't waiting on you: {last.get('status')}"})
-    out({"key": a.key, "wf": None, "why": "no run in its history waits on you"})
+    r = max(run_item.still_waiting(a.skill, a.key, ""), key=lambda x: x.get("started") or 0, default=None)
+    if r is None:
+        out({"key": a.key, "wf": None, "why": "no run waits on you for this case"})
+    out({"key": a.key, "wf": r["wf"], "attempt": r.get("attempt") or 1, "run": r["id"],
+         "waiting": (r.get("end") or {}).get("waiting") or ""})
 
 
 def cmd_read(a):

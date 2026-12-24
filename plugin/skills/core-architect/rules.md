@@ -151,7 +151,7 @@
     not its `Tracker:` text, and not a rule or decision shown under it; say what the step is for or settles; without
     it the board shows its `What:`), an optional `When:` line (when the step
     applies: "only after Replace") and optional sub-steps (`2.1 **…**`, indented under their step; One Path: at most 6
-    steps at the top, sub-steps the only nesting, `skill_kinds.py check` refuses more), `## Decisions`, `## Rules`, a short
+    steps at the top, sub-steps the only nesting, `skill_kinds.py check` refuses more), `## Other ways` (routes that leave the path at a step: `### <name>`, `From:`, `When:`, `Back to:` or `Ends:`, then their own steps), `## Decisions`, `## Rules`, a short
     `## Example`) and `knowledge.md` (what its cases taught it: each entry with `Applies to:`, `Evidence:`, `Since:`).
     Light markdown, no JSON source of truth: the board's `case_kinds` is built from the kind files
     (`skill_kinds.py`), and the data folder keeps only evidence (memory findings, cases, runs). Delegate adds only the

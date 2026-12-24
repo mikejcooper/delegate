@@ -248,7 +248,7 @@ var Path=(function(){
       right='<span class="pa-st d">✓ Done</span>'+(dd?'<span class="pa-sd">'+dd+"</span>":"")}
     else if(ys&&o.state)right='<span class="pa-st y">Needs you</span>';
     else if(live)right='<span class="pa-st r">● Running</span>';
-    var tags=(o.tag?o.tag(st)||"":"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
+    var tags=(o.tag?o.tag(st)||"":"")+((o.plan||o.sw&&s==="later")&&(st.always||st.if_new)?'<span class="pa-asks">'+(st.always?"asks you":"asks if new")+"</span>":"")+(m&&m.call?'<span class="pa-cc" title="Its own call changed this step">◇ its call'+(m.call>1?" "+m.call:"")+"</span>":"")+(m&&m.moved?'<span class="pa-mv">'+esc(m.moved)+"</span>":"")+(m&&m.added?'<span class="pa-mv">+ added</span>':"");
     var sw=o.sw&&(s==="later"||s==="now"&&o.swNow)?o.sw(st):""; /* o.swNow: the step waiting on you gets one too */
     var A=o.attr?o.attr(st)||"":"";
     var h='<div class="'+cls+'"'+(tap?' data-paopen="'+esc(key)+'" aria-expanded="'+open+'" role="button" tabindex="0"':"")+'><div class="pa-r'+(A?" pa-tap":"")+'"'+(A?" "+A:"")+'><span class="pa-n">'+esc(st.shown||st.n)+"</span>"+face(o.face?Object.assign({},st,{face:o.face(st)||st.face}):st,s)+

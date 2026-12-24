@@ -1,0 +1,50 @@
+{
+ "kind": "workflow",
+ "from_run": "wf-4553ec38-a1",
+ "recorded": "2026-12-15T16:20:35Z",
+ "path": "If: a new case of a known kind",
+ "item": {
+  "case_key": "KO-11812",
+  "from": "Hannah Reid <hannah.reid@example.com>",
+  "time": "2026-12-16 08:40",
+  "text": "The burner on my Ridgeline stove cracked on our third trip out. Order KO-11812, bought in March. Can you help?"
+ },
+ "reads": [
+  {
+   "type": "Fake Read",
+   "as": "File Read",
+   "result": "No KO-11812 in the case file: a new case. Order (sample values): Ridgeline stove, £89, ordered 14 Mar 2026",
+   "status": "done"
+  },
+  {
+   "type": "Sorted",
+   "result": "A new Warranty fault: the stove broke after use",
+   "status": "done"
+  },
+  {
+   "type": "Checked",
+   "result": "At Photo in hand?: in warranty (9 months), over £50, so a photo is needed first",
+   "status": "done"
+  },
+  {
+   "type": "Decided",
+   "result": "Seen before: a photo request like Owen Pryce's; going ahead",
+   "status": "done"
+  }
+ ],
+ "writes": [
+  {
+   "type": "Mocked",
+   "as": "Email Draft Created",
+   "result": "Would draft a reply to Hannah asking for a photo of the cracked burner",
+   "status": "done"
+  },
+  {
+   "type": "Mocked",
+   "as": "File Changed",
+   "result": "Would open KO-11812 as a Warranty fault, waiting on Hannah for a photo",
+   "status": "done"
+  }
+ ],
+ "systems": {}
+}

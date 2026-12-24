@@ -687,6 +687,24 @@ def _same(a, b):
     return " ".join(str(a).lower().split()).rstrip(".") == " ".join(str(b).lower().split()).rstrip(".")
 
 
+def _run_suggestion(data_dir, skill, what, status):
+    """The same choice on a suggestion one of the agent's own runs made (its folder's knowledge-suggestions): the
+    Overview lists those beside Memory's, so dismissing or bringing one back is kept there too."""
+    for f in sorted((data_dir / "known_workflows").glob("*.json")):
+        d = _json(f, {})
+        if not any(w.get("skill") == skill for w in d.get("workflows") or []):
+            continue
+        p = Path(d.get("project") or "") / ".delegate-data" / "history" / "knowledge-suggestions" / f"{skill}.json"
+        xs = _json(p, [])
+        hit = [x for x in xs if _same(x.get("text", ""), what) and x.get("status") in ("new", "dismissed") and x.get("status") != status]
+        if hit:
+            for x in hit:
+                x["status"] = status
+            tmp = p.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(xs, indent=1, ensure_ascii=False))
+            tmp.replace(p)
+
+
 def set_change(src, skill, what, status, why="", where=""):
     """Dismiss one change of a suggested update (again with a why: its reason), or open: bring it back. Says whether the
     change is in what Memory suggests now ("now"): one brought back after the finder moved on isn't."""
@@ -708,6 +726,7 @@ def set_change(src, skill, what, status, why="", where=""):
         tmp = f.with_suffix(".tmp")
         tmp.write_text(json.dumps(xs, indent=1, ensure_ascii=False))
         tmp.replace(f)
+    _run_suggestion(data_dir, skill, what, "dismissed" if status == "dismissed" else "new")
     return {"ok": True, "now": any(_same(what, w) for x in improving(src, skill)
                                    for w in [r["what"] for r in (x["update"] or {}).get("changes") or []] + [x["summary"]])}
 
@@ -857,6 +876,7 @@ def builder_ideas(src=""):
             "status": a.get("status", ""), "summary": a.get("summary", ""), "stakes": a.get("stakes") or {},
             "seen_days": len(a.get("days") or []) if isinstance(a.get("days"), list) else a.get("n_days") or 0,
             "stage": stage, "deep": dd.get("status", "") if dd else "", "deep_now": dd.get("now", ""), "listed": bool(dd) or bool(b),
+            "first_goal": (nm + ": " + (a.get("summary") or "")[:1].lower() + (a.get("summary") or "")[1:]).rstrip("."),
             "goal": dd.get("goal") or (nm + ": " + (a.get("summary") or "")[:1].lower() + (a.get("summary") or "")[1:]).rstrip("."),
             "note": dd.get("note", ""), "short": sug.get("short", ""), "explainer": sug.get("explainer", ""), "saves": sug.get("saves", ""),
             "needs": [{"app": x.get("app", ""), "ok": bool(x.get("ok"))} for x in sug.get("needs") or [] if isinstance(x, dict)],
@@ -1226,7 +1246,7 @@ def update_of(data_dir, a, gone=()):
             i, j, after = place(str(c.get("step", "")))
             by[k] = {"what": what, "step": c.get("step", ""), "start": i, "n": j + 1 if j >= 0 else 0, "new": after,
                      "for": c.get("for") or ("" if not c.get("touches") or c["touches"].lower() == "the tracker" else c["touches"]),
-                     "read": c.get("read", ""), "read_check": c.get("read_check") or None, "seen": []}
+                     "read": c.get("read", ""), "read_check": c.get("read_check") or None, "now": c.get("now", ""), "seen": []}
             rows.append(by[k])
         by[k]["seen"] += [moment(x) for x in sn if x]
     rows.sort(key=lambda r: (r["start"] if r["start"] >= 0 else 99, r["n"]))
@@ -1276,7 +1296,7 @@ def make_start(src, name, picks, note=""):
     plan = [{"t": "Read what you did", "st": "todo"}, {"t": "Wrote them into a draft", "st": "todo"},
             {"t": "Checked it still fits together", "st": "todo"}, {"t": "Read it against earlier runs", "st": "todo"}]
     m = {"status": "starting", "skill": u["skill"], "title": u["title"], "base": u["version"], "started": now, "updated": now,
-         "changes": [{k: r[k] for k in ("what", "step", "for", "seen", "read") if r.get(k) or k != "read"} for r in keep],
+         "changes": [{k: r[k] for k in ("what", "now", "step", "for", "seen", "read") if r.get(k) or k not in ("read", "now")} for r in keep],
          "left_out": [r["what"] for r in u["changes"] if picks.get(str(r["i"])) == "cross"],
          "plan": plan, "now": "Waiting for the chat to start", **({"note": note} if note else {})}
     tmp = (d / "make.json").with_suffix(".tmp")

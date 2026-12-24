@@ -1060,9 +1060,10 @@ class Recorder:
         self.memory_job = threading.Thread(target=job, daemon=True)
         self.memory_job.start()
 
-    def maybe_auto(self, now):
+    def maybe_auto(self, now, idle=False):
         """About once a minute: the automatic runs (auto.py): today's topics and headline, threads, agent ideas and maps,
-        each only when there's something new, and only under the daily spend cap."""
+        each only when there's something new. idle: nobody at the Mac, so only the hourly update of what was recorded;
+        the agent finder waits until you are back."""
         if now - getattr(self, "last_auto", 0) < 60 or (getattr(self, "auto_job", None) and self.auto_job.is_alive()):
             return
         self.last_auto = now
@@ -1070,7 +1071,7 @@ class Recorder:
         def job():
             try:
                 import auto
-                auto.tick(log=self.say)
+                auto.tick(log=self.say, idle=idle)
             except Exception as e:
                 self.say(f"auto run failed: {e}")
         self.auto_job = threading.Thread(target=job, daemon=True)
@@ -1171,6 +1172,7 @@ class Recorder:
                 # its batch is 15 minutes old, reviewed into memory, with nobody at the Mac (it used to wait for input)
                 self.maybe_describe(now)
                 self.maybe_memory(now)
+                self.maybe_auto(now, idle=True)   # and the hourly update: the page never waits for you to come back
                 continue
             if self.idle:
                 self.idle, self.ctx, self.last_thumb = False, None, None

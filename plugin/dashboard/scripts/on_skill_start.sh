@@ -9,9 +9,9 @@ INPUT=$(cat)
 SKILL=$(printf '%s' "$INPUT" | python3 -I -c 'import json,sys
 try: print(json.load(sys.stdin).get("tool_input",{}).get("skill",""))
 except Exception: print("")' 2>/dev/null)
-# the words the dispatcher was called with ("test workflow …"): the request text the board shows and sorts by
+# all the words the skill was called with ("test workflow …"): the names in them can come late; live.py shortens what the board shows
 ARGS=$(printf '%s' "$INPUT" | python3 -I -c 'import json,sys
-try: print(" ".join(str(json.load(sys.stdin).get("tool_input",{}).get("args","")).split())[:60])
+try: print(" ".join(str(json.load(sys.stdin).get("tool_input",{}).get("args","")).split()))
 except Exception: print("")' 2>/dev/null)
 case "$SKILL" in
   core-dispatcher|*:core-dispatcher|manager-work-dispatcher|*:manager-work-dispatcher) KIND=dispatcher ;;
@@ -31,11 +31,7 @@ fi
 python3 -I "$SCRIPTS/serve_board.py" --register >/dev/null 2>&1   # the board's entry in .claude/launch.json, so the app can reopen it
 OPEN="in the built-in browser pane (never file://, which cannot update): if a board tab exists, front it with tabs_select, otherwise open it with preview_start name delegate-dashboard (in the Claude app the hooks leave the server to the app, so it keeps the tab and can reopen it), then navigate that tab to the address; if preview_start is unavailable, navigate to the URL. Then ALWAYS call mcp__ccd_view__show_pane with pane preview (load it via ToolSearch select:mcp__ccd_view__show_pane if deferred), even if you think the pane is visible: navigate and tabs_select leave a hidden pane hidden."
 if [ "$KIND" = core ]; then
-  # the whole args, not the 60-character cut, so a workflow named late in the request is still found
-  WORDS=$(printf '%s' "$INPUT" | python3 -I -c 'import json,sys
-try: print(" ".join(str(json.load(sys.stdin).get("tool_input",{}).get("args","")).split()))
-except Exception: print("")' 2>/dev/null)
-  PAGE=$(python3 -I "$SCRIPTS/board_section.py" "$SKILL" "$WORDS" 2>/dev/null)
+  PAGE=$(python3 -I "$SCRIPTS/board_section.py" "$SKILL" "$ARGS" 2>/dev/null)
   [ -n "$PAGE" ] || PAGE="$URL"
   CTX="Before this skill's work, open Delegate's board on its page for this request: $PAGE $OPEN If the skill later works on another workflow, draft or connection, navigate the same tab to that page (its own steps say which); never leave the board closed while it works."
   python3 -I -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":sys.argv[1]}}))' "$CTX"

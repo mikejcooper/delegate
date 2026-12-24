@@ -69,14 +69,22 @@ def trigger_of(name):
     that names exactly one workflow (advent-reminder, personal-advent-reminder, workflow-personal-advent-reminder)."""
     n = name.strip()
     inside = [e for e in entries.load() if e.get("inside")]
+    low = n.lower()
     for e in inside:
-        wf = e.get("workflow") or ""
-        if n in (e["id"], wf, wf.replace("workflow-", "", 1)):
-            return e, wf
-    hits = [e for e in inside if (e.get("workflow") or "").endswith("-" + n)]
-    if len(hits) == 1:
-        return hits[0], hits[0]["workflow"]
-    names = [(e.get("workflow") or "").replace("workflow-", "", 1) for e in (hits or inside)]
+        if low in (e["id"].lower(), str(e.get("label") or "").lower()):
+            return e, e.get("workflow") or ""
+    short = lambda e: (e.get("workflow") or "").replace("workflow-", "", 1)
+    named = [e for e in inside if n in (e.get("workflow"), short(e))]
+    hits = named or [e for e in inside if (e.get("workflow") or "").endswith("-" + n) or str(e.get("desc") or "").lower() == low]
+    if len({e.get("workflow") for e in hits}) == 1:
+        # one workflow with several starts: the one that runs at a set time (its list), when just one does
+        timed = [e for e in hits if e.get("start_of")]
+        if len(hits) == 1 or len(timed) == 1:
+            e = hits[0] if len(hits) == 1 else timed[0]
+            return e, e["workflow"]
+        names = [e["id"] for e in hits]
+        out({"error": f"{name!r} starts in several ways: name the one to schedule: {', '.join(names)}"}, 1)
+    names = list(dict.fromkeys(short(e) for e in (hits or inside)))
     out({"error": f"no single workflow with its own trigger is called {name!r}"
                   + (f": it could be {', '.join(names)}" if hits else f"; these have one: {', '.join(names)}")}, 1)
 

@@ -88,20 +88,15 @@ class Stop(Exception):
 
 
 def watch_words(f):
-    """A watch filter as watch.py reads it: comma-separated groups, each a word or words joined by + that must all be
-    in the sender or subject. Words with no comma or + between them ("Crema Tech FlowRight Spark") would be one group
-    needing every word, which wakes for nothing: each word is its own group then, two-word names kept together when
-    the filter was written as a list of names."""
-    groups = []
-    for g in str(f).split(","):
-        g = g.strip()
-        if not g:
-            continue
-        if "+" in g or len(g.split()) <= 2:
-            groups.append(g)
-        else:
-            groups += g.split()
+    """A watch filter as watch.py reads it: comma-separated groups, each a phrase, or phrases joined by + that must all
+    be in the sender or subject ("-word" never wakes it). A list written with commas is kept as it is, so a name of
+    several words ("Spark & Co Electrical") stays one phrase. Words with no comma or + at all ("Crema Tech FlowRight
+    Spark") would be one phrase that matches nothing: each word is its own group then."""
+    groups = [g.strip() for g in str(f).split(",") if g.strip()]
+    if len(groups) == 1 and "+" not in groups[0] and "&" not in groups[0] and len(groups[0].split()) > 2:
+        groups = groups[0].split()
     return ", ".join(groups)
+
 
 def out(obj, code=0):
     print(json.dumps(obj, indent=1, ensure_ascii=False))
@@ -703,6 +698,23 @@ def unplaced_try_steps(w, skill):
     return out
 
 
+def kind_checks(skill):
+    """What skill_kinds.py check finds in a case workflow's folder: a kind file that doesn't read back, or no case file,
+    stops the publish; a path that is long on the board is only said ("to_tidy"), never silently let through."""
+    if not os.path.isdir(os.path.join(SKILLS, skill, "kinds")):
+        return {}
+    _, so, _ = run(os.path.join(HERE, "skill_kinds.py"), "check", skill)
+    try:
+        r = json.loads(so)
+    except ValueError:
+        return {}
+    if not r.get("ok"):
+        raise Stop("its kind files need fixing first (skill_kinds.py check): "
+                   + "; ".join(map(str, (r.get("differ") or []) + (r.get("ways") or []) + ([r["case_file"]] if r.get("case_file") else []))))
+    tidy = [str(x) for x in (r.get("too_long") or []) + (r.get("no_short") or []) + (r.get("repeats") or [])]
+    return {"to_tidy": tidy} if tidy else {}
+
+
 def cmd_publish(a):
     defs = board_store.load_all()
     w = next((x for x in defs["workflows"] if x["id"] == a.workflow), None)
@@ -736,6 +748,7 @@ def cmd_publish(a):
         found = 0
     if found:
         raise Stop(f"{found} earlier run(s) to check against: do the impact review (core-architect Publish mode step 3), then save")
+    checks = kind_checks(old)
     if new != old:
         code, so, se = run(os.path.join(HERE, "skill_history.py"), "rename", old, new)
         if code:
@@ -831,7 +844,12 @@ def cmd_publish(a):
     if code:
         raise Stop("saving the version failed: " + (se or so).strip()[-300:])
     build()
-    return {"published": new, "from": old, "category": cat, "new_category": new_cat, "short": nm["short"],
+    try:   # the board says from now on that it is watched, not "once published" until the next check
+        import watch
+        watch.status()
+    except Exception:  # noqa: BLE001
+        pass
+    return {"published": new, **checks, "from": old, "category": cat, "new_category": new_cat, "short": nm["short"],
             "version": "v1", "checked_against": 0, "page": f"workflow-viewer.html?w={w['id']}",
             **({"saved_connections": conns} if conns else {})}
 

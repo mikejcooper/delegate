@@ -95,7 +95,7 @@ The core below covers a plain run: a trigger's phrase, its items, each through i
 | "test trigger <name>" | **Tests**: a trigger |
 | "test <trigger name> end to end" | **Tests**: end to end |
 | "rerun workflow wf-…" (a workflow ID) | **Rerun a workflow** |
-| "answer wf-…: yes" or "answer wf-…: no" (one or more lines, usually copied from the Inbox's Yes / No buttons) | **Answer a waiting run** |
+| "answer wf-…: yes" or "answer wf-…: no" (or `run-…`; one or more lines, usually copied from the Inbox's Yes / No buttons) | **Answer a waiting run** |
 | several "run workflow <name> on wf-…" / "rerun workflow wf-…" lines in one request | **Run several items** |
 | "skip wf-…", "mark wf-… done" / "needs you" / "not run", "delete wf-…" (one or more workflow IDs), "delete request dispatch-…" (one or more requests that ran nothing, or under "delete these requests …"), "turn Run each item once on" / "off", "turn Approve automatically on" / "off", or "turn Lean reads on" / "off" | **Change items by hand** |
 | "case <key> of workflow <name>: <what>" (one or more lines; a case workflow's case page and Cases tab copy them) | **A case, by hand** |

@@ -82,8 +82,8 @@ ok("No agents to suggest yet Looked Wed 23 Dec. Next look Sat 26 Dec. Look now" 
 ok(x["aside"].startswith("Suggested agent 1 of 3") and "Big" not in x["aside"] and x["tab"] == 3 and x["later"] == ["Big"], "4a Not now: left out and not counted")
 ok("Your first topics appear around" in x["day1"] and "Nothing recorded" not in x["day1"] and 'aria-label="Day 1 of 3"' in raw["day1"] and "Noticed" not in x["day1"], "5a the first day")
 ok("Finding your first agents Ready around Sat 26 Dec" in x["tab1"] and "All 0" not in x["tab1"] and "Look now" not in x["tab1"], "6a the tab before the first look: the ring, no empty filters")
-ok("Still looking , next ideas Sat 26 Dec Look now" in x["tabStill"] and "Paused until you resume, next look Sat 26 Dec" in x["tabPaused"] and 'rg-s off' in raw["tabPaused"], "6b with agents: still looking, or paused")
-ok("No agents to suggest yet Next look Sat 26 Dec Look now" in x["tabNone"] and "Looking for agents About 15 minutes" in x["tabBusy"] and "Look now" not in x["tabBusy"]
+ok("Next look Sat 26 Dec Look now" in x["tabStill"] and "Paused until you resume, next look Sat 26 Dec" in x["tabPaused"] and 'rg-s off' in raw["tabPaused"], "6b with agents: the next look, or paused")
+ok("No agents to suggest yet Next look Sat 26 Dec Look now" in x["tabNone"] and "Looking for agents About 7 minutes" in x["tabBusy"] and "Look now" not in x["tabBusy"]
    and "looking" not in x["tabSim"].lower(), "6c none found, looking now; test data says nothing")
 
 TMP = os.path.join(tempfile.mkdtemp(), "data")   # memory goes beside it
