@@ -377,6 +377,10 @@ CALLS = {"steps": (26000, 6300, 0.0057), "audio": (1300, 1000, 0.0006), "split":
          "describe": (7000, 3800, 0.0025), "sort": (33000, 5100, 0.0058),
          "pick": (366000, 48000, 1.21), "time": (5500, 700, 0.018)}
 CALLS_MIN, CALLS_LAST = 5, 200
+# The quick look's runs (mac/quick.py), only while its trial is on: (tokens in, out, dollars) a run, and runs a week.
+# Worked out on 24 Dec 2026 from replays of 19-24 Dec. "send" is three calls: notes, split, describe.
+TRIAL = {"send": ((17800, 7200, 0.011), 80), "look": ((6000, 280, 0.0008), 300),
+         "check": ((19000, 420, 0.038), 45), "daily": ((38000, 1750, 0.094), 14)}
 # Calls from before this are left out: until 22 Dec 2026 steps were split every 15 minutes, in smaller, cheaper calls
 CALLS_SINCE = {"split": 1797952439, "describe": 1797952439}
 # How many calls of each kind a week takes, until a whole week of them is in the log: (calls, what they come to in
@@ -437,10 +441,40 @@ def calls(now=None):
     return out
 
 
+def trial(now=None):
+    """{} with no trial of the quick look on; else its last day, and its kinds of call in the shape of calls()."""
+    now = now or dt.datetime.now()
+    try:
+        st = json.loads((DATA_DIR / "quick" / "state.json").read_text())
+        until = dt.datetime.fromtimestamp(st["until"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    if until <= now:
+        return {}
+    got = {k: [] for k in TRIAL}
+    try:
+        for ln in (DATA_DIR / "quick" / "runs.jsonl").read_text().splitlines():
+            x = json.loads(ln)
+            if x.get("kind") in got:
+                got[x["kind"]].append((x["ts"], x["in"], x["out"], x["cost"], x.get("calls") or 1))
+    except (OSError, ValueError, KeyError):
+        pass
+    out = {"trial": {"until": until.date().isoformat()}}
+    for k, (est, week) in TRIAL.items():
+        calls = sum(r[4] for r in got[k])
+        real = calls >= CALLS_MIN
+        a = [sum(r[i] for r in got[k]) / calls for i in (1, 2, 3)] if real else est
+        out[k] = {"in": round(a[0]), "out": round(a[1]), "cost": round(a[2], 5), "n": calls if real else 0}
+        w = _last_week([(r[0], r[3]) for r in got[k]], now)
+        out[k].update(zip(("week_calls", "week", "week_real"),
+                          (w[0], round(w[1], 4), True) if w else (week, round(week * a[2], 4), False)))
+    return out
+
+
 def call_example(kind):
     """The last real call of a kind: its instructions, what it was sent and what it answered (spend.keep_example)."""
     try:
-        return json.loads((DATA_DIR / "call_examples" / f"{kind}.json").read_text()) if kind in CALLS else {}
+        return json.loads((DATA_DIR / "call_examples" / f"{kind}.json").read_text()) if kind in CALLS or kind in TRIAL else {}
     except (OSError, ValueError):
         return {}
 

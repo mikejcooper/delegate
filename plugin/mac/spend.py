@@ -33,7 +33,7 @@ JOBS = {"agent_ideas": "agent ideas", "idea_examples": "agent ideas", "ai_tasks"
         "workthreads": "threads", "predict_thread": "threads", "review": "look-back", "memory_build": "look-back",
         "audio_steps": "audio notes", "audio": "audio notes", "steps": "step notes", "recorder": "step notes",
         "describe": "describe", "share_labels": "share labels", "memory_share": "share labels",
-        "digest": "digests", "auto": "digests", "memory_api": "look-back", "today": "look-back"}
+        "digest": "digests", "quick": "quick look", "auto": "digests", "memory_api": "look-back", "today": "look-back"}
 
 
 def _job():

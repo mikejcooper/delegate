@@ -108,13 +108,14 @@ def true_time(written, first_ts, last_ts, next_ts=None):
     return hhmm(first_ts, True) + ("" if first_ts == last_ts else "–" + hhmm(last_ts, True))
 
 
-def canonical_steps(con, cap_ids):
+def canonical_steps(con, cap_ids, logs=None):
     """Haiku's notes for the day, one set per batch (no duplicates from re-runs), as
     (time, where, action_description, content_description, objects, captures). Older notes are read into the same
-    shape (v2: no content_description; before that: where = app, no objects). Ids that the captures' URLs and window titles give are added to objects."""
+    shape (v2: no content_description; before that: where = app, no objects). Ids that the captures' URLs and window titles give are added to objects.
+    logs: notes that aren't saved, [(first id, last id, text)], instead of the saved ones (quick.py)."""
     import objects as I
     out = []
-    for first, last, log in covered_logs(con, cap_ids[0], cap_ids[-1]):
+    for first, last, log in logs or covered_logs(con, cap_ids[0], cap_ids[-1]):
         v3 = log.startswith("#steps v3")
         v2 = v3 or log.startswith("#steps v2")
         for l in (l.strip() for l in log.splitlines()):

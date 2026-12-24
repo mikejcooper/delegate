@@ -676,12 +676,34 @@ const CALLDOC = {
     why: "Estimates how much of your time each agent would really save. It reads that agent's blocks as a timeline, gaps included, and leaves out what you'd still do yourself. The example is one agent's call; the matching call before it only returns a list of topics and agent names.",
     in: [["AGENT", "Its name and what it would do"], ["TIMELINE", "Its blocks day by day, with the gaps between them and what filled each gap"]],
     json: true, out: [["days", "For each day: minutes hands-on, minutes waiting, minutes the agent would save"], ["why", "What it would take over"]],
-    next: [null, "It sets the time shown on each agent on the Agents tab."]}};
+    next: [null, "It sets the time shown on each agent on the Agents tab."]},
+  send: {name: "After a Send", model: "Haiku and Sonnet", trial: true, when: "A few seconds after you press Send in email or chat",
+    why: "Reads what you did just before the Send, straight away. It makes its own step notes, splits them into blocks and describes them, in three calls. The hourly update makes the ones you see. The example is the first of the three.",
+    in: [["Header", "One entry per action: capture number, time, action, then app, window and link"], ["+ and - lines", "Text that appeared on screen, and text that disappeared"]],
+    sep: "|", out: [["Time", "Start and end"], ["Where", "App, then the exact page, file or chat"], ["What you did", "The action and how it ended"], ["On screen", "What the page or document was about"], ["Things", "Files, people, links and records involved"], ["Captures", "The captures it covers"]],
+    next: ["look", "Its described blocks go to the quick look."]},
+  look: {name: "Quick look", model: "Haiku", trial: true, when: "After a Send, and after every hourly update", from: "NEW NOTES\n",
+    why: "Spots work you did by hand that one of your agents handles, or that a new one could.",
+    in: [["THEIR AGENTS", "Each agent, what it does and its cases"], ["IDEAS", "What Discover suggested before"], ["NEW NOTES", "Up to 5 described blocks"]],
+    json: true, out: [["kind", "A fix to an agent, or a job done by hand"], ["agent", "Which agent or idea it fits, if any"], ["job, did, at", "The job, what you did and when"]],
+    next: ["check", "Code drops anything already found. What fits an agent is checked. The rest waits for the daily search."]},
+  check: {name: "Closer check", model: "Sonnet", trial: true, when: "Only when the quick look finds something about an agent",
+    why: "Reads the agent's own steps and the notes around that moment, and decides whether the change is real, new and that agent's job.",
+    in: [["THE WORKFLOW", "The agent's steps, as written"], ["THE OTHER WORKFLOWS", "What your other agents do"], ["ITS OWN RUNS ALREADY SUGGESTED", "So nothing is suggested twice"], ["THE CHANGES", "What you did, with the notes around it"]],
+    json: true, out: [["verdict", "keep, or why not: already, same, not its job, not shown"], ["now", "What the agent does today"], ["what", "The change, as an instruction"]],
+    next: [null, "It is kept, to compare with Discover."]},
+  daily: {name: "Daily search", model: "Sonnet", trial: true, when: "Every day from 18:00", from: "AGENTS THEY HAVE\n",
+    why: "Keeps a running list of jobs you do by hand, so it reads one day at a time instead of seven. A second call then picks the jobs worth an agent, from those seen at least 3 times on 2 days. The example is the first call.",
+    in: [["AGENTS THEY HAVE", "So it doesn't list what they already do"], ["THE LIST", "Every job so far, with the times you did it"], ["SPOTTED DURING THE DAY", "What the quick look found that fits no agent"], ["TODAY'S LOG", "The day's described blocks"]],
+    json: true, out: [["add", "Jobs new to the list"], ["update", "New times for jobs already on it"]],
+    next: [null, "Code updates the list. What it picks is kept, to compare with Discover."]}};
+const callKinds = () => Object.keys(CALLDOC).filter(k => !CALLDOC[k].trial || callData[k]);   // the trial's only while it is on
 const callAvg = k => { const a = callData[k]; return a ? `${a.n ? "" : "≈ "}${tok(a.in)} in · ${tok(a.out)} out · ${usd(a.cost)}` : ""; };
 const usdW = n => "$" + n.toFixed(2), weekOf = k => { const a = callData[k]; return a && a.week != null ? `${a.week_real ? "" : "≈ "}${usdW(a.week)} a week` : ""; };
 const weekCalls = k => { const a = callData[k]; return a && a.week_calls != null ? `${a.week_real ? "" : "≈ "}${plural(a.week_calls, "call")}` : ""; };
 // how often: when it runs, with its calls a day (the Discover ones run twice a week, so their week's count says it)
-const RUNS = {steps: "As you work", audio: "When there's speech", split: "Every hour", describe: "After each split", sort: "Every hour", pick: "Mondays and Thursdays", time: "Mondays and Thursdays"};
+const RUNS = {steps: "As you work", audio: "When there's speech", split: "Every hour", describe: "After each split", sort: "Every hour", pick: "Mondays and Thursdays", time: "Mondays and Thursdays",
+  send: "After a Send", look: "After a Send, hourly", check: "When something is found", daily: "Every day from 18:00"};
 const twiceWeekly = k => RUNS[k] === "Mondays and Thursdays";
 const dayCalls = k => { const a = callData[k]; return a && a.week_calls != null && !twiceWeekly(k) ? `${a.week_real ? "" : "≈ "}${Math.round(a.week_calls / 7) || "under 1"} a day` : ""; };
 const oftenOf = k => [weekCalls(k) && `${weekCalls(k)} a week`, dayCalls(k)].filter(Boolean).join(", ");
@@ -689,7 +711,7 @@ const weekTotal = () => { const as = Object.values(callData).filter(a => a.week 
 const getCalls = () => callData.steps ? Promise.resolve() : getJSON("/raw/calls").then(d => { callData = d; }).catch(() => {});
 function callListHTML(){
   if (!callData.steps) getCalls().then(() => { if (callData.steps && pane === "calls") renderList(); });
-  const ks = Object.keys(CALLDOC).filter(k => found(CALLDOC[k].name, CALLDOC[k].why));
+  const ks = callKinds().filter(k => found(CALLDOC[k].name, CALLDOC[k].why));
   return `<div class="meta" style="padding:8px 14px 0;white-space:normal">In the order they run. Averages are for one call.${weekTotal() ? ` Together: <b>${weekTotal()}</b>.` : ""}</div><div class="tree">${ks.map(k =>
     listRow("call", k, curC === k, esc(CALLDOC[k].name), [`${CALLDOC[k].model} · ${esc(CALLDOC[k].when)}`, callAvg(k), weekOf(k) && `<b>${weekOf(k)}</b> · ${oftenOf(k)}`].filter(Boolean))).join("") || `<div class="empty">Nothing matches.</div>`}</div>`;
 }
@@ -701,7 +723,7 @@ function answerHTML(doc, text){       // lines as a table under the call's own c
   return `<div class="ex"><table><thead><tr>${doc.out.map(([k]) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${rows.map(c => `<tr>${doc.out.map((_, i) => `<td>${esc(c[i] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 async function openC(k){
-  const d = CALLDOC[k], ks = Object.keys(CALLDOC);
+  const d = CALLDOC[k];
   noneSel(); curC = k; setUrl("call", k); renderList();
   const [x] = await Promise.all([getJSON("/raw/call?kind=" + k).catch(() => null), getCalls()]);
   if (curC !== k) return;
@@ -709,7 +731,7 @@ async function openC(k){
   const told = has ? (cut > 0 ? x.input.slice(0, cut) : x.system) : "", data = has ? (cut > 0 ? x.input.slice(cut) : x.input) : "";
   const when = has ? new Date(x.at * 1000).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
   const none = `<p class="dnone">${x ? "No example yet. It appears after the next call of this kind." : "Couldn't load the example. Open this call again to retry."}</p>`;
-  const go = ks[ks.indexOf(k) + 1], prev = ks[ks.indexOf(k) - 1];
+  const ks = callKinds(), go = ks[ks.indexOf(k) + 1], prev = ks[ks.indexOf(k) - 1];
   $("#detail").innerHTML = `
     <div class="rec"><h2>${esc(d.name)}</h2><span class="f">model <b>${d.model}</b></span>${callAvg(k) ? `<span class="f">average <b>${callAvg(k)}</b></span>` : ""}${weekOf(k) ? `<span class="f">cost <b>${weekOf(k)}</b></span><span class="f">how often <b>${oftenOf(k)}</b></span>` : ""}</div>
     <section class="dwin front"><h3>What it's trying to do</h3><p style="margin:4px 0">${esc(d.why)}</p><p class="meta" style="margin:4px 0;white-space:normal">Runs: ${esc(d.when)}. Starts a new conversation each time.</p></section>
@@ -731,7 +753,7 @@ const drawMap = () => { $("#map").innerHTML = mapView === "calls" ? callsHTML() 
 // The AI calls behind the data, what each one is sent, and what it is told of earlier calls. Every call is a new
 // conversation (workflows.claude: --no-session-persistence, nothing resumed). Change it here when the code's calls change.
 function callsHTML(){
-  const W = 284, H = 200, X = [4, 308, 612], Y = [4, 240, 504, 744];
+  const W = 284, H = 200, X = [4, 308, 612], Y = [4, 240, 504, 744, 1050, 1290], T = callData.trial;
   const avg = (k, c, r) => { const a = callData[k]; if (!a) return ""; const q = a.n ? "" : "≈ ";
     return `<path class="rl" d="M${X[c] + 13},${Y[r] + 140} H${X[c] + W - 13}"/><text class="n" x="${X[c] + 13}" y="${Y[r] + 160}">${q}${tok(a.in)} in · ${tok(a.out)} out</text><text class="n" x="${X[c] + W - 13}" y="${Y[r] + 160}" text-anchor="end">${q}${usd(a.cost)} each</text>${weekOf(k) ? `<text class="n wk" x="${X[c] + 13}" y="${Y[r] + 185}">${weekOf(k)}</text><text class="m" x="${X[c] + W - 13}" y="${Y[r] + 185}" text-anchor="end">${weekCalls(k)}</text>` : ""}`; };
   const card = (c, r, kind, name, by, how, sees, told, note) => `<g class="bx${note ? " note" : ""}" role="button" tabindex="0" data-call="${kind}" aria-label="${esc(name)}: what it does, with an example">
@@ -742,9 +764,17 @@ function callsHTML(){
     <text class="m" x="${X[c] + 13}" y="${Y[r] + 106}">Notes</text><text class="${note ? "nt" : "m"}" x="${X[c] + 66}" y="${Y[r] + 106}">${esc(told)}</text>
     <text class="m" x="${X[c] + 13}" y="${Y[r] + 128}">Runs</text><text class="d" x="${X[c] + 66}" y="${Y[r] + 128}">${esc([RUNS[kind], dayCalls(kind)].filter(Boolean).join(", "))}</text>${avg(kind, c, r)}</g>`;
   const line = d => `<path class="ln" d="${d}" marker-end="url(#mapa)"/>`, mid = c => X[c] + W / 2, end = r => Y[r] + H;
+  // the quick look (mac/quick.py), below the rest while its trial is on
+  const trialHTML = () => `<path class="rl" d="M4,976 H896"/><text class="t" x="896" y="1002" text-anchor="end">On trial until ${esc(shortDay(T.until))}</text><text class="m" x="896" y="1022" text-anchor="end">What it finds isn't shown yet</text>
+    ${line(`M${X[1] + 40},${end(1)} V${end(1) + 20} H${mid(0)} V${Y[4] - 24} H${mid(1)} V${Y[4] - 2}`)}<text class="m" x="${mid(0) + 9}" y="${Y[2] + 100}">Every hour</text>
+    ${line(`M${X[0] + W},${Y[4] + 61} H${X[1] - 2}`)}${line(`M${X[1] + W},${Y[4] + 61} H${X[2] - 2}`)}${line(`M${mid(1)},${end(4)} V${Y[5] - 2}`)}
+    ${card(0, 4, "send", "After a Send", "Haiku, Sonnet", "Notes, split, describe: 3 calls", ["The last minutes' screen text", "and what was said"], "None", false)}
+    ${card(1, 4, "look", "Quick look", "Haiku", "Up to 5 blocks a call", ["Those blocks, your agents and", "Discover's earlier ideas"], "None", false)}
+    ${card(2, 4, "check", "Closer check", "Sonnet", "One call per find about an agent", ["The agent's steps, and the", "notes around that moment"], "None", false)}
+    ${card(1, 5, "daily", "Daily search", "Sonnet", "One call for the list, one to pick", ["That day's blocks, your agents", "and what fits none of them"], "The list of jobs so far", true)}`;
   return `<div class="in"><div class="hd"><div><h2 id="maph">How it links</h2>${mapTabs()}<p><b>Every AI call starts a new conversation.</b> It sees only the text listed here. An arrow means one call's saved answer is used by the next.</p>
   <p class="key"><i class="on"></i>Also sent notes from earlier calls of its own kind <i></i>Sent nothing from them</p>${weekTotal() ? `<p><b>All of these together: ${weekTotal()}.</b> Each box shows one call's average tokens and cost, then its cost and calls a week.</p>` : ""}<p>Tokens out include thinking. ≈ means estimated: it becomes the real cost of the last 7 days once a week of calls is recorded. Click a box for an example.</p></div><button type="button" class="x">Close</button></div>
-  <div class="sc"><svg viewBox="0 0 900 948" aria-label="The AI calls and what each one is sent">
+  <div class="sc"><svg viewBox="0 0 900 ${T ? 1494 : 948}" aria-label="The AI calls and what each one is sent">
     <defs><marker id="mapa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
     ${line(`M${mid(0)},${end(0)} V${Y[1] - 2}`)}${line(`M${mid(1)},${end(0)} V${end(0) + 20} H${mid(0) + 60} V${Y[1] - 2}`)}
     ${line(`M${X[0] + W},${Y[1] + 61} H${X[1] - 2}`)}
@@ -757,6 +787,7 @@ function callsHTML(){
     ${card(1, 2, "sort", "Topics and summary", "Haiku", "One call for both", ["The new blocks' steps, and a", "line for each block today"], "Your topics so far", true)}
     ${card(2, 2, "pick", "Pick agents", "Sonnet", "One call: lists goals, then picks agents", ["The last 7 days of blocks, and", "the workflows you've built"], "Past agents, with their cases", true)}
     ${card(2, 3, "time", "Time saved", "Sonnet", "One call to match topics, one per agent", ["Topics and agents, then each", "agent's own blocks"], "None", false)}
+    ${T ? trialHTML() : ""}
   </svg></div>
   <p class="ft">Left out: transcribing speech, and a few small checks after agents are picked.</p></div>`;
 }

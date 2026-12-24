@@ -76,7 +76,7 @@ def get(path, query):
             if path == "/raw/agents":
                 return _json(raw_view.agents())
             if path == "/raw/calls":
-                return _json(raw_view.calls())
+                return _json({**raw_view.calls(), **raw_view.trial()})
             if path == "/raw/call" and "kind" in q:
                 return _json(raw_view.call_example(q["kind"][0]))
             if path == "/raw/goals":
