@@ -645,7 +645,7 @@ const CALLDOC = {
     why: "Turns raw screen changes into a readable log. It reads what changed on screen and writes one line for each thing you did, so nothing later has to look at the raw screens again.",
     in: [["Header", "One entry per action: capture number, time, action, then app, window and link"], ["+ lines", "Text that appeared on screen"], ["- lines", "Text that disappeared"], ["also visible", "Other windows that were open"], ["🎙 lines", "What was said or played at the time"]],
     sep: "|", out: [["Time", "Start and end"], ["Where", "App, then the exact page, file or chat"], ["What you did", "The action and how it ended"], ["On screen", "What the page or document was about"], ["Things", "Files, people, links and records involved"], ["Captures", "The captures it covers"]],
-    next: ["split", "Each line becomes a step. The steps wait for the hourly update, which splits them into blocks."]},
+    next: ["split", "Each line becomes a step. The steps wait for the next update, which splits them into blocks."]},
   audio: {name: "Audio notes", model: "Haiku", when: "As speech comes in from a call, video or recording",
     why: "Turns a transcript into a short list of topics, and decides whether what you heard was part of your work or just playing in the background.",
     in: [["Source", "The app, its title, and whether it was a call or a video"], ["screen lines", "What was on your screen at that minute"], ["# lines", "Each spoken line: number, time, who spoke, a first guess at the pairing, and the words"]],
@@ -667,6 +667,16 @@ const CALLDOC = {
     sep: "\t", out: [["Block", "Its number"], ["ID", "Its first capture. Both must match, or the block is asked for again"], ["Topic", "Name and code. A new one adds its area and what it covers"]],
     more: [["SUMMARY", "Then the summary: a headline, 1 to 4 bullets for each part of the day, and the main thing done in each area"]],
     next: ["time", "Topics fill the Topics tab and the Watch page, and give each agent's time. The summary is only for you to read."]},
+  topics: {name: "Topics", model: "Haiku", trial: true, when: "Every 10 minutes while you work, after the new blocks are described",
+    why: "Sorts each new block by what it was about, reusing your existing topics so the same work keeps one name across days.",
+    in: [["AREAS, TOPICS", "Every topic seen in the last two weeks by name, and the ones most like these blocks with what they cover"], ["BLOCK", "Each new block's number, ID, title, what you did, what was on screen and where"]],
+    sep: "\t", out: [["Block", "Its number"], ["ID", "Its first capture. Both must match, or the block is asked for again"], ["Topic", "Name and code. A new one adds its area and what it covers"]],
+    next: ["time", "Topics fill the Topics tab and the Watch page, and give each agent's time."]},
+  summary: {name: "Day summary", model: "Haiku", trial: true, when: "Every hour, when there are new blocks",
+    why: "Writes a quick diary of the day so far.",
+    in: [["THE DAY SO FAR", "One line per block for the whole day: part of the day, time, area, title, minutes. Longer blocks add the start of what was done"]],
+    json: true, out: [["headline", "The one or two things the day was mostly about"], ["parts", "1 to 4 bullets for each part of the day"], ["areas", "The main thing done in each area"]],
+    next: [null, "Only for you to read, on the Watch page."]},
   pick: {name: "Pick agents", model: "Sonnet", when: "Mondays and Thursdays, over the last 7 recorded days", from: "WHAT ALREADY EXISTS:\n",
     why: "Discover's main call. It reads the last 7 days of blocks, lists what you were trying to achieve, then works out which agents are worth building. It can't see older days, so each earlier agent is sent along with its open cases, amounts and dates.",
     in: [["WHAT ALREADY EXISTS", "Each earlier agent with its details as last known, your workflows, and other automations. Agents with no work for 4 weeks and no open case are only named"], ["ACTIVITY LOG", "One line per block: ID, day, time, what you did, what it was about, which app"]],
@@ -677,14 +687,9 @@ const CALLDOC = {
     in: [["AGENT", "Its name and what it would do"], ["TIMELINE", "Its blocks day by day, with the gaps between them and what filled each gap"]],
     json: true, out: [["days", "For each day: minutes hands-on, minutes waiting, minutes the agent would save"], ["why", "What it would take over"]],
     next: [null, "It sets the time shown on each agent on the Agents tab."]},
-  send: {name: "After a Send", model: "Haiku and Sonnet", trial: true, when: "A few seconds after you press Send in email or chat",
-    why: "Reads what you did just before the Send, straight away. It makes its own step notes, splits them into blocks and describes them, in three calls. The hourly update makes the ones you see. The example is the first of the three.",
-    in: [["Header", "One entry per action: capture number, time, action, then app, window and link"], ["+ and - lines", "Text that appeared on screen, and text that disappeared"]],
-    sep: "|", out: [["Time", "Start and end"], ["Where", "App, then the exact page, file or chat"], ["What you did", "The action and how it ended"], ["On screen", "What the page or document was about"], ["Things", "Files, people, links and records involved"], ["Captures", "The captures it covers"]],
-    next: ["look", "Its described blocks go to the quick look."]},
-  look: {name: "Quick look", model: "Haiku", trial: true, when: "After a Send, and after every hourly update", from: "NEW NOTES\n",
+  look: {name: "Quick look", model: "Haiku", trial: true, when: "Every 10 minutes while you work, after the new blocks are described", from: "NEW NOTES\n",
     why: "Spots work you did by hand that one of your agents handles, or that a new one could.",
-    in: [["THEIR AGENTS", "Each agent, what it does and its cases"], ["IDEAS", "What Discover suggested before"], ["NEW NOTES", "Up to 5 described blocks"]],
+    in: [["THEIR AGENTS", "Each agent, what it does and its cases"], ["IDEAS", "What Discover suggested before"], ["EARLIER NOTES", "The hour before, so work cut in two still makes sense"], ["NEW NOTES", "Up to 5 described blocks"]],
     json: true, out: [["kind", "A fix to an agent, or a job done by hand"], ["agent", "Which agent or idea it fits, if any"], ["job, did, at", "The job, what you did and when"]],
     next: ["check", "Code drops anything already found. What fits an agent is checked. The rest waits for the daily search."]},
   check: {name: "Closer check", model: "Sonnet", trial: true, when: "Only when the quick look finds something about an agent",
@@ -697,13 +702,16 @@ const CALLDOC = {
     in: [["AGENTS THEY HAVE", "So it doesn't list what they already do"], ["THE LIST", "Every job so far, with the times you did it"], ["SPOTTED DURING THE DAY", "What the quick look found that fits no agent"], ["TODAY'S LOG", "The day's described blocks"]],
     json: true, out: [["add", "Jobs new to the list"], ["update", "New times for jobs already on it"]],
     next: [null, "Code updates the list. What it picks is kept, to compare with Discover."]}};
-const callKinds = () => Object.keys(CALLDOC).filter(k => !CALLDOC[k].trial || callData[k]);   // the trial's only while it is on
+const callKinds = () => Object.keys(CALLDOC).filter(k => callData.steps ? callData[k] : !CALLDOC[k].trial);   // the trial's only while it is on
 const callAvg = k => { const a = callData[k]; return a ? `${a.n ? "" : "≈ "}${tok(a.in)} in · ${tok(a.out)} out · ${usd(a.cost)}` : ""; };
 const usdW = n => "$" + n.toFixed(2), weekOf = k => { const a = callData[k]; return a && a.week != null ? `${a.week_real ? "" : "≈ "}${usdW(a.week)} a week` : ""; };
 const weekCalls = k => { const a = callData[k]; return a && a.week_calls != null ? `${a.week_real ? "" : "≈ "}${plural(a.week_calls, "call")}` : ""; };
 // how often: when it runs, with its calls a day (the Discover ones run twice a week, so their week's count says it)
 const RUNS = {steps: "As you work", audio: "When there's speech", split: "Every hour", describe: "After each split", sort: "Every hour", pick: "Mondays and Thursdays", time: "Mondays and Thursdays",
-  send: "After a Send", look: "After a Send, hourly", check: "When something is found", daily: "Every day from 18:00"};
+  topics: "Every 10 minutes", summary: "Every hour", look: "Every 10 minutes", check: "When something is found", daily: "Every day from 18:00"};
+const runsOf = k => callData.trial && k === "split" ? "Every 10 minutes" : RUNS[k];     // the hourly update makes them, but for a trial of the quick look
+const whenOf = k => callData.trial ? CALLDOC[k].when.replace(/^Every hour(?=, when there are)/, "Every 10 minutes").replace("A busy hour is", "More than 40 steps are").replace("or sooner when less has built up", "or every 10 minutes when less has built up") : CALLDOC[k].when;
+const nextOf = d => d.next[0] === "sort" && callData.topics ? "topics" : d.next[0];
 const twiceWeekly = k => RUNS[k] === "Mondays and Thursdays";
 const dayCalls = k => { const a = callData[k]; return a && a.week_calls != null && !twiceWeekly(k) ? `${a.week_real ? "" : "≈ "}${Math.round(a.week_calls / 7) || "under 1"} a day` : ""; };
 const oftenOf = k => [weekCalls(k) && `${weekCalls(k)} a week`, dayCalls(k)].filter(Boolean).join(", ");
@@ -713,7 +721,7 @@ function callListHTML(){
   if (!callData.steps) getCalls().then(() => { if (callData.steps && pane === "calls") renderList(); });
   const ks = callKinds().filter(k => found(CALLDOC[k].name, CALLDOC[k].why));
   return `<div class="meta" style="padding:8px 14px 0;white-space:normal">In the order they run. Averages are for one call.${weekTotal() ? ` Together: <b>${weekTotal()}</b>.` : ""}</div><div class="tree">${ks.map(k =>
-    listRow("call", k, curC === k, esc(CALLDOC[k].name), [`${CALLDOC[k].model} · ${esc(CALLDOC[k].when)}`, callAvg(k), weekOf(k) && `<b>${weekOf(k)}</b> · ${oftenOf(k)}`].filter(Boolean))).join("") || `<div class="empty">Nothing matches.</div>`}</div>`;
+    listRow("call", k, curC === k, esc(CALLDOC[k].name), [`${CALLDOC[k].model} · ${esc(whenOf(k))}`, callAvg(k), weekOf(k) && `<b>${weekOf(k)}</b> · ${oftenOf(k)}`].filter(Boolean))).join("") || `<div class="empty">Nothing matches.</div>`}</div>`;
 }
 const partsHTML = ps => `<dl class="kv">${ps.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
 function answerHTML(doc, text){       // lines as a table under the call's own column names, JSON laid out, anything else as written
@@ -734,7 +742,7 @@ async function openC(k){
   const ks = callKinds(), go = ks[ks.indexOf(k) + 1], prev = ks[ks.indexOf(k) - 1];
   $("#detail").innerHTML = `
     <div class="rec"><h2>${esc(d.name)}</h2><span class="f">model <b>${d.model}</b></span>${callAvg(k) ? `<span class="f">average <b>${callAvg(k)}</b></span>` : ""}${weekOf(k) ? `<span class="f">cost <b>${weekOf(k)}</b></span><span class="f">how often <b>${oftenOf(k)}</b></span>` : ""}</div>
-    <section class="dwin front"><h3>What it's trying to do</h3><p style="margin:4px 0">${esc(d.why)}</p><p class="meta" style="margin:4px 0;white-space:normal">Runs: ${esc(d.when)}. Starts a new conversation each time.</p></section>
+    <section class="dwin front"><h3>What it's trying to do</h3><p style="margin:4px 0">${esc(d.why)}</p><p class="meta" style="margin:4px 0;white-space:normal">Runs: ${esc(whenOf(k))}. Starts a new conversation each time.</p></section>
     <section class="dwin"><h3>What goes in</h3>${partsHTML(d.in)}
       <h4>Example <small>${has ? `${esc(when)} · ${x.input_chars.toLocaleString()} characters${x.in ? ` · ${tok(x.in)} tokens in` : ""}` : ""}</small></h4>${has ? `<pre class="ex">${esc(data)}</pre>` : none}
       ${told ? `<details class="more"><summary>Its instructions</summary><pre class="ex">${esc(told)}</pre></details>` : ""}</section>
@@ -742,7 +750,7 @@ async function openC(k){
       <h4>Example <small>${has ? `the answer to the input above${x.out ? ` · ${tok(x.out)} tokens out, thinking included` : ""}` : ""}</small></h4>${has ? answerHTML(d, x.reply) : none}
       ${has && (d.sep || d.json) ? `<details class="more"><summary>Exactly as written</summary><pre class="ex">${esc(x.reply)}</pre></details>` : ""}
       ${has && x.rebuilt ? `<p class="meta" style="white-space:normal;margin:8px 0 0">Put back together from your saved data, because the app didn't keep this call at the time. The next real call replaces it.</p>` : ""}</section>
-    <section class="dwin"><h3>What happens next</h3><p style="margin:4px 0">${esc(d.next[1])}${d.next[0] ? ` ${lnk("call", d.next[0], CALLDOC[d.next[0]].name)}` : ""}</p></section>
+    <section class="dwin"><h3>What happens next</h3><p style="margin:4px 0">${esc(d.next[1])}${d.next[0] ? ` ${lnk("call", nextOf(d), CALLDOC[nextOf(d)].name)}` : ""}</p></section>
     <div class="meta" style="display:flex;justify-content:space-between;margin:10px 0">${prev ? `<span>← ${lnk("call", prev, CALLDOC[prev].name)}</span>` : "<span></span>"}${go ? `<span>${lnk("call", go, CALLDOC[go].name)} →</span>` : ""}</div>`;
   $("#detail").querySelectorAll("[data-call]").forEach(b => { const f = () => openC(b.dataset.call); b.addEventListener("click", f); b.addEventListener("keydown", e => { if (e.key === "Enter") f(); }); });
 }
@@ -753,7 +761,7 @@ const drawMap = () => { $("#map").innerHTML = mapView === "calls" ? callsHTML() 
 // The AI calls behind the data, what each one is sent, and what it is told of earlier calls. Every call is a new
 // conversation (workflows.claude: --no-session-persistence, nothing resumed). Change it here when the code's calls change.
 function callsHTML(){
-  const W = 284, H = 200, X = [4, 308, 612], Y = [4, 240, 504, 744, 1050, 1290], T = callData.trial;
+  const W = 284, H = 200, X = [4, 308, 612], Y = [4, 240, 504, 744, 1060], T = callData.trial;
   const avg = (k, c, r) => { const a = callData[k]; if (!a) return ""; const q = a.n ? "" : "≈ ";
     return `<path class="rl" d="M${X[c] + 13},${Y[r] + 140} H${X[c] + W - 13}"/><text class="n" x="${X[c] + 13}" y="${Y[r] + 160}">${q}${tok(a.in)} in · ${tok(a.out)} out</text><text class="n" x="${X[c] + W - 13}" y="${Y[r] + 160}" text-anchor="end">${q}${usd(a.cost)} each</text>${weekOf(k) ? `<text class="n wk" x="${X[c] + 13}" y="${Y[r] + 185}">${weekOf(k)}</text><text class="m" x="${X[c] + W - 13}" y="${Y[r] + 185}" text-anchor="end">${weekCalls(k)}</text>` : ""}`; };
   const card = (c, r, kind, name, by, how, sees, told, note) => `<g class="bx${note ? " note" : ""}" role="button" tabindex="0" data-call="${kind}" aria-label="${esc(name)}: what it does, with an example">
@@ -762,29 +770,29 @@ function callsHTML(){
     <text class="m" x="${X[c] + 13}" y="${Y[r] + 41}">${esc(how)}</text>
     <text class="m" x="${X[c] + 13}" y="${Y[r] + 64}">Sent</text><text class="d" x="${X[c] + 66}" y="${Y[r] + 64}">${sees.map((t, i) => `<tspan x="${X[c] + 66}" dy="${i ? 16 : 0}">${esc(t)}</tspan>`).join("")}</text>
     <text class="m" x="${X[c] + 13}" y="${Y[r] + 106}">Notes</text><text class="${note ? "nt" : "m"}" x="${X[c] + 66}" y="${Y[r] + 106}">${esc(told)}</text>
-    <text class="m" x="${X[c] + 13}" y="${Y[r] + 128}">Runs</text><text class="d" x="${X[c] + 66}" y="${Y[r] + 128}">${esc([RUNS[kind], dayCalls(kind)].filter(Boolean).join(", "))}</text>${avg(kind, c, r)}</g>`;
+    <text class="m" x="${X[c] + 13}" y="${Y[r] + 128}">Runs</text><text class="d" x="${X[c] + 66}" y="${Y[r] + 128}">${esc([runsOf(kind), dayCalls(kind)].filter(Boolean).join(", "))}</text>${avg(kind, c, r)}</g>`;
   const line = d => `<path class="ln" d="${d}" marker-end="url(#mapa)"/>`, mid = c => X[c] + W / 2, end = r => Y[r] + H;
   // the quick look (mac/quick.py), below the rest while its trial is on
   const trialHTML = () => `<path class="rl" d="M4,976 H896"/><text class="t" x="896" y="1002" text-anchor="end">On trial until ${esc(shortDay(T.until))}</text><text class="m" x="896" y="1022" text-anchor="end">What it finds isn't shown yet</text>
-    ${line(`M${X[1] + 40},${end(1)} V${end(1) + 20} H${mid(0)} V${Y[4] - 24} H${mid(1)} V${Y[4] - 2}`)}<text class="m" x="${mid(0) + 9}" y="${Y[2] + 100}">Every hour</text>
-    ${line(`M${X[0] + W},${Y[4] + 61} H${X[1] - 2}`)}${line(`M${X[1] + W},${Y[4] + 61} H${X[2] - 2}`)}${line(`M${mid(1)},${end(4)} V${Y[5] - 2}`)}
-    ${card(0, 4, "send", "After a Send", "Haiku, Sonnet", "Notes, split, describe: 3 calls", ["The last minutes' screen text", "and what was said"], "None", false)}
-    ${card(1, 4, "look", "Quick look", "Haiku", "Up to 5 blocks a call", ["Those blocks, your agents and", "Discover's earlier ideas"], "None", false)}
-    ${card(2, 4, "check", "Closer check", "Sonnet", "One call per find about an agent", ["The agent's steps, and the", "notes around that moment"], "None", false)}
-    ${card(1, 5, "daily", "Daily search", "Sonnet", "One call for the list, one to pick", ["That day's blocks, your agents", "and what fits none of them"], "The list of jobs so far", true)}`;
+    ${line(`M${X[1] + 40},${end(1)} V${end(1) + 20} H${mid(0)} V${Y[4] - 2}`)}${line(`M${mid(0)},${Y[4] - 20} H${mid(2)} V${Y[4] - 2}`)}${line(`M${X[0] + W},${Y[4] + 61} H${X[1] - 2}`)}
+    ${card(0, 4, "look", "Quick look", "Haiku", "Up to 5 blocks a call", ["The new blocks, your agents,", "and the hour before"], "None", false)}
+    ${card(1, 4, "check", "Closer check", "Sonnet", "One call per find about an agent", ["The agent's steps, and the", "notes around that moment"], "None", false)}
+    ${card(2, 4, "daily", "Daily search", "Sonnet", "One call for the list, one to pick", ["That day's blocks, your agents", "and finds that fit none of them"], "The list of jobs so far", true)}`;
   return `<div class="in"><div class="hd"><div><h2 id="maph">How it links</h2>${mapTabs()}<p><b>Every AI call starts a new conversation.</b> It sees only the text listed here. An arrow means one call's saved answer is used by the next.</p>
   <p class="key"><i class="on"></i>Also sent notes from earlier calls of its own kind <i></i>Sent nothing from them</p>${weekTotal() ? `<p><b>All of these together: ${weekTotal()}.</b> Each box shows one call's average tokens and cost, then its cost and calls a week.</p>` : ""}<p>Tokens out include thinking. ≈ means estimated: it becomes the real cost of the last 7 days once a week of calls is recorded. Click a box for an example.</p></div><button type="button" class="x">Close</button></div>
-  <div class="sc"><svg viewBox="0 0 900 ${T ? 1494 : 948}" aria-label="The AI calls and what each one is sent">
+  <div class="sc"><svg viewBox="0 0 900 ${T ? 1264 : 948}" aria-label="The AI calls and what each one is sent">
     <defs><marker id="mapa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
     ${line(`M${mid(0)},${end(0)} V${Y[1] - 2}`)}${line(`M${mid(1)},${end(0)} V${end(0) + 20} H${mid(0) + 60} V${Y[1] - 2}`)}
     ${line(`M${X[0] + W},${Y[1] + 61} H${X[1] - 2}`)}
     <path class="ln" d="M${mid(1)},${end(1)} V${end(1) + 34} M${mid(1)},${end(1) + 34} H${mid(2)}"/>${[1, 2].map(c => line(`M${mid(c)},${end(1) + 34} V${Y[2] - 2}`)).join("")}
-    ${line(`M${mid(2)},${end(2)} V${Y[3] - 2}`)}${line(`M${mid(1)},${end(2)} V${Y[3] + 61} H${X[2] - 2}`)}
+    ${line(`M${mid(2)},${end(2)} V${Y[3] - 2}`)}${T ? line(`M${mid(1)},${end(2)} V${Y[3] - 2}`) + line(`M${mid(1) + 100},${end(2)} V${end(2) + 20} H${X[2] - 11} V${Y[3] + 61} H${X[2] - 2}`) : line(`M${mid(1)},${end(2)} V${Y[3] + 61} H${X[2] - 2}`)}
     ${card(0, 0, "steps", "Step notes", "Haiku", "Up to 80 captures a call", ["Those captures' screen text", "and what was said"], "None", false)}
     ${card(1, 0, "audio", "Audio notes", "Haiku", "A call per stretch of speech", ["The transcript, and what was", "on screen at the time"], "None", false)}
-    ${card(0, 1, "split", "Split into blocks", "Sonnet", "One call per 40 steps of the hour", ["The new steps only"], "The last block, to carry it on", true)}
+    ${card(0, 1, "split", "Split into blocks", "Sonnet", T ? "One call per 40 new steps" : "One call per 40 steps of the hour", ["The new steps only"], "The last block, to carry it on", true)}
     ${card(1, 1, "describe", "Describe blocks", "Haiku", "Up to 15 blocks a call, side by side", ["Those blocks' steps"], "None", false)}
-    ${card(1, 2, "sort", "Topics and summary", "Haiku", "One call for both", ["The new blocks' steps, and a", "line for each block today"], "Your topics so far", true)}
+    ${T ? card(1, 2, "topics", "Topics", "Haiku", "Up to 20 blocks a call", ["The new blocks, and the topics", "most like them in full"], "Your topics so far", true)
+      + card(1, 3, "summary", "Day summary", "Haiku", "One call for the day so far", ["A short line for each block", "today"], "None", false)
+      : card(1, 2, "sort", "Topics and summary", "Haiku", "One call for both", ["The new blocks' steps, and a", "line for each block today"], "Your topics so far", true)}
     ${card(2, 2, "pick", "Pick agents", "Sonnet", "One call: lists goals, then picks agents", ["The last 7 days of blocks, and", "the workflows you've built"], "Past agents, with their cases", true)}
     ${card(2, 3, "time", "Time saved", "Sonnet", "One call to match topics, one per agent", ["Topics and agents, then each", "agent's own blocks"], "None", false)}
     ${T ? trialHTML() : ""}

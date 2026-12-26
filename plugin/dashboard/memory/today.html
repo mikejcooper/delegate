@@ -1529,7 +1529,7 @@ const LSN_TIP = 'Also playing in the background while you did other things: not 
 const HEADPHONES = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>`;
 const lsnTag = (m) => m ? `<span class="lsn" title="${fm(m)} listening. ${LSN_TIP}">${HEADPHONES}+${fm(m)}</span>` : '';
 function bucketLine(k, x) {
-  if (!k) return 'Your latest work. It’s sorted into topics at the next hourly update.';
+  if (!k) return 'Your latest work. It’s sorted into topics at the next update.';
   const top = Object.entries(x.ts[k] || {}).sort((a, b) => b[1] - a[1]), n = top.length;
   if (!n) return '';
   // work Claude did on the computer (its steps begin "Claude ") is said as Claude's, so it isn't read as yours

@@ -82,9 +82,8 @@ Put "+" before the first block's "from" when its steps carry on the LAST BLOCK's
 
 # The second part, a call of its own (sort_blocks, hourly): each new block's topic and, in the same answer, the day's
 # summary (DIGEST_PROMPT). These instructions and the topics so far (tags.topic_list) are the system prompt.
-TOPIC_PROMPT = """Below are {new} of one person's work, each with its steps (n. [kind] time | where | action_description | \
-content_description | objects). Give each block its topic, from TOPICS below.
-- Judge each block by its own steps: what the pages, files, chats and videos in them are about. The blocks around it \
+TOPIC_PROMPT = """Below are {new} of one person's work, each with {given}. Give each block its topic, from TOPICS below.
+- Judge each block by its own {own}: what the pages, files, chats and videos in them are about. The blocks around it \
 are often about something else, and a tag given earlier can be wrong: never give a block a topic because the block before \
 it has it. The topic's name and about must describe this block's own content; when none does, give a new topic.
 - topic: the thing the time was about, kept across days: a customer, a case, a part of a project, a document, a \
@@ -339,11 +338,40 @@ SORT_MODEL, SORT_EFFORT = "haiku", "medium"
 BOTH_END = "\n\nAnswer both parts: the {n} topic line(s), then a line with only SUMMARY, then the day's summary as the JSON object."
 
 
-def _day_lines(blocks, areas):
-    """THE DAY SO FAR, for the summary: a line per block. areas: {topic id: area}; a block not sorted yet says so."""
+def _day_lines(blocks, areas, short=False):
+    """THE DAY SO FAR, for the summary: a line per block. areas: {topic id: area}; a block not sorted yet says so.
+    short: titles, with the start of what was done for blocks of 4 minutes or more: under half the text."""
+    said = lambda b: b["explainer"] if not short or not b.get("title") else (  # noqa: E731
+        b["title"] + (f": {b['explainer'][:160]}" if block_minutes(b) >= 4 else ""))
     return "\n".join(f"{part_of(_hm_min(b['start']))} | {b['start']} | {b['end']} | "
                      f"{areas.get(b['topic'], '') if b.get('topic') else '(new block: the area of the topic you give it)'} | "
-                     f"{b['explainer']} | {block_minutes(b):.0f}" for b in blocks)
+                     f"{said(b)} | {block_minutes(b):.0f}" for b in blocks)
+
+
+STEPS_GIVEN = {"given": "its steps (n. [kind] time | where | action_description | content_description | objects)", "own": "steps"}
+NOTES_GIVEN = {"given": "what they did, what was on screen and where", "own": "notes"}
+
+
+def sort_new(day, blocks, effort=SORT_EFFORT):
+    """The topics alone, every 10 minutes while a trial of the quick look is on (update_blocks): from the blocks' descriptions, not their steps, and a short
+    list of topics. A fraction of what sort_blocks reads. -> cost"""
+    import tags
+    cost, left = 0.0, list(blocks)
+    for go in range(3):
+        if not left:
+            break
+        listed, codes, names = tags.topic_list(day, left)
+        body = "\n\n".join(f"BLOCK {n} · #{b['first']}\ntitle: {b.get('title', '')}\ndid: {b.get('explainer', '')}\non screen: {b.get('description', '')}"
+                            f"\nwhere: {b.get('where', '')[:200]}" for n, b in enumerate(left, 1))
+        reply, _, _, c = claude(SORT_MODEL, TOPIC_PROMPT.format(new="blocks", reply="Reply with ONLY", **NOTES_GIVEN) + "\n\n" + listed, body,
+                                effort=effort, call="topics")
+        cost += c
+        got = tags.read_lines(reply, left, codes, names, strict=go < 2)
+        tags.apply(got, day, codes)
+        left = [b for b in left if b["first"] not in {x["first"] for x, _ in got}]
+    for b in left:
+        b["topic"] = "unsorted"
+    return cost
 
 
 def sort_blocks(day, blocks, so_far=None):
@@ -361,11 +389,11 @@ def sort_blocks(day, blocks, so_far=None):
                             + "\n".join(_step_line(k, x) for k, x in enumerate(b["steps"], 1)) for n, b in enumerate(left, 1))
         both = go == 0 and so_far
         if both:
-            system = ("Two jobs. FIRST: " + TOPIC_PROMPT.format(new="NEW BLOCKS", reply="First, the topics:").replace("Below", "below", 1)
+            system = ("Two jobs. FIRST: " + TOPIC_PROMPT.format(new="NEW BLOCKS", reply="First, the topics:", **STEPS_GIVEN).replace("Below", "below", 1)
                       + "\n\nSECOND, after a line with only SUMMARY: " + DIGEST_PROMPT)
             body = "NEW BLOCKS:\n\n" + body + "\n\n" + DAY_HEAD + _day_lines(so_far, tags.areas()) + BOTH_END.format(n=len(left))
         else:
-            system = TOPIC_PROMPT.format(new="blocks", reply="Reply with ONLY")
+            system = TOPIC_PROMPT.format(new="blocks", reply="Reply with ONLY", **STEPS_GIVEN)
         reply, _, _, c = claude(SORT_MODEL, system + "\n\n" + listed, body, effort=SORT_EFFORT, call="sort" if both else None)
         cost += c
         if both:
@@ -601,14 +629,30 @@ def update_day(day, log=print):
     return cost
 
 
+def update_blocks(day, log=print):
+    """Between two hourly updates, while a trial of the quick look is on: the blocks and their topics. The day's
+    summary waits for the hour."""
+    cost = make_blocks(day, log) + tag_new(day, log)
+    M.write_day_views(day)
+    _update_state(topics=time.time(), failed=None)
+    return cost
+
+
+def not_sorted(day):
+    """Whether the day has steps in no block, or blocks with no topic."""
+    blocks = read_blocks(day)
+    return any(b.get("first") and not b.get("topic") for b in blocks) or bool(pending_steps(day, blocks))
+
+
+def _summary_old(day):
+    bp, dp = blocks_path(day), digest_path(day)
+    return bp.exists() and (not dp.exists() or dp.stat().st_mtime < bp.stat().st_mtime)
+
+
 def waiting(day):
     """Whether an update would have something to do: steps in no block, or blocks with no topic, on the day or the last
-    recorded one before it."""
-    for d in _day_before(day) + [day]:
-        blocks = read_blocks(d)
-        if any(b.get("first") and not b.get("topic") for b in blocks) or pending_steps(d, blocks):
-            return True
-    return False
+    recorded one before it; or, with topics coming every 10 minutes, only the day's summary to write."""
+    return any(not_sorted(d) for d in _day_before(day) + [day]) or (M.quick_on() and _summary_old(day))
 
 
 def _day_before(day):
@@ -618,11 +662,39 @@ def _day_before(day):
 SORT_MAX, SORT_STEPS = 60, 300     # blocks and steps in one call at most: an hour is about 10 blocks, a catch-up can be a day
 
 
+NEW_MAX = 20             # blocks in one topics-only call
+
+
+def tag_new(day, log=print):
+    """Give the day's blocks that have no topic yet theirs (sort_new), without the summary. Saved a group at a time.
+    -> cost"""
+    import tags
+    with _writing():
+        if (M.DATA_DIR / "rebuilding").exists():
+            return 0.0
+        blocks = read_blocks(day)
+        todo, cost, done = [b for b in blocks if b.get("first") and not b.get("topic")], 0.0, 0
+        try:
+            for k in range(0, len(todo), NEW_MAX):
+                cost += sort_new(day, todo[k:k + NEW_MAX])
+                write_blocks(day, blocks)
+                done += 1
+        finally:
+            if done:
+                tags.build()
+    if todo:
+        log(f"topics · {day} · {len(todo)} block(s) · ${cost:.3f}")
+    return cost
+
+
 def tag_day(day, log=print):
     """Sort the day's blocks that have no topic yet, in order, a group at a time (each needs the topics the one before
     made), and sum the day up with the last group. Each group is saved as it is done, so a call that fails loses
-    nothing: the rest are sorted next time. -> cost"""
+    nothing: the rest are sorted next time. While a trial of the quick look is on, topics come every 10 minutes and the
+    summary on its own (day_digest). -> cost"""
     import tags
+    if M.quick_on():
+        return tag_new(day, log)
     with _writing():
         if (M.DATA_DIR / "rebuilding").exists():
             return 0.0
@@ -783,9 +855,10 @@ def day_digest(day, log=print, force=False):
     blocks = read_blocks(day)
     if not blocks:
         return 0.0
-    cost, d = 0.0, None
+    cost, d, short = 0.0, None, M.quick_on()
     for _ in range(2):
-        text, _, _, c = claude(SORT_MODEL, "Write " + DIGEST_PROMPT, DAY_HEAD + _day_lines(blocks, tags.areas()), effort=SORT_EFFORT)
+        text, _, _, c = claude(SORT_MODEL, "Write " + DIGEST_PROMPT, DAY_HEAD + _day_lines(blocks, tags.areas(), short),
+                               effort="low" if short else SORT_EFFORT, call="summary" if short else None)
         cost += c
         d = _read_digest(text)
         if d:

@@ -7,6 +7,9 @@ page, but nothing is held back for it.
                                                                       every hour, if there is something new; Update now
                                                                       (the Watch page) does the same at once
 
+  blocks        the blocks of the new steps and their topics (review.update_blocks), while a trial of the quick look is on (quick.py)
+                                                                      every 10 minutes, if there are new steps
+
   suggested agents   agent_ideas.py over the last seven recorded days and what earlier runs found: first the morning after your third
                 recorded day, then Mondays and Thursdays, from 08:00, the first time you are at the Mac after that, or when asked (Run now on Suggested agents: data/find_agents). A full run is
                 about $2 (finished weeks are read once), so a failed one is tried once more an hour later, then left until the next day it is due.
@@ -30,7 +33,7 @@ import review
 import spend
 
 STATE = M.DATA_DIR / "auto_state.json"
-EVERY = {"day": 3600}
+EVERY = {"day": 3600, "blocks": M.QUICK_S - 30}   # 30 s less: a tick comes about once a minute, and must not miss its turn
 FIND_NOW = M.DATA_DIR / "find_agents"      # Run now, on the Suggested agents page (dashboard/memory/today.py)
 FIND_DAYS, FIND_HOUR = (0, 3), 8           # Monday and Thursday, from 08:00
 FIND_TRIES, FIND_RETRY_S = 2, 3600
@@ -156,6 +159,10 @@ def plan(now=None):
             out.append((s, False, "no new activity"))
         else:
             out.append((s, True, "new activity"))
+    if M.quick_on(now) and not out[0][1]:                  # the hourly update does these too
+        last = max((st.get(s) or {}).get("last", 0) for s in ("day", "blocks"))
+        if now - last >= EVERY["blocks"] and review.not_sorted(day):
+            out.append(("blocks", True, "new steps"))
     due, why = plan_find(st.get("find", {}), now)
     out.insert(0 if why == "asked for" else len(out), ("find", due, why))
     return out
@@ -169,6 +176,8 @@ def run_stage(s, why, log):
     with spend.stage(s):
         if s == "day":
             review.update_day(day, log)
+        elif s == "blocks":
+            review.update_blocks(day, log)
 
 
 def tick(log=print, idle=False):

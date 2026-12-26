@@ -375,18 +375,21 @@ def _cited(title, text, days, B):
 # log: worked out on 22 Dec 2026 from the logged costs, the real prompts' sizes and four full Discover test runs.
 CALLS = {"steps": (26000, 6300, 0.0057), "audio": (1300, 1000, 0.0006), "split": (4400, 600, 0.0133),
          "describe": (7000, 3800, 0.0025), "sort": (33000, 5100, 0.0058),
+         "topics": (7000, 1000, 0.0013), "summary": (10000, 750, 0.0011),
          "pick": (366000, 48000, 1.21), "time": (5500, 700, 0.018)}
 CALLS_MIN, CALLS_LAST = 5, 200
 # The quick look's runs (mac/quick.py), only while its trial is on: (tokens in, out, dollars) a run, and runs a week.
-# Worked out on 24 Dec 2026 from replays of 19-24 Dec. "send" is three calls: notes, split, describe.
-TRIAL = {"send": ((17800, 7200, 0.011), 80), "look": ((6000, 280, 0.0008), 300),
-         "check": ((19000, 420, 0.038), 45), "daily": ((38000, 1750, 0.094), 14)}
+# Worked out on 24-26 Dec 2026 from replays and real runs.
+TRIAL = {"look": ((6500, 200, 0.0008), 370), "check": ((19000, 420, 0.038), 45), "daily": ((42000, 1600, 0.104), 14)}
+# With a trial on, blocks are made every 10 minutes while you work, not every hour: more calls, smaller ones. From the
+# 352 ten-minute stretches with work in them, 18-24 Dec 2026.
+WEEK_TRIAL = {"split": (390, 218), "describe": (390, 190)}
 # Calls from before this are left out: until 22 Dec 2026 steps were split every 15 minutes, in smaller, cheaper calls
 CALLS_SINCE = {"split": 1797952439, "describe": 1797952439}
 # How many calls of each kind a week takes, until a whole week of them is in the log: (calls, what they come to in
 # average ones). From 17-21 Dec 2026 (564 steps a day, in hourly
 # updates split 40 steps at a time: about 20 calls a day). Pick: tests of 22 Dec over a week's blocks.
-CALLS_WEEK = {"steps": (250, 250), "audio": (680, 680), "split": (143, 143), "describe": (143, 143), "sort": (84, 84),
+CALLS_WEEK = {"steps": (250, 250), "audio": (680, 680), "split": (143, 143), "describe": (143, 143), "sort": (84, 84), "topics": (390, 390), "summary": (84, 84),
               "pick": (2, 2), "time": (36, 36)}
 
 
@@ -429,15 +432,18 @@ def calls(now=None):
         pass
     finally:
         con.close()
-    out = {}
+    on = bool(trial(now))
+    out, week = {}, dict(CALLS_WEEK, **(WEEK_TRIAL if on else {}))
     for k, est in CALLS.items():
+        if k in (("sort",) if on else ("topics", "summary")):       # with a trial on, topics and the summary are calls of their own
+            continue
         rows = got[k][-CALLS_LAST:]
         n = len(rows) if len(rows) >= CALLS_MIN else 0
         a = [sum(r[i] for r in rows) / n for i in range(3)] if n else est
         out[k] = {"in": round(a[0]), "out": round(a[1]), "cost": round(a[2], 5), "n": n}
         w = _last_week(dated[k], now or dt.datetime.now())
         out[k].update(zip(("week_calls", "week", "week_real"),
-                          (w[0], round(w[1], 4), True) if w else (CALLS_WEEK[k][0], round(CALLS_WEEK[k][1] * a[2], 4), False)))
+                          (w[0], round(w[1], 4), True) if w else (week[k][0], round(week[k][1] * a[2], 4), False)))
     return out
 
 

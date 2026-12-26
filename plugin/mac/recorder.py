@@ -73,7 +73,7 @@ TYPING_PAUSE_S = 0.5     # a typing burst ends after this long without a key...
 TYPING_MAX_KEYS = 40     # ...or after this many keys
 SCROLL_PAUSE_S = 1.0     # capture when scrolling stops
 FALLBACK_CHECK_S = 30    # with no input, look for changes (videos, loading) this often
-QUICK_EVERY_S = 5        # how often to look for a Send, while a trial of the quick look is on
+QUICK_EVERY_S = 30       # how often to see whether there is something new to look at, while a trial of the quick look is on
 IDLE_AFTER_S = 120       # no input for this long = idle, recording pauses
 SAME_SCREEN = 0.05       # mean pixel difference below this = identical screen (typing changes very little)
 CHANGE_THRESHOLD = 4.0   # for fallback checks, how much must change to keep a capture
@@ -1080,7 +1080,7 @@ class Recorder:
         self.auto_job.start()
 
     def maybe_quick(self, now):
-        """Every few seconds while a trial of the quick look is on (quick.py): starts the run there is something for, as
+        """While a trial of the quick look is on (quick.py): starts the run there is something for, as
         a process of its own, one at a time. No trial: one look at whether its file is there."""
         if now - getattr(self, "last_quick", 0) < QUICK_EVERY_S or (getattr(self, "quick_job", None) and self.quick_job.is_alive()):
             return

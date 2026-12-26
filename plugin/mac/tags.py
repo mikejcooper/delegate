@@ -56,14 +56,41 @@ def _topic_line(t):
     return f"{t['name']} · {t.get('area', '')}" + (f" · {t['about']}" if t.get("about") else "")
 
 
-def topic_list(day):
-    """-> (AREAS, TOPICS and the next free code, as text; {code: topic id}; {topic id: name}), most recent first."""
+ABOUT_MAX = 25           # topics listed in full when blocks are given (more for more than 8 blocks)
+
+
+def _words(text):
+    return {w for w in re.findall(r"\w+", (text or "").lower()) if len(w) > 2}
+
+
+def _near(ts, blocks):
+    """The topics that share the rarest words with these blocks, and the last few used: the ones worth reading about."""
+    import math
+    has = [_words(_topic_line(t)) for _, t in ts]
+    n = {}
+    for ws in has:
+        for w in ws:
+            n[w] = n.get(w, 0) + 1
+    score = [0.0] * len(ts)
+    for b in blocks:
+        mine = _words(" ".join(str(b.get(k) or "") for k in ("title", "explainer", "description", "where", "objects")))
+        one = sorted(((sum(math.log(1 + len(ts) / n[w]) for w in ws & mine), i) for i, ws in enumerate(has)), reverse=True)
+        for rank, (x, i) in enumerate(one[:8]):            # each block's own best few, so a long block can't crowd out the rest
+            score[i] = max(score[i], x / (rank + 1))
+    best = sorted(range(len(ts)), key=lambda i: -score[i])
+    return {i for i in best[:max(ABOUT_MAX, 3 * len(blocks))] if score[i]}
+
+
+def topic_list(day, blocks=None):
+    """-> (AREAS, TOPICS and the next free code, as text; {code: topic id}; {topic id: name}), most recent first.
+    blocks: only the topics near them come with their area and about, the rest by name alone (a fifth of the text)."""
     tp, since = _load_topics(), str(day - dt.timedelta(days=TOPIC_DAYS))
     ts = sorted(((k, t) for k, t in tp["topics"].items() if k != "unsorted" and (t.get("last_seen") or "") >= since),
                 key=lambda kv: kv[1].get("last_seen", ""), reverse=True)
     names = [a["name"] for a in tp["areas"] if a.get("name") != "Unsorted"]
-    text = (f"AREAS: {', '.join(names) or '(none yet)'}\n\nTOPICS (code · name · area · about):\n"
-            + ("\n".join(f"T{i} · {_topic_line(t)}" for i, (_, t) in enumerate(ts, 1)) or "(none yet)")
+    full = set(range(len(ts))) if blocks is None else _near(ts, blocks)
+    text = (f"AREAS: {', '.join(names) or '(none yet)'}\n\nTOPICS (code · name · area · about{'' if blocks is None else '; the less likely ones by name alone'}):\n"
+            + ("\n".join(f"T{i + 1} · {_topic_line(t) if i in full else t['name']}" for i, (_, t) in enumerate(ts)) or "(none yet)")
             + f"\n\nNEXT FREE CODE: T{len(ts) + 1}")
     return text, {f"T{i}": k for i, (k, _) in enumerate(ts, 1)}, {k: t.get("name", "") for k, t in ts}
 
@@ -79,6 +106,7 @@ def read_lines(reply, blocks, codes, names, strict=True):
     out, seen, written = [], set(), set(re.findall(r"(T\d+)\s*=\s*[^=\t\n]+=", reply))
     for ln in reply.splitlines():
         c = [x.strip() for x in ln.split("\t")]
+        c[2:] = [x for x in c[2:] if re.search(r"T\d+", x)][-1:] or c[2:]     # sometimes with the block's title before it
         m = re.match(r"(?:BLOCK\s*)?(\d+)$", c[0])
         if not m or len(c) < 3 or not c[2] or not 1 <= int(m.group(1)) <= len(blocks):
             continue

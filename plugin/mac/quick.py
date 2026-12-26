@@ -1,18 +1,16 @@
-"""The quick look, on trial: spots what you did by hand soon after you did it, beside the twice-weekly finder
+"""The quick look, on trial: spots what you did by hand within minutes, beside the twice-weekly finder
 (agent_ideas.py), which it never changes. Nothing it finds is shown anywhere yet; it is kept to be compared.
 
 It runs only while a trial is on (quick/state.json has an "until" that hasn't passed): `quick.py --start 7`.
 
-  send    a few seconds after you press Send in email or chat: the last minutes' step notes, blocks and descriptions,
-          made apart from the ones the Watch page keeps (those wait for speech), then the look and the check
-  hour    after each hourly update: the same look and check over the day's new blocks, for what the first one missed
+  look    after every update of the day's blocks, which come every 10 minutes while a trial is on (auto.py) and there is
+          something new: what in the new ones was done by hand that an agent handles, or could (Haiku). Then, for
+          each find about an agent, whether the change holds, against its text and the notes (Sonnet,
+          agent_ideas.check_changes)
   daily   from 18:00: the day's blocks and the running list -> the list brought up to date, and which jobs on it
           are worth an agent. The first time it reads the last recorded days, one by one
 
-  look    Haiku: what in these notes was done by hand that an agent handles, or could
-  check   Sonnet (agent_ideas.check_changes): whether a change to an agent holds, against its text and the notes
-
-The recorder asks wants() every few seconds (no model, no import of this file while no trial is on) and starts this
+The recorder asks wants() twice a minute (no model, no import of this file while no trial is on) and starts this
 file as a process of its own, one at a time, so its calls are counted as its own.
 
 Data, all in data/quick/: state.json (the trial's dates, how far each part has read, the list), finds.jsonl (each
@@ -21,7 +19,7 @@ thing found, with the check's verdict), runs.jsonl (each run's seconds, tokens a
     python quick.py --start [days]     start a trial (7 days)
     python quick.py --stop             end it
     python quick.py --report           what it found, beside what the finder suggests
-    python quick.py send|hour|daily    one run now
+    python quick.py look|daily         one run now
 """
 import contextlib
 import datetime as dt
@@ -42,11 +40,8 @@ import workflows as W
 
 DIR = M.DATA_DIR / "quick"
 STATE, FINDS, RUNS, LOCKED = DIR / "state.json", DIR / "finds.jsonl", DIR / "runs.jsonl", DIR / "lock"
-SETTLE_S = 6              # after a Send, for its own capture to be saved
-BACK_S = 600              # how far before a Send its run reads
-MAX_CAPS = 80             # captures in one step-notes call
 LOOK_BLOCKS = 5           # blocks in one look: in longer lists it overlooks things
-SENDS_A_DAY = 80          # after this many runs in a day, the hourly look does the rest
+BEFORE_MIN = 60           # minutes of earlier notes shown with them, so work cut in two by an update still makes sense
 DAILY_HOUR = 18
 RETRY_S, TRIES = 900, 3   # a run that failed: again after this long, this many times, then its part is passed over
 FEW_BLOCKS = 30           # fewer than this left over from a day are read with the next day's
@@ -87,78 +82,36 @@ def rows(path):
 
 def start(days=7):
     """Starts from now: nothing before it is looked at, except the days the first daily run reads."""
-    now, con = time.time(), db()
+    now = time.time()
+    con = sqlite3.connect(f"file:{M.DB_PATH}?mode=ro", uri=True, timeout=30)
     last = con.execute("select coalesce(max(id), 0) from events").fetchone()[0]
+    con.close()
     st = load()
-    st.update({"since": now, "until": now + days * 86400, "send_to": last, "cap_to": last, "block_to": last})
+    st.update({"since": now, "until": now + days * 86400, "block_to": last})
     st.setdefault("daily_to", 0)
     st.setdefault("list", [])
     save(st)
     return st
 
 
-def db():
-    """Read only: a trial never writes to the recordings."""
-    con = sqlite3.connect(f"file:{M.DB_PATH}?mode=ro", uri=True, timeout=30)
-    con.row_factory = sqlite3.Row
-    return con
-
-
-# ---- when you press Send ------------------------------------------------------------------------------------------
-CHAT = re.compile(r"slack|whatsapp|messages|teams|telegram|signal|discord", re.I)
-CHAT_URL = re.compile(r"(?:x|twitter)\.com/(?:messages|i/chat)|linkedin\.com/messaging|web\.whatsapp\.com|app\.slack\.com|"
-                      r"teams\.microsoft\.com|instagram\.com/direct|messenger\.com", re.I)
-# talking to an AI, a terminal or something being built is not a message to anyone
-NOT_SENT = re.compile(r"^claude$|chatgpt|iterm|terminal|claude\.ai|localhost|127\.0\.0\.1|gemini", re.I)
-SEND_WORD = re.compile(r"\b(?:send|submit|post|reply all|book|confirm)\b", re.I)
-
-
-def is_send(r):
-    """Whether an event is a message going out: a Send button, cmd+enter, or enter in a chat."""
-    app, url = r["app"] or "", r["url"] or ""
-    if NOT_SENT.search(app) or NOT_SENT.search(url) or (not url and "Chrome" in app and "Claude" in (r["title"] or "")):
-        return False
-    if r["kind"] == "click":
-        t = r["target"] or ""
-        return bool(re.match(r"button|pop|menu", t) and SEND_WORD.search(re.sub(r"^\w+ ", "", t)))
-    if r["kind"] == "shortcut":
-        return (r["detail"] or "") in ("cmd+enter", "ctrl+enter", "cmd+return")
-    trig = r["trigger"] or ""
-    return "cmd+enter" in trig or bool(re.search(r"\benter\b", trig) and (CHAT.search(app) or CHAT_URL.search(url)))
-
-
-def sends(con, after, upto=None):
-    """[(id, ts)] of the sends after event `after`, oldest first."""
-    q = ("select id, ts, kind, app, title, url, detail, trigger, target from events where id > ? and id <= ? "
-         "and kind in ('click', 'shortcut', 'capture') order by id")
-    return [(r["id"], r["ts"]) for r in con.execute(q, (after, upto or 1 << 60)) if is_send(r)]
-
-
+# ---- what there is to do ------------------------------------------------------------------------------------------
 def new_blocks(st, day):
     """The day's described blocks that reach past what was looked at."""
     return [dict(b, _day=str(day)) for b in review.read_blocks(day)
             if b.get("first") and (b.get("last") or 0) > st.get("block_to", 0) and b.get("explainer")]
 
 
-def wants(now=None, st=None, con=None):
-    """What there is to do: "send", "hour", "daily" or None. No model is called."""
+def wants(now=None, st=None):
+    """What there is to do: "look", "daily" or None. No model is called."""
     now, st = now or time.time(), st or load()
     if not on(st, now):
         return None
     tried = st.get("tried") or {}
-    ready = lambda k: now - (tried.get(k) or {}).get("at", 0) >= RETRY_S
-    own = con or db()
-    try:
-        today = dt.date.fromtimestamp(now)
-        got = sends(own, st.get("send_to", 0))
-        if got and now - got[-1][1] >= SETTLE_S and (st.get("sends") or {}).get(str(today), 0) < SENDS_A_DAY:
-            return "send"
-    finally:
-        if con is None:
-            own.close()
+    ready = lambda k: now - (tried.get(k) or {}).get("at", 0) >= RETRY_S  # noqa: E731
+    today = dt.date.fromtimestamp(now)
     f = review.blocks_path(today)
-    if ready("hour") and f.exists() and f.stat().st_mtime > st.get("blocks_at", 0) and new_blocks(st, today):
-        return "hour"
+    if ready("look") and f.exists() and f.stat().st_mtime > st.get("blocks_at", 0) and new_blocks(st, today):
+        return "look"
     if dt.datetime.fromtimestamp(now).hour >= DAILY_HOUR and st.get("daily") != str(today) and ready("daily"):
         return "daily"
     return None
@@ -169,10 +122,9 @@ _sum, _sum_lock = {"in": 0, "out": 0, "cost": 0.0}, threading.Lock()
 
 
 def ask(model, system, text, effort=None, cache_system=False, call=None):
-    """workflows.claude, added up for the run it belongs to. The steps, blocks and descriptions made here are kept out
-    of the page's averages of the real ones: they are much smaller."""
+    """workflows.claude, added up for the run it belongs to."""
     r = W.claude(model, system, text, effort=effort, cache_system=cache_system,
-                 call={"split": None, "describe": None, "check changes": "check"}.get(call, call))
+                 call="check" if call == "check changes" else call)
     with _sum_lock:
         _sum["in"] += r[1]
         _sum["out"] += r[2]
@@ -190,7 +142,8 @@ def counted(kind, **more):
 
 
 # ---- the look and the check ---------------------------------------------------------------------------------------
-LOOK_PROMPT = """You watch one person's work, a few minutes at a time, for things their agents could take over. Read the NEW NOTES and list only what is worth keeping:
+LOOK_PROMPT = """You watch one person's work, a few minutes at a time, for things their agents could take over. Read the NEW NOTES and list only what is worth keeping. EARLIER NOTES are the hour before, already read: use them to understand the new ones, and never list something that only they show.
+
 - "fix": they did by hand, their own way, something one of THEIR AGENTS handles: sent their own answer instead of its draft, corrected what it made, did a step it missed. One entry per person, case or item, even when one note holds several.
 - "by hand": a piece of routine work no agent handles, that they would plausibly do again the same way (checking, copying between apps, chasing, replying to the same kind of message, filing). Never one-off thinking, reading, browsing, chatting with an AI, building software or testing it.
 Most stretches have nothing: then give an empty list. Not worth keeping: an agent or workflow running, reading an agent's draft, saying yes to it unchanged, working on the agents themselves or on Delegate.
@@ -198,13 +151,14 @@ Reply with JSON only: {"found": [{"kind": "fix"|"by hand", "agent": "<A number, 
 """
 
 
-def look_text(kn, blocks):
+def look_text(kn, blocks, before=()):
     keys = A._case_keys(kn)
     ws = [f"A{i} {w.get('title') or w['skill']}: {' '.join(str(w.get('about') or '').split())[:260]}"
           + (" · its cases: " + "; ".join(sorted(map(str, keys[w["skill"]]))[:16]) if keys.get(w["skill"]) else "")
           for i, w in enumerate(kn["workflows"])]
     ids = [f"I{i} {x['name']}: {str((x.get('idea') or {}).get('summary') or '')[:110]}" for i, x in enumerate(kn["ideas"])]
     return (LOOK_PROMPT + "\nTHEIR AGENTS\n" + "\n".join(ws) + "\n\nIDEAS SUGGESTED BEFORE\n" + "\n".join(ids)
+            + ("\n\nEARLIER NOTES\n" + "\n".join(A._line(b, {})[:500] for b in before) if before else "")
             + "\n\nNEW NOTES\n" + "\n".join(A._line(b, {})[:900] for b in blocks))
 
 
@@ -225,19 +179,20 @@ def _clean(x, kn, keys):
     return f
 
 
-def look(blocks, kn, src):
-    """-> the finds in these blocks. A few blocks a call, side by side."""
+def look(blocks, kn, before=()):
+    """-> the finds in these blocks. A few blocks a call, side by side. before: the notes just before them."""
     parts = [blocks[i:i + LOOK_BLOCKS] for i in range(0, len(blocks), LOOK_BLOCKS)]
     keys = A._case_keys(kn)
 
-    def one(bs):
-        with_day = bs[0]["_day"]
-        text, _, _, _ = A.claude("haiku", "You reply with JSON only.", look_text(kn, bs), effort="low", call="look")
+    def one(i):
+        bs = parts[i]
+        earlier = (list(before) + blocks[:i * LOOK_BLOCKS])[-12:]
+        text, _, _, _ = A.claude("haiku", "You reply with JSON only.", look_text(kn, bs, earlier), effort="low", call="look")
         got = (A.reply_json(text) or {}).get("found") or []
-        return [dict(f, day=with_day, src=src) for f in (_clean(x, kn, keys) for x in got) if f]
+        return [dict(f, day=bs[0]["_day"]) for f in (_clean(x, kn, keys) for x in got) if f]
     with counted("look", calls=len(parts)):
         with ThreadPoolExecutor(4) as ex:
-            return [f for fs in ex.map(one, parts) for f in fs]
+            return [f for fs in ex.map(one, range(len(parts))) for f in fs]
 
 
 def _minute(f):
@@ -246,7 +201,7 @@ def _minute(f):
 
 
 def same(a, b):
-    """Whether two finds are the same moment, told twice (after the Send, then by the hourly look)."""
+    """Whether two finds are the same moment, told twice: a block that work carries on in is read again."""
     if a["day"] != b["day"] or a.get("skill", "") != b.get("skill", ""):
         return False
     x, y = _minute(a), _minute(b)
@@ -260,7 +215,7 @@ def same(a, b):
     return len(words(ta) & words(tb)) >= 3
 
 
-def keep(found, blocks, kn, sent=None, log=print):
+def keep(found, blocks, kn, log=print):
     """Leave out what is already kept, check the rest that would change an agent, and write them down."""
     old = [f for f in rows(FINDS) if f.get("day") in {x["day"] for x in found}]
     new = []
@@ -285,69 +240,31 @@ def keep(found, blocks, kn, sent=None, log=print):
             f.update({"verdict": "held" if a.get("checked") else "unchecked", "change": c["what"], "now": c.get("now", "")} if c
                      else {"verdict": "dropped", "why": " ".join(w).strip()[:240]})
     for f in new:
-        _append(FINDS, dict(f, found=round(time.time(), 1), **({"after_s": round(time.time() - sent)} if sent else {})))
+        at = _minute(f)
+        late = time.time() - dt.datetime.combine(dt.date.fromisoformat(f["day"]), dt.time()).timestamp() - at * 60 if at is not None else None
+        _append(FINDS, dict(f, found=round(time.time(), 1), **({"after_min": round(late / 60)} if late is not None else {})))
     if new:
         log(f"quick look: {len(new)} found, {sum(f.get('verdict') == 'held' for f in new)} would change an agent")
     return new
 
 
-# ---- the three runs -----------------------------------------------------------------------------------------------
-def notes(con, caps):
-    """These captures as described blocks, without saving anything the Watch page reads."""
-    bundle, _ = W.compress_bundle(caps, W.batch_speech(con, caps))
-    text, _, _, _ = ask(W.STEP_MODEL, W.STEP_PROMPT, bundle, call="send")
-    ids = [r["id"] for r in caps]
-    steps = [s for s in M.canonical_steps(con, ids, logs=[(ids[0], ids[-1], W.STEP_FORMAT + "\n" + text)]) if review._step_ids(s[5])]
-    if not steps:
-        return []
-    blocks, _, _ = review.split_blocks(steps)
-    review.describe_blocks(blocks)
-    day = str(dt.date.fromtimestamp(caps[-1]["ts"]))
-    return [dict(b, _day=day, content_description=b.get("description", "")) for b in blocks if b.get("first")]
-
-
-def _today(day, more=()):
-    return sorted([dict(b, _day=str(day)) for b in review.read_blocks(day) if b.get("first")] + list(more),
-                  key=lambda b: str(b.get("start")))
-
-
-def run_send(st, log=print, upto=None):
-    con = db()
-    try:
-        got = sends(con, st.get("send_to", 0), upto)
-        if not got:
-            return []
-        sent, today = got[-1][1], str(dt.date.fromtimestamp(got[-1][1]))
-        caps = con.execute("select * from events where kind='capture' and layout is not null and id > ? and ts >= ? and id <= ? order by id",
-                           (st.get("cap_to", 0), got[0][1] - BACK_S, upto or 1 << 60)).fetchall()[-MAX_CAPS:]
-        # moved on before anything can fail: the hourly look covers what a failed run would have seen
-        st["send_to"] = max(got[-1][0], caps[-1]["id"] if caps else 0)
-        st["cap_to"] = caps[-1]["id"] if caps else st.get("cap_to", 0)
-        if caps:
-            st["sends"] = {today: (st.get("sends") or {}).get(today, 0) + 1}
-        save(st)
-        if not caps:
-            return []
-        with counted("send", captures=len(caps)):
-            blocks = notes(con, caps)
-    finally:
-        con.close()
-    if not blocks:
-        return []
-    kn = A.known_list()
-    return keep(look(blocks, kn, "send"), _today(dt.date.fromisoformat(today), blocks), kn, sent, log)
-
-
-def run_hour(st, log=print):
+# ---- the two runs -------------------------------------------------------------------------------------------------
+def run_look(st, log=print):
     day = dt.date.today()
     at = review.blocks_path(day).stat().st_mtime
     blocks = new_blocks(st, day)
     if blocks:
-        kn = A.known_list()
-        keep(look(blocks, kn, "hour"), _today(day), kn, log=log)
+        kn, all_ = A.known_list(), [dict(b, _day=str(day)) for b in review.read_blocks(day) if b.get("first")]
+        keep(look(blocks, kn, earlier(all_, blocks)), all_, kn, log=log)
         st["block_to"] = max(b["last"] for b in blocks)
     st["blocks_at"] = at
     save(st)
+
+
+def earlier(all_, new):
+    """The blocks of the BEFORE_MIN minutes before the new ones."""
+    first, t = min(b["first"] for b in new), A._hm(new[0].get("start"))
+    return [b for b in all_ if b["first"] < first and (t is None or (A._hm(b.get("end")) or 0) >= t - BEFORE_MIN)]
 
 
 RULE = """An agent runs again and again, on an event or at a time, and hands something back to check or approve. Suggest one only for a job the person did by hand at least 3 times on at least 2 different days. One agent per job, named by its job. Not agents: one-off research, idle browsing, building or testing software, chatting with an AI, anything an agent they HAVE already does."""
@@ -467,7 +384,7 @@ def run(kind, log=print):
         if not on(st):
             return False
         try:
-            {"send": run_send, "hour": run_hour, "daily": run_daily}[kind](st, log)
+            {"look": run_look, "daily": run_daily}[kind](st, log)
         except Exception as e:  # noqa: BLE001
             st = load()
             t = (st.get("tried") or {}).get(kind) or {}
@@ -475,7 +392,7 @@ def run(kind, log=print):
             st.setdefault("tried", {})[kind] = {"at": time.time(), "n": n, "why": str(e)[:200]}
             if n >= TRIES:                                    # passed over, so it never tries the same thing for ever
                 st["tried"][kind]["n"] = 0
-                if kind == "hour":
+                if kind == "look":
                     bs = new_blocks(st, dt.date.today())
                     st["block_to"] = max([b["last"] for b in bs] + [st.get("block_to", 0)])
                 elif kind == "daily":
@@ -492,17 +409,17 @@ def run(kind, log=print):
 def report(out=print):
     st, fs, rs = load(), rows(FINDS), rows(RUNS)
     out(f"{'On' if on(st) else 'Off'}" + (f", {dt.datetime.fromtimestamp(st['since']):%d %b %H:%M} to {dt.datetime.fromtimestamp(st['until']):%d %b %H:%M}" if st.get("since") else ""))
-    for k in ("send", "look", "check", "daily"):
+    for k in ("look", "check", "daily"):
         r = [x for x in rs if x["kind"] == k]
         if r:
             out(f"  {k:6} {len(r):4} runs · {sorted(x['s'] for x in r)[len(r) // 2]:.0f}s typical · ${sum(x['cost'] for x in r):.2f}")
-    s = sorted(f["after_s"] for f in fs if f.get("after_s"))
+    s = sorted(f["after_min"] for f in fs if f.get("after_min") is not None)
     if s:
-        out(f"  found {s[len(s) // 2]}s after Send, typically; {s[-1]}s at most")
+        out(f"  found {s[len(s) // 2]} minutes after it was done, typically; {s[-1]} at most")
     out("\nChanges to agents")
     for f in fs:
         if f.get("skill"):
-            out(f"  [{f.get('verdict')}] {f['day']} {f['at']} {f['skill']} ({f['src']}): {f.get('change') or f['did']}" + (f"  ({f['why']})" if f.get("why") else ""))
+            out(f"  [{f.get('verdict')}] {f['day']} {f['at']} {f['skill']}: {f.get('change') or f['did']}" + (f"  ({f['why']})" if f.get("why") else ""))
     out("\nJobs worth an agent")
     for x in st.get("list") or []:
         if x.get("ready"):
@@ -523,7 +440,7 @@ if __name__ == "__main__":
         s["until"] = time.time()
         save(s)
         print("off")
-    elif a[0] in ("send", "hour", "daily"):
+    elif a[0] in ("look", "daily"):
         run(a[0])
     else:
         report()

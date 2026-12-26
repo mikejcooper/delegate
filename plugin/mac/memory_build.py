@@ -108,14 +108,13 @@ def true_time(written, first_ts, last_ts, next_ts=None):
     return hhmm(first_ts, True) + ("" if first_ts == last_ts else "–" + hhmm(last_ts, True))
 
 
-def canonical_steps(con, cap_ids, logs=None):
+def canonical_steps(con, cap_ids):
     """Haiku's notes for the day, one set per batch (no duplicates from re-runs), as
     (time, where, action_description, content_description, objects, captures). Older notes are read into the same
-    shape (v2: no content_description; before that: where = app, no objects). Ids that the captures' URLs and window titles give are added to objects.
-    logs: notes that aren't saved, [(first id, last id, text)], instead of the saved ones (quick.py)."""
+    shape (v2: no content_description; before that: where = app, no objects). Ids that the captures' URLs and window titles give are added to objects."""
     import objects as I
     out = []
-    for first, last, log in logs or covered_logs(con, cap_ids[0], cap_ids[-1]):
+    for first, last, log in covered_logs(con, cap_ids[0], cap_ids[-1]):
         v3 = log.startswith("#steps v3")
         v2 = v3 or log.startswith("#steps v2")
         for l in (l.strip() for l in log.splitlines()):
@@ -468,8 +467,23 @@ def type_colour(kind, name):
 
 FLUSH_AFTER_S = 15 * 60          # send what has built up once the oldest unsent capture is this old
 SPEECH_LAG_S = 3 * 60            # captures this recent wait: what was said then isn't text yet (audio.py)
+QUICK_S = 10 * 60                # while a trial of the quick look is on (quick.py): notes and blocks this often
 LOCK = threading.Lock()          # the live tick and the evening refresh never write memory at the same time
 STATUS = DATA_DIR / "memory_status.json"
+
+
+def quick_on(now=None):
+    """Whether a trial of the quick look is on: until when is in its state file."""
+    try:
+        return (json.loads((DATA_DIR / "quick" / "state.json").read_text()).get("until") or 0) > (now or time.time())
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
+
+
+def flush_after():
+    """How old the oldest unsent capture gets before a small batch goes. The last minutes always wait for their speech,
+    so with a trial on, a batch every QUICK_S means one that starts this long ago."""
+    return QUICK_S + SPEECH_LAG_S if quick_on() else FLUSH_AFTER_S
 
 
 def day_rows(con, day):
@@ -485,7 +499,7 @@ def done_to_of(con, rows):
 
 def flush(con, day, log=print, final=False):
     """Send unsent captures to Haiku: in batches of BUNDLE_SIZE, plus a smaller batch once the oldest
-    unsent capture is FLUSH_AFTER_S old (or always, when final). Each batch starts where the last ended.
+    unsent capture is flush_after() old (or always, when final). Each batch starts where the last ended.
     Returns (batches sent, captures still waiting)."""
     from workflows import step_log
     rows = day_rows(con, day)
@@ -503,9 +517,9 @@ def flush(con, day, log=print, final=False):
         todo = ready
     else:
         waiting_extra = 0
-    sent = 0
+    sent, after = 0, flush_after()
     while todo:
-        if len(todo) < BUNDLE_SIZE and not final and time.time() - todo[0]["ts"] < FLUSH_AFTER_S:
+        if len(todo) < BUNDLE_SIZE and not final and time.time() - todo[0]["ts"] < after:
             break
         step_log(con, todo[:BUNDLE_SIZE], log)
         todo = todo[BUNDLE_SIZE:]
@@ -517,7 +531,7 @@ def write_status(waiting, oldest=None):
     """memory_status.json, written every tick: captures not yet reviewed, and how old the oldest of them is (minutes),
     so the Watch tab can say when memory is behind instead of showing the last good count."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    st = {"updated": time.time(), "waiting": waiting, "flush_after_min": FLUSH_AFTER_S // 60}
+    st = {"updated": time.time(), "waiting": waiting, "flush_after_min": flush_after() // 60}
     if waiting and oldest:
         st["oldest_min"] = int((time.time() - oldest) // 60)
     tmp = STATUS.with_suffix(".tmp")

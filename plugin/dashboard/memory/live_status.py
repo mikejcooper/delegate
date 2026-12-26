@@ -18,6 +18,7 @@ from pathlib import Path
 
 TOPICS_FIRST = 30 * 60   # a day's first topics: once the first blocks are in
 TOPICS_EVERY = 3600      # auto.py: then the blocks, topics and the day's summary come every hour, when there is something new
+QUICK_EVERY = 600        # and the blocks and topics this often while a trial of the quick look is on (mac/quick.py)
 RUN_MAX = 15 * 60        # an update "running" for longer than this was cut off (a restart)
 
 
@@ -62,8 +63,15 @@ def live(now=None, data_dir=None):
     done, failed = num(up.get("last")) or num(day.get("last")), num(up.get("failed"))   # auto_state's: before day_update.json had one
     running = 0 <= now - num(up.get("running")) < RUN_MAX
     out["update"] = "running" if running else "asked" if (DATA_DIR / "catchup").exists() else "failed" if failed > done else ""
+    every = TOPICS_EVERY
+    if done:
+        try:
+            if num(json.loads((DATA_DIR / "quick" / "state.json").read_text()).get("until")) > now:
+                every, done = QUICK_EVERY, max(done, num(up.get("topics")))
+        except (OSError, ValueError, AttributeError):
+            pass
     out["updated_at"] = done or None
-    out["next_at"] = max(done, num(day.get("last"))) + TOPICS_EVERY if done else None
+    out["next_at"] = max(done, num(day.get("last"))) + every if done else None
     try:   # memory's own tick (memory_build.write_status): captures not reviewed yet, and how far behind it is
         ms = json.loads((DATA_DIR / "memory_status.json").read_text()) or {}
     except (OSError, ValueError):
