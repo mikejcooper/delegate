@@ -151,7 +151,10 @@ Top to bottom, for one workflow (`?w=<id>`):
    import): **Overview** · **Playbook** · **Connections** · **Analytics** · **Share** · **More ▾** (**Versions N**,
    **Helper**; the version link in the header opens Versions too). It is one fixed list for every workflow (`pageTabs` in
    `workflow-viewer.html`; `tests/test_page_tabs.py`): only **Connections** depends on the workflow (no accounts, no tab),
-   and a tab with nothing in it yet says so. Change it there, for all of them, never for one workflow. The Overview's **more →** goes to the **Playbook**, which starts with
+   and a tab with nothing in it yet says so. Change it there, for all of them, never for one workflow. **Analytics**
+   (`analTab`; `tests/test_agent_analytics.py`) is drawn like the Analytics page, for this workflow alone: what it spent, split into running
+   and building, spend by day, and one list that switches between its runs and the changes asked for (days picked on
+   the chart, by clicking or dragging, are added up in the figures and the list), over 7 days, 30 days or all time (the default). Tries and tests are always left out. The Overview's **more →** goes to the **Playbook**, which starts with
    the same sentence (**← less** goes back), then has two parts. **Where the data comes from**: a line per account it
    uses, what it reads there and whether it's connected. **The rules it follows**: by step, each with one label, where the
    rule came from and the version that added it (`2 cases, 2 and 4 Dec · v1`, `You decided · v1`, `1 run · v2`; amber for

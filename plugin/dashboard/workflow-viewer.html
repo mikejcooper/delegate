@@ -826,25 +826,40 @@ button.kp-r{width:100%;font:inherit;font-size:13.5px;text-align:left;border:0;bo
 .stabs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 14px;border:1px solid var(--bd);border-radius:10px;background:none;font:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
 .stabs button b{font-size:14px;font-weight:600}.stabs button span{font-size:12px}
 .stabs button:hover{color:var(--fg)}.stabs button[aria-selected=true]{color:var(--fg);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
-.an{--an1:#257de0;--an2:#f47230}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .an{--an1:#338ced;--an2:#e76624}}
-:root[data-theme=dark] .an{--an1:#338ced;--an2:#e76624}
+.an{--an1:#257de0;--an2:#f47230;--an-soft:#f1efea;--an-on:var(--card)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .an{--an1:#338ced;--an2:#e76624;--an-soft:#2c2c29;--an-on:#45453f}}
+:root[data-theme=dark] .an{--an1:#338ced;--an2:#e76624;--an-soft:#2c2c29;--an-on:#45453f}
 .an a{color:var(--acc);text-decoration:none}.an a:hover{text-decoration:underline}
-.an-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:6px 0 18px}
-.an-k{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
-.an-k span{font-size:12.5px;color:var(--mut)}.an-k.tot{background:var(--soft)}
-.an-k span i,.an-d{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.an-ks+.an-ks{margin-top:-8px}.an-k b{font-size:22px;font-variant-numeric:tabular-nums}.an-k small{font-size:12px;color:var(--mut)}
-.an-lg{display:flex;gap:14px;font-size:12.5px;color:var(--mut);margin:0 0 6px}.an-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.an-ch{width:100%;height:140px;display:block}.an-ax{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:-12px}
-.an h3 .an-n{margin-left:8px;font-size:12px;font-weight:600;color:var(--mut)}
-.an-tw{overflow-x:auto}.an-t{width:100%;border-collapse:collapse;font-size:13.5px}
-.an-t th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--bd)}
-.an-t td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}.an-t .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.an-t td:first-child{white-space:nowrap;color:var(--mut)}
+.an-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 16px;font-size:13px}.an-top .an-sg{margin-left:auto}
+.an-sg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--bd);border-radius:9px;background:var(--an-soft)}
+.an-sg button{height:28px;padding:0 11px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.an-sg button[aria-pressed=true]{background:var(--an-on);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.an button:focus-visible,.an a:focus-visible{outline:2px solid var(--an1);outline-offset:2px}
+.an-ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.an-k{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}.an-k.tot{background:var(--an-soft)}
+.an-k span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.an-k span i{flex:none;width:9px;height:9px;border-radius:3px}
+.an-k b{display:block;margin-top:2px;font-size:24px;line-height:1.4;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.an-cd{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;margin:0 0 16px}
+.an-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.an-h h3{margin:0;font-size:15px}.an-h>span{margin-left:auto;font-size:12.5px;color:var(--mut)}
+.an-ch{position:relative;height:180px;margin:0 0 0 38px}.an-g{position:absolute;left:0;right:0;height:1px;background:var(--bd)}
+.an-g span{position:absolute;right:100%;top:-8px;margin-right:8px;font-size:11px;line-height:16px;color:var(--mut)}
+.an-ds{position:absolute;inset:0;display:flex}
+.an-ds button{flex:1 1 0;min-width:0;height:100%;padding:0;border:0;border-radius:6px 6px 0 0;display:flex;flex-direction:column-reverse;align-items:center;gap:2px;background:transparent;cursor:pointer}
+.an-ds button:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}.an-ds button[aria-pressed=true],.an-ds button.sel{background:var(--selb)}.an-ds{user-select:none}
+.an-ds.pick button[aria-pressed=false]:not(.sel) i{opacity:.35}
+.an-ds i{flex:none;width:64%;max-width:40px}.an-ds i:last-child{border-radius:4px 4px 0 0}
+.an-ax{display:flex;height:18px;margin:6px 0 0 38px;font-size:11px;color:var(--mut)}.an-ax span{flex:1 1 0;min-width:0;display:flex;justify-content:center;white-space:nowrap}.an-ax span:last-child{justify-content:flex-end}
+.an-nt{margin:12px 0 0;font-size:12.5px;color:var(--mut)}.an-no{margin:0;padding:24px 0;text-align:center;color:var(--mut)}
+.an-dy{min-height:30px;padding:0 12px;border:1px solid var(--acc);border-radius:15px;background:var(--selb);color:var(--acc);font-size:12.5px;font-weight:600;cursor:pointer}
+.an-mo{height:32px;margin-top:10px;padding:0 12px;border:1px solid var(--bd2);border-radius:8px;background:var(--card);font-size:12.5px;font-weight:500;cursor:pointer}.an-mo:hover{background:var(--soft)}
+@media (max-width:600px){.an-ks{gap:8px}.an-k{padding:12px}.an-k b{font-size:19px}.an-cd{padding:14px}.an-ax .o{visibility:hidden}}
+.an-tw{overflow-x:auto}.an-t{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
+.an-t th,.an-t td{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:left}.an-t tbody tr:last-child>*{border-bottom:0}
+.an-t thead th{padding:8px 10px;font-size:12px;font-weight:600;color:var(--mut)}.an-t tbody th{font-weight:500;overflow-wrap:anywhere}.an-t tbody th a{color:inherit}
+.an-t td{white-space:nowrap;color:var(--mut)}.an-t .n{text-align:right;font-variant-numeric:tabular-nums}
 .an-l{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:0 8px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:inherit;font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
 .an-l:hover{background:var(--soft)}.an-l i{font-style:normal;transition:transform .15s}.an-l[aria-expanded=true] i{transform:rotate(90deg)}
-.an-t tr.li td{background:var(--soft)}.an-t tr.li td:nth-child(2){padding-left:24px}
+.an-t tr.li>*{background:var(--soft)}.an-t tr.li th{padding-left:28px}
 .an-c{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--soft);border:1px solid var(--bd);font-size:11.5px;color:var(--mut)}
 .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--bd);margin:2px 0 4px;overflow-x:auto}
 .ptabs button{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
@@ -4663,56 +4678,101 @@ function cxWTabs(v,runs,home){var w=UI.wtab||"how",C=casesOf(v),op=C?C.cases.fil
   var b=function(id,l,n,y,att){var on=w===id;return'<button type="button" role="tab" class="cx-wt'+(on?" on":"")+'" aria-selected="'+on+'" '+(att||'data-wtab="'+id+'"')+">"+l+(n!=null?'<small class="cx-wn'+(y?" y":"")+'">'+n+"</small>":"")+"</button>"};
   return'<div class="cx-wts" role="tablist" aria-label="Live work">'+b("how","How it works",null,false,w==="how"&&!home?'data-cxhome="1" title="Back to every run and kind"':"")+
     (C?b("cases",cN(v,1,1),op.length,ny):"")+b("runs","Activity",(function(){var g={};(runs||[]).forEach(function(r){var rb=B.runs.filter(function(z){return z.id===r.run})[0]||{};g[rb.batch||r.run]=1});return Object.keys(g).length})())+"</div>"}
-/* Analytics: what this workflow cost and how its runs went, from the board's analytics.json (the Analytics tab's data):
-   running it (its real runs; tries and tests shown apart) and changing it (editing turns that named it) */
-var AN=null,ANbusy=false,ANopen={};   /* ANopen: the loop runs opened to show their items */
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-anloop]");if(!b)return;var k=b.dataset.anloop;ANopen[k]=!ANopen[k];render();
-  var n=[].filter.call(document.querySelectorAll("[data-anloop]"),function(x){return x.dataset.anloop===k})[0];if(n)n.focus()});
+/* Analytics: what this workflow cost and how its runs went, from the board's analytics.json, drawn like the Analytics tab:
+   three figures (spent, running it, building it), spend by day, and one list that switches between its runs and the
+   changes asked for. Real use only: tries and tests are left out. Days picked on the
+   chart (each click adds or drops one, a drag adds every day it crosses, as on the Analytics tab) are added up: the
+   figures and the list are then for those days. */
+var AN=null,ANbusy=false,ANopen={},   /* ANopen: the loop runs opened to show their items */
+  ANs={period:0,list:"runs",days:{},more:false,view:""};   /* period: days, 0 = all time (kept); the rest starts again on another agent */
+try{ANs.period=+localStorage.getItem("analytics.agent.period")||0}catch(e){}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-anloop],[data-anset]");if(!b)return;
+  var at=b.dataset.anloop!=null?"anloop":"anset",k=b.dataset[at];
+  if(at==="anloop")ANopen[k]=!ANopen[k];
+  else{var i=k.indexOf(":"),w=k.slice(0,i),x=k.slice(i+1);
+    if(w==="period"){ANs.period=+x;ANs.days={};ANs.more=false;try{localStorage.setItem("analytics.agent.period",x)}catch(e){}}
+    else if(w==="list"){ANs.list=x;ANs.more=false}
+    else if(w==="day"){if(ANs.days[x])delete ANs.days[x];else anPick([b]);ANs.more=false}
+    else if(w==="clear"){ANs.days={};ANs.more=false}
+    else if(w==="more")ANs.more=!ANs.more}
+  render();
+  var n=[].filter.call(document.querySelectorAll("[data-"+at+"]"),function(x){return x.dataset[at]===k})[0];if(n)n.focus({preventScroll:true})});
+/* adds these days' bars to the pick; the first pick opens the list that has something in it */
+function anPick(bs){var first=!Object.keys(ANs.days).length,has=bs.map(function(b){return b.dataset.anlist});
+  bs.forEach(function(b){ANs.days[b.dataset.anset.slice(4)]=1});
+  if(first&&has.indexOf(ANs.list)<0)ANs.list=has.filter(Boolean)[0]||ANs.list}
+/* a drag with the mouse; one that ends on the day it began is a click, handled above */
+var ANdrag=null;
+document.addEventListener("pointerdown",function(ev){var b=ev.pointerType==="mouse"&&ev.button===0&&ev.target.closest&&ev.target.closest(".an-ds button");
+  ANdrag=b?{bs:[].slice.call(b.parentNode.children),a:b,b:b}:null});
+function anSpan(){var i=ANdrag.bs.indexOf(ANdrag.a),j=ANdrag.bs.indexOf(ANdrag.b);return ANdrag.bs.slice(Math.min(i,j),Math.max(i,j)+1)}
+document.addEventListener("pointermove",function(ev){if(!ANdrag)return;var b=ev.target.closest&&ev.target.closest(".an-ds button");if(!b||b===ANdrag.b||ANdrag.bs.indexOf(b)<0)return;
+  ANdrag.b=b;var s=anSpan();ANdrag.bs.forEach(function(x){x.classList.toggle("sel",s.indexOf(x)>=0)})});
+document.addEventListener("pointerup",function(){if(!ANdrag)return;var s=anSpan(),moved=ANdrag.a!==ANdrag.b;ANdrag=null;if(moved){anPick(s);ANs.more=false;render()}});
+document.addEventListener("pointercancel",function(){if(ANdrag)ANdrag.bs.forEach(function(x){x.classList.remove("sel")});ANdrag=null});
 function anLoad(){if(ANbusy)return;ANbusy=true;fetch("analytics.json?ts="+Date.now()).then(function(r){return r.json()}).then(function(d){AN=d;ANbusy=false;if(UI.tab==="analytics")render()}).catch(function(){ANbusy=false;AN={err:1};if(UI.tab==="analytics")render()})}
 function analTab(v){
   if(!AN){anLoad();return'<div class="an"><p class="hsub">Reading the costs…</p></div>'}
   if(AN.err)return'<div class="an"><p class="hsub">Couldn\u2019t read the costs. Is the board running?</p></div>';
-  var $=function(x){return x<0.005?"$0":x<10?"$"+x.toFixed(2):"$"+Math.round(x).toLocaleString("en")},
-    dur=function(s){return s==null?"\u2013":s<60?s+" s":s<3600?Math.floor(s/60)+" min "+(s%60?s%60:""):Math.round(s/360)/10+" h"},
-    ds=function(k){return new Date(k+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
+  if(ANs.view!==v.id){ANs.view=v.id;ANs.days={};ANs.more=false;ANs.list="runs"}
+  var $=function(x){return"$"+(x>=1000?Math.round(x).toLocaleString("en"):x>=100?x.toFixed(0):x.toFixed(2))},
+    dur=function(s){return s==null?"\u2013":s<60?s+" s":s<3600?Math.floor(s/60)+" min"+(s%60?" "+s%60:""):Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min"},
+    date=function(k){return new Date(k+"T12:00:00")},
+    iso=function(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")},
+    ds=function(k){return date(k).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})},
+    sum=function(a,f){return a.reduce(function(s,x){return s+f(x)},0)},cost=function(r){return r.usd||0},
+    some=function(n,w){return n+" "+w+(n===1?"":"s")},
+    seg=function(set,on,txt){return'<button type="button" data-anset="'+set+'" aria-pressed="'+on+'">'+txt+"</button>"};
   /* this workflow under any name it has had: its skill, its earlier one, or its name in another category (workflow-new-… while it was built) */
   var mine=function(n){n=String(n||"");return n===v.skill||n===v.history_skill||n===v.id||n.replace(/^workflow-[a-z0-9]+-/,"")===v.id};
   var all=(AN.runs||[]).filter(function(r){return mine(r.skill)}),real=all.filter(function(r){return r.mode==="real"}),
     ed=(AN.edits||[]).filter(function(e){return(e.workflows||[]).some(mine)}).map(function(e){return{day:e.day,usd:e.usd/e.workflows.length,what:e.what}});
-  var runUsd=0,testUsd=0;all.forEach(function(r){if(r.usd!=null){if(r.mode==="real")runUsd+=r.usd;else testUsd+=r.usd}});
-  var edUsd=ed.reduce(function(a,e){return a+e.usd},0),priced=real.filter(function(r){return r.usd!=null}),
-    secs=real.map(function(r){return r.secs}).filter(function(x){return x!=null}).sort(function(a,b){return a-b}),nu=real.filter(function(r){return r.ended==="needs_you"}).length;
-  var kpi=function(k,val,sub,c,cls){return'<div class="an-k'+(cls?" "+cls:"")+'"><span>'+(c?'<i style="background:'+c+'"></i>':"")+k+'</span><b>'+val+"</b><small>"+sub+"</small></div>"},
-    tot=runUsd+edUsd,pc=function(x){return tot?" \u00b7 "+Math.round(x/tot*100)+"%":""};
-  var h='<div class="an"><p class="hsub">At API list prices, tests left out · <a href="analytics.html">All agents \u2197</a></p>'+
-    /* what it cost, split: running it, and building and editing it */
-    '<div class="an-ks">'+kpi("Spent",$(tot),"all time","","tot")+
-    kpi("Running it"+pc(runUsd),$(runUsd),real.length+" run"+(real.length===1?"":"s")+(priced.length?" \u00b7 "+$(runUsd/priced.length)+" a run"+(priced.length<real.length?", "+priced.length+" of "+real.length+" priced":""):"")+(function(){var u=0,n=0;priced.forEach(function(r){if((r.items||[]).length){u+=r.usd;n+=r.items.length}});return n?" \u00b7 "+$(u/n)+" an item":""})(),"var(--an1)")+
-    kpi("Building & editing"+pc(edUsd),$(edUsd),ed.length?ed.length+" request"+(ed.length===1?"":"s")+" to make or change it":"none costed yet","var(--an2)")+"</div>"+
-    /* how its runs go */
-    '<div class="an-ks">'+kpi("Runs",real.length,all.length>real.length?(all.length-real.length)+" tries and tests besides":"real runs")+
-    kpi("Needed you",real.length?Math.round(nu/real.length*100)+"%":"\u2013",nu+" of "+real.length+" runs")+
-    kpi("Usual time",dur(secs.length?secs[secs.length>>1]:null),"middle run")+"</div>";
-  /* the last 30 days: running it (real runs) and changing it, a bar per day */
-  var today=new Date((AN.today||"")+"T12:00:00"),D=[],by={};
-  for(var i=29;i>=0;i--){var d=new Date(today);d.setDate(d.getDate()-i);var k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");by[k]={k:k,run:0,ed:0,n:0};D.push(by[k])}
-  real.forEach(function(r){var x=by[r.day];if(x){x.n++;x.run+=r.usd||0}});ed.forEach(function(e){var x=by[e.day];if(x)x.ed+=e.usd});
-  var mx=Math.max.apply(null,D.map(function(x){return x.run+x.ed}).concat([0.01])),W=600,H=120,bw=W/30;
-  var bars=D.map(function(x,i){var y0=H,out="",segs=[["run","var(--an1)"],["ed","var(--an2)"]].filter(function(c){return x[c[0]]>0});
-    segs.forEach(function(c,m){var hh=Math.max(1,x[c[0]]/mx*(H-6))-(m?2:0),top=m===segs.length-1,r=top?Math.min(3,hh):0,bx=i*bw+bw*.18,w=bw*.64;y0-=hh+(m?2:0);
-      out+='<path fill="'+c[1]+'" d="M'+bx+","+(y0+hh)+"V"+(y0+r)+(r?"q0,-"+r+" "+r+",-"+r+"h"+(w-2*r)+"q"+r+",0 "+r+","+r:"h"+w)+"V"+(y0+hh)+'z"/>'});
-    return'<g><title>'+ds(x.k)+": "+x.n+" run"+(x.n===1?"":"s")+", "+$(x.run)+" running"+(x.ed?", "+$(x.ed)+" building & editing":"")+'</title><rect x="'+i*bw+'" y="0" width="'+bw+'" height="'+H+'" fill="transparent"/>'+out+"</g>"}).join("");
-  h+='<section class="kgrp"><h3>Last 30 days</h3><div class="an-lg"><span><i style="background:var(--an1)"></i>Running it</span><span><i style="background:var(--an2)"></i>Building & editing</span></div>'+
-    '<svg class="an-ch" viewBox="0 0 '+W+" "+(H+16)+'" preserveAspectRatio="none" role="img" aria-label="Spend by day, last 30 days">'+'<line x1="0" x2="'+W+'" y1="'+H+'" y2="'+H+'" stroke="var(--bd)"/>'+bars+"</svg>"+
-    '<div class="an-ax"><span>'+ds(D[0].k)+"</span><span>"+ds(D[29].k)+"</span></div></section>";
-  var EN={done:"Done",needs_you:"Needed you",failed:"Failed",running:"Running"};
-  h+='<section class="kgrp"><h3><i class="an-d" style="background:var(--an2)"></i>Building & editing<span class="an-n">'+$(edUsd)+"</span></h3>"+(ed.length?'<div class="an-tw"><table class="an-t"><tr><th>Day</th><th>What was asked</th><th class="n">Cost</th></tr>'+
-    ed.slice().reverse().map(function(e,j){return"<tr><td>"+esc(ds(e.day))+"</td><td>"+esc(e.what||"\u2013")+'</td><td class="n">'+$(e.usd)+"</td></tr>"}).join("")+"</table></div>"
-    :'<p class="hsub">No changes to it have been costed yet.</p>')+"</section>";
-  h+='<section class="kgrp"><h3><i class="an-d" style="background:var(--an1)"></i>Runs<span class="an-n">'+all.length+"</span></h3>"+(all.length?'<div class="an-tw"><table class="an-t"><tr><th>When</th><th>Run</th><th>Ended</th><th class="n">Took</th><th class="n">Cost</th><th></th></tr>'+
-    all.slice().reverse().slice(0,30).reduce(function(a,r){return a.concat([r],ANopen[r.run]?(r.items||[]).map(function(x){return Object.assign({sub:1},x)}):[])},[]).map(function(r){return"<tr"+(r.sub?' class="li"':"")+"><td>"+esc(ds(r.day))+" "+esc(r.at||"")+"</td><td>"+esc(r.label||"\u2013")+((r.items||[]).length?'<button type="button" class="an-l" data-anloop="'+esc(r.run)+'" aria-expanded="'+!!ANopen[r.run]+'"><i aria-hidden="true">\u203a</i>'+r.items.length+" item"+(r.items.length===1?"":"s")+"</button>":"")+(r.mode!=="real"&&!r.sub?'<span class="an-c">'+(r.mode==="try"?"try":"test")+"</span>":"")+"</td><td>"+(EN[r.ended]||esc(r.ended))+'</td><td class="n">'+dur(r.secs)+'</td><td class="n">'+(r.usd!=null?$(r.usd):"\u2013")+'</td><td class="n">'+(r.wf?'<a href="workflows.html?item='+encodeURIComponent(r.wf)+'">Open \u2197</a>':r.flow?'<a href="workflow-viewer.html?w='+encodeURIComponent(r.flow)+"&run="+encodeURIComponent(r.run)+'">Open \u2197</a>':"")+"</td></tr>"}).join("")+"</table></div>"+(all.some(function(r){return ANopen[r.run]})?'<p class="hsub">Each item\u2019s cost is an even share of its run\u2019s.</p>':"")+(all.length>30?'<p class="hsub">The newest 30 of '+all.length+".</p>":"")
-    :'<p class="hsub">No runs yet.</p>')+"</section>";
-  return h+(testUsd?'<p class="hsub">Tries and tests cost '+$(testUsd)+" more, not counted above.</p>":"")+"</div>"}
+  /* the days shown: the last 7 or 30, or since its first run or change (a week at least) */
+  var today=date(AN.today||iso(new Date())),back=function(n){var d=new Date(today);d.setDate(d.getDate()-n);return iso(d)},
+    first=real.concat(ed).reduce(function(m,x){return x.day<m?x.day:m},back(6)),from=ANs.period?back(ANs.period-1):first;
+  var inP=function(x){return x.day>=from},runs=real.filter(inP),chg=ed.filter(inP),D=[],by={};
+  for(var d=date(from);iso(d)<=iso(today);d.setDate(d.getDate()+1)){var k=iso(d);D.push(by[k]={k:k,run:0,ed:0,n:0})}
+  runs.forEach(function(r){var x=by[r.day];if(x){x.n++;x.run+=cost(r)}});chg.forEach(function(e){var x=by[e.day];if(x)x.ed+=e.usd});
+  /* the days picked, and what they add up to (every day shown, when none is) */
+  var pick=D.filter(function(x){return ANs.days[x.k]}),n=pick.length,hit=function(x){return!n||!!ANs.days[x.day]},
+    picked=!n?"":n===1?ds(pick[0].k):D.indexOf(pick[n-1])-D.indexOf(pick[0])===n-1?ds(pick[0].k)+" \u2013 "+ds(pick[n-1].k):n<4?pick.map(function(x){return ds(x.k)}).join(" + "):n+" days";
+  var runUsd=sum(runs.filter(hit),cost),edUsd=sum(chg.filter(hit),cost),noCost=runs.filter(function(r){return r.usd==null}).length;
+  var kpi=function(k,val,c){return'<div class="an-k'+(c?"":" tot")+'"><span>'+(c?'<i style="background:'+c+'"></i>':"")+k+"</span><b>"+$(val)+"</b></div>"};
+  var h='<div class="an"><div class="an-top"><a href="analytics.html">Compare all agents</a><div class="an-sg" role="group" aria-label="Period">'+
+    [[7,"7 days"],[30,"30 days"],[0,"All time"]].map(function(p){return seg("period:"+p[0],ANs.period===p[0],p[1])}).join("")+"</div></div>"+
+    '<div class="an-ks">'+kpi("Spent"+(n?" \u00b7 "+some(n,"day"):""),runUsd+edUsd)+kpi("Running",runUsd,"var(--an1)")+kpi("Building",edUsd,"var(--an2)")+"</div>";
+  /* spend by day; the scale never drops below $1, so a cent doesn't draw as a full bar */
+  var step=function(x){var p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p},
+    mx=Math.max.apply(null,D.map(function(x){return x.run+x.ed}).concat([1])),st=step(mx/4),top=Math.ceil(mx/st-1e-9)*st,grid="";
+  for(var g=0;g<=top+1e-9;g+=st)grid+='<div class="an-g" style="bottom:'+g/top*100+'%"><span>$'+(+g.toFixed(2))+"</span></div>";
+  var every=Math.ceil(D.length/8);
+  var bars=D.map(function(x){var on=!!ANs.days[x.k],lb=ds(x.k)+": "+some(x.n,"run")+", "+$(x.run)+" running, "+$(x.ed)+" building";
+    return'<button type="button" data-anset="day:'+x.k+'"'+(x.n?' data-anlist="runs"':x.ed?' data-anlist="changes"':"")+' aria-pressed="'+on+'" aria-label="'+lb+'" title="'+lb+'">'+
+      [[x.run,"var(--an1)"],[x.ed,"var(--an2)"]].filter(function(c){return c[0]>0}).map(function(c,i){return'<i style="background:'+c[1]+";height:max(2px,calc("+c[0]/top*100+"% - "+(i?2:0)+'px))"></i>'}).join("")+"</button>"}).join("");
+  var axis=D.map(function(x,i){var n=D.length-1-i;return"<span"+(n/every%2?' class="o"':"")+">"+(n%every?"":date(x.k).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+"</span>"}).join("");
+  h+='<section class="an-cd"><div class="an-h"><h3>Spend by day</h3><span>Click or drag across days to add them up</span></div>'+
+    '<div class="an-ch">'+grid+'<div class="an-ds'+(n?" pick":"")+'" role="group" aria-label="Spend by day">'+bars+'</div></div><div class="an-ax" aria-hidden="true">'+axis+"</div>"+
+    '<p class="an-nt">API list prices, not what a subscription costs you.'+(noCost?" "+noCost+" of "+some(runs.length,"run")+(noCost===1?" has":" have")+" no recorded cost.":"")+"</p></section>";
+  /* the list: its runs, or what was asked for when it was built and changed (the same request again that day is one row) */
+  var newest=function(a,b){return(b.day+(b.at||"")).localeCompare(a.day+(a.at||""))},
+    lr=runs.filter(hit).sort(newest),lc=chg.filter(hit).reverse().sort(newest),onRuns=ANs.list==="runs",
+    EN={needs_you:"Needed you",failed:"Failed",running:"Running"},chip=function(x){return x?'<span class="an-c">'+x+"</span>":""},
+    secs=lr.map(function(r){return r.secs}).filter(function(x){return x!=null}).sort(function(a,b){return a-b}),nu=lr.filter(function(r){return r.ended==="needs_you"}).length;
+  var rows=onRuns?lr:lc.reduce(function(a,e){var p=a[a.length-1];if(p&&p.day===e.day&&p.what===e.what){p.usd+=e.usd;p.n++}else a.push({day:e.day,what:e.what,usd:e.usd,n:1});return a},[]),
+    shown=ANs.more?rows:rows.slice(0,8);
+  var row=function(name,x,took,sub){return"<tr"+(sub?' class="li"':"")+'><th scope="row">'+name+"</th><td>"+esc(ds(x.day))+(x.at?", "+esc(x.at):"")+"</td>"+(onRuns?'<td class="n">'+took+"</td>":"")+'<td class="n">'+(x.usd==null?"\u2013":$(x.usd))+"</td></tr>"},
+    run=function(r,sub){var to=r.wf?"workflows.html?item="+encodeURIComponent(r.wf):r.flow?"workflow-viewer.html?w="+encodeURIComponent(r.flow)+"&run="+encodeURIComponent(r.run):"",nm=esc(r.label||"Run"),it=sub?[]:r.items||[];
+      return row((to?'<a href="'+esc(to)+'">'+nm+"</a>":nm)+(it.length?'<button type="button" class="an-l" data-anloop="'+esc(r.run)+'" aria-expanded="'+!!ANopen[r.run]+'"><i aria-hidden="true">\u203a</i>'+some(it.length,"item")+"</button>":"")+chip(r.ended==="done"?"":EN[r.ended]||esc(r.ended)),r,dur(r.secs),sub)+
+        (ANopen[r.run]?it.map(function(x){return run(x,1)}).join(""):"")};
+  h+='<section class="an-cd"><div class="an-h"><div class="an-sg" role="group" aria-label="What to list">'+seg("list:runs",onRuns,"Runs "+lr.length)+seg("list:changes",!onRuns,"Changes "+lc.length)+"</div>"+
+    (n?'<button type="button" class="an-dy" data-anset="clear:" aria-label="'+picked+': show every day">'+picked+" \u2715</button>":"")+
+    (onRuns&&lr.length?"<span>"+(nu?nu+" needed you":"None needed you")+(secs.length?" \u00b7 usually "+dur(secs[secs.length>>1]):"")+"</span>":"")+"</div>";
+  h+=rows.length?'<div class="an-tw"><table class="an-t"><thead><tr><th scope="col">'+(onRuns?"Run":"What you asked for")+'</th><th scope="col">When</th>'+(onRuns?'<th scope="col" class="n">Took</th>':"")+'<th scope="col" class="n">Cost</th></tr></thead><tbody>'+
+      shown.map(function(x){return onRuns?run(x):row(esc(x.what||"\u2013")+((x.what||"").length>=120?"\u2026":"")+chip(x.n>1?x.n+" times":""),x)}).join("")+"</tbody></table></div>"+
+      (onRuns&&shown.some(function(r){return ANopen[r.run]&&(r.items||[]).length})?'<p class="an-nt">Each item\u2019s cost is an even share of its run\u2019s.</p>':"")+
+      (rows.length>8?'<button type="button" class="an-mo" data-anset="more:">'+(ANs.more?"Show fewer":"Show all "+rows.length)+"</button>":"")
+    :'<p class="an-no">'+(onRuns?"No runs":"No changes")+(n?" on "+(n===1?"this day":"these days"):ANs.period?" in this period":" yet")+"."+(onRuns&&!real.length&&all.length?" Tries and tests aren\u2019t counted here.":"")+"</p>";
+  return h+"</section></div>"}
 /* Core steps UI 16 · D: one navigator for How it works and every kind or job opened from it. Two labelled rows of
    pills, What runs and Kinds, the same on the overview (nothing picked) and on a kind or job (it filled in); a
    kind's pill counts its open cases, gold when one needs you. "How it works" goes back to the overview. */
